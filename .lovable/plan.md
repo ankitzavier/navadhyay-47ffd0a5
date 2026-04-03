@@ -1,64 +1,76 @@
 
 
-# Smart Library Management SaaS — Admin Panel MVP
+# Two-Role Auth System: Admin & Student with Separate Experiences
 
-## Design System
-- **Colors**: Deep navy blue (#1a2332) primary, white backgrounds, soft blue-gray accents
-- **Style**: Clean, minimal, card-based UI with rounded corners and subtle shadows
-- **Typography**: Inter font, clear hierarchy
-- **Mobile-first**: Optimized for 360-400px width, responsive up to desktop
+## Overview
+Replace the current phone OTP login with a Google-based auth system that has a **role switch toggle** (Student / Library Admin) on the login page. Each role gets a completely separate app experience after login.
 
-## Backend (Supabase via Lovable Cloud)
-- **Auth**: Phone OTP login/registration for admins
-- **Database Tables**: libraries, users (members), attendance_logs, seats, billing_records
-- **RLS**: Admin can only access their own library's data
+## Auth Flow
+```text
+Landing Page → "Get Started" → Auth Page
+  ├─ Toggle: [Student] / [Library Admin]
+  ├─ "Sign in with Google" button
+  └─ After Google sign-in:
+       ├─ Student → user_roles table entry → Student Home (direct, no onboarding)
+       └─ Admin → user_roles table entry → has library? → Dashboard : Onboarding
+```
 
-## Screens & Features
+## What Gets Built
 
-### 1. Auth Flow
-- Phone number input → OTP verification
-- New admins redirected to onboarding
+### 1. Database Migration
+- **`user_roles` table**: `user_id` (uuid, references auth.users), `role` (enum: admin/student), unique constraint
+- **`profiles` table**: `user_id`, `display_name`, `avatar_url`, auto-created via trigger on signup
+- **`has_role()` security definer function** for RLS policies
+- RLS policies on both tables
 
-### 2. Onboarding (Library Setup)
-- Multi-step form: Library name, address, seat count, pricing model (hourly/monthly), operating hours
-- Image upload (1-3 photos via Supabase Storage)
-- Optional discount/offer setup
+### 2. Landing Page (`/`)
+- Hero section with "Get Started" CTA button
+- Features overview, clean Deep Blue design
+- Desktop-responsive layout
 
-### 3. Home Dashboard
-- Stats cards: Active users, available/occupied seats, today's revenue
-- Peak time insights (simple bar chart)
-- Quick action buttons: Add User, Scan Entry, Scan Exit
+### 3. Auth Page Rewrite (`/auth`)
+- **Role toggle/switch** at the top: "Student" and "Library Admin" tabs
+- **Google Sign In** button (using `lovable.auth.signInWithOAuth("google")`)
+- Remove phone OTP entirely
+- On successful login, insert role into `user_roles` table, then redirect based on role
 
-### 4. User Management
-- List view with search/filter
-- Add/Edit/Delete members
-- Each user: unique ID, auto-generated QR code, name, phone, subscription type
-- QR code generation using client-side library
+### 4. Student Pages (New)
+- **`/student/home`** — Welcome screen with search bar, category cards (Libraries, Hostels, PGs)
+- **`/student/search`** — Search/browse libraries with filters
+- **`/student/profile`** — Student profile page
+- **`StudentBottomNav`** component — Home, Search, Profile tabs
 
-### 5. QR Attendance System
-- Camera-based QR scanner (html5-qrcode library)
-- Scan → auto-detect entry or exit
-- Calculate duration, store timestamped logs
-- Attendance history per user
+### 5. Attendance History Page (`/attendance-history`)
+- Table of check-in/check-out logs
+- Filters: date range picker, member name search
+- Shows entry time, exit time, duration, seat number
 
-### 6. Seat Management
-- Visual grid showing total vs occupied seats
-- Assign seat on entry, auto-free on exit
-- Real-time status indicators
+### 6. Updated Routing (`App.tsx`)
+- After login, check `user_roles` table to determine role
+- Admin routes stay as-is (dashboard, members, scanner, etc.)
+- Student routes: `/student/home`, `/student/search`, `/student/profile`
+- Role stored in AuthContext for global access
 
-### 7. Billing (Basic)
-- Track usage time per user
-- Calculate charges based on pricing model
-- Monthly subscription tracking
-- Pending payments list with status
+### 7. Desktop Responsive
+- All pages get max-width containers
+- Admin pages: sidebar nav on desktop, bottom nav on mobile
+- Student pages: same pattern
 
-### 8. Analytics
-- Daily user count trend
-- Revenue summary (daily/weekly/monthly)
-- Peak usage hours chart
-- Built with Recharts library
+## Files to Create
+- `src/pages/Landing.tsx`
+- `src/pages/student/StudentHome.tsx`
+- `src/pages/student/StudentSearch.tsx`
+- `src/pages/student/StudentProfile.tsx`
+- `src/pages/AttendanceHistory.tsx`
+- `src/components/StudentBottomNav.tsx`
 
-### 9. Navigation
-- Bottom tab bar (Dashboard, Users, Scanner, Billing, More)
-- Max 2 taps to any main action
+## Files to Modify
+- `src/pages/Auth.tsx` — complete rewrite with role toggle + Google login
+- `src/contexts/AuthContext.tsx` — add role detection from `user_roles` table
+- `src/App.tsx` — add landing page route, student routes, role-based routing
+- `src/components/BottomNav.tsx` — desktop responsive updates
+
+## Tools Required
+- Configure Social Auth tool (for Google OAuth)
+- Database migration tool (for user_roles, profiles tables)
 
