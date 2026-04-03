@@ -14,13 +14,263 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      attendance_logs: {
+        Row: {
+          created_at: string
+          duration_minutes: number | null
+          entry_time: string
+          exit_time: string | null
+          id: string
+          library_id: string
+          member_id: string
+          seat_number: number | null
+        }
+        Insert: {
+          created_at?: string
+          duration_minutes?: number | null
+          entry_time?: string
+          exit_time?: string | null
+          id?: string
+          library_id: string
+          member_id: string
+          seat_number?: number | null
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number | null
+          entry_time?: string
+          exit_time?: string | null
+          id?: string
+          library_id?: string
+          member_id?: string
+          seat_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_logs_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "libraries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_logs_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_records: {
+        Row: {
+          amount: number
+          billing_type: string
+          created_at: string
+          description: string | null
+          id: string
+          library_id: string
+          member_id: string
+          period_end: string | null
+          period_start: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          billing_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          library_id: string
+          member_id: string
+          period_end?: string | null
+          period_start?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          billing_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          library_id?: string
+          member_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_records_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "libraries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_records_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      libraries: {
+        Row: {
+          address: string | null
+          admin_id: string
+          closing_time: string | null
+          created_at: string
+          discount_info: Json | null
+          hourly_rate: number | null
+          id: string
+          images: string[] | null
+          monthly_rate: number | null
+          name: string
+          opening_time: string | null
+          pricing_model: string
+          total_seats: number
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          admin_id: string
+          closing_time?: string | null
+          created_at?: string
+          discount_info?: Json | null
+          hourly_rate?: number | null
+          id?: string
+          images?: string[] | null
+          monthly_rate?: number | null
+          name: string
+          opening_time?: string | null
+          pricing_model?: string
+          total_seats?: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          admin_id?: string
+          closing_time?: string | null
+          created_at?: string
+          discount_info?: Json | null
+          hourly_rate?: number | null
+          id?: string
+          images?: string[] | null
+          monthly_rate?: number | null
+          name?: string
+          opening_time?: string | null
+          pricing_model?: string
+          total_seats?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      members: {
+        Row: {
+          created_at: string
+          id: string
+          joined_at: string
+          library_id: string
+          name: string
+          phone: string
+          status: string
+          subscription_end: string | null
+          subscription_type: string
+          unique_code: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          joined_at?: string
+          library_id: string
+          name: string
+          phone: string
+          status?: string
+          subscription_end?: string | null
+          subscription_type?: string
+          unique_code?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          joined_at?: string
+          library_id?: string
+          name?: string
+          phone?: string
+          status?: string
+          subscription_end?: string | null
+          subscription_type?: string
+          unique_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "members_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "libraries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seats: {
+        Row: {
+          created_at: string
+          current_member_id: string | null
+          id: string
+          is_occupied: boolean
+          library_id: string
+          seat_number: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_member_id?: string | null
+          id?: string
+          is_occupied?: boolean
+          library_id: string
+          seat_number: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_member_id?: string | null
+          id?: string
+          is_occupied?: boolean
+          library_id?: string
+          seat_number?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seats_current_member_id_fkey"
+            columns: ["current_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seats_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "libraries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never
