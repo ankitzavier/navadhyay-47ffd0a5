@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useLibrary } from "@/hooks/useLibrary";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
@@ -17,9 +18,12 @@ import Analytics from "./pages/Analytics";
 import More from "./pages/More";
 import Settings from "./pages/Settings";
 import AttendanceHistory from "./pages/AttendanceHistory";
+import MembershipRequests from "./pages/MembershipRequests";
 import StudentHome from "./pages/student/StudentHome";
 import StudentSearch from "./pages/student/StudentSearch";
 import StudentProfile from "./pages/student/StudentProfile";
+import MyLibrary from "./pages/student/MyLibrary";
+import StudentMore from "./pages/student/StudentMore";
 import LibraryDetail from "./pages/student/LibraryDetail";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
@@ -70,11 +74,14 @@ const AppRoutes = () => {
       <Route path="/more" element={<AdminRoute><More /></AdminRoute>} />
       <Route path="/settings" element={<AdminRoute><Settings /></AdminRoute>} />
       <Route path="/attendance-history" element={<AdminRoute><AttendanceHistory /></AdminRoute>} />
+      <Route path="/membership-requests" element={<AdminRoute><MembershipRequests /></AdminRoute>} />
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
       <Route path="/student/search" element={<StudentRoute><StudentSearch /></StudentRoute>} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
+      <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
+      <Route path="/student/more" element={<StudentRoute><StudentMore /></StudentRoute>} />
       <Route path="/student/library/:id" element={<StudentRoute><LibraryDetail /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
@@ -85,13 +92,15 @@ const AppRoutes = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
+      <ThemeProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

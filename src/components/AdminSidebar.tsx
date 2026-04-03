@@ -1,36 +1,22 @@
 import {
-  LayoutDashboard,
-  Users,
-  ScanLine,
-  Receipt,
-  Armchair,
-  BarChart3,
-  ClipboardList,
-  Settings,
-  LogOut,
-  BookOpen,
+  LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
+  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
-import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useLibrary } from '@/hooks/useLibrary';
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarFooter,
-  useSidebar,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+  SidebarFooter, useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 
 const navItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Members', url: '/members', icon: Users },
+  { title: 'Requests', url: '/membership-requests', icon: UserCheck },
   { title: 'Scanner', url: '/scanner', icon: ScanLine },
   { title: 'Seats', url: '/seats', icon: Armchair },
   { title: 'Billing', url: '/billing', icon: Receipt },
@@ -42,9 +28,9 @@ const navItems = [
 export function AdminSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
-  const location = useLocation();
   const { signOut } = useAuth();
   const { data: library } = useLibrary();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <Sidebar collapsible="icon">
@@ -69,12 +55,7 @@ export function AdminSidebar() {
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
-                    <NavLink
-                      to={item.url}
-                      end
-                      className="hover:bg-muted/50"
-                      activeClassName="bg-accent/10 text-accent font-medium"
-                    >
+                    <NavLink to={item.url} end className="hover:bg-muted/50" activeClassName="bg-accent/10 text-accent font-medium">
                       <item.icon className="mr-2 h-4 w-4" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
@@ -86,12 +67,12 @@ export function AdminSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
-        <Button
-          variant="ghost"
-          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/5"
-          onClick={signOut}
-        >
+      <SidebarFooter className="p-3 space-y-2">
+        <Button variant="ghost" size="sm" className="w-full justify-start" onClick={toggleTheme}>
+          {theme === 'dark' ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
+          {!collapsed && (theme === 'dark' ? 'Light Mode' : 'Dark Mode')}
+        </Button>
+        <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/5" onClick={signOut}>
           <LogOut className="w-4 h-4 mr-2" />
           {!collapsed && 'Sign Out'}
         </Button>

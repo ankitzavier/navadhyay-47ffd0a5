@@ -1,16 +1,20 @@
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon } from 'lucide-react';
 
 const More = () => {
   const { signOut } = useAuth();
   const { data: library } = useLibrary();
+  const { theme, toggleTheme } = useTheme();
 
   const menuItems = [
+    { icon: UserCheck, label: 'Membership Requests', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Usage & revenue insights' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
@@ -30,6 +34,17 @@ const More = () => {
               <p className="text-sm text-muted-foreground">{library?.address || 'No address set'}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{library?.total_seats} seats · {library?.pricing_model} pricing</p>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Dark Mode Toggle */}
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center"><Moon className="w-5 h-5 text-foreground" /></div>
+              <span className="font-medium text-foreground text-sm">Dark Mode</span>
+            </div>
+            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
           </CardContent>
         </Card>
 
