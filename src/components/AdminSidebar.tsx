@@ -1,0 +1,101 @@
+import {
+  LayoutDashboard,
+  Users,
+  ScanLine,
+  Receipt,
+  Armchair,
+  BarChart3,
+  ClipboardList,
+  Settings,
+  LogOut,
+  BookOpen,
+} from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLibrary } from '@/hooks/useLibrary';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
+
+const navItems = [
+  { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
+  { title: 'Members', url: '/members', icon: Users },
+  { title: 'Scanner', url: '/scanner', icon: ScanLine },
+  { title: 'Seats', url: '/seats', icon: Armchair },
+  { title: 'Billing', url: '/billing', icon: Receipt },
+  { title: 'Analytics', url: '/analytics', icon: BarChart3 },
+  { title: 'Attendance', url: '/attendance-history', icon: ClipboardList },
+  { title: 'Settings', url: '/settings', icon: Settings },
+];
+
+export function AdminSidebar() {
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+  const location = useLocation();
+  const { signOut } = useAuth();
+  const { data: library } = useLibrary();
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel className="px-3 py-4">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4 text-primary-foreground" />
+              </div>
+              {!collapsed && (
+                <div className="overflow-hidden">
+                  <p className="text-sm font-bold text-foreground truncate">{library?.name || 'SmartLib'}</p>
+                  <p className="text-[10px] text-muted-foreground">Admin Panel</p>
+                </div>
+              )}
+            </div>
+          </SidebarGroupLabel>
+
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.url}
+                      end
+                      className="hover:bg-muted/50"
+                      activeClassName="bg-accent/10 text-accent font-medium"
+                    >
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="p-3">
+        <Button
+          variant="ghost"
+          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/5"
+          onClick={signOut}
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          {!collapsed && 'Sign Out'}
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

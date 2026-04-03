@@ -119,6 +119,48 @@ export type Database = {
           },
         ]
       }
+      hostels: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          city: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          images: string[] | null
+          name: string
+          owner_id: string
+          rent: number | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          images?: string[] | null
+          name: string
+          owner_id: string
+          rent?: number | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          images?: string[] | null
+          name?: string
+          owner_id?: string
+          rent?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       libraries: {
         Row: {
           address: string | null
@@ -220,9 +262,52 @@ export type Database = {
           },
         ]
       }
+      pgs: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          city: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          images: string[] | null
+          name: string
+          owner_id: string
+          rent: number | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          images?: string[] | null
+          name: string
+          owner_id: string
+          rent?: number | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          images?: string[] | null
+          name?: string
+          owner_id?: string
+          rent?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
+          city: string | null
           created_at: string
           display_name: string | null
           id: string
@@ -231,6 +316,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          city?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -239,6 +325,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          city?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -285,6 +372,53 @@ export type Database = {
           },
           {
             foreignKeyName: "seats_library_id_fkey"
+            columns: ["library_id"]
+            isOneToOne: false
+            referencedRelation: "libraries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_memberships: {
+        Row: {
+          created_at: string
+          end_date: string | null
+          id: string
+          library_id: string
+          start_date: string | null
+          status: string
+          student_user_id: string
+          subscription_type: string
+          unique_code: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          library_id: string
+          start_date?: string | null
+          status?: string
+          student_user_id: string
+          subscription_type?: string
+          unique_code?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          library_id?: string
+          start_date?: string | null
+          status?: string
+          student_user_id?: string
+          subscription_type?: string
+          unique_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_memberships_library_id_fkey"
             columns: ["library_id"]
             isOneToOne: false
             referencedRelation: "libraries"

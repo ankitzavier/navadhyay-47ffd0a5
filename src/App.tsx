@@ -20,6 +20,7 @@ import AttendanceHistory from "./pages/AttendanceHistory";
 import StudentHome from "./pages/student/StudentHome";
 import StudentSearch from "./pages/student/StudentSearch";
 import StudentProfile from "./pages/student/StudentProfile";
+import LibraryDetail from "./pages/student/LibraryDetail";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -34,43 +35,32 @@ const LoadingScreen = () => (
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading: authLoading } = useAuth();
   const { data: library, isLoading: libLoading } = useLibrary();
-
   if (authLoading || libLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role !== 'admin') return <Navigate to="/auth" replace />;
   if (!library) return <Navigate to="/onboarding" replace />;
-
   return <>{children}</>;
 };
 
 const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading } = useAuth();
-
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role !== 'student') return <Navigate to="/auth" replace />;
-
   return <>{children}</>;
 };
 
 const AppRoutes = () => {
   const { user, role, loading } = useAuth();
-
   if (loading) return <LoadingScreen />;
 
   return (
     <Routes>
-      <Route path="/" element={user ? (
-        role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />
-      ) : <Landing />} />
-
-      <Route path="/auth" element={user ? (
-        role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />
-      ) : <Auth />} />
-
+      <Route path="/" element={user ? (role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />) : <Landing />} />
+      <Route path="/auth" element={user ? (role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />) : <Auth />} />
       <Route path="/onboarding" element={user && role === 'admin' ? <Onboarding /> : <Navigate to="/auth" replace />} />
 
-      {/* Admin routes */}
+      {/* Admin */}
       <Route path="/dashboard" element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/members" element={<AdminRoute><Members /></AdminRoute>} />
       <Route path="/scanner" element={<AdminRoute><Scanner /></AdminRoute>} />
@@ -81,10 +71,11 @@ const AppRoutes = () => {
       <Route path="/settings" element={<AdminRoute><Settings /></AdminRoute>} />
       <Route path="/attendance-history" element={<AdminRoute><AttendanceHistory /></AdminRoute>} />
 
-      {/* Student routes */}
+      {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
       <Route path="/student/search" element={<StudentRoute><StudentSearch /></StudentRoute>} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
+      <Route path="/student/library/:id" element={<StudentRoute><LibraryDetail /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
