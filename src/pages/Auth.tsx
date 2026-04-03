@@ -3,8 +3,10 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable/index';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, Loader2 } from 'lucide-react';
+import { BookOpen, Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -13,41 +15,57 @@ const Auth = () => {
   const initialRole = searchParams.get('role') === 'student' ? 'student' : 'admin';
   const [selectedRole, setSelectedRole] = useState<'admin' | 'student'>(initialRole);
   const [loading, setLoading] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('');
   const { user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
+    if (user) navigate('/dashboard');
   }, [user, navigate]);
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      // Store selected role in localStorage so we can use it after redirect
       localStorage.setItem('smartlib_pending_role', selectedRole);
-
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-
-      if (result.error) {
-        toast.error('Sign in failed. Please try again.');
-        localStorage.removeItem('smartlib_pending_role');
-        setLoading(false);
-        return;
-      }
-
-      if (result.redirected) {
-        return; // Browser will redirect
-      }
-
-      // If we get tokens directly (no redirect), handle role assignment
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+      if (result.error) { toast.error('Sign in failed.'); localStorage.removeItem('smartlib_pending_role'); setLoading(false); return; }
+      if (result.redirected) return;
       await assignRole(selectedRole);
     } catch {
-      toast.error('Something went wrong. Please try again.');
+      toast.error('Something went wrong.');
       localStorage.removeItem('smartlib_pending_role');
+      setLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async () => {
+    if (!email || !password) { toast.error('Please fill all fields'); return; }
+    setLoading(true);
+    try {
+      if (authMode === 'signup') {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: name, city },
+            emailRedirectTo: window.location.origin,
+          },
+        });
+        if (error) throw error;
+        localStorage.setItem('smartlib_pending_role', selectedRole);
+        toast.success('Check your email to verify your account!');
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        localStorage.setItem('smartlib_pending_role', selectedRole);
+      }
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
       setLoading(false);
     }
   };
@@ -55,7 +73,6 @@ const Auth = () => {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm animate-fade-in">
-        {/* Logo */}
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4">
             <BookOpen className="w-8 h-8 text-primary-foreground" />
@@ -72,44 +89,46 @@ const Auth = () => {
           <CardContent className="space-y-5">
             {/* Role Toggle */}
             <div className="flex rounded-xl bg-muted p-1 gap-1">
-              <button
-                onClick={() => setSelectedRole('student')}
-                className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                  selectedRole === 'student'
-                    ? 'bg-accent text-accent-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
+              <button onClick={() => setSelectedRole('student')} className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${selectedRole === 'student' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
                 🎓 Student
               </button>
-              <button
-                onClick={() => setSelectedRole('admin')}
-                className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                  selectedRole === 'admin'
-                    ? 'bg-accent text-accent-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
+              <button onClick={() => setSelectedRole('admin')} className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${selectedRole === 'admin' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
                 📚 Library Admin
               </button>
             </div>
 
             <p className="text-xs text-muted-foreground text-center">
-              {selectedRole === 'student'
-                ? 'Find libraries, hostels & PGs near you'
-                : 'Manage your library, members & billing'}
+              {selectedRole === 'student' ? 'Find libraries, hostels & PGs near you' : 'Manage your library, members & billing'}
             </p>
 
+            {/* Auth Mode Toggle */}
+            <div className="flex rounded-lg bg-muted/50 p-0.5 gap-0.5">
+              <button onClick={() => setAuthMode('login')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'login' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Log In</button>
+              <button onClick={() => setAuthMode('signup')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'signup' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Sign Up</button>
+            </div>
+
+            {/* Email/Password Form */}
+            <div className="space-y-3">
+              {authMode === 'signup' && (
+                <>
+                  <div><Label className="text-xs">Full Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="mt-1 h-10" /></div>
+                  {selectedRole === 'student' && (
+                    <div><Label className="text-xs">City</Label><Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Your city" className="mt-1 h-10" /></div>
+                  )}
+                </>
+              )}
+              <div><Label className="text-xs">Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 h-10" /></div>
+              <div><Label className="text-xs">Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="mt-1 h-10" /></div>
+              <Button className="w-full h-11" onClick={handleEmailAuth} disabled={loading}>
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-4 h-4 mr-2" />{authMode === 'signup' ? 'Sign Up' : 'Log In'}</>}
+              </Button>
+            </div>
+
+            <div className="relative"><div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div><div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">or</span></div></div>
+
             {/* Google Sign In */}
-            <Button
-              onClick={handleGoogleSignIn}
-              className="w-full h-12 text-base"
-              disabled={loading}
-              variant="outline"
-            >
-              {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
+            <Button onClick={handleGoogleSignIn} className="w-full h-11" disabled={loading} variant="outline">
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                 <>
                   <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
@@ -124,9 +143,7 @@ const Auth = () => {
           </CardContent>
         </Card>
 
-        <p className="text-xs text-muted-foreground text-center mt-6">
-          By continuing, you agree to our Terms of Service
-        </p>
+        <p className="text-xs text-muted-foreground text-center mt-6">By continuing, you agree to our Terms of Service</p>
       </div>
     </div>
   );
@@ -135,15 +152,7 @@ const Auth = () => {
 async function assignRole(role: 'admin' | 'student') {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
-
-  // Check if role already exists
-  const { data: existing } = await supabase
-    .from('user_roles')
-    .select('id')
-    .eq('user_id', user.id)
-    .eq('role', role)
-    .maybeSingle();
-
+  const { data: existing } = await supabase.from('user_roles').select('id').eq('user_id', user.id).eq('role', role).maybeSingle();
   if (!existing) {
     await supabase.from('user_roles').insert({ user_id: user.id, role });
   }
