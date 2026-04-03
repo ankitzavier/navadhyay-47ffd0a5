@@ -1,0 +1,146 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useLibrary } from '@/hooks/useLibrary';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import AdminLayout from '@/components/AdminLayout';
+import { CheckCircle, XCircle, Loader2, UserCheck, Clock } from 'lucide-react';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+
+const MembershipRequests = () => {
+  const { data: library } = useLibrary();
+  const queryClient = useQueryClient();
+
+  const { data: requests, isLoading } = useQuery({
+    queryKey: ['membership-requests', library?.id],
+    queryFn: async () => {
+      if (!library) return [];
+      const { data, error } = await supabase
+        .from('student_memberships')
+        .select('*, profiles!student_memberships_student_user_id_fkey(display_name, avatar_url, city)')
+        .eq('library_id', library.id)
+        .order('created_at', { ascending: false });
+      if (error) {
+        // Fallback without join if FK doesn't exist
+        const { data: fallback } = await supabase
+          .from('student_memberships')
+          .select('*')
+          .eq('library_id', library.id)
+          .order('created_at', { ascending: false });
+        return fallback || [];
+      }
+      return data || [];
+    },
+    enabled: !!library,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const updates: any = { status };
+      if (status === 'approved') {
+        updates.start_date = new Date().toISOString().split('T')[0];
+        updates.end_date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      }
+      const { error } = await supabase.from('student_memberships').update(updates).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: (_, { status }) => {
+      queryClient.invalidateQueries({ queryKey: ['membership-requests'] });
+      toast.success(status === 'approved' ? 'Membership approved!' : 'Membership rejected');
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const pending = requests?.filter((r: any) => r.status === 'pending') || [];
+  const processed = requests?.filter((r: any) => r.status !== 'pending') || [];
+
+  return (
+    <AdminLayout title="Membership Requests">
+      <div className="max-w-5xl mx-auto px-4 py-6">
+        <h1 className="text-xl font-bold text-foreground mb-1 md:hidden">Membership Requests</h1>
+        <p className="text-sm text-muted-foreground mb-6 md:hidden">{pending.length} pending requests</p>
+
+        {isLoading ? (
+          <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
+        ) : pending.length === 0 && processed.length === 0 ? (
+          <div className="text-center py-16">
+            <UserCheck className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="text-muted-foreground">No membership requests yet</p>
+          </div>
+        ) : (
+          <>
+            {pending.length > 0 && (
+              <>
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Pending ({pending.length})</h2>
+                <div className="space-y-3 mb-8">
+                  {pending.map((req: any, i: number) => (
+                    <motion.div key={req.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                      <Card className="border-0 shadow-sm border-l-4 border-l-warning">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-bold text-accent">
+                                  {(req.profiles?.display_name || 'S')[0].toUpperCase()}
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-foreground">{req.profiles?.display_name || 'Student'}</p>
+                                  {req.profiles?.city && <p className="text-xs text-muted-foreground">{req.profiles.city}</p>}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 mt-2">
+                                <Badge variant="secondary" className="text-[10px]"><Clock className="w-3 h-3 mr-1" />{req.subscription_type}</Badge>
+                                <span className="text-[10px] text-muted-foreground">{new Date(req.created_at).toLocaleDateString('en-IN')}</span>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected' })} disabled={updateMutation.isPending}>
+                                <XCircle className="w-4 h-4" />
+                              </Button>
+                              <Button size="sm" className="h-9 gap-1"
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved' })} disabled={updateMutation.isPending}>
+                                <CheckCircle className="w-4 h-4" /> Approve
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {processed.length > 0 && (
+              <>
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">History</h2>
+                <div className="space-y-2">
+                  {processed.map((req: any) => (
+                    <Card key={req.id} className="border-0 shadow-sm opacity-75">
+                      <CardContent className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
+                              {(req.profiles?.display_name || 'S')[0].toUpperCase()}
+                            </div>
+                            <p className="text-sm font-medium text-foreground">{req.profiles?.display_name || 'Student'}</p>
+                          </div>
+                          <Badge variant={req.status === 'approved' ? 'default' : 'destructive'} className="text-[10px]">{req.status}</Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </AdminLayout>
+  );
+};
+
+export default MembershipRequests;
