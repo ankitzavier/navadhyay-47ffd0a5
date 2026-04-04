@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useLibrary } from '@/hooks/useLibrary';
@@ -5,13 +6,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AdminLayout from '@/components/AdminLayout';
-import { CheckCircle, XCircle, Loader2, UserCheck, Clock } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
 const MembershipRequests = () => {
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['membership-requests', library?.id],
@@ -23,12 +25,8 @@ const MembershipRequests = () => {
         .eq('library_id', library.id)
         .order('created_at', { ascending: false });
       if (error) {
-        // Fallback without join if FK doesn't exist
         const { data: fallback } = await supabase
-          .from('student_memberships')
-          .select('*')
-          .eq('library_id', library.id)
-          .order('created_at', { ascending: false });
+          .from('student_memberships').select('*').eq('library_id', library.id).order('created_at', { ascending: false });
         return fallback || [];
       }
       return data || [];
@@ -37,7 +35,7 @@ const MembershipRequests = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, status, studentUserId, libraryName }: { id: string; status: string; studentUserId: string; libraryName: string }) => {
+    mutationFn: async ({ id, status, studentUserId, libraryName, uniqueCode }: { id: string; status: string; studentUserId: string; libraryName: string; uniqueCode: string }) => {
       const updates: any = { status };
       if (status === 'approved') {
         updates.start_date = new Date().toISOString().split('T')[0];
@@ -45,7 +43,25 @@ const MembershipRequests = () => {
       }
       const { error } = await supabase.from('student_memberships').update(updates).eq('id', id);
       if (error) throw error;
-      // Send notification to student
+
+      // Auto-create member record on approval
+      if (status === 'approved' && library) {
+        const { data: profile } = await supabase.from('profiles').select('display_name').eq('user_id', studentUserId).maybeSingle();
+        const memberName = profile?.display_name || 'Student';
+        // Check if member already exists
+        const { data: existingMember } = await supabase.from('members').select('id').eq('unique_code', uniqueCode).eq('library_id', library.id).maybeSingle();
+        if (!existingMember) {
+          await supabase.from('members').insert({
+            library_id: library.id,
+            name: memberName,
+            phone: 'N/A',
+            unique_code: uniqueCode,
+            subscription_type: 'monthly',
+          });
+        }
+      }
+
+      // Send notification
       await supabase.from('notifications').insert({
         user_id: studentUserId,
         title: status === 'approved' ? 'Membership Approved! 🎉' : 'Membership Rejected',
@@ -57,6 +73,7 @@ const MembershipRequests = () => {
     },
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ['membership-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
       toast.success(status === 'approved' ? 'Membership approved!' : 'Membership rejected');
     },
     onError: (err: any) => toast.error(err.message),
@@ -68,8 +85,13 @@ const MembershipRequests = () => {
   return (
     <AdminLayout title="Membership Requests">
       <div className="max-w-5xl mx-auto px-4 py-6">
-        <h1 className="text-xl font-bold text-foreground mb-1 md:hidden">Membership Requests</h1>
-        <p className="text-sm text-muted-foreground mb-6 md:hidden">{pending.length} pending requests</p>
+        <div className="flex items-center gap-3 mb-5">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
+          <div>
+            <h1 className="text-xl font-bold text-foreground">Membership Requests</h1>
+            <p className="text-sm text-muted-foreground">{pending.length} pending</p>
+          </div>
+        </div>
 
         {isLoading ? (
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
@@ -106,11 +128,11 @@ const MembershipRequests = () => {
                             </div>
                             <div className="flex gap-2">
                               <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: req.profiles?.display_name ? library?.name || 'Library' : 'Library' })} disabled={updateMutation.isPending}>
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
                                 <XCircle className="w-4 h-4" />
                               </Button>
                               <Button size="sm" className="h-9 gap-1"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library' })} disabled={updateMutation.isPending}>
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
                                 <CheckCircle className="w-4 h-4" /> Approve
                               </Button>
                             </div>

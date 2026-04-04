@@ -1,17 +1,14 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 
-interface Library {
-  id: string; name: string; address: string | null; total_seats: number;
-  monthly_rate: number | null; hourly_rate: number | null;
-  opening_time: string | null; closing_time: string | null; pricing_model: string;
-}
+interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 
@@ -26,11 +23,7 @@ const StudentSearch = () => {
   const [loading, setLoading] = useState(true);
   const type = searchParams.get('type') || 'library';
 
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(query), 300);
-    return () => clearTimeout(timer);
-  }, [query]);
+  useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -61,7 +54,10 @@ const StudentSearch = () => {
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="px-4 pt-6 max-w-lg mx-auto">
-        <h1 className="text-xl font-bold text-foreground mb-4">{typeLabel}</h1>
+        <div className="flex items-center gap-3 mb-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
+          <h1 className="text-xl font-bold text-foreground">{typeLabel}</h1>
+        </div>
         <div className="relative mb-5">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder={`Search ${typeLabel.toLowerCase()}...`} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10 h-11 rounded-xl" />

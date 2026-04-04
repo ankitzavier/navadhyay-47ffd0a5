@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useLibrary } from '@/hooks/useLibrary';
@@ -9,13 +10,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2 } from 'lucide-react';
+import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 
 const Members = () => {
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrMember, setQrMember] = useState<any>(null);
@@ -63,25 +65,11 @@ const Members = () => {
   return (
     <AdminLayout title="Members">
       <div className="max-w-5xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-4 md:hidden">
-          <h1 className="text-xl font-bold text-foreground">Members</h1>
+        <div className="flex items-center gap-3 mb-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
+          <h1 className="text-xl font-bold text-foreground flex-1">Members</h1>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Add New Member</DialogTitle></DialogHeader>
-              <div className="space-y-4 mt-2">
-                <div><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" /></div>
-                <div><Label>Phone *</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" type="tel" /></div>
-                <div><Label>Subscription</Label><Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="daily">Daily</SelectItem><SelectItem value="monthly">Monthly</SelectItem></SelectContent></Select></div>
-                <Button className="w-full" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || !form.name || !form.phone}>{addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Member'}</Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        <div className="hidden md:flex items-center justify-between mb-4">
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add Member</Button></DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Add New Member</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-2">
