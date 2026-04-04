@@ -37,7 +37,7 @@ const MembershipRequests = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+    mutationFn: async ({ id, status, studentUserId, libraryName }: { id: string; status: string; studentUserId: string; libraryName: string }) => {
       const updates: any = { status };
       if (status === 'approved') {
         updates.start_date = new Date().toISOString().split('T')[0];
@@ -45,6 +45,15 @@ const MembershipRequests = () => {
       }
       const { error } = await supabase.from('student_memberships').update(updates).eq('id', id);
       if (error) throw error;
+      // Send notification to student
+      await supabase.from('notifications').insert({
+        user_id: studentUserId,
+        title: status === 'approved' ? 'Membership Approved! 🎉' : 'Membership Rejected',
+        message: status === 'approved'
+          ? `Your membership at ${libraryName} has been approved. You can now check in using your QR code.`
+          : `Your membership request at ${libraryName} was not approved. Please contact the library for details.`,
+        type: status === 'approved' ? 'membership_approved' : 'membership_rejected',
+      });
     },
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ['membership-requests'] });
