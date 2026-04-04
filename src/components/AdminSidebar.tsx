@@ -6,6 +6,7 @@ import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLibrary } from '@/hooks/useLibrary';
+import NotificationBell from '@/components/NotificationBell';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -37,16 +38,17 @@ export function AdminSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="px-3 py-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full">
               <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
                 <BookOpen className="w-4 h-4 text-primary-foreground" />
               </div>
               {!collapsed && (
-                <div className="overflow-hidden">
+                <div className="overflow-hidden flex-1">
                   <p className="text-sm font-bold text-foreground truncate">{library?.name || 'SmartLib'}</p>
                   <p className="text-[10px] text-muted-foreground">Admin Panel</p>
                 </div>
               )}
+              {!collapsed && <NotificationBell />}
             </div>
           </SidebarGroupLabel>
 

@@ -37,7 +37,7 @@ const MembershipRequests = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+    mutationFn: async ({ id, status, studentUserId, libraryName }: { id: string; status: string; studentUserId: string; libraryName: string }) => {
       const updates: any = { status };
       if (status === 'approved') {
         updates.start_date = new Date().toISOString().split('T')[0];
@@ -45,6 +45,15 @@ const MembershipRequests = () => {
       }
       const { error } = await supabase.from('student_memberships').update(updates).eq('id', id);
       if (error) throw error;
+      // Send notification to student
+      await supabase.from('notifications').insert({
+        user_id: studentUserId,
+        title: status === 'approved' ? 'Membership Approved! 🎉' : 'Membership Rejected',
+        message: status === 'approved'
+          ? `Your membership at ${libraryName} has been approved. You can now check in using your QR code.`
+          : `Your membership request at ${libraryName} was not approved. Please contact the library for details.`,
+        type: status === 'approved' ? 'membership_approved' : 'membership_rejected',
+      });
     },
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ['membership-requests'] });
@@ -97,11 +106,11 @@ const MembershipRequests = () => {
                             </div>
                             <div className="flex gap-2">
                               <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected' })} disabled={updateMutation.isPending}>
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: req.profiles?.display_name ? library?.name || 'Library' : 'Library' })} disabled={updateMutation.isPending}>
                                 <XCircle className="w-4 h-4" />
                               </Button>
                               <Button size="sm" className="h-9 gap-1"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved' })} disabled={updateMutation.isPending}>
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library' })} disabled={updateMutation.isPending}>
                                 <CheckCircle className="w-4 h-4" /> Approve
                               </Button>
                             </div>

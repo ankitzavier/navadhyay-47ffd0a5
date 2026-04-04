@@ -25,6 +25,7 @@ import StudentProfile from "./pages/student/StudentProfile";
 import MyLibrary from "./pages/student/MyLibrary";
 import StudentMore from "./pages/student/StudentMore";
 import LibraryDetail from "./pages/student/LibraryDetail";
+import StudentScanner from "./pages/student/StudentScanner";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -81,6 +82,7 @@ const AppRoutes = () => {
       <Route path="/student/search" element={<StudentRoute><StudentSearch /></StudentRoute>} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
       <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
+      <Route path="/student/scanner" element={<StudentRoute><StudentScanner /></StudentRoute>} />
       <Route path="/student/more" element={<StudentRoute><StudentMore /></StudentRoute>} />
       <Route path="/student/library/:id" element={<StudentRoute><LibraryDetail /></StudentRoute>} />
 
