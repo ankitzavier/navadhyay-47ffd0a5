@@ -1,15 +1,17 @@
+import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, QrCode, Calendar, Clock } from 'lucide-react';
+import { BookOpen, Calendar, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { QRCodeSVG } from 'qrcode.react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const MyLibrary = () => {
   const { user } = useAuth();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const { data: memberships, isLoading } = useQuery({
     queryKey: ['my-memberships', user?.id],
@@ -58,13 +60,28 @@ const MyLibrary = () => {
                         </div>
                       </div>
                       <CardContent className="p-4">
-                        <div className="flex flex-col items-center py-4">
-                          <div className="bg-background p-3 rounded-xl shadow-inner">
-                            <QRCodeSVG value={m.unique_code} size={140} />
-                          </div>
-                          <p className="text-sm font-mono text-muted-foreground mt-3 bg-muted px-3 py-1 rounded-lg">#{m.unique_code}</p>
-                          <p className="text-[10px] text-muted-foreground mt-2">Show this QR code at the library entrance</p>
-                        </div>
+                        {/* Expandable QR section */}
+                        <button onClick={() => setExpandedId(expandedId === m.id ? null : m.id)}
+                          className="w-full flex items-center justify-between py-2 text-sm text-muted-foreground">
+                          <span>Tap to {expandedId === m.id ? 'hide' : 'show'} QR code</span>
+                          {expandedId === m.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </button>
+
+                        <AnimatePresence>
+                          {expandedId === m.id && (
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                              className="overflow-hidden">
+                              <div className="flex flex-col items-center py-4">
+                                <div className="bg-background p-3 rounded-xl shadow-inner">
+                                  <QRCodeSVG value={m.unique_code} size={140} />
+                                </div>
+                                <p className="text-sm font-mono text-muted-foreground mt-3 bg-muted px-3 py-1 rounded-lg">#{m.unique_code}</p>
+                                <p className="text-[10px] text-muted-foreground mt-2">Show this QR code at the library entrance</p>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
                         <div className="grid grid-cols-2 gap-2 mt-2">
                           <div className="p-3 rounded-xl bg-muted/50">
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1"><Calendar className="w-3 h-3" /> Start</div>
@@ -91,7 +108,7 @@ const MyLibrary = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-warning" />
+                            <BookOpen className="w-4 h-4 text-orange-500" />
                             <span className="font-medium text-foreground">{m.libraries?.name || 'Library'}</span>
                           </div>
                           <Badge variant="secondary" className="text-[10px]">⏳ Pending</Badge>
