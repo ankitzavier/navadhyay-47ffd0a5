@@ -5,7 +5,7 @@ import { useScrollDirection } from '@/hooks/useScrollDirection';
 const navItems = [
   { icon: Home, label: 'Home', path: '/student/home' },
   { icon: Search, label: 'Discover', path: '/student/search' },
-  { icon: ScanLine, label: 'Scanner', path: '/student/scanner' },
+  { icon: ScanLine, label: 'Scanner', path: '/student/scanner', prominent: true },
   { icon: BookOpen, label: 'My Library', path: '/student/my-library' },
   { icon: MoreHorizontal, label: 'More', path: '/student/more' },
 ];
@@ -16,12 +16,20 @@ const StudentBottomNav = () => {
 
   return (
     <nav className={`fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border z-50 transition-transform duration-300 md:hidden ${visible ? 'translate-y-0' : 'translate-y-full'}`}>
-      <div className="max-w-lg mx-auto flex items-center justify-around py-1.5">
-        {navItems.map(({ icon: Icon, label, path }) => {
+      <div className="max-w-lg mx-auto flex items-end justify-around py-1.5">
+        {navItems.map(({ icon: Icon, label, path, prominent }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           return (
-            <Link key={path} to={path} className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${isActive ? 'text-accent' : 'text-muted-foreground hover:text-foreground'}`}>
-              <Icon className="w-5 h-5" />
+            <Link key={path} to={path} className={`flex flex-col items-center gap-0.5 px-2 rounded-lg transition-colors min-w-0 ${
+              prominent ? 'py-1 -mt-3' : 'py-1.5'
+            } ${isActive ? 'text-accent' : 'text-muted-foreground hover:text-foreground'}`}>
+              {prominent ? (
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg ${isActive ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+              ) : (
+                <Icon className="w-5 h-5" />
+              )}
               <span className="text-[10px] font-medium truncate">{label}</span>
             </Link>
           );

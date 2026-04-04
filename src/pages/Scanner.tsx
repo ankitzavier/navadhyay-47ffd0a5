@@ -1,24 +1,27 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AdminLayout from '@/components/AdminLayout';
-import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard } from 'lucide-react';
+import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { QRCodeSVG } from 'qrcode.react';
 
 const Scanner = () => {
   const { data: library } = useLibrary();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const mode = searchParams.get('mode') || 'entry';
   const [scanResult, setScanResult] = useState<any>(null);
   const [manualCode, setManualCode] = useState('');
   const [useManual, setUseManual] = useState(true);
   const [processing, setProcessing] = useState(false);
+  const [showMasterQR, setShowMasterQR] = useState(false);
   const scannerRef = useRef<HTMLDivElement>(null);
 
   const processCode = async (code: string) => {
@@ -67,19 +70,46 @@ const Scanner = () => {
   return (
     <AdminLayout title={mode === 'entry' ? 'Scan Entry' : 'Scan Exit'}>
       <div className="max-w-lg mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6 md:hidden">
-          <h1 className="text-xl font-bold text-foreground">{mode === 'entry' ? 'Scan Entry' : 'Scan Exit'}</h1>
+        <div className="flex items-center gap-3 mb-6 md:hidden">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
+          <h1 className="text-xl font-bold text-foreground flex-1">{mode === 'entry' ? 'Scan Entry' : 'Scan Exit'}</h1>
           <Button variant="outline" size="sm" onClick={() => setUseManual(!useManual)} className="gap-1">
             {useManual ? <ScanLine className="w-4 h-4" /> : <Keyboard className="w-4 h-4" />}
             {useManual ? 'Camera' : 'Manual'}
           </Button>
         </div>
-        <div className="hidden md:flex justify-end mb-4">
+        <div className="hidden md:flex justify-between mb-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1"><ArrowLeft className="w-4 h-4" /> Back</Button>
           <Button variant="outline" size="sm" onClick={() => setUseManual(!useManual)} className="gap-1">
             {useManual ? <ScanLine className="w-4 h-4" /> : <Keyboard className="w-4 h-4" />}
             {useManual ? 'Camera' : 'Manual'}
           </Button>
         </div>
+
+        {/* Master QR Code for Students */}
+        <Card className="border-0 shadow-sm mb-4 cursor-pointer" onClick={() => setShowMasterQR(!showMasterQR)}>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <QrCode className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium text-foreground text-sm">Library Master QR</p>
+                  <p className="text-xs text-muted-foreground">Students scan this to check in/out</p>
+                </div>
+              </div>
+            </div>
+            {showMasterQR && library && (
+              <div className="flex flex-col items-center pt-4 mt-4 border-t border-border">
+                <div className="bg-background p-4 rounded-2xl shadow-inner">
+                  <QRCodeSVG value={`smartlib:${library.id}`} size={180} />
+                </div>
+                <p className="text-xs text-muted-foreground mt-3">Display this QR at the library entrance</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         <div className="flex gap-2 mb-6">
           <Button variant={mode === 'entry' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => { const sp = new URLSearchParams(searchParams); sp.set('mode', 'entry'); window.history.replaceState(null, '', `?${sp}`); setScanResult(null); }}><LogIn className="w-4 h-4" /> Entry</Button>

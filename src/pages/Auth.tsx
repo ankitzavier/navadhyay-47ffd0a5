@@ -100,7 +100,7 @@ const Auth = () => {
                 : 'Library Owner · Hostel & PG Manager'}
             </p>
 
-            {/* Google Sign In - RIGHT AFTER role toggle */}
+            {/* Google Sign In */}
             <Button onClick={handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                 <>
@@ -121,12 +121,6 @@ const Auth = () => {
               <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-3 text-muted-foreground">or use email</span></div>
             </div>
 
-            {/* Auth Mode Toggle */}
-            <div className="flex rounded-lg bg-muted/50 p-0.5 gap-0.5">
-              <button onClick={() => setAuthMode('login')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'login' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Log In</button>
-              <button onClick={() => setAuthMode('signup')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'signup' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Sign Up</button>
-            </div>
-
             {/* Email Form */}
             <div className="space-y-3">
               {authMode === 'signup' && (
@@ -142,6 +136,12 @@ const Auth = () => {
               <Button className="w-full h-11" onClick={handleEmailAuth} disabled={loading}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-4 h-4 mr-2" />{authMode === 'signup' ? 'Sign Up' : 'Log In'}</>}
               </Button>
+            </div>
+
+            {/* Auth Mode Toggle - BELOW submit button */}
+            <div className="flex rounded-lg bg-muted/50 p-0.5 gap-0.5">
+              <button onClick={() => setAuthMode('login')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'login' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Log In</button>
+              <button onClick={() => setAuthMode('signup')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'signup' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Sign Up</button>
             </div>
           </CardContent>
         </Card>

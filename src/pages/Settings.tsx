@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLibrary } from '@/hooks/useLibrary';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -7,13 +8,14 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 
 const Settings = () => {
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ name: '', address: '', total_seats: 0, pricing_model: 'monthly', hourly_rate: 0, monthly_rate: 0, opening_time: '06:00', closing_time: '22:00' });
 
@@ -34,7 +36,10 @@ const Settings = () => {
   return (
     <AdminLayout title="Library Settings">
       <div className="max-w-2xl mx-auto px-4 py-6">
-        <h1 className="text-xl font-bold text-foreground mb-6 md:hidden">Library Settings</h1>
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
+          <h1 className="text-xl font-bold text-foreground">Library Settings</h1>
+        </div>
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 space-y-4">
             <div><Label>Library Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-11" /></div>
