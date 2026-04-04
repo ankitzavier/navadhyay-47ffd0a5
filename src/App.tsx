@@ -25,6 +25,7 @@ import StudentProfile from "./pages/student/StudentProfile";
 import MyLibrary from "./pages/student/MyLibrary";
 import StudentMore from "./pages/student/StudentMore";
 import LibraryDetail from "./pages/student/LibraryDetail";
+import StudentScanner from "./pages/student/StudentScanner";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
