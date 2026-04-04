@@ -106,11 +106,11 @@ const MembershipRequests = () => {
                             </div>
                             <div className="flex gap-2">
                               <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected' })} disabled={updateMutation.isPending}>
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: req.profiles?.display_name ? library?.name || 'Library' : 'Library' })} disabled={updateMutation.isPending}>
                                 <XCircle className="w-4 h-4" />
                               </Button>
                               <Button size="sm" className="h-9 gap-1"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved' })} disabled={updateMutation.isPending}>
+                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library' })} disabled={updateMutation.isPending}>
                                 <CheckCircle className="w-4 h-4" /> Approve
                               </Button>
                             </div>
