@@ -41,9 +41,9 @@ const StudentSearch = () => {
     const fetchData = async () => {
       setLoading(true);
       if (type === 'library' || type === 'coaching') {
-        let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model');
-        if (type === 'coaching') q = q.eq('business_type' as any, 'coaching');
-        else q = q.eq('business_type' as any, 'library');
+        let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model') as any;
+        if (type === 'coaching') q = q.eq('business_type', 'coaching');
+        else q = q.eq('business_type', 'library');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
         const { data } = await q.limit(20);
