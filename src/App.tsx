@@ -28,6 +28,8 @@ import LibraryDetail from "./pages/student/LibraryDetail";
 import StudentScanner from "./pages/student/StudentScanner";
 import StudentListings from "./pages/student/StudentListings";
 import CreateListing from "./pages/student/CreateListing";
+import StudentChat from "./pages/student/StudentChat";
+import StaffManagement from "./pages/StaffManagement";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -78,6 +80,7 @@ const AppRoutes = () => {
       <Route path="/settings" element={<AdminRoute><Settings /></AdminRoute>} />
       <Route path="/attendance-history" element={<AdminRoute><AttendanceHistory /></AdminRoute>} />
       <Route path="/membership-requests" element={<AdminRoute><MembershipRequests /></AdminRoute>} />
+      <Route path="/staff" element={<AdminRoute><StaffManagement /></AdminRoute>} />
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
@@ -89,6 +92,7 @@ const AppRoutes = () => {
       <Route path="/student/library/:id" element={<StudentRoute><LibraryDetail /></StudentRoute>} />
       <Route path="/student/listings" element={<StudentRoute><StudentListings /></StudentRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
+      <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
