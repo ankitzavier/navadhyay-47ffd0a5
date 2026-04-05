@@ -310,6 +310,36 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          created_at: string | null
+          id: string
+          library_id: string
+          read: boolean | null
+          receiver_id: string
+          sender_id: string
+          text: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          library_id: string
+          read?: boolean | null
+          receiver_id: string
+          sender_id: string
+          text: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          library_id?: string
+          read?: boolean | null
+          receiver_id?: string
+          sender_id?: string
+          text?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -386,6 +416,9 @@ export type Database = {
         Row: {
           avatar_url: string | null
           city: string | null
+          class_name: string | null
+          college_name: string | null
+          course: string | null
           created_at: string
           display_name: string | null
           id: string
@@ -395,6 +428,9 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           city?: string | null
+          class_name?: string | null
+          college_name?: string | null
+          course?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -404,10 +440,40 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           city?: string | null
+          class_name?: string | null
+          college_name?: string | null
+          course?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          created_at: string | null
+          id: string
+          library_id: string
+          rating: number
+          text: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          library_id: string
+          rating: number
+          text?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          library_id?: string
+          rating?: number
+          text?: string | null
           user_id?: string
         }
         Relationships: []
@@ -456,6 +522,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      staff: {
+        Row: {
+          created_at: string | null
+          id: string
+          library_id: string
+          name: string
+          phone: string | null
+          role: string
+          status: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          library_id: string
+          name: string
+          phone?: string | null
+          role?: string
+          status?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          library_id?: string
+          name?: string
+          phone?: string | null
+          role?: string
+          status?: string | null
+        }
+        Relationships: []
       }
       student_memberships: {
         Row: {
