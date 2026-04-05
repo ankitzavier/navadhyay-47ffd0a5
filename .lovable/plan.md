@@ -1,118 +1,94 @@
 
 
-# Comprehensive UI Overhaul: Auth, Student, Admin, Attendance, Analytics, Notifications
+# Enhanced Analytics, Onboarding Types, Coaching Category, and Discovery Filters
 
 ## Overview
-This is a large upgrade covering: (1) Auth page login/signup layout fix, (2) Library detail with inquiry form + reviews, (3) Student attendance calendar with color-coded days, (4) Student scanner direct scan, (5) My Library expanded details, (6) Admin master QR code, (7) Admin attendance UI with horizontal calendar + member selector + export, (8) Admin seat management with member list below, (9) Analytics as separate pro section in More, (10) Notice board for admin + student, (11) Back button on every page, (12) Student bottom nav with tools section.
+This upgrade adds: (1) Pro-level analytics with occupancy/growth/revenue charts, (2) Business type selection in onboarding (Library, Hostel, PG, Coaching, School), (3) Coaching as a new discoverable category, (4) Login page back button, (5) City/area/location filters in Discover, (6) Student listing system with access codes for rooms/services.
 
 ---
 
-## 1. Auth Page Fix
-- Move Login/Signup toggle buttons **below** the main submit button (bottom of card)
-- Keep role toggle at top, Google button next, email form, submit button, then auth mode toggle at very bottom
+## 1. Pro Analytics (`src/pages/Analytics.tsx`)
+Add new chart sections with tabs:
+- **Occupancy Rate**: Daily occupancy % (occupied seats / total seats) as area chart
+- **Member Growth**: Monthly new members trend as line chart
+- **Revenue Breakdown**: Pie/donut chart showing revenue by billing type
+- **Retention Rate**: Members who renewed vs churned
+- Summary cards with animated counters and gradient backgrounds
+- Time range filter (7 days / 30 days / 90 days)
 
-## 2. Library Detail Page (Student)
-- Add "Register" button that opens a form: Name, Phone, Address, Preferred Time Shift (dropdown), Inquiry message
-- Below Register: show student reviews section — students who joined can leave a text review
-- Add filter button for reviews
-- Show seat count, timings, pricing, address prominently
-- Back button at top
+## 2. Onboarding Business Type Selection
+Add a **Step 0** before current Step 1 in `src/pages/Onboarding.tsx`:
+- "What type of business do you run?"
+- Options: Library, Hostel, PG, Coaching Center, School
+- Store selection in a new `business_type` column on `libraries` table
+- Adjust subsequent steps based on type (e.g., coaching doesn't need "seats", hostel doesn't need "hourly rate")
 
-## 3. Student Attendance Calendar (My Library)
-- When student clicks a joined library card, expand to show:
-  - Admission date, total payments, attendance count
-  - A **horizontal scrollable calendar** (month view) where:
-    - Green = attended that day
-    - Red = absent/missed
-  - Filter by month selector above calendar
-  - List of attendance entries below calendar
+**Database migration**: Add `business_type text default 'library'` to `libraries` table.
 
-## 4. Student Scanner — Direct QR Scan
-- Remove the self check-in button approach
-- Instead: show a camera scanner that reads the **admin's master QR code**
-- When scanned, automatically creates entry/exit log (toggles)
-- Show current status (checked in / not checked in)
-- Keep QR code display for admin to scan as backup
+## 3. Coaching Category
+- Add "Coaching" to student home categories grid and discover search
+- Query `libraries` table where `business_type = 'coaching'`
+- No new table needed — reuse `libraries` with business_type filter
 
-## 5. Admin Master QR Code
-- On the admin Scanner page, add a "My Library QR" section at top showing a **master QR code** (value = library ID)
-- Students scan this QR to check in/out
-- Below: keep existing camera/manual entry scanner for admin to scan student codes
-- Camera viewfinder at top with clean UI
+## 4. Auth Page Back Button
+- Add `ArrowLeft` back button at top-left of `src/pages/Auth.tsx` that navigates to `/` (landing)
 
-## 6. Admin Attendance UI Redesign
-- Top: **Member selector dropdown** (select a member to view their history)
-- Below: **Horizontal scrollable calendar** showing days, color-coded (green = present, red = absent)
-- Below calendar: **Table/list** showing entry time, exit time, duration, seat number for selected date
-- Name column and all details shown horizontally
-- **Export buttons**: PDF, Excel, Google Sheets
-- Date range filter
+## 5. Discovery Filters (`src/pages/student/StudentSearch.tsx`)
+- Add filter bar below search: City dropdown, Area input, type tabs (All, Library, Hostel, PG, Coaching)
+- Filter results by city/area using `.ilike()` queries
+- Horizontal scrollable filter chips
 
-## 7. Admin Seat Management — Member List Below
-- Keep existing seat grid
-- Add a **member list** below seats showing: Name, Entry Time, Exit Time, Shift/Time, Join Date
-- Export option (PDF + Excel)
+## 6. Student Listings & Access Codes
+- New `listings` table: id, user_id, type (room_rent, coaching, service), title, description, price, access_code (6-digit), contact, city, area, created_at
+- Student home gets a `+` FAB button to create listings
+- New page `src/pages/student/StudentListings.tsx` showing own listings with access codes
+- Other students can find listings in Discover section
+- Access code displayed prominently on each listing card
 
-## 8. Analytics as Separate Pro Section
-- Move Analytics out of sidebar nav into **More** page as a premium-looking section
-- Add more charts: occupancy rate, member growth, revenue breakdown, peak days
-- Better card layouts with gradients
-
-## 9. Notice Board
-- **Admin More page**: Add "Notices" section where admin can create notices (title + message)
-- Notices get stored in `notifications` table with type = 'notice' and sent to all students of that library
-- **Student More page**: Add "Notices" section at top showing library-specific notices
-  - Each notice shows which library it's from
-  - Sorted by date
-
-### Database: Need a migration to allow admin to insert notifications for all students of their library (batch insert)
-
-## 10. Back Button on Every Page
-- Add `ArrowLeft` back button at top-left of every inner page (not home/dashboard)
-- Uses `navigate(-1)`
-
-## 11. Student Bottom Nav Update
-- Keep 5 tabs: Home, Discover, Scanner, My Library, More
-- In between Discover and Scanner, the Scanner icon should be more prominent (slightly larger, centered)
-- Add small tools/chat icons in the student More page (future tools heading)
-
-## 12. Membership Approval → Real-time Library Add
-- When admin approves membership, also auto-create a `members` record in the `members` table matching the student's info + unique_code
-- This ensures the attendance system works (it queries `members` table)
-
----
-
-## Database Migration Required
-
+**Database migration**:
 ```sql
--- Add RLS policy for admin to batch-insert notices for their library students
--- No new tables needed - use existing notifications table
--- Need to ensure members record is created on membership approval
+CREATE TABLE public.listings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  type text NOT NULL DEFAULT 'room_rent',
+  title text NOT NULL,
+  description text,
+  price numeric,
+  access_code text DEFAULT lpad(floor(random()*999999)::text, 6, '0'),
+  contact text,
+  city text,
+  area text,
+  created_at timestamptz DEFAULT now()
+);
+ALTER TABLE public.listings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Anyone can view listings" ON public.listings FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Users can manage own listings" ON public.listings FOR ALL USING (auth.uid() = user_id);
 ```
 
-No new tables. The existing `notifications` table handles notices. A database function or app-level logic will handle batch-inserting notices.
+## 7. Tab UI Consistency
+- Ensure all tab components use the same rounded-xl mobile-style toggle on both mobile and desktop (match the auth page role toggle style)
+
+## 8. Reviews with Google Links
+- Add `google_maps_link` column to `libraries` table
+- Show Google Maps link on library detail page
+- Reviews already exist — ensure they show in real-time
 
 ---
 
-## Files to Create
-- None (all modifications to existing files)
-
 ## Files to Modify
-- `src/pages/Auth.tsx` — move login/signup toggle below submit
-- `src/pages/student/LibraryDetail.tsx` — inquiry form, reviews, back button
-- `src/pages/student/MyLibrary.tsx` — attendance calendar, expanded library details
-- `src/pages/student/StudentScanner.tsx` — camera scanner for master QR + auto check-in
-- `src/pages/Scanner.tsx` — master QR code display, camera at top
-- `src/pages/AttendanceHistory.tsx` — horizontal calendar, member selector, export
-- `src/pages/Seats.tsx` — member list below seat grid, export
-- `src/pages/Analytics.tsx` — enhanced charts
-- `src/pages/More.tsx` — notices section, analytics link
-- `src/pages/student/StudentMore.tsx` — notices section with library info
-- `src/pages/MembershipRequests.tsx` — auto-create member record on approval
-- `src/pages/Dashboard.tsx` — back button not needed (home page)
-- `src/pages/Members.tsx` — back button
-- `src/pages/Billing.tsx` — back button
-- `src/pages/Settings.tsx` — back button
-- `src/pages/student/StudentSearch.tsx` — back button
-- `src/pages/student/StudentProfile.tsx` — back button
+- `src/pages/Analytics.tsx` — complete rewrite with pro charts, tabs, time filters
+- `src/pages/Onboarding.tsx` — add business type step, adapt fields per type
+- `src/pages/Auth.tsx` — add back button
+- `src/pages/student/StudentHome.tsx` — add Coaching category, + FAB button
+- `src/pages/student/StudentSearch.tsx` — add city/area filter bar, coaching type
+- `src/components/StudentBottomNav.tsx` — no change needed
+
+## Files to Create
+- `src/pages/student/StudentListings.tsx` — create/view own listings with access codes
+- `src/pages/student/CreateListing.tsx` — form to create a new listing
+
+## Database Migrations
+1. Add `business_type` column to `libraries`
+2. Add `google_maps_link` column to `libraries`
+3. Create `listings` table with RLS
 
