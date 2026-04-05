@@ -5,7 +5,7 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
 import AdminLayout from '@/components/AdminLayout';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
-import { Loader2, Users, IndianRupee, Clock, TrendingUp, Target, UserPlus, ArrowLeft } from 'lucide-react';
+import { Loader2, Users, IndianRupee, Clock, TrendingUp, Target, UserPlus, ArrowLeft, Activity } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
@@ -22,7 +22,6 @@ const Analytics = () => {
     queryFn: async () => {
       if (!library) return null;
 
-      // Daily users & revenue
       const days: { date: string; users: number }[] = [];
       const revenue: { date: string; amount: number }[] = [];
       const occupancy: { date: string; rate: number }[] = [];
@@ -39,7 +38,6 @@ const Analytics = () => {
         const dayRevenue = rev?.reduce((s, r) => s + Number(r.amount), 0) ?? 0;
         revenue.push({ date: label, amount: dayRevenue });
 
-        // Occupancy: unique members that day / total seats
         const occ = library.total_seats > 0 ? Math.min(100, Math.round(((count ?? 0) / library.total_seats) * 100)) : 0;
         occupancy.push({ date: label, rate: occ });
       }
@@ -49,9 +47,8 @@ const Analytics = () => {
       const hourCounts: Record<number, number> = {};
       allLogs?.forEach((log) => { const hour = new Date(log.entry_time).getHours(); hourCounts[hour] = (hourCounts[hour] || 0) + 1; });
       const peakHours = Array.from({ length: 16 }, (_, i) => ({ hour: `${(i + 6).toString().padStart(2, '0')}:00`, count: hourCounts[i + 6] || 0 }));
-      const peakHour = Object.entries(hourCounts).sort((a, b) => b[1] - a[1])[0];
 
-      // Member growth (monthly, last 6 months)
+      // Member growth
       const growth: { month: string; members: number }[] = [];
       for (let i = 5; i >= 0; i--) {
         const d = new Date(); d.setMonth(d.getMonth() - i);
@@ -61,19 +58,37 @@ const Analytics = () => {
         growth.push({ month: d.toLocaleDateString('en-IN', { month: 'short' }), members: count ?? 0 });
       }
 
-      // Revenue breakdown by billing_type
+      // Revenue breakdown
       const { data: allBilling } = await supabase.from('billing_records').select('billing_type, amount').eq('library_id', library.id).eq('status', 'paid');
       const revByType: Record<string, number> = {};
       allBilling?.forEach(b => { revByType[b.billing_type] = (revByType[b.billing_type] || 0) + Number(b.amount); });
       const revenueBreakdown = Object.entries(revByType).map(([name, value]) => ({ name, value }));
 
-      // Totals
+      // Today's summary
+      const todayStr = new Date().toISOString().split('T')[0];
+      const { count: todayEntries } = await supabase.from('attendance_logs').select('id', { count: 'exact', head: true }).eq('library_id', library.id).gte('entry_time', `${todayStr}T00:00:00`);
+      const { count: todayExits } = await supabase.from('attendance_logs').select('id', { count: 'exact', head: true }).eq('library_id', library.id).gte('exit_time', `${todayStr}T00:00:00`).not('exit_time', 'is', null);
+      const { count: currentlyInside } = await supabase.from('attendance_logs').select('id', { count: 'exact', head: true }).eq('library_id', library.id).is('exit_time', null);
+
+      // Avg session duration
+      const { data: durationLogs } = await supabase.from('attendance_logs').select('duration_minutes').eq('library_id', library.id).not('duration_minutes', 'is', null).limit(100);
+      const avgDuration = durationLogs && durationLogs.length > 0
+        ? Math.round(durationLogs.reduce((s, l) => s + (l.duration_minutes || 0), 0) / durationLogs.length)
+        : 0;
+
+      // Retention
+      const { count: activeMembers } = await supabase.from('members').select('id', { count: 'exact', head: true }).eq('library_id', library.id).eq('status', 'active');
+      const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+      const { data: recentAttendees } = await supabase.from('attendance_logs').select('member_id').eq('library_id', library.id).gte('entry_time', weekAgo);
+      const uniqueRecent = new Set(recentAttendees?.map(a => a.member_id)).size;
+      const retentionRate = (activeMembers ?? 0) > 0 ? Math.round((uniqueRecent / (activeMembers ?? 1)) * 100) : 0;
+
       const totalUsers = days.reduce((s, d) => s + d.users, 0);
       const totalRevenue = revenue.reduce((s, r) => s + r.amount, 0);
       const avgOccupancy = occupancy.length > 0 ? Math.round(occupancy.reduce((s, o) => s + o.rate, 0) / occupancy.length) : 0;
       const totalMembers = growth.reduce((s, g) => s + g.members, 0);
 
-      return { days, revenue, occupancy, peakHours, growth, revenueBreakdown, totalUsers, totalRevenue, peakHour, avgOccupancy, totalMembers };
+      return { days, revenue, occupancy, peakHours, growth, revenueBreakdown, totalUsers, totalRevenue, avgOccupancy, totalMembers, todayEntries: todayEntries ?? 0, todayExits: todayExits ?? 0, currentlyInside: currentlyInside ?? 0, avgDuration, retentionRate };
     },
     enabled: !!library,
   });
@@ -95,7 +110,28 @@ const Analytics = () => {
           <h1 className="text-xl font-bold text-foreground">Pro Analytics</h1>
         </div>
 
-        {/* Time Range Toggle */}
+        {/* Today's Summary */}
+        <Card className="border-0 shadow-sm mb-5 bg-gradient-to-r from-accent/5 to-primary/5">
+          <CardContent className="p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2"><Activity className="w-4 h-4 text-accent" /> Today's Summary</h3>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="text-center">
+                <p className="text-xl font-bold text-foreground">{analytics?.todayEntries ?? 0}</p>
+                <p className="text-[10px] text-muted-foreground">Entries</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xl font-bold text-foreground">{analytics?.todayExits ?? 0}</p>
+                <p className="text-[10px] text-muted-foreground">Exits</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xl font-bold text-green-600">{analytics?.currentlyInside ?? 0}</p>
+                <p className="text-[10px] text-muted-foreground">Inside Now</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Time Range */}
         <div className="flex rounded-xl bg-muted p-1 gap-1 mb-5">
           {([7, 30, 90] as const).map(r => (
             <button key={r} onClick={() => setRange(r)}
@@ -120,8 +156,8 @@ const Analytics = () => {
           {[
             { icon: Users, label: `${range}-Day Users`, value: analytics?.totalUsers ?? 0, color: 'text-accent', bg: 'from-accent/10 to-accent/5' },
             { icon: IndianRupee, label: `${range}-Day Revenue`, value: `₹${analytics?.totalRevenue ?? 0}`, color: 'text-green-500', bg: 'from-green-500/10 to-green-500/5' },
-            { icon: Target, label: 'Avg Occupancy', value: `${analytics?.avgOccupancy ?? 0}%`, color: 'text-orange-500', bg: 'from-orange-500/10 to-orange-500/5' },
-            { icon: UserPlus, label: '6-Month Members', value: analytics?.totalMembers ?? 0, color: 'text-blue-500', bg: 'from-blue-500/10 to-blue-500/5' },
+            { icon: Target, label: 'Retention Rate', value: `${analytics?.retentionRate ?? 0}%`, color: 'text-orange-500', bg: 'from-orange-500/10 to-orange-500/5' },
+            { icon: Clock, label: 'Avg Session', value: `${analytics?.avgDuration ?? 0}m`, color: 'text-blue-500', bg: 'from-blue-500/10 to-blue-500/5' },
           ].map((card, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
               <Card className="border-0 shadow-sm overflow-hidden">
@@ -135,7 +171,7 @@ const Analytics = () => {
           ))}
         </div>
 
-        {/* Charts based on active tab */}
+        {/* Charts */}
         {activeTab === 'overview' && (
           <div className="grid md:grid-cols-2 gap-4">
             <Card className="border-0 shadow-sm"><CardContent className="p-4">
@@ -144,7 +180,6 @@ const Analytics = () => {
                 <BarChart data={analytics?.days ?? []}><XAxis dataKey="date" tick={{ fontSize: 10 }} /><YAxis hide /><Tooltip /><Bar dataKey="users" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} /></BarChart>
               </ResponsiveContainer></div>
             </CardContent></Card>
-
             <Card className="border-0 shadow-sm"><CardContent className="p-4">
               <h3 className="text-sm font-semibold mb-3">Peak Hours</h3>
               <div className="h-44"><ResponsiveContainer width="100%" height="100%">
@@ -191,7 +226,6 @@ const Analytics = () => {
                 </LineChart>
               </ResponsiveContainer></div>
             </CardContent></Card>
-
             <Card className="border-0 shadow-sm"><CardContent className="p-4">
               <h3 className="text-sm font-semibold mb-3">Revenue Breakdown</h3>
               <div className="h-48"><ResponsiveContainer width="100%" height="100%">

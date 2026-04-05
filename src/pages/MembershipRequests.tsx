@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AdminLayout from '@/components/AdminLayout';
-import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft, Mail, MapPin, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -19,17 +19,19 @@ const MembershipRequests = () => {
     queryKey: ['membership-requests', library?.id],
     queryFn: async () => {
       if (!library) return [];
+      // Try joining profiles
       const { data, error } = await supabase
         .from('student_memberships')
-        .select('*, profiles!student_memberships_student_user_id_fkey(display_name, avatar_url, city)')
+        .select('*')
         .eq('library_id', library.id)
         .order('created_at', { ascending: false });
-      if (error) {
-        const { data: fallback } = await supabase
-          .from('student_memberships').select('*').eq('library_id', library.id).order('created_at', { ascending: false });
-        return fallback || [];
-      }
-      return data || [];
+      if (error) return [];
+      // Fetch profiles separately
+      const userIds = [...new Set(data.map((r: any) => r.student_user_id))];
+      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, city, class_name, course, college_name').in('user_id', userIds);
+      const profileMap: Record<string, any> = {};
+      profiles?.forEach((p: any) => { profileMap[p.user_id] = p; });
+      return data.map((r: any) => ({ ...r, profile: profileMap[r.student_user_id] || {} }));
     },
     enabled: !!library,
   });
@@ -44,30 +46,21 @@ const MembershipRequests = () => {
       const { error } = await supabase.from('student_memberships').update(updates).eq('id', id);
       if (error) throw error;
 
-      // Auto-create member record on approval
       if (status === 'approved' && library) {
         const { data: profile } = await supabase.from('profiles').select('display_name').eq('user_id', studentUserId).maybeSingle();
         const memberName = profile?.display_name || 'Student';
-        // Check if member already exists
         const { data: existingMember } = await supabase.from('members').select('id').eq('unique_code', uniqueCode).eq('library_id', library.id).maybeSingle();
         if (!existingMember) {
-          await supabase.from('members').insert({
-            library_id: library.id,
-            name: memberName,
-            phone: 'N/A',
-            unique_code: uniqueCode,
-            subscription_type: 'monthly',
-          });
+          await supabase.from('members').insert({ library_id: library.id, name: memberName, phone: 'N/A', unique_code: uniqueCode, subscription_type: 'monthly' });
         }
       }
 
-      // Send notification
       await supabase.from('notifications').insert({
         user_id: studentUserId,
         title: status === 'approved' ? 'Membership Approved! 🎉' : 'Membership Rejected',
         message: status === 'approved'
           ? `Your membership at ${libraryName} has been approved. You can now check in using your QR code.`
-          : `Your membership request at ${libraryName} was not approved. Please contact the library for details.`,
+          : `Your membership request at ${libraryName} was not approved.`,
         type: status === 'approved' ? 'membership_approved' : 'membership_rejected',
       });
     },
@@ -110,32 +103,41 @@ const MembershipRequests = () => {
                     <motion.div key={req.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
                       <Card className="border-0 shadow-sm border-l-4 border-l-warning">
                         <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-bold text-accent">
-                                  {(req.profiles?.display_name || 'S')[0].toUpperCase()}
-                                </div>
-                                <div>
-                                  <p className="font-semibold text-foreground">{req.profiles?.display_name || 'Student'}</p>
-                                  {req.profiles?.city && <p className="text-xs text-muted-foreground">{req.profiles.city}</p>}
-                                </div>
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-sm font-bold text-accent shrink-0">
+                              {(req.profile?.display_name || 'S')[0].toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-foreground">{req.profile?.display_name || 'Student'}</p>
+                              <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1">
+                                {req.profile?.city && (
+                                  <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><MapPin className="w-2.5 h-2.5" />{req.profile.city}</span>
+                                )}
+                                {req.profile?.class_name && (
+                                  <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><GraduationCap className="w-2.5 h-2.5" />{req.profile.class_name}</span>
+                                )}
+                                {req.profile?.course && (
+                                  <span className="text-[10px] text-muted-foreground">{req.profile.course}</span>
+                                )}
+                                {req.profile?.college_name && (
+                                  <span className="text-[10px] text-muted-foreground">{req.profile.college_name}</span>
+                                )}
                               </div>
                               <div className="flex items-center gap-2 mt-2">
                                 <Badge variant="secondary" className="text-[10px]"><Clock className="w-3 h-3 mr-1" />{req.subscription_type}</Badge>
                                 <span className="text-[10px] text-muted-foreground">{new Date(req.created_at).toLocaleDateString('en-IN')}</span>
                               </div>
                             </div>
-                            <div className="flex gap-2">
-                              <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
-                                <XCircle className="w-4 h-4" />
-                              </Button>
-                              <Button size="sm" className="h-9 gap-1"
-                                onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
-                                <CheckCircle className="w-4 h-4" /> Approve
-                              </Button>
-                            </div>
+                          </div>
+                          <div className="flex gap-2 mt-3 justify-end">
+                            <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
+                              onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
+                              <XCircle className="w-4 h-4" />
+                            </Button>
+                            <Button size="sm" className="h-9 gap-1"
+                              onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
+                              <CheckCircle className="w-4 h-4" /> Approve
+                            </Button>
                           </div>
                         </CardContent>
                       </Card>
@@ -155,9 +157,12 @@ const MembershipRequests = () => {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
-                              {(req.profiles?.display_name || 'S')[0].toUpperCase()}
+                              {(req.profile?.display_name || 'S')[0].toUpperCase()}
                             </div>
-                            <p className="text-sm font-medium text-foreground">{req.profiles?.display_name || 'Student'}</p>
+                            <div>
+                              <p className="text-sm font-medium text-foreground">{req.profile?.display_name || 'Student'}</p>
+                              {req.profile?.class_name && <p className="text-[10px] text-muted-foreground">{req.profile.class_name} {req.profile.course ? `· ${req.profile.course}` : ''}</p>}
+                            </div>
                           </div>
                           <Badge variant={req.status === 'approved' ? 'default' : 'destructive'} className="text-[10px]">{req.status}</Badge>
                         </div>

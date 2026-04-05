@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -60,8 +60,9 @@ const CreateListing = () => {
                 <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="room_rent">🏠 Room Rent</SelectItem>
-                  <SelectItem value="coaching">📚 Coaching</SelectItem>
                   <SelectItem value="service">🔧 Service</SelectItem>
+                  <SelectItem value="notes_books">📖 Notes & Books</SelectItem>
+                  <SelectItem value="home_tuition">🎓 Home Tuition</SelectItem>
                 </SelectContent>
               </Select>
             </div>

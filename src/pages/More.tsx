@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2 } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -23,16 +25,19 @@ const More = () => {
   const [noticeDialog, setNoticeDialog] = useState(false);
   const [noticeForm, setNoticeForm] = useState({ title: '', message: '' });
   const [sending, setSending] = useState(false);
+  const [showListingDialog, setShowListingDialog] = useState(false);
+  const [listingForm, setListingForm] = useState({ type: 'coaching', title: '', description: '', price: '', contact: '', city: '', area: '' });
+  const [listingSaving, setListingSaving] = useState(false);
 
   const menuItems = [
     { icon: UserCheck, label: 'Membership Requests', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Usage & revenue insights' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
+    { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
   ];
 
-  // Fetch notices sent by this admin
   const { data: notices } = useQuery({
     queryKey: ['admin-notices', library?.id],
     queryFn: async () => {
@@ -47,18 +52,10 @@ const More = () => {
   const sendNotice = async () => {
     if (!library || !noticeForm.title || !noticeForm.message) return;
     setSending(true);
-    // Get all approved student memberships for this library
     const { data: memberships } = await supabase.from('student_memberships').select('student_user_id').eq('library_id', library.id).eq('status', 'approved');
-    if (!memberships || memberships.length === 0) {
-      toast.error('No approved students to notify');
-      setSending(false);
-      return;
-    }
+    if (!memberships || memberships.length === 0) { toast.error('No approved students to notify'); setSending(false); return; }
     const notifications = memberships.map(m => ({
-      user_id: m.student_user_id,
-      title: `📢 ${noticeForm.title}`,
-      message: `${library.name}: ${noticeForm.message}`,
-      type: 'notice',
+      user_id: m.student_user_id, title: `📢 ${noticeForm.title}`, message: `${library.name}: ${noticeForm.message}`, type: 'notice',
     }));
     const { error } = await supabase.from('notifications').insert(notifications);
     setSending(false);
@@ -67,6 +64,21 @@ const More = () => {
     setNoticeDialog(false);
     setNoticeForm({ title: '', message: '' });
     queryClient.invalidateQueries({ queryKey: ['admin-notices'] });
+  };
+
+  const createListing = async () => {
+    if (!user || !listingForm.title.trim()) return;
+    setListingSaving(true);
+    const { error } = await supabase.from('listings').insert({
+      user_id: user.id, type: listingForm.type, title: listingForm.title,
+      description: listingForm.description || null, price: listingForm.price ? parseFloat(listingForm.price) : null,
+      contact: listingForm.contact || null, city: listingForm.city || null, area: listingForm.area || null,
+    } as any);
+    setListingSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Listing created!');
+    setShowListingDialog(false);
+    setListingForm({ type: 'coaching', title: '', description: '', price: '', contact: '', city: '', area: '' });
   };
 
   return (
@@ -141,6 +153,12 @@ const More = () => {
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
 
+        {/* Admin FAB */}
+        <button onClick={() => setShowListingDialog(true)}
+          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20">
+          <Plus className="w-6 h-6" />
+        </button>
+
         {/* Send Notice Dialog */}
         <Dialog open={noticeDialog} onOpenChange={setNoticeDialog}>
           <DialogContent className="max-w-sm">
@@ -150,6 +168,41 @@ const More = () => {
               <Textarea placeholder="Notice message..." value={noticeForm.message} onChange={e => setNoticeForm({ ...noticeForm, message: e.target.value })} rows={3} />
               <Button className="w-full" onClick={sendNotice} disabled={sending || !noticeForm.title || !noticeForm.message}>
                 {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send to All Students'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Admin Create Listing Dialog */}
+        <Dialog open={showListingDialog} onOpenChange={setShowListingDialog}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader><DialogTitle>Create Listing</DialogTitle></DialogHeader>
+            <div className="space-y-3 mt-2">
+              <div>
+                <Label>Type</Label>
+                <Select value={listingForm.type} onValueChange={v => setListingForm({ ...listingForm, type: v })}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="coaching">📚 Coaching</SelectItem>
+                    <SelectItem value="library">📖 Library Branch</SelectItem>
+                    <SelectItem value="pg">🏠 PG</SelectItem>
+                    <SelectItem value="hostel">🏨 Hostel</SelectItem>
+                    <SelectItem value="room_rent">🏡 Room</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Title *</Label><Input value={listingForm.title} onChange={e => setListingForm({ ...listingForm, title: e.target.value })} placeholder="Listing title" className="mt-1" /></div>
+              <div><Label>Description</Label><Textarea value={listingForm.description} onChange={e => setListingForm({ ...listingForm, description: e.target.value })} placeholder="Details..." className="mt-1" rows={2} /></div>
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>Price (₹)</Label><Input type="number" value={listingForm.price} onChange={e => setListingForm({ ...listingForm, price: e.target.value })} className="mt-1" /></div>
+                <div><Label>Contact</Label><Input value={listingForm.contact} onChange={e => setListingForm({ ...listingForm, contact: e.target.value })} className="mt-1" /></div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>City</Label><Input value={listingForm.city} onChange={e => setListingForm({ ...listingForm, city: e.target.value })} className="mt-1" /></div>
+                <div><Label>Area</Label><Input value={listingForm.area} onChange={e => setListingForm({ ...listingForm, area: e.target.value })} className="mt-1" /></div>
+              </div>
+              <Button className="w-full" onClick={createListing} disabled={listingSaving || !listingForm.title.trim()}>
+                {listingSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Listing'}
               </Button>
             </div>
           </DialogContent>

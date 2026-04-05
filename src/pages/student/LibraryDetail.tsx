@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { ArrowLeft, MapPin, Clock, IndianRupee, Armchair, Loader2, CheckCircle } from 'lucide-react';
+import { ArrowLeft, MapPin, Clock, IndianRupee, Armchair, Loader2, CheckCircle, Navigation, Star, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -23,6 +23,10 @@ const LibraryDetail = () => {
   const queryClient = useQueryClient();
   const [showInquiry, setShowInquiry] = useState(false);
   const [inquiryForm, setInquiryForm] = useState({ name: '', phone: '', address: '', shift: 'morning', message: '' });
+  const [reviewTab, setReviewTab] = useState<'app' | 'google'>('app');
+  const [reviewForm, setReviewForm] = useState({ rating: 5, text: '' });
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [ratingFilter, setRatingFilter] = useState<number | null>(null);
 
   const { data: library, isLoading } = useQuery({
     queryKey: ['library-detail', id],
@@ -55,6 +59,29 @@ const LibraryDetail = () => {
     enabled: !!id,
   });
 
+  const { data: reviews } = useQuery({
+    queryKey: ['library-reviews', id, ratingFilter],
+    queryFn: async () => {
+      let q = supabase.from('reviews').select('*').eq('library_id', id!).order('created_at', { ascending: false });
+      if (ratingFilter) q = q.eq('rating', ratingFilter);
+      const { data } = await q;
+      // Fetch profile names
+      if (data && data.length > 0) {
+        const userIds = [...new Set(data.map((r: any) => r.user_id))];
+        const { data: profiles } = await supabase.from('profiles').select('user_id, display_name').in('user_id', userIds);
+        const profileMap: Record<string, string> = {};
+        profiles?.forEach((p: any) => { profileMap[p.user_id] = p.display_name || 'Student'; });
+        return data.map((r: any) => ({ ...r, display_name: profileMap[r.user_id] || 'Student' }));
+      }
+      return data || [];
+    },
+    enabled: !!id,
+  });
+
+  const avgRating = reviews && reviews.length > 0
+    ? (reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length).toFixed(1)
+    : null;
+
   const registerMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from('student_memberships').insert({
@@ -69,6 +96,18 @@ const LibraryDetail = () => {
     },
     onError: (err: any) => toast.error(err.message),
   });
+
+  const submitReview = async () => {
+    if (!user || !id) return;
+    const { error } = await supabase.from('reviews').insert({
+      library_id: id, user_id: user.id, rating: reviewForm.rating, text: reviewForm.text || null,
+    } as any);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Review posted!');
+    setShowReviewForm(false);
+    setReviewForm({ rating: 5, text: '' });
+    queryClient.invalidateQueries({ queryKey: ['library-reviews'] });
+  };
 
   if (isLoading) {
     return (
@@ -99,6 +138,14 @@ const LibraryDetail = () => {
                 </div>
               )}
 
+              {/* Google Maps Directions */}
+              {library.google_maps_link && (
+                <a href={library.google_maps_link} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent/10 text-accent text-sm font-medium hover:bg-accent/20 transition-colors w-fit">
+                  <Navigation className="w-4 h-4" /> Get Directions
+                </a>
+              )}
+
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 {library.opening_time && library.closing_time && (
                   <div className="flex items-center gap-1">
@@ -116,6 +163,14 @@ const LibraryDetail = () => {
                 <div className="flex items-center gap-2">
                   <Armchair className="w-4 h-4 text-accent" />
                   <span className="text-sm font-medium">{seatInfo.available} / {seatInfo.total} seats available</span>
+                </div>
+              )}
+
+              {avgRating && (
+                <div className="flex items-center gap-2">
+                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  <span className="text-sm font-semibold">{avgRating}</span>
+                  <span className="text-xs text-muted-foreground">({reviews?.length} reviews)</span>
                 </div>
               )}
 
@@ -138,6 +193,104 @@ const LibraryDetail = () => {
             </CardContent>
           </Card>
         </motion.div>
+
+        {/* Reviews Section */}
+        <div className="mt-6">
+          <h2 className="text-lg font-bold text-foreground mb-3">Reviews</h2>
+
+          {/* Review Tabs */}
+          <div className="flex rounded-xl bg-muted p-1 gap-1 mb-4">
+            <button onClick={() => setReviewTab('app')}
+              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${reviewTab === 'app' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
+              ⭐ App Reviews
+            </button>
+            <button onClick={() => setReviewTab('google')}
+              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${reviewTab === 'google' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
+              🌐 Google Reviews
+            </button>
+          </div>
+
+          {reviewTab === 'app' ? (
+            <>
+              {/* Rating Filter */}
+              <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
+                {[null, 5, 4, 3, 2, 1].map(r => (
+                  <button key={r ?? 'all'} onClick={() => setRatingFilter(r)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${ratingFilter === r ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+                    {r === null ? 'All' : `${r} ⭐`}
+                  </button>
+                ))}
+              </div>
+
+              {/* Write Review Button */}
+              {membership?.status === 'approved' && (
+                <Button variant="outline" size="sm" className="mb-3 gap-1" onClick={() => setShowReviewForm(!showReviewForm)}>
+                  <MessageCircle className="w-3 h-3" /> Write Review
+                </Button>
+              )}
+
+              {showReviewForm && (
+                <Card className="border-0 shadow-sm mb-4">
+                  <CardContent className="p-4 space-y-3">
+                    <div>
+                      <Label className="text-xs">Rating</Label>
+                      <div className="flex gap-1 mt-1">
+                        {[1, 2, 3, 4, 5].map(s => (
+                          <button key={s} onClick={() => setReviewForm({ ...reviewForm, rating: s })}>
+                            <Star className={`w-6 h-6 ${s <= reviewForm.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <Textarea placeholder="Share your experience..." value={reviewForm.text} onChange={e => setReviewForm({ ...reviewForm, text: e.target.value })} rows={2} />
+                    <Button size="sm" onClick={submitReview}>Submit Review</Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Reviews List */}
+              {reviews && reviews.length > 0 ? (
+                <div className="space-y-3">
+                  {reviews.map((r: any) => (
+                    <Card key={r.id} className="border-0 shadow-sm">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium text-foreground">{r.display_name}</span>
+                          <span className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                        </div>
+                        <div className="flex gap-0.5 mb-2">
+                          {[1, 2, 3, 4, 5].map(s => (
+                            <Star key={s} className={`w-3.5 h-3.5 ${s <= r.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/30'}`} />
+                          ))}
+                        </div>
+                        {r.text && <p className="text-sm text-muted-foreground">{r.text}</p>}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-6">No reviews yet. Be the first!</p>
+              )}
+            </>
+          ) : (
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-6 text-center">
+                {library.google_maps_link ? (
+                  <>
+                    <p className="text-sm text-muted-foreground mb-3">See what others are saying on Google</p>
+                    <a href={library.google_maps_link} target="_blank" rel="noopener noreferrer">
+                      <Button variant="outline" className="gap-2">
+                        <Navigation className="w-4 h-4" /> View on Google Maps
+                      </Button>
+                    </a>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Google Maps link not available for this library</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
         {/* Inquiry / Registration Dialog */}
         <Dialog open={showInquiry} onOpenChange={setShowInquiry}>
