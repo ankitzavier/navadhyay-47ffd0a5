@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ const categories = [
   { icon: BookOpen, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
   { icon: Building2, label: 'Hostels', color: 'bg-green-500/10 text-green-600', path: '/student/search?type=hostel' },
   { icon: Home, label: 'PG / Rooms', color: 'bg-orange-500/10 text-orange-600', path: '/student/search?type=pg' },
+  { icon: GraduationCap, label: 'Coaching', color: 'bg-blue-500/10 text-blue-600', path: '/student/search?type=coaching' },
 ];
 
 const StudentHome = () => {
@@ -68,7 +69,7 @@ const StudentHome = () => {
       <div className="px-4 mt-4 max-w-lg mx-auto">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search libraries, hostels, PGs..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+          <Input placeholder="Search libraries, hostels, coaching..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             className="pl-10 h-12 bg-muted/50 border-0 rounded-xl" />
         </div>
       </div>
@@ -76,12 +77,12 @@ const StudentHome = () => {
       {/* Categories */}
       <div className="px-4 mt-6 max-w-lg mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Browse</h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-4 gap-3">
           {categories.map(({ icon: Icon, label, color, path }, i) => (
             <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-              onClick={() => navigate(path)} className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
-              <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
-              <span className="text-xs font-medium text-foreground">{label}</span>
+              onClick={() => navigate(path)} className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+              <span className="text-[11px] font-medium text-foreground">{label}</span>
             </motion.button>
           ))}
         </div>
@@ -126,6 +127,12 @@ const StudentHome = () => {
           <p className="text-sm text-muted-foreground">Browse nearby libraries with real-time seat availability, pricing, and reviews.</p>
         </motion.div>
       </div>
+
+      {/* FAB - Create Listing */}
+      <button onClick={() => navigate('/student/create-listing')}
+        className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20">
+        <Plus className="w-6 h-6" />
+      </button>
 
       <StudentBottomNav />
     </div>
