@@ -165,9 +165,11 @@ export type Database = {
         Row: {
           address: string | null
           admin_id: string
+          business_type: string
           closing_time: string | null
           created_at: string
           discount_info: Json | null
+          google_maps_link: string | null
           hourly_rate: number | null
           id: string
           images: string[] | null
@@ -181,9 +183,11 @@ export type Database = {
         Insert: {
           address?: string | null
           admin_id: string
+          business_type?: string
           closing_time?: string | null
           created_at?: string
           discount_info?: Json | null
+          google_maps_link?: string | null
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
@@ -197,9 +201,11 @@ export type Database = {
         Update: {
           address?: string | null
           admin_id?: string
+          business_type?: string
           closing_time?: string | null
           created_at?: string
           discount_info?: Json | null
+          google_maps_link?: string | null
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
@@ -209,6 +215,48 @@ export type Database = {
           pricing_model?: string
           total_seats?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      listings: {
+        Row: {
+          access_code: string | null
+          area: string | null
+          city: string | null
+          contact: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          price: number | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          access_code?: string | null
+          area?: string | null
+          city?: string | null
+          contact?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          price?: number | null
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          access_code?: string | null
+          area?: string | null
+          city?: string | null
+          contact?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          price?: number | null
+          title?: string
+          type?: string
+          user_id?: string
         }
         Relationships: []
       }
