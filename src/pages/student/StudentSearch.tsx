@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ const typeOptions = [
   { key: 'pg', label: 'PG / Rooms' },
   { key: 'coaching', label: 'Coaching' },
   { key: 'listings', label: 'Listings' },
+  { key: 'notes', label: 'Notes' },
 ];
 
 const StudentSearch = () => {
@@ -33,6 +34,8 @@ const StudentSearch = () => {
   const [loading, setLoading] = useState(true);
   const [type, setType] = useState(searchParams.get('type') || 'library');
   const [cityFilter, setCityFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState('');
+  const [districtFilter, setDistrictFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
@@ -46,33 +49,42 @@ const StudentSearch = () => {
         else q = q.eq('business_type', 'library');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
+        if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
+        if (districtFilter) q = q.ilike('address', `%${districtFilter}%`);
         const { data } = await q.limit(20);
         setLibraries(data || []);
       } else if (type === 'hostel') {
         let q = supabase.from('hostels').select('id, name, address, city, rent, amenities');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
+        if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
         const { data } = await q.limit(20);
         setHostels(data || []);
       } else if (type === 'pg') {
         let q = supabase.from('pgs').select('id, name, address, city, rent, amenities');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
+        if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
         const { data } = await q.limit(20);
         setPgs(data || []);
-      } else if (type === 'listings') {
+      } else if (type === 'listings' || type === 'notes') {
         let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code');
+        if (type === 'notes') q = q.eq('type', 'notes_books');
         if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
+        if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);
         const { data } = await q.limit(20);
         setListings((data as any) || []);
       }
       setLoading(false);
     };
     fetchData();
-  }, [debouncedQuery, type, cityFilter]);
+  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter]);
 
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
+  const hasActiveFilters = cityFilter || areaFilter || districtFilter;
+
+  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -87,7 +99,7 @@ const StudentSearch = () => {
           <Input placeholder={`Search ${activeLabel.toLowerCase()}...`} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10 h-11 rounded-xl" />
         </div>
 
-        {/* Type tabs - horizontal scroll */}
+        {/* Type tabs */}
         <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
           {typeOptions.map(t => (
             <button key={t.key} onClick={() => setType(t.key)}
@@ -97,17 +109,22 @@ const StudentSearch = () => {
           ))}
         </div>
 
-        {/* Filter toggle */}
-        <div className="flex items-center gap-2 mb-4">
+        {/* Filter toggle & active chips */}
+        <div className="flex items-center gap-2 mb-4 flex-wrap">
           <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-1 text-xs text-muted-foreground px-3 py-1.5 rounded-lg bg-muted hover:bg-muted/80">
             <Filter className="w-3 h-3" /> Filters
           </button>
-          {cityFilter && <Badge variant="secondary" className="text-xs">{cityFilter} ✕</Badge>}
+          {cityFilter && <Badge variant="secondary" className="text-xs gap-1">City: {cityFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setCityFilter('')} /></Badge>}
+          {areaFilter && <Badge variant="secondary" className="text-xs gap-1">Area: {areaFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setAreaFilter('')} /></Badge>}
+          {districtFilter && <Badge variant="secondary" className="text-xs gap-1">District: {districtFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setDistrictFilter('')} /></Badge>}
+          {hasActiveFilters && <button onClick={clearFilters} className="text-[10px] text-destructive font-medium">Clear all</button>}
         </div>
 
         {showFilters && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4">
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4 space-y-2">
             <Input placeholder="Filter by city..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
+            <Input placeholder="Filter by area / mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
+            <Input placeholder="Filter by district..." value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
           </motion.div>
         )}
 
