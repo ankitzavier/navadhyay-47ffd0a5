@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,15 @@ import { motion } from 'framer-motion';
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
+interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; }
+
+const typeOptions = [
+  { key: 'library', label: 'Libraries' },
+  { key: 'hostel', label: 'Hostels' },
+  { key: 'pg', label: 'PG / Rooms' },
+  { key: 'coaching', label: 'Coaching' },
+  { key: 'listings', label: 'Listings' },
+];
 
 const StudentSearch = () => {
   const [searchParams] = useSearchParams();
@@ -20,53 +29,92 @@ const StudentSearch = () => {
   const [libraries, setLibraries] = useState<Library[]>([]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [pgs, setPgs] = useState<PG[]>([]);
+  const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
-  const type = searchParams.get('type') || 'library';
+  const [type, setType] = useState(searchParams.get('type') || 'library');
+  const [cityFilter, setCityFilter] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      if (type === 'library') {
-        let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model');
+      if (type === 'library' || type === 'coaching') {
+        let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model') as any;
+        if (type === 'coaching') q = q.eq('business_type', 'coaching');
+        else q = q.eq('business_type', 'library');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
+        if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
         const { data } = await q.limit(20);
         setLibraries(data || []);
       } else if (type === 'hostel') {
         let q = supabase.from('hostels').select('id, name, address, city, rent, amenities');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
+        if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
         const { data } = await q.limit(20);
         setHostels(data || []);
-      } else {
+      } else if (type === 'pg') {
         let q = supabase.from('pgs').select('id, name, address, city, rent, amenities');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
+        if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
         const { data } = await q.limit(20);
         setPgs(data || []);
+      } else if (type === 'listings') {
+        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code');
+        if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
+        if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
+        const { data } = await q.limit(20);
+        setListings((data as any) || []);
       }
       setLoading(false);
     };
     fetchData();
-  }, [debouncedQuery, type]);
+  }, [debouncedQuery, type, cityFilter]);
 
-  const typeLabel = type === 'hostel' ? 'Hostels' : type === 'pg' ? 'PG / Rooms' : 'Libraries';
+  const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
 
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="px-4 pt-6 max-w-lg mx-auto">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold text-foreground">{typeLabel}</h1>
+          <h1 className="text-xl font-bold text-foreground">Discover</h1>
         </div>
-        <div className="relative mb-5">
+
+        <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder={`Search ${typeLabel.toLowerCase()}...`} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10 h-11 rounded-xl" />
+          <Input placeholder={`Search ${activeLabel.toLowerCase()}...`} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10 h-11 rounded-xl" />
         </div>
+
+        {/* Type tabs - horizontal scroll */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+          {typeOptions.map(t => (
+            <button key={t.key} onClick={() => setType(t.key)}
+              className={`px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${type === t.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Filter toggle */}
+        <div className="flex items-center gap-2 mb-4">
+          <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-1 text-xs text-muted-foreground px-3 py-1.5 rounded-lg bg-muted hover:bg-muted/80">
+            <Filter className="w-3 h-3" /> Filters
+          </button>
+          {cityFilter && <Badge variant="secondary" className="text-xs">{cityFilter} ✕</Badge>}
+        </div>
+
+        {showFilters && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4">
+            <Input placeholder="Filter by city..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
+          </motion.div>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" /></div>
-        ) : type === 'library' ? (
-          libraries.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No libraries found</p></div> : (
+        ) : (type === 'library' || type === 'coaching') ? (
+          libraries.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No {activeLabel.toLowerCase()} found</p></div> : (
             <div className="space-y-3">
               {libraries.map((lib, i) => (
                 <motion.div key={lib.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
@@ -97,7 +145,7 @@ const StudentSearch = () => {
               ))}
             </div>
           )
-        ) : (
+        ) : type === 'pg' ? (
           pgs.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No PGs found</p></div> : (
             <div className="space-y-3">
               {pgs.map((p, i) => (
@@ -105,6 +153,25 @@ const StudentSearch = () => {
                   <h3 className="font-semibold text-foreground mb-1">{p.name}</h3>
                   {p.address && <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1"><MapPin className="w-3.5 h-3.5" /><span>{p.address}</span></div>}
                   <div className="flex items-center gap-1 text-sm text-muted-foreground"><IndianRupee className="w-3.5 h-3.5" /><span>₹{p.rent}/mo</span></div>
+                </motion.div>
+              ))}
+            </div>
+          )
+        ) : (
+          listings.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No listings found</p></div> : (
+            <div className="space-y-3">
+              {listings.map((l, i) => (
+                <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border">
+                  <div className="flex items-start justify-between mb-1">
+                    <h3 className="font-semibold text-foreground">{l.title}</h3>
+                    <span className="text-xs font-mono bg-accent/10 text-accent px-2 py-0.5 rounded">{l.access_code}</span>
+                  </div>
+                  {l.description && <p className="text-sm text-muted-foreground mb-1 line-clamp-2">{l.description}</p>}
+                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                    {l.price && <span>₹{l.price}</span>}
+                    {l.city && <span>{l.city}</span>}
+                    {l.area && <span>{l.area}</span>}
+                  </div>
                 </motion.div>
               ))}
             </div>
