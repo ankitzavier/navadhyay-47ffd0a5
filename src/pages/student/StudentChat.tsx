@@ -32,7 +32,7 @@ const StudentChat = () => {
   const activeLib = selectedLibrary || memberships?.[0]?.libraries;
 
   // Fetch messages for selected library
-  const { data: messages: chatMessages } = useQuery({
+  const { data: chatMessages } = useQuery({
     queryKey: ['chat-messages', activeLib?.id, user?.id],
     queryFn: async () => {
       if (!activeLib || !user) return [];
