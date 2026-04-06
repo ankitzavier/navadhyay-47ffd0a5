@@ -9,7 +9,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, Send, Loader2, MessageCircle } from 'lucide-react';
 
 const StudentChat = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedLibrary, setSelectedLibrary] = useState<any>(null);
@@ -75,6 +75,13 @@ const StudentChat = () => {
     if (error) return;
     setMessage('');
     queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+    // Push notification to admin
+    await supabase.from('notifications').insert({
+      user_id: activeLib.admin_id,
+      title: 'New Message',
+      message: `${profile?.display_name || 'A student'} sent you a message`,
+      type: 'new_message',
+    } as any);
   };
 
   return (
