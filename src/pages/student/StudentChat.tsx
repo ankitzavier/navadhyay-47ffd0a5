@@ -9,7 +9,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, Send, Loader2, MessageCircle } from 'lucide-react';
 
 const StudentChat = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedLibrary, setSelectedLibrary] = useState<any>(null);
