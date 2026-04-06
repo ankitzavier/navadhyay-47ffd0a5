@@ -1,82 +1,57 @@
 
 
-# Admin Chat View, Student Onboarding, Sell & Earn UI, Discovery Improvements, Listings Enhancement, Profile Editing
+# Student Home Redesign, Discovery Toggle Fix, Push Notifications, and More Section Updates
 
 ## Overview
-This plan covers 7 areas: (1) Admin chat dashboard to reply to student messages, (2) Student onboarding flow for class/course/college, (3) Sell & Earn section redesign on StudentHome, (4) Discovery page with admin/student switch and explore mode, (5) CreateListing improvements with tags/images/address, (6) Help & Support and Privacy pages, (7) Student profile editing with all fields.
+This plan covers: (1) Push notifications for new messages to admins, (2) Student Home dashboard redesign with new layout order, (3) Discovery page toggle fix (3-state: Student/Admin/Both), (4) My Listings moved to More with Requests/Contact section, (5) Student tools update with Notes, Chatbot, Community, Earn Money options.
 
 ---
 
-## 1. Admin Chat View
-Create `src/pages/AdminChat.tsx`:
-- Left panel: list of students who've messaged (query `messages` table grouped by sender, joined with `profiles` for names)
-- Right panel: conversation view with selected student, realtime subscription
-- Send reply (receiver_id = student's user_id, library_id from admin's library)
-- Add route `/admin/chat` in `App.tsx` under AdminRoute
-- Add "Messages" menu item in `More.tsx` menu list
+## 1. Push Notifications for Admin Messages
+- Create a database trigger or insert a notification row when a student sends a message
+- In `StudentChat.tsx`, after inserting a message, also insert a notification for the admin (receiver) with type `new_message`
+- Admin's `NotificationBell` already picks up new notifications via realtime — no extra work needed
+- Add `new_message: '💬'` to the typeIcon map in `NotificationBell.tsx`
 
-## 2. Student Onboarding Flow
-- When a student logs in for the first time and profile has no `class_name`/`course`/`college_name`, show a profile completion dialog on `StudentHome.tsx`
-- Dialog collects: Display Name, Class, Course, College/School Name, City
-- Updates `profiles` table on submit
-- One-time only — once filled, never shown again
+## 2. Student Home Dashboard Redesign (`StudentHome.tsx`)
+New layout order from top to bottom:
+1. **Header** (same sticky header with welcome + notification bell + avatar)
+2. **Search bar** — heading changed to "Find what you need" as section title above search
+3. **Browse** — horizontal category icons (Libraries, Hostels, PG, Coaching) renamed heading to "Browse"
+4. **Sell & Earn** — 4 horizontal icons (Home Tuition, Notes & Books, Room Rent, Service)
+5. **Your Libraries** — existing membership cards
+6. **Student Tools** — new horizontal scroll section with: Notes, Chatbot, Community, Survey icons
+7. **Earn Money** — small card with Server + Task icons, "Complete small tasks and earn" tagline
 
-## 3. Sell & Earn Section on StudentHome
-Replace the current single card with:
-- "Sell & Earn" heading below search
-- 4 horizontal icon buttons: Home Tuition, Notes & Books, Room Rent, Service
-- Each navigates to `/student/create-listing?type=<type>`
-- Below the Browse categories section, above Your Libraries
+## 3. Discovery Page Toggle Fix (`StudentSearch.tsx`)
+Replace the current admin/student Switch with a 3-button toggle:
+- **Student Posts** / **Admin Posts** / **Both** (default: Both)
+- When "Both" is selected, show all listings regardless of poster type
+- When "Student" is selected, filter listings by non-admin users
+- When "Admin" is selected, filter listings by admin users
+- Both icons should be toggle-off style when not selected, consistent UI
 
-## 4. Discovery Page Improvements
-**`StudentSearch.tsx`:**
-- Add admin/student toggle switch at top next to "Discover" heading — switches between student listings and admin listings (filter by checking if poster has admin role via a simple query or just showing all)
-- Add an "Explore" button next to filters — clicking it expands to a full-page grid view (like Flipkart/Amazon) with horizontal scroll sections for PG, Hostels, Coaching, etc.
-- Show total post count next to admin/student toggle
+## 4. My Listings → More Section with Requests/Contact
+- Keep "My Listings" in `StudentMore.tsx` as-is
+- Add a new "Requests / Contact" card below My Listings that shows all incoming contact requests for the student's listings
+- Query messages or a simple contact request count from notifications
 
-## 5. CreateListing Improvements
-**`CreateListing.tsx`:**
-- Add "Address" field (full address text)
-- Add "Tags" field — comma-separated tags or preset chips (Emergency, Urgent, Featured)
-- Add "Image" upload — upload to `library-images` storage bucket, store URL in a new `image_url` column on `listings` table
-- Add "Google Review Link" field for admin listings
-
-**Database migration**: Add `image_url text`, `tags text[]`, `address text`, `google_review_link text` columns to `listings` table.
-
-## 6. Help & Support and Privacy Pages
-- Create `src/pages/student/HelpSupport.tsx` — FAQ accordion with common questions
-- Create `src/pages/student/PrivacyTerms.tsx` — static privacy policy and terms text
-- Add routes in `App.tsx`
-- Link from `StudentMore.tsx` existing cards
-
-## 7. Student Profile Editing
-**`StudentProfile.tsx`:**
-- Add "Edit Profile" button
-- Editable fields: Display Name, Class, Course, College/School, City
-- Save to `profiles` table
-- Show all current profile info (class, course, college, city, member since)
+## 5. Student More Section Tools Update
+Update the tools grid in `StudentMore.tsx`:
+- Notes (existing)
+- Chatbot (link to chat)
+- Community (placeholder)
+- Earn Money (small tasks — placeholder)
 
 ---
-
-## Database Migration
-```sql
-ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS image_url text;
-ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS tags text[] DEFAULT '{}';
-ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS address text;
-ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS google_review_link text;
-```
-
-## Files to Create
-- `src/pages/AdminChat.tsx` — admin chat dashboard
-- `src/pages/student/HelpSupport.tsx` — FAQ page
-- `src/pages/student/PrivacyTerms.tsx` — privacy/terms page
 
 ## Files to Modify
-- `src/App.tsx` — add routes for AdminChat, HelpSupport, PrivacyTerms
-- `src/pages/More.tsx` — add Messages menu item
-- `src/pages/student/StudentHome.tsx` — Sell & Earn section with 4 icons, student onboarding dialog
-- `src/pages/student/StudentSearch.tsx` — admin/student toggle, explore mode, post counts
-- `src/pages/student/CreateListing.tsx` — address, tags, image upload, google review link fields
-- `src/pages/student/StudentProfile.tsx` — edit profile with all fields
-- `src/pages/student/StudentMore.tsx` — link Help & Privacy pages properly
+- `src/pages/student/StudentChat.tsx` — insert notification on message send
+- `src/components/NotificationBell.tsx` — add `new_message` icon
+- `src/pages/student/StudentHome.tsx` — reorder sections, add Student Tools and Earn Money sections
+- `src/pages/student/StudentSearch.tsx` — replace Switch with 3-state toggle (Student/Admin/Both)
+- `src/pages/student/StudentMore.tsx` — update tools, add Requests/Contact card
+
+## No Database Changes Needed
+Notifications table already supports this. No new migrations required.
 
