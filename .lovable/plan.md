@@ -1,104 +1,67 @@
 
 
-# Earn Money Tasks, Requests/Contact, Chatbot AI, Notes, Discovery & Home Improvements
+# UI Improvements: Earn Section, Notes Filters, Chat Fullscreen, Browse Updates, Listings, and App Naming
 
 ## Overview
-8 changes: (1) Functional Earn Money micro-tasks, (2) Requests/Contact section in More for students & admin, (3) Profile save success popup, (4) StudentHome layout fixes (rename heading, remove Survey, add Earn section with Server+Task icons), (5) Notes tool functional, (6) Chatbot uses Gemini AI instead of admin chat, (7) Community shows "Coming Soon", (8) Discovery filter toggle for Student/Admin moved to right side with proper select dropdown.
+This plan covers 9 changes: (1) "Earn by Doing Small Tasks" becomes "Coming Soon" with PubScale offerwall placeholder, (2) Chatbot goes full-page (hide bottom nav), (3) Notes get time-based filters with horizontal scroll, (4) Browse categories add Notes, Booking, Find Partner, (5) Student listings add "Find Partner" type, (6) Listings detail view when clicked in discovery, (7) Remove review option from student listings, (8) Rename "My Library" in bottom nav, (9) Suggest app names.
 
 ---
 
-## 1. Earn Money: Micro-Task System
+## 1. Earn by Doing Small Tasks → Coming Soon
+**`StudentHome.tsx`**: Replace the Server/Task cards with a single "Coming Soon" card. Remove navigation to `/student/earn`. Show a lock icon with "Earn money by completing tasks — launching soon!" text.
 
-**Database migration**: Create `micro_tasks` table:
-```sql
-CREATE TABLE public.micro_tasks (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title text NOT NULL,
-  description text,
-  reward numeric NOT NULL DEFAULT 0,
-  type text NOT NULL DEFAULT 'task',
-  status text DEFAULT 'open',
-  created_by uuid,
-  claimed_by uuid,
-  created_at timestamptz DEFAULT now()
-);
-ALTER TABLE public.micro_tasks ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Anyone can view open tasks" ON public.micro_tasks FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Users can claim tasks" ON public.micro_tasks FOR UPDATE TO authenticated USING (true);
-CREATE POLICY "Admins can create tasks" ON public.micro_tasks FOR INSERT TO authenticated WITH CHECK (auth.uid() = created_by);
-```
+**`EarnMoney.tsx`**: Show a coming soon state instead of task listings. Keep the page structure for future PubScale offerwall integration.
 
-**New file: `src/pages/student/EarnMoney.tsx`**
-- List available micro-tasks (surveys, small tasks) with reward amounts
-- Students can claim/complete tasks
-- Two tabs: "Server" (data entry type tasks) and "Tasks" (surveys, reviews)
-- Add route `/student/earn` in App.tsx
+## 2. Chatbot Full Page (Hide Nav)
+**`StudentChat.tsx`**: Remove the `<StudentBottomNav />` component. Make the chat input stick to actual bottom (change `bottom-16` to `bottom-0`). This gives a true full-page chat experience like ChatGPT.
 
-## 2. Requests/Contact Section
+## 3. Notes — Time Filters + Horizontal Scroll
+**`StudentNotes.tsx`**:
+- Add horizontal scrollable filter chips below header: "All", "Today", "This Week", "2 Weeks", "This Month"
+- Filter notes by `updatedAt` date relative to current date
+- Keep existing CRUD functionality
 
-**`src/pages/student/StudentMore.tsx`**:
-- Below "My Listings", add "Requests / Contact" card
-- Query notifications where type='contact_request' for the student's listings
-- Show count badge
+## 4. Browse Categories Update
+**`StudentHome.tsx`**: Add 3 more items to the categories horizontal scroll:
+- Notes & Books (links to `/student/search?type=notes`)
+- Booking (coming soon placeholder)
+- Find Partner (links to `/student/search?type=find_partner` or `/student/create-listing?type=find_partner`)
 
-**`src/pages/More.tsx` (admin)**:
-- Add "Listing Inquiries" menu item showing contact requests from students on admin listings
+Change Browse from `grid-cols-4` to horizontal scroll to fit all items.
 
-## 3. Profile Save Success Popup
-- In `StudentHome.tsx` onboarding dialog, after save show a success dialog/toast with checkmark: "Profile Completed!"
-- Use a brief Dialog with success animation before closing
+## 5. Student Listings — Add "Find Partner" Type
+**`CreateListing.tsx`**: Add "Find Partner" as a listing type option alongside Room Rent, Notes & Books, Home Tuition, Service.
+**`StudentSearch.tsx`**: Add "Find Partner" to typeOptions.
+**`StudentListings.tsx`**: Add label for find_partner type.
 
-## 4. StudentHome Layout Fixes
-**`src/pages/student/StudentHome.tsx`**:
-- Rename "Browse" heading to **"Find Your Need"** (as section title for categories)
-- Rename "Student Tools" — keep heading as **"Study Tools"**
-- Remove "Survey" from studentTools array
-- Replace with just: Notes, Chatbot, Community
-- **Earn Money section**: Replace single card with a heading "Earn by Doing Small Tasks" and two icon cards side-by-side: Server (data tasks) and Task (surveys) — both link to `/student/earn`
+## 6. Listing Detail View in Discovery
+**`StudentSearch.tsx`**: When a listing card is clicked, open a Dialog/Sheet showing full details (title, description, price, contact, address, image, tags) instead of just showing a card.
 
-## 5. Notes Tool Functional
-**New file: `src/pages/student/StudentNotes.tsx`**
-- Simple note-taking page with local storage persistence
-- List of notes, create/edit/delete
-- Add route `/student/notes` in App.tsx
-- Update StudentHome and StudentMore to navigate to `/student/notes`
+## 7. Remove Review from Student Listings
+This means the review system on library detail pages stays, but listing cards in discovery won't show a review option. Currently there's no review on listings, so this is already done — just confirm no review UI appears on listing cards.
 
-## 6. Chatbot = AI Chatbot (Gemini)
-**Modify `src/pages/student/StudentChat.tsx`**:
-- Replace the library admin chat with an AI chatbot powered by Gemini
-- Create edge function `supabase/functions/ai-chat/index.ts` that calls Gemini via Lovable AI gateway
-- ChatGPT-like UI: student sends message, gets AI response
-- Keep conversation history in state (not persisted)
-- Admin chat moves to a separate page if needed, or stays as secondary option
+## 8. Rename "My Library" in Bottom Nav
+**`StudentBottomNav.tsx`**: Rename "My Library" to "My Hub" or "Dashboard" — this section will house more than just library info in the future.
 
-## 7. Discovery Filter Toggle Fix
-**`src/pages/student/StudentSearch.tsx`**:
-- Move the Student/Admin/Both toggle to be next to the Filter button on the right side
-- Replace ToggleGroup with a Select dropdown: options "All Posts", "Student Only", "Admin Only"
-- Show it for ALL listing types (not just listings/notes)
-- Place it opposite the Filter button in the same row
-
-## 8. Admin Requests Section
-**`src/pages/More.tsx`**:
-- Add "Listing Inquiries" in menuItems linking to a section showing contact requests
+## 9. App Name Suggestions
+Short, catchy names for a student services platform:
+- **StudyHub** — central hub for study needs
+- **CampusBox** — all campus services in one box
+- **StudyZen** — calm, focused study platform
+- **UniSpot** — find your university spot
+- **StudNest** — student's nest for everything
 
 ---
 
-## Database Migration
-```sql
-CREATE TABLE public.micro_tasks (...);
-```
+## Files to Modify
+- `src/pages/student/StudentHome.tsx` — Browse horizontal scroll, Earn section → Coming Soon
+- `src/pages/student/StudentChat.tsx` — remove bottom nav, full-page chat
+- `src/pages/student/StudentNotes.tsx` — add time filter chips
+- `src/pages/student/StudentSearch.tsx` — add Find Partner type, listing detail dialog
+- `src/pages/student/CreateListing.tsx` — add find_partner type
+- `src/pages/student/StudentListings.tsx` — add find_partner label
+- `src/pages/student/EarnMoney.tsx` — coming soon state
+- `src/components/StudentBottomNav.tsx` — rename "My Library"
 
-## New Files
-- `src/pages/student/EarnMoney.tsx` — micro-task listings
-- `src/pages/student/StudentNotes.tsx` — simple notes tool
-- `supabase/functions/ai-chat/index.ts` — Gemini AI chatbot edge function
-
-## Modified Files
-- `src/App.tsx` — add routes for EarnMoney, StudentNotes
-- `src/pages/student/StudentHome.tsx` — layout fixes, heading renames, remove Survey, Earn section
-- `src/pages/student/StudentChat.tsx` — convert to AI chatbot
-- `src/pages/student/StudentMore.tsx` — add Requests/Contact card, update tool links
-- `src/pages/student/StudentSearch.tsx` — move post filter to dropdown next to filters
-- `src/pages/More.tsx` — add Listing Inquiries menu item
+## No Database Changes Needed
 
