@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, Plus, ShoppingBag } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, ShoppingBag, Wrench, DoorOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -10,6 +10,10 @@ import NotificationBell from '@/components/NotificationBell';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
 const categories = [
   { icon: BookOpen, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
@@ -18,10 +22,20 @@ const categories = [
   { icon: GraduationCap, label: 'Coaching', color: 'bg-blue-500/10 text-blue-600', path: '/student/search?type=coaching' },
 ];
 
+const sellEarnItems = [
+  { icon: GraduationCap, label: 'Home Tuition', color: 'bg-blue-500/10 text-blue-600', type: 'home_tuition' },
+  { icon: PenLine, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', type: 'notes_books' },
+  { icon: DoorOpen, label: 'Room Rent', color: 'bg-orange-500/10 text-orange-600', type: 'room_rent' },
+  { icon: Wrench, label: 'Service', color: 'bg-green-500/10 text-green-600', type: 'service' },
+];
+
 const StudentHome = () => {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '' });
+  const [saving, setSaving] = useState(false);
 
   const { data: memberships } = useQuery({
     queryKey: ['my-memberships-home', user?.id],
@@ -37,8 +51,33 @@ const StudentHome = () => {
     enabled: !!user,
   });
 
+  // Check if student needs onboarding
+  const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
+
+  // Show onboarding dialog once
+  useState(() => {
+    if (needsOnboarding) setShowOnboarding(true);
+  });
+
   const handleSearch = () => {
     if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`);
+  };
+
+  const saveOnboarding = async () => {
+    if (!user) return;
+    setSaving(true);
+    const { error } = await supabase.from('profiles').update({
+      display_name: onboardingForm.display_name || profile?.display_name,
+      class_name: onboardingForm.class_name || null,
+      course: onboardingForm.course || null,
+      college_name: onboardingForm.college_name || null,
+      city: onboardingForm.city || null,
+    }).eq('user_id', user.id);
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Profile updated!');
+    setShowOnboarding(false);
+    window.location.reload();
   };
 
   return (
@@ -71,6 +110,21 @@ const StudentHome = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search libraries, hostels, coaching..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             className="pl-10 h-12 bg-muted/50 border-0 rounded-xl" />
+        </div>
+      </div>
+
+      {/* Sell & Earn */}
+      <div className="px-4 mt-5 max-w-lg mx-auto">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">💰 Sell & Earn</h2>
+        <div className="grid grid-cols-4 gap-3">
+          {sellEarnItems.map(({ icon: Icon, label, color, type }, i) => (
+            <motion.button key={type} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+              onClick={() => navigate(`/student/create-listing?type=${type}`)}
+              className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+              <span className="text-[11px] font-medium text-foreground text-center leading-tight">{label}</span>
+            </motion.button>
+          ))}
         </div>
       </div>
 
@@ -120,28 +174,21 @@ const StudentHome = () => {
         </div>
       )}
 
-      {/* Sell & Earn */}
-      <div className="px-4 mt-6 max-w-lg mx-auto">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-          className="p-5 rounded-2xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20 cursor-pointer"
-          onClick={() => navigate('/student/create-listing')}>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-green-500/20 flex items-center justify-center">
-              <ShoppingBag className="w-5 h-5 text-green-600" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground mb-0.5">💰 Sell & Earn</h3>
-              <p className="text-xs text-muted-foreground">Sell notes, books, or offer tuition services</p>
-            </div>
+      {/* Onboarding Dialog */}
+      <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Complete Your Profile</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground mb-3">Help us personalize your experience</p>
+          <div className="space-y-3">
+            <div><Label>Display Name</Label><Input placeholder="Your name" value={onboardingForm.display_name} onChange={e => setOnboardingForm({ ...onboardingForm, display_name: e.target.value })} className="mt-1" /></div>
+            <div><Label>Class</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={onboardingForm.class_name} onChange={e => setOnboardingForm({ ...onboardingForm, class_name: e.target.value })} className="mt-1" /></div>
+            <div><Label>Course</Label><Input placeholder="e.g., Science, CSE, UPSC" value={onboardingForm.course} onChange={e => setOnboardingForm({ ...onboardingForm, course: e.target.value })} className="mt-1" /></div>
+            <div><Label>College / School</Label><Input placeholder="Your institution name" value={onboardingForm.college_name} onChange={e => setOnboardingForm({ ...onboardingForm, college_name: e.target.value })} className="mt-1" /></div>
+            <div><Label>City</Label><Input placeholder="Your city" value={onboardingForm.city} onChange={e => setOnboardingForm({ ...onboardingForm, city: e.target.value })} className="mt-1" /></div>
+            <Button className="w-full" onClick={saveOnboarding} disabled={saving}>{saving ? 'Saving...' : 'Save & Continue'}</Button>
           </div>
-        </motion.div>
-      </div>
-
-      {/* FAB - Create Listing */}
-      <button onClick={() => navigate('/student/create-listing')}
-        className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20">
-        <Plus className="w-6 h-6" />
-      </button>
+        </DialogContent>
+      </Dialog>
 
       <StudentBottomNav />
     </div>

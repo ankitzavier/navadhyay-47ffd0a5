@@ -28,8 +28,8 @@ const StudentMore = () => {
 
   const tools = [
     { icon: PenLine, label: 'Writing Notes', color: 'bg-accent/10 text-accent', action: () => {} },
-    { icon: GraduationCap, label: 'Home Tuition', color: 'bg-blue-500/10 text-blue-600', action: () => navigate('/student/create-listing') },
-    { icon: ShoppingBag, label: 'Sell & Earn', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/create-listing') },
+    { icon: GraduationCap, label: 'Home Tuition', color: 'bg-blue-500/10 text-blue-600', action: () => navigate('/student/create-listing?type=home_tuition') },
+    { icon: ShoppingBag, label: 'Sell & Earn', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/create-listing?type=notes_books') },
     { icon: MessageCircle, label: 'Chat', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
   ];
 
@@ -117,7 +117,7 @@ const StudentMore = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/help')}>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><HelpCircle className="w-4 h-4 text-foreground" /></div>
               <div className="flex-1">
@@ -128,7 +128,7 @@ const StudentMore = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/privacy')}>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Shield className="w-4 h-4 text-foreground" /></div>
               <div className="flex-1">

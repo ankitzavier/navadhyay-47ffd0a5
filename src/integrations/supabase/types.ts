@@ -221,39 +221,51 @@ export type Database = {
       listings: {
         Row: {
           access_code: string | null
+          address: string | null
           area: string | null
           city: string | null
           contact: string | null
           created_at: string | null
           description: string | null
+          google_review_link: string | null
           id: string
+          image_url: string | null
           price: number | null
+          tags: string[] | null
           title: string
           type: string
           user_id: string
         }
         Insert: {
           access_code?: string | null
+          address?: string | null
           area?: string | null
           city?: string | null
           contact?: string | null
           created_at?: string | null
           description?: string | null
+          google_review_link?: string | null
           id?: string
+          image_url?: string | null
           price?: number | null
+          tags?: string[] | null
           title: string
           type?: string
           user_id: string
         }
         Update: {
           access_code?: string | null
+          address?: string | null
           area?: string | null
           city?: string | null
           contact?: string | null
           created_at?: string | null
           description?: string | null
+          google_review_link?: string | null
           id?: string
+          image_url?: string | null
           price?: number | null
+          tags?: string[] | null
           title?: string
           type?: string
           user_id?: string

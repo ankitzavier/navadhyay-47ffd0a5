@@ -19,6 +19,7 @@ import More from "./pages/More";
 import Settings from "./pages/Settings";
 import AttendanceHistory from "./pages/AttendanceHistory";
 import MembershipRequests from "./pages/MembershipRequests";
+import AdminChat from "./pages/AdminChat";
 import StudentHome from "./pages/student/StudentHome";
 import StudentSearch from "./pages/student/StudentSearch";
 import StudentProfile from "./pages/student/StudentProfile";
@@ -30,6 +31,8 @@ import StudentListings from "./pages/student/StudentListings";
 import CreateListing from "./pages/student/CreateListing";
 import StudentChat from "./pages/student/StudentChat";
 import StaffManagement from "./pages/StaffManagement";
+import HelpSupport from "./pages/student/HelpSupport";
+import PrivacyTerms from "./pages/student/PrivacyTerms";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -81,6 +84,7 @@ const AppRoutes = () => {
       <Route path="/attendance-history" element={<AdminRoute><AttendanceHistory /></AdminRoute>} />
       <Route path="/membership-requests" element={<AdminRoute><MembershipRequests /></AdminRoute>} />
       <Route path="/staff" element={<AdminRoute><StaffManagement /></AdminRoute>} />
+      <Route path="/admin/chat" element={<AdminRoute><AdminChat /></AdminRoute>} />
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
@@ -93,6 +97,8 @@ const AppRoutes = () => {
       <Route path="/student/listings" element={<StudentRoute><StudentListings /></StudentRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
+      <Route path="/student/help" element={<StudentRoute><HelpSupport /></StudentRoute>} />
+      <Route path="/student/privacy" element={<StudentRoute><PrivacyTerms /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
