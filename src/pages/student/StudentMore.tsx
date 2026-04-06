@@ -27,10 +27,10 @@ const StudentMore = () => {
   });
 
   const tools = [
-    { icon: PenLine, label: 'Writing Notes', color: 'bg-accent/10 text-accent', action: () => {} },
-    { icon: GraduationCap, label: 'Home Tuition', color: 'bg-blue-500/10 text-blue-600', action: () => navigate('/student/create-listing?type=home_tuition') },
-    { icon: ShoppingBag, label: 'Sell & Earn', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/create-listing?type=notes_books') },
-    { icon: MessageCircle, label: 'Chat', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
+    { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => {} },
+    { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
+    { icon: GraduationCap, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: () => {} },
+    { icon: ShoppingBag, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => {} },
   ];
 
   return (

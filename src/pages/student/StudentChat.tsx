@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAuth as useAuthFull } from '@/contexts/AuthContext';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, Send, Loader2, MessageCircle } from 'lucide-react';
 
@@ -75,6 +76,13 @@ const StudentChat = () => {
     if (error) return;
     setMessage('');
     queryClient.invalidateQueries({ queryKey: ['chat-messages'] });
+    // Push notification to admin
+    await supabase.from('notifications').insert({
+      user_id: activeLib.admin_id,
+      title: 'New Message',
+      message: `${profile?.display_name || 'A student'} sent you a message`,
+      type: 'new_message',
+    } as any);
   };
 
   return (

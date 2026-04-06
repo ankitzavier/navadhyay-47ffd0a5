@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, ShoppingBag, Wrench, DoorOpen } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, ShoppingBag, Wrench, DoorOpen, MessageCircle, Users, ClipboardList, Server, StickyNote } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -29,6 +29,13 @@ const sellEarnItems = [
   { icon: Wrench, label: 'Service', color: 'bg-green-500/10 text-green-600', type: 'service' },
 ];
 
+const studentTools = [
+  { icon: StickyNote, label: 'Notes', color: 'bg-yellow-500/10 text-yellow-600', action: 'notes' },
+  { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
+  { icon: Users, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
+  { icon: ClipboardList, label: 'Survey', color: 'bg-pink-500/10 text-pink-600', action: 'survey' },
+];
+
 const StudentHome = () => {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
@@ -51,16 +58,18 @@ const StudentHome = () => {
     enabled: !!user,
   });
 
-  // Check if student needs onboarding
   const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
-
-  // Show onboarding dialog once
   useState(() => {
     if (needsOnboarding) setShowOnboarding(true);
   });
 
   const handleSearch = () => {
     if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`);
+  };
+
+  const handleToolAction = (action: string) => {
+    if (action === 'chat') navigate('/student/chat');
+    else toast.info('Coming soon!');
   };
 
   const saveOnboarding = async () => {
@@ -104,12 +113,27 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Search */}
+      {/* Find What You Need */}
       <div className="px-4 mt-4 max-w-lg mx-auto">
+        <h2 className="text-sm font-semibold text-foreground mb-2">Find what you need</h2>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search libraries, hostels, coaching..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             className="pl-10 h-12 bg-muted/50 border-0 rounded-xl" />
+        </div>
+      </div>
+
+      {/* Browse */}
+      <div className="px-4 mt-5 max-w-lg mx-auto">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Browse</h2>
+        <div className="grid grid-cols-4 gap-3">
+          {categories.map(({ icon: Icon, label, color, path }, i) => (
+            <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+              onClick={() => navigate(path)} className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+              <span className="text-[11px] font-medium text-foreground">{label}</span>
+            </motion.button>
+          ))}
         </div>
       </div>
 
@@ -123,20 +147,6 @@ const StudentHome = () => {
               className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
               <span className="text-[11px] font-medium text-foreground text-center leading-tight">{label}</span>
-            </motion.button>
-          ))}
-        </div>
-      </div>
-
-      {/* Categories */}
-      <div className="px-4 mt-6 max-w-lg mx-auto">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Browse</h2>
-        <div className="grid grid-cols-4 gap-3">
-          {categories.map(({ icon: Icon, label, color, path }, i) => (
-            <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-              onClick={() => navigate(path)} className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
-              <span className="text-[11px] font-medium text-foreground">{label}</span>
             </motion.button>
           ))}
         </div>
@@ -173,6 +183,41 @@ const StudentHome = () => {
           </div>
         </div>
       )}
+
+      {/* Student Tools */}
+      <div className="px-4 mt-6 max-w-lg mx-auto">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🛠 Student Tools</h2>
+        <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+          {studentTools.map(({ icon: Icon, label, color, action }, i) => (
+            <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+              onClick={() => handleToolAction(action)}
+              className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95 min-w-[80px]">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+              <span className="text-[11px] font-medium text-foreground">{label}</span>
+            </motion.button>
+          ))}
+        </div>
+      </div>
+
+      {/* Earn Money */}
+      <div className="px-4 mt-5 mb-4 max-w-lg mx-auto">
+        <Card className="border border-border shadow-sm bg-gradient-to-r from-accent/5 to-accent/10 cursor-pointer hover:shadow-md transition-shadow" onClick={() => toast.info('Coming soon!')}>
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="flex gap-2">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                <Server className="w-5 h-5 text-accent" />
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                <ClipboardList className="w-5 h-5 text-accent" />
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="font-semibold text-sm text-foreground">Earn Money 💸</p>
+              <p className="text-xs text-muted-foreground">Complete small tasks and earn easily</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Onboarding Dialog */}
       <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>

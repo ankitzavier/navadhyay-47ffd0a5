@@ -1,18 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, LayoutGrid } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
-interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; }
+interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; }
 
 const typeOptions = [
   { key: 'library', label: 'Libraries' },
@@ -47,9 +47,16 @@ const StudentSearch = () => {
   const [areaFilter, setAreaFilter] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [showAdminPosts, setShowAdminPosts] = useState(false);
+  const [postFilter, setPostFilter] = useState<string>('both');
   const [exploreMode, setExploreMode] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+  const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    supabase.from('user_roles').select('user_id').eq('role', 'admin').then(({ data }) => {
+      setAdminUserIds((data || []).map((r: any) => r.user_id));
+    });
+  }, []);
 
   useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
 
@@ -64,7 +71,7 @@ const StudentSearch = () => {
         if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
         if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
         if (districtFilter) q = q.ilike('address', `%${districtFilter}%`);
-        const { data, count } = await q.limit(20);
+        const { data } = await q.limit(20);
         setLibraries(data || []);
         setTotalCount(data?.length || 0);
       } else if (type === 'hostel') {
@@ -84,19 +91,25 @@ const StudentSearch = () => {
         setPgs(data || []);
         setTotalCount(data?.length || 0);
       } else if (type === 'listings' || type === 'notes') {
-        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags');
+        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id');
         if (type === 'notes') q = q.eq('type', 'notes_books');
         if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
         if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);
-        const { data } = await q.limit(20);
-        setListings((data as any) || []);
-        setTotalCount(data?.length || 0);
+        const { data } = await q.limit(50);
+        let filtered = (data as any) || [];
+        if (postFilter === 'admin' && adminUserIds.length > 0) {
+          filtered = filtered.filter((l: any) => adminUserIds.includes(l.user_id));
+        } else if (postFilter === 'student' && adminUserIds.length > 0) {
+          filtered = filtered.filter((l: any) => !adminUserIds.includes(l.user_id));
+        }
+        setListings(filtered);
+        setTotalCount(filtered.length);
       }
       setLoading(false);
     };
     fetchData();
-  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, showAdminPosts]);
+  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, postFilter, adminUserIds]);
 
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
   const hasActiveFilters = cityFilter || areaFilter || districtFilter;
@@ -145,12 +158,16 @@ const StudentSearch = () => {
           </div>
         </div>
 
-        {/* Admin/Student Toggle */}
-        <div className="flex items-center gap-3 mb-4 p-3 rounded-xl bg-muted/50">
-          <span className="text-xs text-muted-foreground">Student Posts</span>
-          <Switch checked={showAdminPosts} onCheckedChange={setShowAdminPosts} />
-          <span className="text-xs text-muted-foreground">Admin Posts</span>
-        </div>
+        {/* 3-State Post Filter Toggle */}
+        {(type === 'listings' || type === 'notes') && (
+          <div className="mb-4">
+            <ToggleGroup type="single" value={postFilter} onValueChange={(v) => v && setPostFilter(v)} className="w-full bg-muted/50 rounded-xl p-1">
+              <ToggleGroupItem value="student" className="flex-1 rounded-lg text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">Student</ToggleGroupItem>
+              <ToggleGroupItem value="both" className="flex-1 rounded-lg text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">Both</ToggleGroupItem>
+              <ToggleGroupItem value="admin" className="flex-1 rounded-lg text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">Admin</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        )}
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

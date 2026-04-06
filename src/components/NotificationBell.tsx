@@ -48,6 +48,7 @@ const NotificationBell = () => {
     membership_approved: '✅',
     membership_rejected: '❌',
     billing_reminder: '💰',
+    new_message: '💬',
     info: 'ℹ️',
   };
 
