@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, Send, Loader2, Bot, User } from 'lucide-react';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
@@ -98,7 +97,7 @@ const StudentChat = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20 flex flex-col">
+    <div className="h-[100dvh] bg-background flex flex-col">
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center gap-3 max-w-lg mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
@@ -173,7 +172,7 @@ const StudentChat = () => {
         )}
       </div>
 
-      <div className="sticky bottom-16 bg-background border-t border-border px-4 py-3">
+      <div className="bg-background border-t border-border px-4 py-3">
         <div className="flex gap-2 max-w-lg mx-auto">
           <Input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask anything..."
             className="flex-1 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
@@ -181,9 +180,8 @@ const StudentChat = () => {
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>
+        <div className="h-[env(safe-area-inset-bottom)]" />
       </div>
-
-      <StudentBottomNav />
     </div>
   );
 };

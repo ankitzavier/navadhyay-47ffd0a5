@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal, Phone, Tag } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
-interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; }
+interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; contact?: string | null; address?: string | null; google_review_link?: string | null; }
 
 const typeOptions = [
   { key: 'library', label: 'Libraries' },
@@ -21,6 +22,7 @@ const typeOptions = [
   { key: 'coaching', label: 'Coaching' },
   { key: 'listings', label: 'Listings' },
   { key: 'notes', label: 'Notes' },
+  { key: 'find_partner', label: 'Find Partner' },
 ];
 
 const exploreCategories = [
@@ -30,6 +32,7 @@ const exploreCategories = [
   { key: 'library', label: '📖 Libraries', color: 'bg-accent/10' },
   { key: 'notes', label: '📝 Notes & Books', color: 'bg-green-500/10' },
   { key: 'listings', label: '🔧 Services', color: 'bg-pink-500/10' },
+  { key: 'find_partner', label: '🤝 Find Partner', color: 'bg-teal-500/10' },
 ];
 
 const StudentSearch = () => {
@@ -51,6 +54,7 @@ const StudentSearch = () => {
   const [exploreMode, setExploreMode] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
+  const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
   useEffect(() => {
     supabase.from('user_roles').select('user_id').eq('role', 'admin').then(({ data }) => {
@@ -90,9 +94,10 @@ const StudentSearch = () => {
         const { data } = await q.limit(20);
         setPgs(data || []);
         setTotalCount(data?.length || 0);
-      } else if (type === 'listings' || type === 'notes') {
-        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id');
+      } else {
+        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link');
         if (type === 'notes') q = q.eq('type', 'notes_books');
+        else if (type === 'find_partner') q = q.eq('type', 'find_partner');
         if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
         if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);
@@ -157,7 +162,6 @@ const StudentSearch = () => {
             </Button>
           </div>
         </div>
-
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -256,7 +260,9 @@ const StudentSearch = () => {
           listings.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No listings found</p></div> : (
             <div className="space-y-3">
               {listings.map((l, i) => (
-                <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border">
+                <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+                  className="p-4 rounded-2xl bg-card border border-border cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={() => setSelectedListing(l)}>
                   {l.image_url && <img src={l.image_url} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />}
                   <div className="flex items-start justify-between mb-1">
                     <h3 className="font-semibold text-foreground">{l.title}</h3>
@@ -281,6 +287,67 @@ const StudentSearch = () => {
           )
         )}
       </div>
+
+      {/* Listing Detail Dialog */}
+      <Dialog open={!!selectedListing} onOpenChange={() => setSelectedListing(null)}>
+        <DialogContent className="max-w-sm max-h-[85vh] overflow-y-auto">
+          {selectedListing && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-lg">{selectedListing.title}</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 mt-2">
+                {selectedListing.image_url && (
+                  <img src={selectedListing.image_url} alt="" className="w-full h-48 object-cover rounded-xl" />
+                )}
+                <Badge variant="secondary" className="text-xs">
+                  {selectedListing.type === 'room_rent' ? '🏠 Room Rent' : selectedListing.type === 'notes_books' ? '📖 Notes & Books' : selectedListing.type === 'home_tuition' ? '🎓 Home Tuition' : selectedListing.type === 'find_partner' ? '🤝 Find Partner' : '🔧 Service'}
+                </Badge>
+                {selectedListing.description && (
+                  <p className="text-sm text-muted-foreground">{selectedListing.description}</p>
+                )}
+                {selectedListing.price && (
+                  <div className="flex items-center gap-2 text-foreground font-semibold">
+                    <IndianRupee className="w-4 h-4" /> ₹{selectedListing.price}
+                  </div>
+                )}
+                {selectedListing.address && (
+                  <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{selectedListing.address}</span>
+                  </div>
+                )}
+                {(selectedListing.city || selectedListing.area) && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <MapPin className="w-4 h-4" />
+                    <span>{[selectedListing.area, selectedListing.city].filter(Boolean).join(', ')}</span>
+                  </div>
+                )}
+                {selectedListing.contact && (
+                  <div className="flex items-center gap-2 text-sm">
+                    <Phone className="w-4 h-4 text-muted-foreground" />
+                    <a href={`tel:${selectedListing.contact}`} className="text-accent font-medium">{selectedListing.contact}</a>
+                  </div>
+                )}
+                {selectedListing.tags && selectedListing.tags.length > 0 && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                    {selectedListing.tags.map((tag: string) => (
+                      <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                    ))}
+                  </div>
+                )}
+                {selectedListing.google_review_link && (
+                  <a href={selectedListing.google_review_link} target="_blank" rel="noopener noreferrer"
+                    className="block text-sm text-accent underline">View on Google →</a>
+                )}
+                <div className="text-xs text-muted-foreground font-mono">Code: {selectedListing.access_code}</div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <StudentBottomNav />
     </div>
   );

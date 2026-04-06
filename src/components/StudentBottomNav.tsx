@@ -6,7 +6,7 @@ const navItems = [
   { icon: Home, label: 'Home', path: '/student/home' },
   { icon: Search, label: 'Discover', path: '/student/search' },
   { icon: ScanLine, label: 'Scanner', path: '/student/scanner', prominent: true },
-  { icon: BookOpen, label: 'My Library', path: '/student/my-library' },
+  { icon: BookOpen, label: 'My Hub', path: '/student/my-library' },
   { icon: MoreHorizontal, label: 'More', path: '/student/more' },
 ];
 
