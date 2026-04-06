@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, ShoppingBag, Wrench, DoorOpen, MessageCircle, Users, ClipboardList, Server, StickyNote } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, ClipboardList, Server, StickyNote, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -33,7 +33,6 @@ const studentTools = [
   { icon: StickyNote, label: 'Notes', color: 'bg-yellow-500/10 text-yellow-600', action: 'notes' },
   { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
   { icon: Users, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
-  { icon: ClipboardList, label: 'Survey', color: 'bg-pink-500/10 text-pink-600', action: 'survey' },
 ];
 
 const StudentHome = () => {
@@ -41,6 +40,7 @@ const StudentHome = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
   const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '' });
   const [saving, setSaving] = useState(false);
 
@@ -69,6 +69,7 @@ const StudentHome = () => {
 
   const handleToolAction = (action: string) => {
     if (action === 'chat') navigate('/student/chat');
+    else if (action === 'notes') navigate('/student/notes');
     else toast.info('Coming soon!');
   };
 
@@ -84,9 +85,12 @@ const StudentHome = () => {
     }).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success('Profile updated!');
     setShowOnboarding(false);
-    window.location.reload();
+    setShowSuccess(true);
+    setTimeout(() => {
+      setShowSuccess(false);
+      window.location.reload();
+    }, 2000);
   };
 
   return (
@@ -113,9 +117,9 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Find What You Need */}
+      {/* Find Your Need */}
       <div className="px-4 mt-4 max-w-lg mx-auto">
-        <h2 className="text-sm font-semibold text-foreground mb-2">Find what you need</h2>
+        <h2 className="text-sm font-semibold text-foreground mb-2">Find Your Need</h2>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search libraries, hostels, coaching..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -184,9 +188,9 @@ const StudentHome = () => {
         </div>
       )}
 
-      {/* Student Tools */}
+      {/* Study Tools */}
       <div className="px-4 mt-6 max-w-lg mx-auto">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🛠 Student Tools</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🛠 Study Tools</h2>
         <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
           {studentTools.map(({ icon: Icon, label, color, action }, i) => (
             <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
@@ -199,24 +203,33 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Earn Money */}
+      {/* Earn by Doing Small Tasks */}
       <div className="px-4 mt-5 mb-4 max-w-lg mx-auto">
-        <Card className="border border-border shadow-sm bg-gradient-to-r from-accent/5 to-accent/10 cursor-pointer hover:shadow-md transition-shadow" onClick={() => toast.info('Coming soon!')}>
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="flex gap-2">
-              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                <Server className="w-5 h-5 text-accent" />
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                <ClipboardList className="w-5 h-5 text-accent" />
-              </div>
-            </div>
-            <div className="flex-1">
-              <p className="font-semibold text-sm text-foreground">Earn Money 💸</p>
-              <p className="text-xs text-muted-foreground">Complete small tasks and earn easily</p>
-            </div>
-          </CardContent>
-        </Card>
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">💸 Earn by Doing Small Tasks</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
+            <Card className="border border-border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
+              <CardContent className="p-4 flex flex-col items-center gap-2">
+                <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
+                  <Server className="w-6 h-6 text-accent" />
+                </div>
+                <p className="font-semibold text-sm text-foreground">Server</p>
+                <p className="text-[10px] text-muted-foreground text-center">Data entry tasks</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+            <Card className="border border-border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
+              <CardContent className="p-4 flex flex-col items-center gap-2">
+                <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
+                  <ClipboardList className="w-6 h-6 text-accent" />
+                </div>
+                <p className="font-semibold text-sm text-foreground">Tasks</p>
+                <p className="text-[10px] text-muted-foreground text-center">Surveys & reviews</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
       </div>
 
       {/* Onboarding Dialog */}
@@ -231,6 +244,19 @@ const StudentHome = () => {
             <div><Label>College / School</Label><Input placeholder="Your institution name" value={onboardingForm.college_name} onChange={e => setOnboardingForm({ ...onboardingForm, college_name: e.target.value })} className="mt-1" /></div>
             <div><Label>City</Label><Input placeholder="Your city" value={onboardingForm.city} onChange={e => setOnboardingForm({ ...onboardingForm, city: e.target.value })} className="mt-1" /></div>
             <Button className="w-full" onClick={saveOnboarding} disabled={saving}>{saving ? 'Saving...' : 'Save & Continue'}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Profile Completed Success Dialog */}
+      <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
+        <DialogContent className="max-w-xs text-center">
+          <div className="flex flex-col items-center gap-3 py-4">
+            <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            </div>
+            <h2 className="text-lg font-bold text-foreground">Profile Completed!</h2>
+            <p className="text-sm text-muted-foreground">Your profile has been set up successfully</p>
           </div>
         </DialogContent>
       </Dialog>

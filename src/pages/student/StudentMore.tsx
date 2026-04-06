@@ -5,9 +5,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, Moon, HelpCircle, Shield, ChevronRight, User, Bell, ArrowLeft, PenLine, BookOpen, MessageCircle, ShoppingBag, GraduationCap } from 'lucide-react';
+import { LogOut, Moon, HelpCircle, Shield, ChevronRight, User, Bell, ArrowLeft, PenLine, BookOpen, MessageCircle, ShoppingBag, GraduationCap, Mail } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const StudentMore = () => {
   const { signOut, profile, user } = useAuth();
@@ -26,12 +28,26 @@ const StudentMore = () => {
     enabled: !!user,
   });
 
+  const { data: contactRequests } = useQuery({
+    queryKey: ['contact-requests', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data } = await supabase.from('notifications').select('*')
+        .eq('user_id', user.id).eq('type', 'contact_request')
+        .order('created_at', { ascending: false }).limit(20);
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
   const tools = [
-    { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => {} },
+    { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => navigate('/student/notes') },
     { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
-    { icon: GraduationCap, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: () => {} },
-    { icon: ShoppingBag, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => {} },
+    { icon: GraduationCap, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: () => toast.info('Coming soon!') },
+    { icon: ShoppingBag, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/earn') },
   ];
+
+  const unreadRequests = contactRequests?.filter((r: any) => !r.read).length || 0;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -101,6 +117,21 @@ const StudentMore = () => {
               <p className="text-sm font-medium text-foreground">My Listings</p>
               <p className="text-xs text-muted-foreground">Manage your room/service listings</p>
             </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* Requests / Contact */}
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => toast.info('Contact requests details coming soon!')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center"><Mail className="w-4 h-4 text-blue-600" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">Requests / Contact</p>
+              <p className="text-xs text-muted-foreground">Inquiries on your listings</p>
+            </div>
+            {unreadRequests > 0 && (
+              <Badge className="bg-destructive text-destructive-foreground border-0 text-[10px]">{unreadRequests}</Badge>
+            )}
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
         </Card>
