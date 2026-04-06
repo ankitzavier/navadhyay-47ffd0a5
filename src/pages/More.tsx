@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -35,6 +35,7 @@ const More = () => {
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Usage & revenue insights' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
     { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
+    { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
   ];
 

@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, LayoutGrid } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
-interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; }
+interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; }
 
 const typeOptions = [
   { key: 'library', label: 'Libraries' },
@@ -20,6 +21,15 @@ const typeOptions = [
   { key: 'coaching', label: 'Coaching' },
   { key: 'listings', label: 'Listings' },
   { key: 'notes', label: 'Notes' },
+];
+
+const exploreCategories = [
+  { key: 'pg', label: '🏠 PG & Rooms', color: 'bg-orange-500/10' },
+  { key: 'hostel', label: '🏨 Hostels', color: 'bg-blue-500/10' },
+  { key: 'coaching', label: '📚 Coaching', color: 'bg-purple-500/10' },
+  { key: 'library', label: '📖 Libraries', color: 'bg-accent/10' },
+  { key: 'notes', label: '📝 Notes & Books', color: 'bg-green-500/10' },
+  { key: 'listings', label: '🔧 Services', color: 'bg-pink-500/10' },
 ];
 
 const StudentSearch = () => {
@@ -37,6 +47,9 @@ const StudentSearch = () => {
   const [areaFilter, setAreaFilter] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [showAdminPosts, setShowAdminPosts] = useState(false);
+  const [exploreMode, setExploreMode] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
 
@@ -51,8 +64,9 @@ const StudentSearch = () => {
         if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
         if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
         if (districtFilter) q = q.ilike('address', `%${districtFilter}%`);
-        const { data } = await q.limit(20);
+        const { data, count } = await q.limit(20);
         setLibraries(data || []);
+        setTotalCount(data?.length || 0);
       } else if (type === 'hostel') {
         let q = supabase.from('hostels').select('id, name, address, city, rent, amenities');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
@@ -60,6 +74,7 @@ const StudentSearch = () => {
         if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
         const { data } = await q.limit(20);
         setHostels(data || []);
+        setTotalCount(data?.length || 0);
       } else if (type === 'pg') {
         let q = supabase.from('pgs').select('id, name, address, city, rent, amenities');
         if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
@@ -67,31 +82,74 @@ const StudentSearch = () => {
         if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
         const { data } = await q.limit(20);
         setPgs(data || []);
+        setTotalCount(data?.length || 0);
       } else if (type === 'listings' || type === 'notes') {
-        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code');
+        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags');
         if (type === 'notes') q = q.eq('type', 'notes_books');
         if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
         if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
         if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);
         const { data } = await q.limit(20);
         setListings((data as any) || []);
+        setTotalCount(data?.length || 0);
       }
       setLoading(false);
     };
     fetchData();
-  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter]);
+  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, showAdminPosts]);
 
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
   const hasActiveFilters = cityFilter || areaFilter || districtFilter;
-
   const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); };
+
+  if (exploreMode) {
+    return (
+      <div className="min-h-screen bg-background pb-20">
+        <div className="px-4 pt-6 max-w-lg mx-auto">
+          <div className="flex items-center gap-3 mb-6">
+            <Button variant="ghost" size="icon" onClick={() => setExploreMode(false)}><ArrowLeft className="w-5 h-5" /></Button>
+            <h1 className="text-xl font-bold text-foreground">Explore</h1>
+          </div>
+          <div className="space-y-6">
+            {exploreCategories.map(cat => (
+              <div key={cat.key}>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold text-foreground">{cat.label}</h2>
+                  <button onClick={() => { setType(cat.key); setExploreMode(false); }} className="text-xs text-accent font-medium">View All →</button>
+                </div>
+                <div className={`p-6 rounded-2xl ${cat.color} border border-border cursor-pointer hover:shadow-md transition-shadow`}
+                  onClick={() => { setType(cat.key); setExploreMode(false); }}>
+                  <p className="text-sm text-foreground font-medium">Browse all {cat.label.split(' ').slice(1).join(' ')}</p>
+                  <p className="text-xs text-muted-foreground mt-1">Tap to explore</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <StudentBottomNav />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="px-4 pt-6 max-w-lg mx-auto">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold text-foreground">Discover</h1>
+          <h1 className="text-xl font-bold text-foreground flex-1">Discover</h1>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="text-xs">{totalCount} posts</Badge>
+            <Button variant="outline" size="sm" className="h-8 gap-1" onClick={() => setExploreMode(true)}>
+              <Compass className="w-3.5 h-3.5" /> Explore
+            </Button>
+          </div>
+        </div>
+
+        {/* Admin/Student Toggle */}
+        <div className="flex items-center gap-3 mb-4 p-3 rounded-xl bg-muted/50">
+          <span className="text-xs text-muted-foreground">Student Posts</span>
+          <Switch checked={showAdminPosts} onCheckedChange={setShowAdminPosts} />
+          <span className="text-xs text-muted-foreground">Admin Posts</span>
         </div>
 
         <div className="relative mb-4">
@@ -179,10 +237,18 @@ const StudentSearch = () => {
             <div className="space-y-3">
               {listings.map((l, i) => (
                 <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border">
+                  {l.image_url && <img src={l.image_url} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />}
                   <div className="flex items-start justify-between mb-1">
                     <h3 className="font-semibold text-foreground">{l.title}</h3>
                     <span className="text-xs font-mono bg-accent/10 text-accent px-2 py-0.5 rounded">{l.access_code}</span>
                   </div>
+                  {l.tags && l.tags.length > 0 && (
+                    <div className="flex gap-1 mb-2">
+                      {l.tags.map((tag: string) => (
+                        <Badge key={tag} variant="outline" className="text-[10px]">{tag}</Badge>
+                      ))}
+                    </div>
+                  )}
                   {l.description && <p className="text-sm text-muted-foreground mb-1 line-clamp-2">{l.description}</p>}
                   <div className="flex items-center gap-3 text-sm text-muted-foreground">
                     {l.price && <span>₹{l.price}</span>}
