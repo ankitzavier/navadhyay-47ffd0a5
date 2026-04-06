@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 
@@ -158,16 +158,6 @@ const StudentSearch = () => {
           </div>
         </div>
 
-        {/* 3-State Post Filter Toggle */}
-        {(type === 'listings' || type === 'notes') && (
-          <div className="mb-4">
-            <ToggleGroup type="single" value={postFilter} onValueChange={(v) => v && setPostFilter(v)} className="w-full bg-muted/50 rounded-xl p-1">
-              <ToggleGroupItem value="student" className="flex-1 rounded-lg text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">Student</ToggleGroupItem>
-              <ToggleGroupItem value="both" className="flex-1 rounded-lg text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">Both</ToggleGroupItem>
-              <ToggleGroupItem value="admin" className="flex-1 rounded-lg text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">Admin</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-        )}
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -184,7 +174,7 @@ const StudentSearch = () => {
           ))}
         </div>
 
-        {/* Filter toggle & active chips */}
+        {/* Filter toggle & post filter */}
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-1 text-xs text-muted-foreground px-3 py-1.5 rounded-lg bg-muted hover:bg-muted/80">
             <Filter className="w-3 h-3" /> Filters
@@ -193,6 +183,19 @@ const StudentSearch = () => {
           {areaFilter && <Badge variant="secondary" className="text-xs gap-1">Area: {areaFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setAreaFilter('')} /></Badge>}
           {districtFilter && <Badge variant="secondary" className="text-xs gap-1">District: {districtFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setDistrictFilter('')} /></Badge>}
           {hasActiveFilters && <button onClick={clearFilters} className="text-[10px] text-destructive font-medium">Clear all</button>}
+          <div className="ml-auto">
+            <Select value={postFilter} onValueChange={setPostFilter}>
+              <SelectTrigger className="h-8 w-[120px] text-xs rounded-lg">
+                <SlidersHorizontal className="w-3 h-3 mr-1" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="both">All Posts</SelectItem>
+                <SelectItem value="student">Student Only</SelectItem>
+                <SelectItem value="admin">Admin Only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {showFilters && (

@@ -36,6 +36,7 @@ const More = () => {
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
     { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
+    { icon: MessageCircle, label: 'Listing Inquiries', path: '/admin/chat', desc: 'Contact requests from listings' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
   ];
 
