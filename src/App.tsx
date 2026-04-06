@@ -33,6 +33,8 @@ import StudentChat from "./pages/student/StudentChat";
 import StaffManagement from "./pages/StaffManagement";
 import HelpSupport from "./pages/student/HelpSupport";
 import PrivacyTerms from "./pages/student/PrivacyTerms";
+import EarnMoney from "./pages/student/EarnMoney";
+import StudentNotes from "./pages/student/StudentNotes";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -99,6 +101,8 @@ const AppRoutes = () => {
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
       <Route path="/student/help" element={<StudentRoute><HelpSupport /></StudentRoute>} />
       <Route path="/student/privacy" element={<StudentRoute><PrivacyTerms /></StudentRoute>} />
+      <Route path="/student/earn" element={<StudentRoute><EarnMoney /></StudentRoute>} />
+      <Route path="/student/notes" element={<StudentRoute><StudentNotes /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
