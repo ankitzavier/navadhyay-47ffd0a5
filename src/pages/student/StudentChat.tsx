@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useAuth as useAuthFull } from '@/contexts/AuthContext';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, Send, Loader2, MessageCircle } from 'lucide-react';
 
