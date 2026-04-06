@@ -1,57 +1,104 @@
 
 
-# Student Home Redesign, Discovery Toggle Fix, Push Notifications, and More Section Updates
+# Earn Money Tasks, Requests/Contact, Chatbot AI, Notes, Discovery & Home Improvements
 
 ## Overview
-This plan covers: (1) Push notifications for new messages to admins, (2) Student Home dashboard redesign with new layout order, (3) Discovery page toggle fix (3-state: Student/Admin/Both), (4) My Listings moved to More with Requests/Contact section, (5) Student tools update with Notes, Chatbot, Community, Earn Money options.
+8 changes: (1) Functional Earn Money micro-tasks, (2) Requests/Contact section in More for students & admin, (3) Profile save success popup, (4) StudentHome layout fixes (rename heading, remove Survey, add Earn section with Server+Task icons), (5) Notes tool functional, (6) Chatbot uses Gemini AI instead of admin chat, (7) Community shows "Coming Soon", (8) Discovery filter toggle for Student/Admin moved to right side with proper select dropdown.
 
 ---
 
-## 1. Push Notifications for Admin Messages
-- Create a database trigger or insert a notification row when a student sends a message
-- In `StudentChat.tsx`, after inserting a message, also insert a notification for the admin (receiver) with type `new_message`
-- Admin's `NotificationBell` already picks up new notifications via realtime — no extra work needed
-- Add `new_message: '💬'` to the typeIcon map in `NotificationBell.tsx`
+## 1. Earn Money: Micro-Task System
 
-## 2. Student Home Dashboard Redesign (`StudentHome.tsx`)
-New layout order from top to bottom:
-1. **Header** (same sticky header with welcome + notification bell + avatar)
-2. **Search bar** — heading changed to "Find what you need" as section title above search
-3. **Browse** — horizontal category icons (Libraries, Hostels, PG, Coaching) renamed heading to "Browse"
-4. **Sell & Earn** — 4 horizontal icons (Home Tuition, Notes & Books, Room Rent, Service)
-5. **Your Libraries** — existing membership cards
-6. **Student Tools** — new horizontal scroll section with: Notes, Chatbot, Community, Survey icons
-7. **Earn Money** — small card with Server + Task icons, "Complete small tasks and earn" tagline
+**Database migration**: Create `micro_tasks` table:
+```sql
+CREATE TABLE public.micro_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  description text,
+  reward numeric NOT NULL DEFAULT 0,
+  type text NOT NULL DEFAULT 'task',
+  status text DEFAULT 'open',
+  created_by uuid,
+  claimed_by uuid,
+  created_at timestamptz DEFAULT now()
+);
+ALTER TABLE public.micro_tasks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Anyone can view open tasks" ON public.micro_tasks FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Users can claim tasks" ON public.micro_tasks FOR UPDATE TO authenticated USING (true);
+CREATE POLICY "Admins can create tasks" ON public.micro_tasks FOR INSERT TO authenticated WITH CHECK (auth.uid() = created_by);
+```
 
-## 3. Discovery Page Toggle Fix (`StudentSearch.tsx`)
-Replace the current admin/student Switch with a 3-button toggle:
-- **Student Posts** / **Admin Posts** / **Both** (default: Both)
-- When "Both" is selected, show all listings regardless of poster type
-- When "Student" is selected, filter listings by non-admin users
-- When "Admin" is selected, filter listings by admin users
-- Both icons should be toggle-off style when not selected, consistent UI
+**New file: `src/pages/student/EarnMoney.tsx`**
+- List available micro-tasks (surveys, small tasks) with reward amounts
+- Students can claim/complete tasks
+- Two tabs: "Server" (data entry type tasks) and "Tasks" (surveys, reviews)
+- Add route `/student/earn` in App.tsx
 
-## 4. My Listings → More Section with Requests/Contact
-- Keep "My Listings" in `StudentMore.tsx` as-is
-- Add a new "Requests / Contact" card below My Listings that shows all incoming contact requests for the student's listings
-- Query messages or a simple contact request count from notifications
+## 2. Requests/Contact Section
 
-## 5. Student More Section Tools Update
-Update the tools grid in `StudentMore.tsx`:
-- Notes (existing)
-- Chatbot (link to chat)
-- Community (placeholder)
-- Earn Money (small tasks — placeholder)
+**`src/pages/student/StudentMore.tsx`**:
+- Below "My Listings", add "Requests / Contact" card
+- Query notifications where type='contact_request' for the student's listings
+- Show count badge
+
+**`src/pages/More.tsx` (admin)**:
+- Add "Listing Inquiries" menu item showing contact requests from students on admin listings
+
+## 3. Profile Save Success Popup
+- In `StudentHome.tsx` onboarding dialog, after save show a success dialog/toast with checkmark: "Profile Completed!"
+- Use a brief Dialog with success animation before closing
+
+## 4. StudentHome Layout Fixes
+**`src/pages/student/StudentHome.tsx`**:
+- Rename "Browse" heading to **"Find Your Need"** (as section title for categories)
+- Rename "Student Tools" — keep heading as **"Study Tools"**
+- Remove "Survey" from studentTools array
+- Replace with just: Notes, Chatbot, Community
+- **Earn Money section**: Replace single card with a heading "Earn by Doing Small Tasks" and two icon cards side-by-side: Server (data tasks) and Task (surveys) — both link to `/student/earn`
+
+## 5. Notes Tool Functional
+**New file: `src/pages/student/StudentNotes.tsx`**
+- Simple note-taking page with local storage persistence
+- List of notes, create/edit/delete
+- Add route `/student/notes` in App.tsx
+- Update StudentHome and StudentMore to navigate to `/student/notes`
+
+## 6. Chatbot = AI Chatbot (Gemini)
+**Modify `src/pages/student/StudentChat.tsx`**:
+- Replace the library admin chat with an AI chatbot powered by Gemini
+- Create edge function `supabase/functions/ai-chat/index.ts` that calls Gemini via Lovable AI gateway
+- ChatGPT-like UI: student sends message, gets AI response
+- Keep conversation history in state (not persisted)
+- Admin chat moves to a separate page if needed, or stays as secondary option
+
+## 7. Discovery Filter Toggle Fix
+**`src/pages/student/StudentSearch.tsx`**:
+- Move the Student/Admin/Both toggle to be next to the Filter button on the right side
+- Replace ToggleGroup with a Select dropdown: options "All Posts", "Student Only", "Admin Only"
+- Show it for ALL listing types (not just listings/notes)
+- Place it opposite the Filter button in the same row
+
+## 8. Admin Requests Section
+**`src/pages/More.tsx`**:
+- Add "Listing Inquiries" in menuItems linking to a section showing contact requests
 
 ---
 
-## Files to Modify
-- `src/pages/student/StudentChat.tsx` — insert notification on message send
-- `src/components/NotificationBell.tsx` — add `new_message` icon
-- `src/pages/student/StudentHome.tsx` — reorder sections, add Student Tools and Earn Money sections
-- `src/pages/student/StudentSearch.tsx` — replace Switch with 3-state toggle (Student/Admin/Both)
-- `src/pages/student/StudentMore.tsx` — update tools, add Requests/Contact card
+## Database Migration
+```sql
+CREATE TABLE public.micro_tasks (...);
+```
 
-## No Database Changes Needed
-Notifications table already supports this. No new migrations required.
+## New Files
+- `src/pages/student/EarnMoney.tsx` — micro-task listings
+- `src/pages/student/StudentNotes.tsx` — simple notes tool
+- `supabase/functions/ai-chat/index.ts` — Gemini AI chatbot edge function
+
+## Modified Files
+- `src/App.tsx` — add routes for EarnMoney, StudentNotes
+- `src/pages/student/StudentHome.tsx` — layout fixes, heading renames, remove Survey, Earn section
+- `src/pages/student/StudentChat.tsx` — convert to AI chatbot
+- `src/pages/student/StudentMore.tsx` — add Requests/Contact card, update tool links
+- `src/pages/student/StudentSearch.tsx` — move post filter to dropdown next to filters
+- `src/pages/More.tsx` — add Listing Inquiries menu item
 
