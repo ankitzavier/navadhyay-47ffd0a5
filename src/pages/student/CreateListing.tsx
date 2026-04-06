@@ -97,6 +97,7 @@ const CreateListing = () => {
                   <SelectItem value="service">🔧 Service</SelectItem>
                   <SelectItem value="notes_books">📖 Notes & Books</SelectItem>
                   <SelectItem value="home_tuition">🎓 Home Tuition</SelectItem>
+                  <SelectItem value="find_partner">🤝 Find Partner</SelectItem>
                 </SelectContent>
               </Select>
             </div>

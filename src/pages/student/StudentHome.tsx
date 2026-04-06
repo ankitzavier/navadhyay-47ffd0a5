@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, ClipboardList, Server, StickyNote, CheckCircle2 } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -14,12 +14,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const categories = [
   { icon: BookOpen, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
   { icon: Building2, label: 'Hostels', color: 'bg-green-500/10 text-green-600', path: '/student/search?type=hostel' },
   { icon: Home, label: 'PG / Rooms', color: 'bg-orange-500/10 text-orange-600', path: '/student/search?type=pg' },
   { icon: GraduationCap, label: 'Coaching', color: 'bg-blue-500/10 text-blue-600', path: '/student/search?type=coaching' },
+  { icon: PenLine, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', path: '/student/search?type=notes' },
+  { icon: CalendarCheck, label: 'Booking', color: 'bg-pink-500/10 text-pink-600', path: '' },
+  { icon: UserPlus, label: 'Find Partner', color: 'bg-teal-500/10 text-teal-600', path: '/student/search?type=find_partner' },
 ];
 
 const sellEarnItems = [
@@ -71,6 +75,11 @@ const StudentHome = () => {
     if (action === 'chat') navigate('/student/chat');
     else if (action === 'notes') navigate('/student/notes');
     else toast.info('Coming soon!');
+  };
+
+  const handleCategoryClick = (path: string) => {
+    if (!path) { toast.info('Coming soon!'); return; }
+    navigate(path);
   };
 
   const saveOnboarding = async () => {
@@ -127,18 +136,22 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Browse */}
+      {/* Browse - Horizontal Scroll */}
       <div className="px-4 mt-5 max-w-lg mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Browse</h2>
-        <div className="grid grid-cols-4 gap-3">
-          {categories.map(({ icon: Icon, label, color, path }, i) => (
-            <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-              onClick={() => navigate(path)} className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
-              <span className="text-[11px] font-medium text-foreground">{label}</span>
-            </motion.button>
-          ))}
-        </div>
+        <ScrollArea className="w-full whitespace-nowrap">
+          <div className="flex gap-3 pb-2">
+            {categories.map(({ icon: Icon, label, color, path }, i) => (
+              <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+                onClick={() => handleCategoryClick(path)}
+                className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95 min-w-[76px]">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+                <span className="text-[11px] font-medium text-foreground whitespace-nowrap">{label}</span>
+              </motion.button>
+            ))}
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </div>
 
       {/* Sell & Earn */}
@@ -203,33 +216,21 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Earn by Doing Small Tasks */}
+      {/* Earn by Doing Small Tasks - Coming Soon */}
       <div className="px-4 mt-5 mb-4 max-w-lg mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">💸 Earn by Doing Small Tasks</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="border border-border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
-              <CardContent className="p-4 flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
-                  <Server className="w-6 h-6 text-accent" />
-                </div>
-                <p className="font-semibold text-sm text-foreground">Server</p>
-                <p className="text-[10px] text-muted-foreground text-center">Data entry tasks</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-            <Card className="border border-border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
-              <CardContent className="p-4 flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
-                  <ClipboardList className="w-6 h-6 text-accent" />
-                </div>
-                <p className="font-semibold text-sm text-foreground">Tasks</p>
-                <p className="text-[10px] text-muted-foreground text-center">Surveys & reviews</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
+        <Card className="border border-dashed border-border shadow-none">
+          <CardContent className="p-6 flex flex-col items-center gap-3 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+              <Lock className="w-7 h-7 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-foreground">Coming Soon!</p>
+              <p className="text-xs text-muted-foreground mt-1">Earn money by completing tasks — launching soon!</p>
+            </div>
+            <Badge variant="secondary" className="text-[10px]">🚀 Stay tuned</Badge>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Onboarding Dialog */}

@@ -33,7 +33,7 @@ const StudentListings = () => {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['my-listings'] }); toast.success('Listing deleted'); },
   });
 
-  const typeLabels: Record<string, string> = { room_rent: '🏠 Room Rent', coaching: '📚 Coaching', service: '🔧 Service' };
+  const typeLabels: Record<string, string> = { room_rent: '🏠 Room Rent', coaching: '📚 Coaching', service: '🔧 Service', notes_books: '📖 Notes & Books', home_tuition: '🎓 Home Tuition', find_partner: '🤝 Find Partner' };
 
   return (
     <div className="min-h-screen bg-background pb-20">
