@@ -52,7 +52,7 @@ const StudentHome = () => {
   });
 
   // Check if student needs onboarding
-  const needsOnboarding = profile && !profile.class_name && !profile.course && !profile.college_name;
+  const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
 
   // Show onboarding dialog once
   useState(() => {
