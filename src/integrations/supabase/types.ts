@@ -352,6 +352,42 @@ export type Database = {
         }
         Relationships: []
       }
+      micro_tasks: {
+        Row: {
+          claimed_by: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          reward: number
+          status: string | null
+          title: string
+          type: string
+        }
+        Insert: {
+          claimed_by?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          reward?: number
+          status?: string | null
+          title: string
+          type?: string
+        }
+        Update: {
+          claimed_by?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          reward?: number
+          status?: string | null
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
