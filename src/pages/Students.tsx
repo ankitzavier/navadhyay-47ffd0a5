@@ -11,9 +11,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
-import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash, Camera, FileText, CreditCard, Eye } from 'lucide-react';
+import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash, Camera, FileText, CreditCard, Eye, Download, IdCard } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { QRCodeSVG } from 'qrcode.react';
 
 const emptyForm = { name: '', father_name: '', mobile: '', address: '', class_name: '', course: '', college_name: '' };
 
@@ -27,6 +28,7 @@ const Students = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editStudent, setEditStudent] = useState<any>(null);
   const [viewStudent, setViewStudent] = useState<any>(null);
+  const [idCardStudent, setIdCardStudent] = useState<any>(null);
   const [form, setForm] = useState(emptyForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
