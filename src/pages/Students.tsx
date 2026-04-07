@@ -308,6 +308,34 @@ const Students = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* ID Card Dialog */}
+        <Dialog open={!!idCardStudent} onOpenChange={() => setIdCardStudent(null)}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader><DialogTitle>Student ID Card</DialogTitle></DialogHeader>
+            {idCardStudent && (
+              <div id="id-card" className="bg-gradient-to-br from-accent/10 to-primary/10 border-2 border-accent/30 rounded-2xl p-5 text-center space-y-3">
+                <div className="flex justify-center">
+                  <Avatar className="h-20 w-20 border-2 border-accent">
+                    {idCardStudent.photo_url ? <AvatarImage src={idCardStudent.photo_url} /> : null}
+                    <AvatarFallback className="bg-accent/20 text-accent text-2xl font-bold">{idCardStudent.name.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">{idCardStudent.name}</h3>
+                  <p className="text-xs font-mono text-accent font-semibold">#{idCardStudent.unique_id}</p>
+                </div>
+                {idCardStudent.class_name && <p className="text-sm text-muted-foreground">Class: {idCardStudent.class_name}</p>}
+                {idCardStudent.course && <p className="text-sm text-muted-foreground">{idCardStudent.course}</p>}
+                {idCardStudent.college_name && <p className="text-sm text-muted-foreground">{idCardStudent.college_name}</p>}
+                <div className="flex justify-center pt-2">
+                  <QRCodeSVG value={`navadhyay:student:${idCardStudent.unique_id}`} size={100} />
+                </div>
+                <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-widest">Navadhyay</p>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
