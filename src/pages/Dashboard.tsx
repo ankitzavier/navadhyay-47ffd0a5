@@ -4,7 +4,8 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AdminLayout from '@/components/AdminLayout';
-import { Users, Armchair, IndianRupee, TrendingUp, UserPlus, ScanLine, LogOut, Loader2 } from 'lucide-react';
+import { StatsSkeleton } from '@/components/ListSkeleton';
+import { Users, Armchair, IndianRupee, TrendingUp, UserPlus, ScanLine, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { motion } from 'framer-motion';
@@ -38,9 +39,11 @@ const Dashboard = () => {
 
   if (libLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-accent" />
-      </div>
+      <AdminLayout title="Dashboard">
+        <div className="max-w-5xl mx-auto px-4 py-6">
+          <StatsSkeleton />
+        </div>
+      </AdminLayout>
     );
   }
 

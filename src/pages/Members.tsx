@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
+import { ListSkeleton } from '@/components/ListSkeleton';
 import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
@@ -88,7 +89,7 @@ const Members = () => {
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
+          <ListSkeleton count={5} />
         ) : filtered.length === 0 ? (
           <div className="text-center py-12"><p className="text-muted-foreground">No members found</p></div>
         ) : (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,10 +10,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
-import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash } from 'lucide-react';
+import { ListSkeleton } from '@/components/ListSkeleton';
+import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash, Camera, FileText, CreditCard, Eye } from 'lucide-react';
 import { toast } from 'sonner';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 const emptyForm = { name: '', father_name: '', mobile: '', address: '', class_name: '', course: '', college_name: '' };
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 const Students = () => {
   const { data: library } = useLibrary();
@@ -22,7 +26,20 @@ const Students = () => {
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editStudent, setEditStudent] = useState<any>(null);
+  const [viewStudent, setViewStudent] = useState<any>(null);
   const [form, setForm] = useState(emptyForm);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [aadhaarFile, setAadhaarFile] = useState<File | null>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const receiptRef = useRef<HTMLInputElement>(null);
+  const aadhaarRef = useRef<HTMLInputElement>(null);
+
+  const uploadFile = async (file: File, path: string) => {
+    const { error } = await supabase.storage.from('student-documents').upload(path, file, { upsert: true });
+    if (error) throw error;
+    return `${SUPABASE_URL}/storage/v1/object/public/student-documents/${path}`;
+  };
 
   const { data: students, isLoading } = useQuery({
     queryKey: ['students', library?.id],
@@ -38,22 +55,24 @@ const Students = () => {
   const addMutation = useMutation({
     mutationFn: async (data: typeof form) => {
       if (!library) throw new Error('No library');
+      let photo_url = null, payment_receipt_url = null, aadhaar_url = null;
+      const ts = Date.now();
+      if (photoFile) photo_url = await uploadFile(photoFile, `${library.id}/photos/${ts}_${photoFile.name}`);
+      if (receiptFile) payment_receipt_url = await uploadFile(receiptFile, `${library.id}/receipts/${ts}_${receiptFile.name}`);
+      if (aadhaarFile) aadhaar_url = await uploadFile(aadhaarFile, `${library.id}/aadhaar/${ts}_${aadhaarFile.name}`);
       const { error } = await supabase.from('students').insert({
-        library_id: library.id,
-        name: data.name,
-        father_name: data.father_name || null,
-        mobile: data.mobile || null,
-        address: data.address || null,
-        class_name: data.class_name || null,
-        course: data.course || null,
-        college_name: data.college_name || null,
+        library_id: library.id, name: data.name,
+        father_name: data.father_name || null, mobile: data.mobile || null,
+        address: data.address || null, class_name: data.class_name || null,
+        course: data.course || null, college_name: data.college_name || null,
+        photo_url, payment_receipt_url, aadhaar_url,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
-      setDialogOpen(false);
-      setForm(emptyForm);
+      setDialogOpen(false); setForm(emptyForm);
+      setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null);
       toast.success('Student added!');
     },
     onError: (err: any) => toast.error(err.message),
@@ -61,20 +80,24 @@ const Students = () => {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('students').update({
-        name: data.name,
-        father_name: data.father_name || null,
-        mobile: data.mobile || null,
-        address: data.address || null,
-        class_name: data.class_name || null,
-        course: data.course || null,
+      if (!library) throw new Error('No library');
+      let updates: any = {
+        name: data.name, father_name: data.father_name || null,
+        mobile: data.mobile || null, address: data.address || null,
+        class_name: data.class_name || null, course: data.course || null,
         college_name: data.college_name || null,
-      }).eq('id', data.id);
+      };
+      const ts = Date.now();
+      if (photoFile) updates.photo_url = await uploadFile(photoFile, `${library.id}/photos/${ts}_${photoFile.name}`);
+      if (receiptFile) updates.payment_receipt_url = await uploadFile(receiptFile, `${library.id}/receipts/${ts}_${receiptFile.name}`);
+      if (aadhaarFile) updates.aadhaar_url = await uploadFile(aadhaarFile, `${library.id}/aadhaar/${ts}_${aadhaarFile.name}`);
+      const { error } = await supabase.from('students').update(updates).eq('id', data.id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
       setEditStudent(null);
+      setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null);
       toast.success('Student updated!');
     },
     onError: (err: any) => toast.error(err.message),
@@ -85,10 +108,7 @@ const Students = () => {
       const { error } = await supabase.from('students').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      toast.success('Student removed');
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success('Student removed'); },
     onError: (err: any) => toast.error(err.message),
   });
 
@@ -98,7 +118,20 @@ const Students = () => {
     s.unique_id.toLowerCase().includes(search.toLowerCase())
   ) ?? [];
 
-  const FormFields = ({ values, onChange }: { values: typeof form; onChange: (v: typeof form) => void }) => (
+  const FileUploadField = ({ label, icon: Icon, file, onFileChange, inputRef, existingUrl }: any) => (
+    <div>
+      <Label className="flex items-center gap-1"><Icon className="w-3.5 h-3.5" /> {label}</Label>
+      <div className="flex items-center gap-2 mt-1">
+        <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => inputRef.current?.click()}>
+          {file ? file.name.slice(0, 20) : existingUrl ? 'Replace' : 'Upload'}
+        </Button>
+        {existingUrl && !file && <a href={existingUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">View</a>}
+        <input ref={inputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => onFileChange(e.target.files?.[0] || null)} />
+      </div>
+    </div>
+  );
+
+  const FormFields = ({ values, onChange, isEdit = false }: { values: typeof form; onChange: (v: typeof form) => void; isEdit?: boolean }) => (
     <div className="space-y-3 mt-2">
       <div><Label>Name *</Label><Input value={values.name} onChange={(e) => onChange({ ...values, name: e.target.value })} className="mt-1" placeholder="Student name" /></div>
       <div><Label>Father's Name</Label><Input value={values.father_name} onChange={(e) => onChange({ ...values, father_name: e.target.value })} className="mt-1" placeholder="Optional" /></div>
@@ -107,6 +140,12 @@ const Students = () => {
       <div><Label>Course</Label><Input value={values.course} onChange={(e) => onChange({ ...values, course: e.target.value })} className="mt-1" placeholder="Optional" /></div>
       <div><Label>College</Label><Input value={values.college_name} onChange={(e) => onChange({ ...values, college_name: e.target.value })} className="mt-1" placeholder="Optional" /></div>
       <div><Label>Address</Label><Textarea value={values.address} onChange={(e) => onChange({ ...values, address: e.target.value })} className="mt-1" placeholder="Optional" rows={2} /></div>
+      <div className="border-t pt-3 space-y-3">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Documents</p>
+        <FileUploadField label="Photo" icon={Camera} file={photoFile} onFileChange={setPhotoFile} inputRef={photoRef} existingUrl={isEdit ? editStudent?.photo_url : null} />
+        <FileUploadField label="Payment Receipt" icon={CreditCard} file={receiptFile} onFileChange={setReceiptFile} inputRef={receiptRef} existingUrl={isEdit ? editStudent?.payment_receipt_url : null} />
+        <FileUploadField label="Aadhaar Card" icon={FileText} file={aadhaarFile} onFileChange={setAadhaarFile} inputRef={aadhaarRef} existingUrl={isEdit ? editStudent?.aadhaar_url : null} />
+      </div>
     </div>
   );
 
@@ -116,7 +155,7 @@ const Students = () => {
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Students</h1>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); } }}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle>Add New Student</DialogTitle></DialogHeader>
@@ -134,7 +173,7 @@ const Students = () => {
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
+          <ListSkeleton count={5} />
         ) : filtered.length === 0 ? (
           <div className="text-center py-12">
             <GraduationCap className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
@@ -143,29 +182,29 @@ const Students = () => {
         ) : (
           <div className="space-y-3">
             {filtered.map((student) => (
-              <Card key={student.id} className="border-0 shadow-sm">
+              <Card key={student.id} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => setViewStudent(student)}>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-foreground truncate">{student.name}</p>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-accent/10 text-accent shrink-0 flex items-center gap-0.5">
-                          <Hash className="w-2.5 h-2.5" />{student.unique_id}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-muted-foreground">
-                        {student.father_name && <span>Father: {student.father_name}</span>}
-                        {student.mobile && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{student.mobile}</span>}
-                        {student.class_name && <span>Class: {student.class_name}</span>}
-                        {student.course && <span>{student.course}</span>}
-                      </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${student.status === 'active' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>{student.status}</span>
-                        {student.college_name && <span className="text-[10px] text-muted-foreground truncate">{student.college_name}</span>}
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        {student.photo_url ? <AvatarImage src={student.photo_url} alt={student.name} /> : null}
+                        <AvatarFallback className="bg-accent/10 text-accent text-sm font-semibold">{student.name.charAt(0).toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-foreground truncate">{student.name}</p>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-accent/10 text-accent shrink-0 flex items-center gap-0.5">
+                            <Hash className="w-2.5 h-2.5" />{student.unique_id}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
+                          {student.mobile && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{student.mobile}</span>}
+                          {student.class_name && <span>Class: {student.class_name}</span>}
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditStudent(student)}><Edit className="w-4 h-4" /></Button>
+                    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditStudent(student); setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); }}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (confirm('Delete this student?')) deleteMutation.mutate(student.id); }}><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </div>
@@ -175,8 +214,54 @@ const Students = () => {
           </div>
         )}
 
+        {/* View Student Detail Dialog */}
+        <Dialog open={!!viewStudent} onOpenChange={() => setViewStudent(null)}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>Student Details</DialogTitle></DialogHeader>
+            {viewStudent && (
+              <div className="space-y-4 mt-2">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    {viewStudent.photo_url ? <AvatarImage src={viewStudent.photo_url} /> : null}
+                    <AvatarFallback className="bg-accent/10 text-accent text-xl font-bold">{viewStudent.name.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground">{viewStudent.name}</h3>
+                    <span className="text-xs font-mono text-accent">#{viewStudent.unique_id}</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  {viewStudent.father_name && <div><p className="text-muted-foreground text-xs">Father's Name</p><p className="font-medium">{viewStudent.father_name}</p></div>}
+                  {viewStudent.mobile && <div><p className="text-muted-foreground text-xs">Mobile</p><p className="font-medium">{viewStudent.mobile}</p></div>}
+                  {viewStudent.class_name && <div><p className="text-muted-foreground text-xs">Class</p><p className="font-medium">{viewStudent.class_name}</p></div>}
+                  {viewStudent.course && <div><p className="text-muted-foreground text-xs">Course</p><p className="font-medium">{viewStudent.course}</p></div>}
+                  {viewStudent.college_name && <div className="col-span-2"><p className="text-muted-foreground text-xs">College</p><p className="font-medium">{viewStudent.college_name}</p></div>}
+                  {viewStudent.address && <div className="col-span-2"><p className="text-muted-foreground text-xs">Address</p><p className="font-medium">{viewStudent.address}</p></div>}
+                </div>
+                {(viewStudent.payment_receipt_url || viewStudent.aadhaar_url) && (
+                  <div className="border-t pt-3 space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Documents</p>
+                    <div className="flex flex-wrap gap-2">
+                      {viewStudent.payment_receipt_url && (
+                        <a href={viewStudent.payment_receipt_url} target="_blank" rel="noopener noreferrer">
+                          <Button variant="outline" size="sm" className="gap-1 text-xs"><CreditCard className="w-3.5 h-3.5" /> Payment Receipt</Button>
+                        </a>
+                      )}
+                      {viewStudent.aadhaar_url && (
+                        <a href={viewStudent.aadhaar_url} target="_blank" rel="noopener noreferrer">
+                          <Button variant="outline" size="sm" className="gap-1 text-xs"><FileText className="w-3.5 h-3.5" /> Aadhaar Card</Button>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
         {/* Edit Dialog */}
-        <Dialog open={!!editStudent} onOpenChange={() => setEditStudent(null)}>
+        <Dialog open={!!editStudent} onOpenChange={() => { setEditStudent(null); setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Edit Student</DialogTitle></DialogHeader>
             {editStudent && (
@@ -192,6 +277,7 @@ const Students = () => {
                     college_name: editStudent.college_name || '',
                   }}
                   onChange={(v) => setEditStudent({ ...editStudent, ...v })}
+                  isEdit
                 />
                 <Button className="w-full mt-2" onClick={() => updateMutation.mutate(editStudent)} disabled={updateMutation.isPending || !editStudent.name.trim()}>
                   {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
