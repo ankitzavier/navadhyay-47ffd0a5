@@ -31,6 +31,7 @@ import StudentListings from "./pages/student/StudentListings";
 import CreateListing from "./pages/student/CreateListing";
 import StudentChat from "./pages/student/StudentChat";
 import StaffManagement from "./pages/StaffManagement";
+import Students from "./pages/Students";
 import HelpSupport from "./pages/student/HelpSupport";
 import PrivacyTerms from "./pages/student/PrivacyTerms";
 import EarnMoney from "./pages/student/EarnMoney";
