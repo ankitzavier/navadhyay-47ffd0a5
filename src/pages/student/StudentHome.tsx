@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame, Lightbulb, Timer } from 'lucide-react';
+import FloatingChatButton from '@/components/FloatingChatButton';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -373,14 +374,7 @@ const StudentHome = () => {
         </Card>
       </div>
 
-      {/* Floating AI Chat Button */}
-      <motion.button
-        initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.5, type: 'spring' }}
-        onClick={() => navigate('/student/chat')}
-        className="fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg hover:shadow-xl transition-shadow flex items-center justify-center active:scale-95"
-      >
-        <MessageCircle className="w-6 h-6" />
-      </motion.button>
+      <FloatingChatButton />
 
       {/* Study Timer Dialog */}
       <StudyTimerDialog open={showTimer} onOpenChange={setShowTimer} />
