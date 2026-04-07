@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import FloatingChatButton from '@/components/FloatingChatButton';
 import { motion } from 'framer-motion';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
@@ -211,7 +212,15 @@ const StudentSearch = () => {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" /></div>
+          <div className="space-y-3">
+            {[1,2,3,4].map(i => (
+              <div key={i} className="p-4 rounded-2xl bg-card border border-border animate-pulse">
+                <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                <div className="h-3 bg-muted rounded w-1/2 mb-2" />
+                <div className="h-3 bg-muted rounded w-1/3" />
+              </div>
+            ))}
+          </div>
         ) : (type === 'library' || type === 'coaching') ? (
           libraries.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No {activeLabel.toLowerCase()} found</p></div> : (
             <div className="space-y-3">
