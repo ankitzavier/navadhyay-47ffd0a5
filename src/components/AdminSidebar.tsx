@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
-  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun,
+  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 const navItems = [
   { title: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
   { title: 'Members', url: '/members', icon: Users },
+  { title: 'Students', url: '/students', icon: GraduationCap },
   { title: 'Requests', url: '/membership-requests', icon: UserCheck },
   { title: 'Scanner', url: '/scanner', icon: ScanLine },
   { title: 'Seats', url: '/seats', icon: Armchair },
