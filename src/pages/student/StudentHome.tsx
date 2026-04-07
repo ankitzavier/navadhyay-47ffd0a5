@@ -235,6 +235,28 @@ const StudentHome = () => {
         </div>
       )}
 
+      {/* Attendance Streak */}
+      {streak && (streak.current > 0 || streak.total > 0) && (
+        <div className="px-4 mt-5 max-w-lg mx-auto">
+          <Card className="border-0 shadow-sm bg-gradient-to-r from-orange-500/10 to-yellow-500/10">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-orange-500/20 flex items-center justify-center">
+                <Flame className="w-7 h-7 text-orange-500" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="text-2xl font-bold text-foreground">{streak.current}</p>
+                  <p className="text-sm text-muted-foreground">day streak 🔥</p>
+                </div>
+                <p className="text-xs text-muted-foreground">{streak.total} days in last 30 days</p>
+              </div>
+              {streak.current >= 7 && <Badge className="bg-orange-500 text-white border-0">🏆 On Fire!</Badge>}
+              {streak.current >= 3 && streak.current < 7 && <Badge className="bg-yellow-500 text-white border-0">⚡ Going!</Badge>}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Study Tools */}
       <div className="px-4 mt-6 max-w-lg mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🛠 Study Tools</h2>
