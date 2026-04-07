@@ -648,6 +648,51 @@ export type Database = {
           },
         ]
       }
+      students: {
+        Row: {
+          address: string | null
+          class_name: string | null
+          college_name: string | null
+          course: string | null
+          created_at: string | null
+          father_name: string | null
+          id: string
+          library_id: string
+          mobile: string | null
+          name: string
+          status: string | null
+          unique_id: string
+        }
+        Insert: {
+          address?: string | null
+          class_name?: string | null
+          college_name?: string | null
+          course?: string | null
+          created_at?: string | null
+          father_name?: string | null
+          id?: string
+          library_id: string
+          mobile?: string | null
+          name: string
+          status?: string | null
+          unique_id?: string
+        }
+        Update: {
+          address?: string | null
+          class_name?: string | null
+          college_name?: string | null
+          course?: string | null
+          created_at?: string | null
+          father_name?: string | null
+          id?: string
+          library_id?: string
+          mobile?: string | null
+          name?: string
+          status?: string | null
+          unique_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
