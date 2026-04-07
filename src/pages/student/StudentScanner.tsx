@@ -62,7 +62,7 @@ const StudentScanner = () => {
   const handleScanResult = async (scannedText: string) => {
     if (!activeMembership) return;
     // Expect format: smartlib:<library_id>
-    const match = scannedText.match(/^smartlib:(.+)$/);
+    const match = scannedText.match(/^navadhyay:(.+)$/);
     if (!match) { toast.error('Invalid QR code'); return; }
     const libraryId = match[1];
     if (libraryId !== activeMembership.library_id) { toast.error('This QR is for a different library'); return; }

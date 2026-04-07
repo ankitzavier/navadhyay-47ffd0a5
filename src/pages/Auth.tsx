@@ -31,14 +31,14 @@ const Auth = () => {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      localStorage.setItem('smartlib_pending_role', selectedRole);
+      localStorage.setItem('navadhyay_pending_role', selectedRole);
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-      if (result.error) { toast.error('Sign in failed.'); localStorage.removeItem('smartlib_pending_role'); setLoading(false); return; }
+      if (result.error) { toast.error('Sign in failed.'); localStorage.removeItem('navadhyay_pending_role'); setLoading(false); return; }
       if (result.redirected) return;
       await assignRole(selectedRole);
     } catch {
       toast.error('Something went wrong.');
-      localStorage.removeItem('smartlib_pending_role');
+      localStorage.removeItem('navadhyay_pending_role');
       setLoading(false);
     }
   };
@@ -53,12 +53,12 @@ const Auth = () => {
           options: { data: { full_name: name, city }, emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        localStorage.setItem('smartlib_pending_role', selectedRole);
+        localStorage.setItem('navadhyay_pending_role', selectedRole);
         toast.success('Check your email to verify your account!');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        localStorage.setItem('smartlib_pending_role', selectedRole);
+        localStorage.setItem('navadhyay_pending_role', selectedRole);
       }
     } catch (err: any) {
       toast.error(err.message);
@@ -78,8 +78,8 @@ const Auth = () => {
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
             <BookOpen className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">SmartLib</h1>
-          <p className="text-muted-foreground text-sm mt-1">Library Management Platform</p>
+          <h1 className="text-2xl font-bold text-foreground">Navadhyay</h1>
+          <p className="text-muted-foreground text-sm mt-1">Your campus life, simplified</p>
         </div>
 
         <Card className="shadow-xl border-0 overflow-hidden">

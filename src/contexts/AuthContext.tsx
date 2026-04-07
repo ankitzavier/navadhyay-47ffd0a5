@@ -39,9 +39,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchRoleAndProfile = async (userId: string) => {
     // Check for pending role from login flow
-    const pendingRole = localStorage.getItem('smartlib_pending_role');
+    const pendingRole = localStorage.getItem('navadhyay_pending_role');
     if (pendingRole === 'admin' || pendingRole === 'student') {
-      localStorage.removeItem('smartlib_pending_role');
+      localStorage.removeItem('navadhyay_pending_role');
       await assignRole(pendingRole);
     }
 

@@ -103,7 +103,7 @@ const Scanner = () => {
             {showMasterQR && library && (
               <div className="flex flex-col items-center pt-4 mt-4 border-t border-border">
                 <div className="bg-background p-4 rounded-2xl shadow-inner">
-                  <QRCodeSVG value={`smartlib:${library.id}`} size={180} />
+                  <QRCodeSVG value={`navadhyay:${library.id}`} size={180} />
                 </div>
                 <p className="text-xs text-muted-foreground mt-3">Display this QR at the library entrance</p>
               </div>
