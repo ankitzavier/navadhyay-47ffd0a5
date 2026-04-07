@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AdminLayout from '@/components/AdminLayout';
 import { StatsSkeleton } from '@/components/ListSkeleton';
+import { Users, Armchair, IndianRupee, TrendingUp, UserPlus, ScanLine, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { motion } from 'framer-motion';
