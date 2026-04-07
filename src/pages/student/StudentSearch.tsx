@@ -370,6 +370,7 @@ const StudentSearch = () => {
         </DialogContent>
       </Dialog>
 
+      <FloatingChatButton />
       <StudentBottomNav />
     </div>
   );
