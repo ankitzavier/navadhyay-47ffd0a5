@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame, Lightbulb, Timer } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -36,8 +37,31 @@ const sellEarnItems = [
 const studentTools = [
   { icon: StickyNote, label: 'Notes', color: 'bg-yellow-500/10 text-yellow-600', action: 'notes' },
   { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
+  { icon: Timer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: 'timer' },
   { icon: Users, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
 ];
+
+const dailyTips = [
+  "📖 Break study sessions into 25-minute focused blocks (Pomodoro technique)",
+  "💡 Teach what you learn to someone — it's the best way to retain knowledge",
+  "🧠 Review notes within 24 hours to move info to long-term memory",
+  "🎯 Set 3 specific goals before each study session",
+  "💪 Exercise for 20 minutes before studying — it boosts focus by 20%",
+  "📝 Write summaries in your own words instead of highlighting text",
+  "🌙 Get 7-8 hours of sleep — your brain consolidates memory during sleep",
+  "🍎 Stay hydrated and eat brain foods: nuts, berries, dark chocolate",
+  "⏰ Study your hardest subject when you're most alert (usually morning)",
+  "🔇 Put your phone in another room while studying — out of sight, out of mind",
+];
+
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 5) return { text: 'Good Night', emoji: '🌙' };
+  if (hour < 12) return { text: 'Good Morning', emoji: '☀️' };
+  if (hour < 17) return { text: 'Good Afternoon', emoji: '🌤️' };
+  if (hour < 21) return { text: 'Good Evening', emoji: '🌅' };
+  return { text: 'Good Night', emoji: '🌙' };
+};
 
 const StudentHome = () => {
   const { profile, user } = useAuth();
@@ -45,8 +69,20 @@ const StudentHome = () => {
   const [search, setSearch] = useState('');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showTimer, setShowTimer] = useState(false);
   const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '' });
   const [saving, setSaving] = useState(false);
+
+  const greeting = useMemo(() => getGreeting(), []);
+  const todayTip = useMemo(() => dailyTips[new Date().getDate() % dailyTips.length], []);
+
+  // Profile completion
+  const profileCompletion = useMemo(() => {
+    if (!profile) return 0;
+    const p = profile as any;
+    const fields = [p.display_name, p.class_name, p.course, p.college_name, p.city, p.avatar_url];
+    return Math.round((fields.filter(Boolean).length / fields.length) * 100);
+  }, [profile]);
 
   const { data: memberships } = useQuery({
     queryKey: ['my-memberships-home', user?.id],
@@ -62,59 +98,51 @@ const StudentHome = () => {
     enabled: !!user,
   });
 
-  // Attendance streak calculation
+  // Nearby libraries based on city
+  const userCity = (profile as any)?.city;
+  const { data: nearbyLibraries } = useQuery({
+    queryKey: ['nearby-libraries', userCity],
+    queryFn: async () => {
+      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate').ilike('address', `%${userCity}%`).limit(3);
+      return data || [];
+    },
+    enabled: !!userCity,
+  });
+
+  // Attendance streak
   const { data: streak } = useQuery({
     queryKey: ['attendance-streak', user?.id],
     queryFn: async () => {
-      // Get memberships to find member_ids
       const { data: mships } = await supabase.from('student_memberships').select('library_id, unique_code').eq('student_user_id', user!.id).eq('status', 'approved');
       if (!mships?.length) return { current: 0, total: 0 };
-      
-      // Get all attendance logs for last 30 days
       const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       const { data: logs } = await supabase.from('attendance_logs').select('entry_time').gte('entry_time', thirtyDaysAgo.toISOString()).order('entry_time', { ascending: false });
       if (!logs?.length) return { current: 0, total: 0 };
-      
-      // Get unique days
       const days = [...new Set(logs.map(l => new Date(l.entry_time).toISOString().split('T')[0]))].sort().reverse();
-      const total = days.length;
-      
-      // Calculate current streak
       let current = 0;
       const today = new Date().toISOString().split('T')[0];
       const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-      
       for (const day of days) {
         if (current === 0 && day !== today && day !== yesterday) break;
-        const expectedDate = new Date();
-        expectedDate.setDate(expectedDate.getDate() - current);
+        const expectedDate = new Date(); expectedDate.setDate(expectedDate.getDate() - current);
         if (day === expectedDate.toISOString().split('T')[0]) { current++; } else break;
       }
-      
-      return { current, total };
+      return { current, total: days.length };
     },
     enabled: !!user,
   });
 
   const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
-  useState(() => {
-    if (needsOnboarding) setShowOnboarding(true);
-  });
+  useState(() => { if (needsOnboarding) setShowOnboarding(true); });
 
-  const handleSearch = () => {
-    if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`);
-  };
-
+  const handleSearch = () => { if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`); };
   const handleToolAction = (action: string) => {
     if (action === 'chat') navigate('/student/chat');
     else if (action === 'notes') navigate('/student/notes');
+    else if (action === 'timer') setShowTimer(true);
     else toast.info('Coming soon!');
   };
-
-  const handleCategoryClick = (path: string) => {
-    if (!path) { toast.info('Coming soon!'); return; }
-    navigate(path);
-  };
+  const handleCategoryClick = (path: string) => { if (!path) { toast.info('Coming soon!'); return; } navigate(path); };
 
   const saveOnboarding = async () => {
     if (!user) return;
@@ -130,10 +158,7 @@ const StudentHome = () => {
     if (error) { toast.error(error.message); return; }
     setShowOnboarding(false);
     setShowSuccess(true);
-    setTimeout(() => {
-      setShowSuccess(false);
-      window.location.reload();
-    }, 2000);
+    setTimeout(() => { setShowSuccess(false); window.location.reload(); }, 2000);
   };
 
   return (
@@ -142,7 +167,7 @@ const StudentHome = () => {
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center justify-between max-w-lg mx-auto">
           <div>
-            <p className="text-xs text-muted-foreground">Welcome back,</p>
+            <p className="text-xs text-muted-foreground">{greeting.text} {greeting.emoji}</p>
             <h1 className="text-base font-bold text-foreground">{profile?.display_name || 'Student'} 👋</h1>
           </div>
           <div className="flex items-center gap-1">
@@ -160,6 +185,39 @@ const StudentHome = () => {
         </div>
       </div>
 
+      {/* Profile Completion Bar */}
+      {profileCompletion < 100 && (
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="px-4 mt-3 max-w-lg mx-auto">
+          <Card className="border-0 shadow-sm cursor-pointer" onClick={() => navigate('/student/profile')}>
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className="relative w-10 h-10 shrink-0">
+                <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+                  <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="hsl(var(--muted))" strokeWidth="3" />
+                  <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="hsl(var(--accent))" strokeWidth="3"
+                    strokeDasharray={`${profileCompletion}, 100`} strokeLinecap="round" />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-accent">{profileCompletion}%</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-foreground">Complete your profile</p>
+                <p className="text-[10px] text-muted-foreground">Add details for personalized recommendations</p>
+              </div>
+              <span className="text-xs text-accent font-medium shrink-0">Edit →</span>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
+      {/* Daily Tip */}
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-3 max-w-lg mx-auto">
+        <Card className="border-0 shadow-sm bg-accent/5">
+          <CardContent className="p-3 flex items-start gap-2.5">
+            <Lightbulb className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+            <p className="text-xs text-foreground leading-relaxed">{todayTip}</p>
+          </CardContent>
+        </Card>
+      </motion.div>
+
       {/* Find Your Need */}
       <div className="px-4 mt-4 max-w-lg mx-auto">
         <h2 className="text-sm font-semibold text-foreground mb-2">Find Your Need</h2>
@@ -170,7 +228,7 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Browse - Horizontal Scroll */}
+      {/* Browse */}
       <div className="px-4 mt-5 max-w-lg mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Browse</h2>
         <ScrollArea className="w-full whitespace-nowrap">
@@ -203,6 +261,32 @@ const StudentHome = () => {
         </div>
       </div>
 
+      {/* Nearby Libraries */}
+      {nearbyLibraries && nearbyLibraries.length > 0 && (
+        <div className="px-4 mt-5 max-w-lg mx-auto">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">📍 Near You</h2>
+            <button onClick={() => navigate('/student/search?type=library')} className="text-xs text-accent font-medium">See All →</button>
+          </div>
+          <div className="space-y-2">
+            {nearbyLibraries.map((lib: any, i: number) => (
+              <motion.div key={lib.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
+                className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
+                onClick={() => navigate(`/student/library/${lib.id}`)}>
+                <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-4 h-4 text-accent" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{lib.name}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{lib.address}</p>
+                </div>
+                {lib.monthly_rate && <span className="text-xs font-semibold text-accent shrink-0">₹{lib.monthly_rate}/mo</span>}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Your Libraries */}
       {memberships && memberships.length > 0 && (
         <div className="px-4 mt-6 max-w-lg mx-auto">
@@ -225,7 +309,7 @@ const StudentHome = () => {
                           <p className="text-xs text-muted-foreground">{m.libraries?.address || 'Library'}</p>
                         </div>
                       </div>
-                      <Badge className="bg-green-500/10 text-green-600 border-0 text-[10px]">Active</Badge>
+                      <Badge className="bg-success/10 text-success border-0 text-[10px]">Active</Badge>
                     </div>
                   </CardContent>
                 </Card>
@@ -238,10 +322,10 @@ const StudentHome = () => {
       {/* Attendance Streak */}
       {streak && (streak.current > 0 || streak.total > 0) && (
         <div className="px-4 mt-5 max-w-lg mx-auto">
-          <Card className="border-0 shadow-sm bg-gradient-to-r from-orange-500/10 to-yellow-500/10">
+          <Card className="border-0 shadow-sm bg-gradient-to-r from-warning/10 to-warning/5">
             <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-orange-500/20 flex items-center justify-center">
-                <Flame className="w-7 h-7 text-orange-500" />
+              <div className="w-14 h-14 rounded-2xl bg-warning/20 flex items-center justify-center">
+                <Flame className="w-7 h-7 text-warning" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
@@ -250,8 +334,8 @@ const StudentHome = () => {
                 </div>
                 <p className="text-xs text-muted-foreground">{streak.total} days in last 30 days</p>
               </div>
-              {streak.current >= 7 && <Badge className="bg-orange-500 text-white border-0">🏆 On Fire!</Badge>}
-              {streak.current >= 3 && streak.current < 7 && <Badge className="bg-yellow-500 text-white border-0">⚡ Going!</Badge>}
+              {streak.current >= 7 && <Badge className="bg-warning text-warning-foreground border-0">🏆 On Fire!</Badge>}
+              {streak.current >= 3 && streak.current < 7 && <Badge className="bg-warning/80 text-warning-foreground border-0">⚡ Going!</Badge>}
             </CardContent>
           </Card>
         </div>
@@ -289,6 +373,18 @@ const StudentHome = () => {
         </Card>
       </div>
 
+      {/* Floating AI Chat Button */}
+      <motion.button
+        initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.5, type: 'spring' }}
+        onClick={() => navigate('/student/chat')}
+        className="fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg hover:shadow-xl transition-shadow flex items-center justify-center active:scale-95"
+      >
+        <MessageCircle className="w-6 h-6" />
+      </motion.button>
+
+      {/* Study Timer Dialog */}
+      <StudyTimerDialog open={showTimer} onOpenChange={setShowTimer} />
+
       {/* Onboarding Dialog */}
       <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
         <DialogContent className="max-w-sm">
@@ -305,12 +401,12 @@ const StudentHome = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Profile Completed Success Dialog */}
+      {/* Profile Completed Success */}
       <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
         <DialogContent className="max-w-xs text-center">
           <div className="flex flex-col items-center gap-3 py-4">
-            <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-success" />
             </div>
             <h2 className="text-lg font-bold text-foreground">Profile Completed!</h2>
             <p className="text-sm text-muted-foreground">Your profile has been set up successfully</p>
@@ -320,6 +416,65 @@ const StudentHome = () => {
 
       <StudentBottomNav />
     </div>
+  );
+};
+
+// Pomodoro Study Timer Component
+const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) => {
+  const [timeLeft, setTimeLeft] = useState(25 * 60);
+  const [isRunning, setIsRunning] = useState(false);
+  const [isBreak, setIsBreak] = useState(false);
+
+  useState(() => {
+    if (!open) return;
+    let interval: ReturnType<typeof setInterval>;
+    if (isRunning && timeLeft > 0) {
+      interval = setInterval(() => setTimeLeft(t => t - 1), 1000);
+    } else if (timeLeft === 0) {
+      if (isBreak) {
+        setIsBreak(false);
+        setTimeLeft(25 * 60);
+        toast.success('Break over! Time to study 📖');
+      } else {
+        setIsBreak(true);
+        setTimeLeft(5 * 60);
+        toast.success('Great work! Take a 5-minute break ☕');
+      }
+      setIsRunning(false);
+    }
+    return () => clearInterval(interval);
+  });
+
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
+  const totalTime = isBreak ? 5 * 60 : 25 * 60;
+  const progress = ((totalTime - timeLeft) / totalTime) * 100;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xs">
+        <DialogHeader><DialogTitle>{isBreak ? '☕ Break Time' : '📖 Study Timer'}</DialogTitle></DialogHeader>
+        <div className="flex flex-col items-center gap-6 py-4">
+          <div className="relative w-40 h-40">
+            <svg className="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="54" fill="none" stroke="hsl(var(--muted))" strokeWidth="8" />
+              <circle cx="60" cy="60" r="54" fill="none" stroke={isBreak ? 'hsl(var(--success))' : 'hsl(var(--accent))'} strokeWidth="8"
+                strokeDasharray={`${(progress / 100) * 339.292} 339.292`} strokeLinecap="round" />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-3xl font-bold font-mono text-foreground">{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}</span>
+              <span className="text-xs text-muted-foreground mt-1">{isBreak ? 'break' : 'focus'}</span>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Button onClick={() => setIsRunning(!isRunning)} variant={isRunning ? 'outline' : 'default'} className="w-24">
+              {isRunning ? 'Pause' : 'Start'}
+            </Button>
+            <Button variant="ghost" onClick={() => { setTimeLeft(25 * 60); setIsRunning(false); setIsBreak(false); }}>Reset</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
