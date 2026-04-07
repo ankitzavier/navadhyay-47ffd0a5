@@ -650,6 +650,7 @@ export type Database = {
       }
       students: {
         Row: {
+          aadhaar_url: string | null
           address: string | null
           class_name: string | null
           college_name: string | null
@@ -660,10 +661,13 @@ export type Database = {
           library_id: string
           mobile: string | null
           name: string
+          payment_receipt_url: string | null
+          photo_url: string | null
           status: string | null
           unique_id: string
         }
         Insert: {
+          aadhaar_url?: string | null
           address?: string | null
           class_name?: string | null
           college_name?: string | null
@@ -674,10 +678,13 @@ export type Database = {
           library_id: string
           mobile?: string | null
           name: string
+          payment_receipt_url?: string | null
+          photo_url?: string | null
           status?: string | null
           unique_id?: string
         }
         Update: {
+          aadhaar_url?: string | null
           address?: string | null
           class_name?: string | null
           college_name?: string | null
@@ -688,6 +695,8 @@ export type Database = {
           library_id?: string
           mobile?: string | null
           name?: string
+          payment_receipt_url?: string | null
+          photo_url?: string | null
           status?: string | null
           unique_id?: string
         }
