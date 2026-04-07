@@ -11,9 +11,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
-import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash, Camera, FileText, CreditCard, Eye } from 'lucide-react';
+import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash, Camera, FileText, CreditCard, Eye, Download, IdCard } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { QRCodeSVG } from 'qrcode.react';
 
 const emptyForm = { name: '', father_name: '', mobile: '', address: '', class_name: '', course: '', college_name: '' };
 
@@ -27,6 +28,7 @@ const Students = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editStudent, setEditStudent] = useState<any>(null);
   const [viewStudent, setViewStudent] = useState<any>(null);
+  const [idCardStudent, setIdCardStudent] = useState<any>(null);
   const [form, setForm] = useState(emptyForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -118,6 +120,22 @@ const Students = () => {
     s.unique_id.toLowerCase().includes(search.toLowerCase())
   ) ?? [];
 
+  const exportCSV = () => {
+    if (!filtered.length) return;
+    const headers = ['Name', 'Unique ID', 'Father Name', 'Mobile', 'Class', 'Course', 'College', 'Address', 'Status'];
+    const rows = filtered.map(s => [s.name, s.unique_id, s.father_name || '', s.mobile || '', s.class_name || '', s.course || '', s.college_name || '', s.address || '', s.status]);
+    const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `students_${new Date().toISOString().split('T')[0]}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV exported!');
+  };
+
+  const downloadIdCard = (student: any) => {
+    setIdCardStudent(student);
+  };
+
   const FileUploadField = ({ label, icon: Icon, file, onFileChange, inputRef, existingUrl }: any) => (
     <div>
       <Label className="flex items-center gap-1"><Icon className="w-3.5 h-3.5" /> {label}</Label>
@@ -155,6 +173,9 @@ const Students = () => {
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Students</h1>
+          <Button variant="outline" size="sm" className="gap-1" onClick={exportCSV} disabled={!filtered?.length}>
+            <Download className="w-4 h-4" /> Export
+          </Button>
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); } }}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -204,6 +225,7 @@ const Students = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => downloadIdCard(student)} title="ID Card"><IdCard className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditStudent(student); setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); }}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (confirm('Delete this student?')) deleteMutation.mutate(student.id); }}><Trash2 className="w-4 h-4" /></Button>
                     </div>
@@ -283,6 +305,34 @@ const Students = () => {
                   {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
                 </Button>
               </>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* ID Card Dialog */}
+        <Dialog open={!!idCardStudent} onOpenChange={() => setIdCardStudent(null)}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader><DialogTitle>Student ID Card</DialogTitle></DialogHeader>
+            {idCardStudent && (
+              <div id="id-card" className="bg-gradient-to-br from-accent/10 to-primary/10 border-2 border-accent/30 rounded-2xl p-5 text-center space-y-3">
+                <div className="flex justify-center">
+                  <Avatar className="h-20 w-20 border-2 border-accent">
+                    {idCardStudent.photo_url ? <AvatarImage src={idCardStudent.photo_url} /> : null}
+                    <AvatarFallback className="bg-accent/20 text-accent text-2xl font-bold">{idCardStudent.name.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">{idCardStudent.name}</h3>
+                  <p className="text-xs font-mono text-accent font-semibold">#{idCardStudent.unique_id}</p>
+                </div>
+                {idCardStudent.class_name && <p className="text-sm text-muted-foreground">Class: {idCardStudent.class_name}</p>}
+                {idCardStudent.course && <p className="text-sm text-muted-foreground">{idCardStudent.course}</p>}
+                {idCardStudent.college_name && <p className="text-sm text-muted-foreground">{idCardStudent.college_name}</p>}
+                <div className="flex justify-center pt-2">
+                  <QRCodeSVG value={`navadhyay:student:${idCardStudent.unique_id}`} size={100} />
+                </div>
+                <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-widest">Navadhyay</p>
+              </div>
             )}
           </DialogContent>
         </Dialog>

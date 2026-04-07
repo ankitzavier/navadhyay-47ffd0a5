@@ -7,7 +7,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2, Copy, Loader2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -79,6 +79,12 @@ const StudentListings = () => {
                       <button onClick={() => { navigator.clipboard.writeText(item.access_code); toast.success('Access code copied!'); }}
                         className="flex items-center gap-1 text-xs font-mono bg-accent/10 text-accent px-2 py-1 rounded-lg">
                         <Copy className="w-3 h-3" /> {item.access_code}
+                      </button>
+                      <button onClick={() => {
+                        const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
+                        window.open(`https://wa.me/?text=${text}`, '_blank');
+                      }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg">
+                        <Share2 className="w-3 h-3" /> Share
                       </button>
                     </div>
                   </CardContent>
