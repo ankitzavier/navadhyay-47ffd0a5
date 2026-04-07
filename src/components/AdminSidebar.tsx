@@ -44,7 +44,7 @@ export function AdminSidebar() {
               </div>
               {!collapsed && (
                 <div className="overflow-hidden flex-1">
-                  <p className="text-sm font-bold text-foreground truncate">{library?.name || 'SmartLib'}</p>
+                  <p className="text-sm font-bold text-foreground truncate">{library?.name || 'Navadhyay'}</p>
                   <p className="text-[10px] text-muted-foreground">Admin Panel</p>
                 </div>
               )}

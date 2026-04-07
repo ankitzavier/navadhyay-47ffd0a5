@@ -78,8 +78,8 @@ const Auth = () => {
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
             <BookOpen className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">SmartLib</h1>
-          <p className="text-muted-foreground text-sm mt-1">Library Management Platform</p>
+          <h1 className="text-2xl font-bold text-foreground">Navadhyay</h1>
+          <p className="text-muted-foreground text-sm mt-1">Your campus life, simplified</p>
         </div>
 
         <Card className="shadow-xl border-0 overflow-hidden">
