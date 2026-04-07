@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import FloatingChatButton from '@/components/FloatingChatButton';
 import { ArrowLeft, Plus, Trash2, Edit2, StickyNote } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';

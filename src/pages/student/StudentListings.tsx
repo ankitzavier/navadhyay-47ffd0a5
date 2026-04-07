@@ -95,6 +95,7 @@ const StudentListings = () => {
           </div>
         )}
       </div>
+      <FloatingChatButton />
       <StudentBottomNav />
     </div>
   );
