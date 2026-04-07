@@ -157,6 +157,7 @@ const StudentNotes = () => {
         </DialogContent>
       </Dialog>
 
+      <FloatingChatButton />
       <StudentBottomNav />
     </div>
   );
