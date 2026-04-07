@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -58,6 +58,40 @@ const StudentHome = () => {
         .eq('status', 'approved')
         .limit(3);
       return data || [];
+    },
+    enabled: !!user,
+  });
+
+  // Attendance streak calculation
+  const { data: streak } = useQuery({
+    queryKey: ['attendance-streak', user?.id],
+    queryFn: async () => {
+      // Get memberships to find member_ids
+      const { data: mships } = await supabase.from('student_memberships').select('library_id, unique_code').eq('student_user_id', user!.id).eq('status', 'approved');
+      if (!mships?.length) return { current: 0, total: 0 };
+      
+      // Get all attendance logs for last 30 days
+      const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const { data: logs } = await supabase.from('attendance_logs').select('entry_time').gte('entry_time', thirtyDaysAgo.toISOString()).order('entry_time', { ascending: false });
+      if (!logs?.length) return { current: 0, total: 0 };
+      
+      // Get unique days
+      const days = [...new Set(logs.map(l => new Date(l.entry_time).toISOString().split('T')[0]))].sort().reverse();
+      const total = days.length;
+      
+      // Calculate current streak
+      let current = 0;
+      const today = new Date().toISOString().split('T')[0];
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      
+      for (const day of days) {
+        if (current === 0 && day !== today && day !== yesterday) break;
+        const expectedDate = new Date();
+        expectedDate.setDate(expectedDate.getDate() - current);
+        if (day === expectedDate.toISOString().split('T')[0]) { current++; } else break;
+      }
+      
+      return { current, total };
     },
     enabled: !!user,
   });
