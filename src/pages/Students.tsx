@@ -120,6 +120,22 @@ const Students = () => {
     s.unique_id.toLowerCase().includes(search.toLowerCase())
   ) ?? [];
 
+  const exportCSV = () => {
+    if (!filtered.length) return;
+    const headers = ['Name', 'Unique ID', 'Father Name', 'Mobile', 'Class', 'Course', 'College', 'Address', 'Status'];
+    const rows = filtered.map(s => [s.name, s.unique_id, s.father_name || '', s.mobile || '', s.class_name || '', s.course || '', s.college_name || '', s.address || '', s.status]);
+    const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `students_${new Date().toISOString().split('T')[0]}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV exported!');
+  };
+
+  const downloadIdCard = (student: any) => {
+    setIdCardStudent(student);
+  };
+
   const FileUploadField = ({ label, icon: Icon, file, onFileChange, inputRef, existingUrl }: any) => (
     <div>
       <Label className="flex items-center gap-1"><Icon className="w-3.5 h-3.5" /> {label}</Label>
