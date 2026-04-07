@@ -87,6 +87,7 @@ const AppRoutes = () => {
       <Route path="/attendance-history" element={<AdminRoute><AttendanceHistory /></AdminRoute>} />
       <Route path="/membership-requests" element={<AdminRoute><MembershipRequests /></AdminRoute>} />
       <Route path="/staff" element={<AdminRoute><StaffManagement /></AdminRoute>} />
+      <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
       <Route path="/admin/chat" element={<AdminRoute><AdminChat /></AdminRoute>} />
 
       {/* Student */}
