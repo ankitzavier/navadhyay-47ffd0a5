@@ -173,6 +173,9 @@ const Students = () => {
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Students</h1>
+          <Button variant="outline" size="sm" className="gap-1" onClick={exportCSV} disabled={!filtered?.length}>
+            <Download className="w-4 h-4" /> Export
+          </Button>
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); } }}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -222,6 +225,7 @@ const Students = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => downloadIdCard(student)} title="ID Card"><IdCard className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditStudent(student); setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); }}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (confirm('Delete this student?')) deleteMutation.mutate(student.id); }}><Trash2 className="w-4 h-4" /></Button>
                     </div>
