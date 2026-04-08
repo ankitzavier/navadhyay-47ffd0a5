@@ -14,7 +14,7 @@ import { motion } from 'framer-motion';
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
-interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; contact?: string | null; address?: string | null; google_review_link?: string | null; }
+interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; contact?: string | null; address?: string | null; google_review_link?: string | null; pin_code?: string | null; }
 
 const typeOptions = [
   { key: 'library', label: 'Libraries' },
@@ -48,6 +48,7 @@ const StudentSearch = () => {
   const [loading, setLoading] = useState(true);
   const [type, setType] = useState(searchParams.get('type') || 'library');
   const [cityFilter, setCityFilter] = useState('');
+  const [pinCodeFilter, setPinCodeFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -96,7 +97,7 @@ const StudentSearch = () => {
         setPgs(data || []);
         setTotalCount(data?.length || 0);
       } else {
-        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link');
+        let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code');
         if (type === 'notes') q = q.eq('type', 'notes_books');
         else if (type === 'find_partner') q = q.eq('type', 'find_partner');
         if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
@@ -115,11 +116,12 @@ const StudentSearch = () => {
       setLoading(false);
     };
     fetchData();
-  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, postFilter, adminUserIds]);
+  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, postFilter, adminUserIds, pinCodeFilter]);
 
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
-  const hasActiveFilters = cityFilter || areaFilter || districtFilter;
-  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); };
+  const hasActiveFilters = cityFilter || areaFilter || districtFilter || pinCodeFilter;
+  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); setPinCodeFilter(''); };
+  
 
   if (exploreMode) {
     return (
@@ -208,6 +210,7 @@ const StudentSearch = () => {
             <Input placeholder="Filter by city..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
             <Input placeholder="Filter by area / mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
             <Input placeholder="Filter by district..." value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
+            <Input placeholder="Filter by pin code..." value={pinCodeFilter} onChange={(e) => setPinCodeFilter(e.target.value)} className="h-10 rounded-xl text-sm" maxLength={6} />
           </motion.div>
         )}
 

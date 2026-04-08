@@ -22,7 +22,7 @@ const CreateListing = () => {
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({
     type: searchParams.get('type') || 'room_rent',
-    title: '', description: '', price: '', contact: '', city: '', area: '', address: '', google_review_link: '', image_url: '',
+    title: '', description: '', price: '', contact: '', city: '', area: '', address: '', google_review_link: '', image_url: '', pin_code: '',
     tags: [] as string[],
   });
 
@@ -67,6 +67,7 @@ const CreateListing = () => {
         image_url: form.image_url || null,
         tags: form.tags.length > 0 ? form.tags : [],
         google_review_link: form.google_review_link || null,
+        pin_code: form.pin_code || null,
       } as any);
       if (error) throw error;
       toast.success('Listing created!');
@@ -111,9 +112,10 @@ const CreateListing = () => {
             
             <div><Label>Full Address</Label><Textarea placeholder="Complete address..." value={form.address} onChange={(e) => update('address', e.target.value)} className="mt-1" rows={2} /></div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div><Label>City</Label><Input placeholder="City" value={form.city} onChange={(e) => update('city', e.target.value)} className="h-11 mt-1" /></div>
               <div><Label>Area</Label><Input placeholder="Area" value={form.area} onChange={(e) => update('area', e.target.value)} className="h-11 mt-1" /></div>
+              <div><Label>Pin Code</Label><Input placeholder="110001" value={form.pin_code} onChange={(e) => update('pin_code', e.target.value)} className="h-11 mt-1" maxLength={6} /></div>
             </div>
 
             {/* Tags */}
