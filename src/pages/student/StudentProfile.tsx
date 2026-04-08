@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { LogOut, User, BookOpen, ArrowLeft, Edit2, Loader2 } from 'lucide-react';
+import { LogOut, User, BookOpen, ArrowLeft, Edit2, Loader2, IdCard, Download } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { QRCodeSVG } from 'qrcode.react';
 import { motion } from 'framer-motion';
@@ -19,7 +19,9 @@ const StudentProfile = () => {
   const { profile, user, signOut } = useAuth();
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
+  const [idCardOpen, setIdCardOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const idCardRef = useRef<HTMLDivElement>(null);
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
     class_name: (profile as any)?.class_name || '',
@@ -27,6 +29,130 @@ const StudentProfile = () => {
     college_name: (profile as any)?.college_name || '',
     city: (profile as any)?.city || '',
   });
+
+  const downloadIdCard = useCallback(async () => {
+    const el = idCardRef.current;
+    if (!el) return;
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = 3;
+      canvas.width = el.offsetWidth * scale;
+      canvas.height = el.offsetHeight * scale;
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(scale, scale);
+
+      // Background gradient
+      const grad = ctx.createLinearGradient(0, 0, el.offsetWidth, el.offsetHeight);
+      grad.addColorStop(0, '#1a1a2e');
+      grad.addColorStop(1, '#16213e');
+      ctx.fillStyle = grad;
+      ctx.roundRect(0, 0, el.offsetWidth, el.offsetHeight, 16);
+      ctx.fill();
+
+      // Header bar
+      ctx.fillStyle = '#e94560';
+      ctx.fillRect(0, 0, el.offsetWidth, 6);
+
+      // Title
+      ctx.fillStyle = '#e94560';
+      ctx.font = 'bold 11px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('NAVADHYAY', el.offsetWidth / 2, 28);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '8px system-ui';
+      ctx.fillText('STUDENT IDENTITY CARD', el.offsetWidth / 2, 40);
+
+      // Avatar circle
+      const avatarY = 60;
+      const avatarR = 30;
+      const centerX = el.offsetWidth / 2;
+
+      if (profile?.avatar_url) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject();
+            img.src = profile.avatar_url!;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(centerX, avatarY + avatarR, avatarR, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, centerX - avatarR, avatarY, avatarR * 2, avatarR * 2);
+          ctx.restore();
+        } catch {
+          drawAvatarFallback(ctx, centerX, avatarY, avatarR);
+        }
+      } else {
+        drawAvatarFallback(ctx, centerX, avatarY, avatarR);
+      }
+
+      // Name
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(profile?.display_name || 'Student', centerX, avatarY + avatarR * 2 + 20);
+
+      // Details
+      ctx.font = '9px system-ui';
+      ctx.fillStyle = '#94a3b8';
+      let detailY = avatarY + avatarR * 2 + 36;
+      const details = [
+        (profile as any)?.class_name && `Class: ${(profile as any).class_name}`,
+        (profile as any)?.course && `Course: ${(profile as any).course}`,
+        (profile as any)?.college_name,
+        (profile as any)?.city,
+      ].filter(Boolean);
+      for (const d of details) {
+        ctx.fillText(d, centerX, detailY);
+        detailY += 14;
+      }
+
+      // QR Code
+      const qrCanvas = el.querySelector('canvas') || el.querySelector('svg');
+      if (qrCanvas) {
+        const svgEl = el.querySelector('svg[data-qr]');
+        if (svgEl) {
+          const svgData = new XMLSerializer().serializeToString(svgEl);
+          const svgBlob = new Blob([svgData], { type: 'image/svg+xml' });
+          const url = URL.createObjectURL(svgBlob);
+          const img = new Image();
+          await new Promise<void>((res) => { img.onload = () => res(); img.src = url; });
+          ctx.drawImage(img, centerX - 40, detailY + 4, 80, 80);
+          URL.revokeObjectURL(url);
+          detailY += 88;
+        }
+      }
+
+      // Email
+      ctx.fillStyle = '#64748b';
+      ctx.font = '7px system-ui';
+      ctx.fillText(user?.email || '', centerX, el.offsetHeight - 12);
+
+      const link = document.createElement('a');
+      link.download = `navadhyay-id-${(profile?.display_name || 'student').replace(/\s+/g, '-').toLowerCase()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      toast.success('ID Card downloaded!');
+    } catch {
+      toast.error('Failed to generate ID card');
+    }
+  }, [profile, user]);
+
+  function drawAvatarFallback(ctx: CanvasRenderingContext2D, cx: number, y: number, r: number) {
+    ctx.fillStyle = '#e94560';
+    ctx.beginPath();
+    ctx.arc(cx, y + r, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((profile?.display_name || 'S').charAt(0).toUpperCase(), cx, y + r);
+    ctx.textBaseline = 'alphabetic';
+  }
 
   const { data: memberships } = useQuery({
     queryKey: ['student-memberships', user?.id],
@@ -143,9 +269,56 @@ const StudentProfile = () => {
           </motion.div>
         )}
 
+        <div className="flex gap-3 mb-4">
+          <Button variant="outline" className="flex-1 gap-2" onClick={() => setIdCardOpen(true)}>
+            <IdCard className="w-4 h-4" /> My ID Card
+          </Button>
+        </div>
+
         <Button variant="destructive" className="w-full" onClick={signOut}>
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
+
+        {/* ID Card Dialog */}
+        <Dialog open={idCardOpen} onOpenChange={setIdCardOpen}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader><DialogTitle>Your ID Card</DialogTitle></DialogHeader>
+            <div ref={idCardRef} className="rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' }}>
+              <div className="h-1.5 bg-[#e94560]" />
+              <div className="p-5 text-center space-y-3">
+                <div>
+                  <p className="text-[11px] font-bold tracking-widest text-[#e94560]">NAVADHYAY</p>
+                  <p className="text-[8px] text-slate-400 tracking-wider">STUDENT IDENTITY CARD</p>
+                </div>
+                <div className="flex justify-center">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-[#e94560]" />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-[#e94560] flex items-center justify-center text-white text-xl font-bold">
+                      {(profile?.display_name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-base">{profile?.display_name || 'Student'}</h3>
+                  <div className="space-y-0.5 mt-1">
+                    {(profile as any)?.class_name && <p className="text-slate-400 text-[10px]">Class: {(profile as any).class_name}</p>}
+                    {(profile as any)?.course && <p className="text-slate-400 text-[10px]">{(profile as any).course}</p>}
+                    {(profile as any)?.college_name && <p className="text-slate-400 text-[10px]">{(profile as any).college_name}</p>}
+                    {(profile as any)?.city && <p className="text-slate-400 text-[10px]">{(profile as any).city}</p>}
+                  </div>
+                </div>
+                <div className="flex justify-center pt-1">
+                  <QRCodeSVG data-qr value={`navadhyay:student:${user?.id || ''}`} size={80} bgColor="transparent" fgColor="#ffffff" />
+                </div>
+                <p className="text-[7px] text-slate-500">{user?.email}</p>
+              </div>
+            </div>
+            <Button className="w-full gap-2 mt-2" onClick={downloadIdCard}>
+              <Download className="w-4 h-4" /> Download as Image
+            </Button>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Edit Profile Dialog */}
