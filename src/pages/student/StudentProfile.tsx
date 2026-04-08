@@ -269,9 +269,56 @@ const StudentProfile = () => {
           </motion.div>
         )}
 
+        <div className="flex gap-3 mb-4">
+          <Button variant="outline" className="flex-1 gap-2" onClick={() => setIdCardOpen(true)}>
+            <IdCard className="w-4 h-4" /> My ID Card
+          </Button>
+        </div>
+
         <Button variant="destructive" className="w-full" onClick={signOut}>
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
+
+        {/* ID Card Dialog */}
+        <Dialog open={idCardOpen} onOpenChange={setIdCardOpen}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader><DialogTitle>Your ID Card</DialogTitle></DialogHeader>
+            <div ref={idCardRef} className="rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)' }}>
+              <div className="h-1.5 bg-[#e94560]" />
+              <div className="p-5 text-center space-y-3">
+                <div>
+                  <p className="text-[11px] font-bold tracking-widest text-[#e94560]">NAVADHYAY</p>
+                  <p className="text-[8px] text-slate-400 tracking-wider">STUDENT IDENTITY CARD</p>
+                </div>
+                <div className="flex justify-center">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-[#e94560]" />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-[#e94560] flex items-center justify-center text-white text-xl font-bold">
+                      {(profile?.display_name || 'S').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-base">{profile?.display_name || 'Student'}</h3>
+                  <div className="space-y-0.5 mt-1">
+                    {(profile as any)?.class_name && <p className="text-slate-400 text-[10px]">Class: {(profile as any).class_name}</p>}
+                    {(profile as any)?.course && <p className="text-slate-400 text-[10px]">{(profile as any).course}</p>}
+                    {(profile as any)?.college_name && <p className="text-slate-400 text-[10px]">{(profile as any).college_name}</p>}
+                    {(profile as any)?.city && <p className="text-slate-400 text-[10px]">{(profile as any).city}</p>}
+                  </div>
+                </div>
+                <div className="flex justify-center pt-1">
+                  <QRCodeSVG data-qr value={`navadhyay:student:${user?.id || ''}`} size={80} bgColor="transparent" fgColor="#ffffff" />
+                </div>
+                <p className="text-[7px] text-slate-500">{user?.email}</p>
+              </div>
+            </div>
+            <Button className="w-full gap-2 mt-2" onClick={downloadIdCard}>
+              <Download className="w-4 h-4" /> Download as Image
+            </Button>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Edit Profile Dialog */}
