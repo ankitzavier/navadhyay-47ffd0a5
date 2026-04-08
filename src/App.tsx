@@ -30,6 +30,7 @@ import StudentScanner from "./pages/student/StudentScanner";
 import StudentListings from "./pages/student/StudentListings";
 import CreateListing from "./pages/student/CreateListing";
 import StudentChat from "./pages/student/StudentChat";
+import Leaderboard from "./pages/student/Leaderboard";
 import StaffManagement from "./pages/StaffManagement";
 import Students from "./pages/Students";
 import HelpSupport from "./pages/student/HelpSupport";
@@ -105,6 +106,7 @@ const AppRoutes = () => {
       <Route path="/student/privacy" element={<StudentRoute><PrivacyTerms /></StudentRoute>} />
       <Route path="/student/earn" element={<StudentRoute><EarnMoney /></StudentRoute>} />
       <Route path="/student/notes" element={<StudentRoute><StudentNotes /></StudentRoute>} />
+      <Route path="/student/leaderboard" element={<StudentRoute><Leaderboard /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
