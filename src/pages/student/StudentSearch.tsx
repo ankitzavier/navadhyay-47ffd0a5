@@ -116,7 +116,7 @@ const StudentSearch = () => {
       setLoading(false);
     };
     fetchData();
-  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, postFilter, adminUserIds]);
+  }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, postFilter, adminUserIds, pinCodeFilter]);
 
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
   const hasActiveFilters = cityFilter || areaFilter || districtFilter || pinCodeFilter;
@@ -210,6 +210,7 @@ const StudentSearch = () => {
             <Input placeholder="Filter by city..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
             <Input placeholder="Filter by area / mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
             <Input placeholder="Filter by district..." value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
+            <Input placeholder="Filter by pin code..." value={pinCodeFilter} onChange={(e) => setPinCodeFilter(e.target.value)} className="h-10 rounded-xl text-sm" maxLength={6} />
           </motion.div>
         )}
 
