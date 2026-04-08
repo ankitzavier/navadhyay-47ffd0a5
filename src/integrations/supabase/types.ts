@@ -230,6 +230,7 @@ export type Database = {
           google_review_link: string | null
           id: string
           image_url: string | null
+          pin_code: string | null
           price: number | null
           tags: string[] | null
           title: string
@@ -247,6 +248,7 @@ export type Database = {
           google_review_link?: string | null
           id?: string
           image_url?: string | null
+          pin_code?: string | null
           price?: number | null
           tags?: string[] | null
           title: string
@@ -264,6 +266,7 @@ export type Database = {
           google_review_link?: string | null
           id?: string
           image_url?: string | null
+          pin_code?: string | null
           price?: number | null
           tags?: string[] | null
           title?: string
@@ -470,6 +473,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          pin_code: string | null
           updated_at: string
           user_id: string
         }
@@ -482,6 +486,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          pin_code?: string | null
           updated_at?: string
           user_id: string
         }
@@ -494,6 +499,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          pin_code?: string | null
           updated_at?: string
           user_id?: string
         }
