@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame, Lightbulb, Timer } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -341,6 +341,56 @@ const StudentHome = () => {
           </Card>
         </div>
       )}
+
+      {/* Your Level */}
+      {streak && streak.total > 0 && (() => {
+        const levels = [
+          { level: 1, days: 1, label: 'Beginner', icon: '🌱' },
+          { level: 2, days: 5, label: 'Regular', icon: '🌿' },
+          { level: 3, days: 10, label: 'Consistent', icon: '🌳' },
+          { level: 4, days: 20, label: 'Dedicated', icon: '⭐' },
+          { level: 5, days: 35, label: 'Scholar', icon: '💎' },
+          { level: 6, days: 50, label: 'Champion', icon: '🏅' },
+          { level: 7, days: 75, label: 'Master', icon: '👑' },
+          { level: 8, days: 100, label: 'Legend', icon: '🔥' },
+          { level: 9, days: 150, label: 'Elite', icon: '💫' },
+          { level: 10, days: 200, label: 'God Mode', icon: '🏆' },
+        ];
+        const currentLevel = levels.reduce((acc, l) => streak.total >= l.days ? l : acc, levels[0]);
+        const nextLevel = levels.find(l => l.days > streak.total);
+        const progress = nextLevel ? ((streak.total - currentLevel.days) / (nextLevel.days - currentLevel.days)) * 100 : 100;
+        return (
+          <div className="px-4 mt-5 max-w-lg mx-auto">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">🎮 Your Level</h2>
+              <button onClick={() => navigate('/student/leaderboard')} className="text-xs text-accent font-medium flex items-center gap-1">
+                <Trophy className="w-3 h-3" /> Leaderboard
+              </button>
+            </div>
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center text-2xl">{currentLevel.icon}</div>
+                  <div>
+                    <p className="font-bold text-foreground">Level {currentLevel.level} — {currentLevel.label}</p>
+                    <p className="text-xs text-muted-foreground">{streak.total} total attendance days</p>
+                  </div>
+                </div>
+                {nextLevel && (
+                  <div>
+                    <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
+                      <span>Lv {currentLevel.level}</span>
+                      <span>{nextLevel.days - streak.total} days to Lv {nextLevel.level}</span>
+                    </div>
+                    <Progress value={progress} className="h-2" />
+                  </div>
+                )}
+                {!nextLevel && <Badge className="bg-accent/10 text-accent border-0 text-xs">🎉 MAX LEVEL!</Badge>}
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })()}
 
       {/* Study Tools */}
       <div className="px-4 mt-6 max-w-lg mx-auto">
