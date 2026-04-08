@@ -465,9 +465,10 @@ const StudentHome = () => {
 
 // Pomodoro Study Timer Component
 const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) => {
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
+  const [timeLeft, setTimeLeft] = useState(45 * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [isBreak, setIsBreak] = useState(false);
+  const [sessions, setSessions] = useState(0);
 
   useState(() => {
     if (!open) return;
@@ -477,11 +478,12 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
     } else if (timeLeft === 0) {
       if (isBreak) {
         setIsBreak(false);
-        setTimeLeft(25 * 60);
+        setTimeLeft(45 * 60);
         toast.success('Break over! Time to study 📖');
       } else {
         setIsBreak(true);
         setTimeLeft(5 * 60);
+        setSessions(s => s + 1);
         toast.success('Great work! Take a 5-minute break ☕');
       }
       setIsRunning(false);
@@ -491,14 +493,21 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
-  const totalTime = isBreak ? 5 * 60 : 25 * 60;
+  const totalTime = isBreak ? 5 * 60 : 45 * 60;
   const progress = ((totalTime - timeLeft) / totalTime) * 100;
+  const plantScale = 0.3 + (progress / 100) * 0.7;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xs">
-        <DialogHeader><DialogTitle>{isBreak ? '☕ Break Time' : '📖 Study Timer'}</DialogTitle></DialogHeader>
-        <div className="flex flex-col items-center gap-6 py-4">
+        <DialogHeader>
+          <DialogTitle className="flex items-center justify-between">
+            <span>{isBreak ? '☕ Break Time' : '📖 Study Timer'}</span>
+            <Badge variant="secondary" className="text-[10px]">Session #{sessions + 1}</Badge>
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col items-center gap-4 py-4">
+          {/* Timer with growing plant */}
           <div className="relative w-40 h-40">
             <svg className="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
               <circle cx="60" cy="60" r="54" fill="none" stroke="hsl(var(--muted))" strokeWidth="8" />
@@ -510,11 +519,16 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
               <span className="text-xs text-muted-foreground mt-1">{isBreak ? 'break' : 'focus'}</span>
             </div>
           </div>
+          {/* Growing plant */}
+          <div className="text-3xl transition-transform duration-1000" style={{ transform: `scale(${plantScale})` }}>
+            {progress < 25 ? '🌱' : progress < 50 ? '🌿' : progress < 75 ? '🌳' : '🌸'}
+          </div>
+          <p className="text-[10px] text-muted-foreground">45 min focus • 5 min break</p>
           <div className="flex gap-3">
             <Button onClick={() => setIsRunning(!isRunning)} variant={isRunning ? 'outline' : 'default'} className="w-24">
               {isRunning ? 'Pause' : 'Start'}
             </Button>
-            <Button variant="ghost" onClick={() => { setTimeLeft(25 * 60); setIsRunning(false); setIsBreak(false); }}>Reset</Button>
+            <Button variant="ghost" onClick={() => { setTimeLeft(45 * 60); setIsRunning(false); setIsBreak(false); }}>Reset</Button>
           </div>
         </div>
       </DialogContent>
