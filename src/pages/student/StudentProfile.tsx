@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { LogOut, User, BookOpen, ArrowLeft, Edit2, Loader2 } from 'lucide-react';
+import { LogOut, User, BookOpen, ArrowLeft, Edit2, Loader2, IdCard, Download } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { QRCodeSVG } from 'qrcode.react';
 import { motion } from 'framer-motion';
