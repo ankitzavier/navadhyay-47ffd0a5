@@ -121,7 +121,7 @@ const StudentSearch = () => {
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
   const hasActiveFilters = cityFilter || areaFilter || districtFilter || pinCodeFilter;
   const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); setPinCodeFilter(''); };
-  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); };
+  
 
   if (exploreMode) {
     return (
