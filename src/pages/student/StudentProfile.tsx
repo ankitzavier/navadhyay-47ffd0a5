@@ -19,7 +19,9 @@ const StudentProfile = () => {
   const { profile, user, signOut } = useAuth();
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
+  const [idCardOpen, setIdCardOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const idCardRef = useRef<HTMLDivElement>(null);
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
     class_name: (profile as any)?.class_name || '',
@@ -27,6 +29,130 @@ const StudentProfile = () => {
     college_name: (profile as any)?.college_name || '',
     city: (profile as any)?.city || '',
   });
+
+  const downloadIdCard = useCallback(async () => {
+    const el = idCardRef.current;
+    if (!el) return;
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = 3;
+      canvas.width = el.offsetWidth * scale;
+      canvas.height = el.offsetHeight * scale;
+      const ctx = canvas.getContext('2d')!;
+      ctx.scale(scale, scale);
+
+      // Background gradient
+      const grad = ctx.createLinearGradient(0, 0, el.offsetWidth, el.offsetHeight);
+      grad.addColorStop(0, '#1a1a2e');
+      grad.addColorStop(1, '#16213e');
+      ctx.fillStyle = grad;
+      ctx.roundRect(0, 0, el.offsetWidth, el.offsetHeight, 16);
+      ctx.fill();
+
+      // Header bar
+      ctx.fillStyle = '#e94560';
+      ctx.fillRect(0, 0, el.offsetWidth, 6);
+
+      // Title
+      ctx.fillStyle = '#e94560';
+      ctx.font = 'bold 11px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('NAVADHYAY', el.offsetWidth / 2, 28);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '8px system-ui';
+      ctx.fillText('STUDENT IDENTITY CARD', el.offsetWidth / 2, 40);
+
+      // Avatar circle
+      const avatarY = 60;
+      const avatarR = 30;
+      const centerX = el.offsetWidth / 2;
+
+      if (profile?.avatar_url) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject();
+            img.src = profile.avatar_url!;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(centerX, avatarY + avatarR, avatarR, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, centerX - avatarR, avatarY, avatarR * 2, avatarR * 2);
+          ctx.restore();
+        } catch {
+          drawAvatarFallback(ctx, centerX, avatarY, avatarR);
+        }
+      } else {
+        drawAvatarFallback(ctx, centerX, avatarY, avatarR);
+      }
+
+      // Name
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(profile?.display_name || 'Student', centerX, avatarY + avatarR * 2 + 20);
+
+      // Details
+      ctx.font = '9px system-ui';
+      ctx.fillStyle = '#94a3b8';
+      let detailY = avatarY + avatarR * 2 + 36;
+      const details = [
+        (profile as any)?.class_name && `Class: ${(profile as any).class_name}`,
+        (profile as any)?.course && `Course: ${(profile as any).course}`,
+        (profile as any)?.college_name,
+        (profile as any)?.city,
+      ].filter(Boolean);
+      for (const d of details) {
+        ctx.fillText(d, centerX, detailY);
+        detailY += 14;
+      }
+
+      // QR Code
+      const qrCanvas = el.querySelector('canvas') || el.querySelector('svg');
+      if (qrCanvas) {
+        const svgEl = el.querySelector('svg[data-qr]');
+        if (svgEl) {
+          const svgData = new XMLSerializer().serializeToString(svgEl);
+          const svgBlob = new Blob([svgData], { type: 'image/svg+xml' });
+          const url = URL.createObjectURL(svgBlob);
+          const img = new Image();
+          await new Promise<void>((res) => { img.onload = () => res(); img.src = url; });
+          ctx.drawImage(img, centerX - 40, detailY + 4, 80, 80);
+          URL.revokeObjectURL(url);
+          detailY += 88;
+        }
+      }
+
+      // Email
+      ctx.fillStyle = '#64748b';
+      ctx.font = '7px system-ui';
+      ctx.fillText(user?.email || '', centerX, el.offsetHeight - 12);
+
+      const link = document.createElement('a');
+      link.download = `navadhyay-id-${(profile?.display_name || 'student').replace(/\s+/g, '-').toLowerCase()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      toast.success('ID Card downloaded!');
+    } catch {
+      toast.error('Failed to generate ID card');
+    }
+  }, [profile, user]);
+
+  function drawAvatarFallback(ctx: CanvasRenderingContext2D, cx: number, y: number, r: number) {
+    ctx.fillStyle = '#e94560';
+    ctx.beginPath();
+    ctx.arc(cx, y + r, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((profile?.display_name || 'S').charAt(0).toUpperCase(), cx, y + r);
+    ctx.textBaseline = 'alphabetic';
+  }
 
   const { data: memberships } = useQuery({
     queryKey: ['student-memberships', user?.id],
