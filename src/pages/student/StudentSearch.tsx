@@ -48,6 +48,7 @@ const StudentSearch = () => {
   const [loading, setLoading] = useState(true);
   const [type, setType] = useState(searchParams.get('type') || 'library');
   const [cityFilter, setCityFilter] = useState('');
+  const [pinCodeFilter, setPinCodeFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
   const [showFilters, setShowFilters] = useState(false);
@@ -118,7 +119,8 @@ const StudentSearch = () => {
   }, [debouncedQuery, type, cityFilter, areaFilter, districtFilter, postFilter, adminUserIds]);
 
   const activeLabel = typeOptions.find(t => t.key === type)?.label || 'Results';
-  const hasActiveFilters = cityFilter || areaFilter || districtFilter;
+  const hasActiveFilters = cityFilter || areaFilter || districtFilter || pinCodeFilter;
+  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); setPinCodeFilter(''); };
   const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setDistrictFilter(''); };
 
   if (exploreMode) {
