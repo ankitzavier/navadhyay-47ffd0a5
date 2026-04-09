@@ -1,66 +1,60 @@
 
 
-# Landing Page Footer + Master Admin + Earn App Reviews
+# Fix Master Admin Flow + Enhanced Management
 
-## Overview
-Three changes: (1) enhanced footer with social media icons, (2) master admin login icon on landing page with full management capabilities, (3) user reviews on earn apps.
+## Problems to Fix
 
----
+1. **ankitzavier@gmail.com currently redirects to `/dashboard`** (admin route) instead of `/master-admin` — it has both admin and student roles in the database
+2. **Master Admin panel is too basic** — no student details, no block/unblock, no profile viewing
+3. **RLS blocks master admin queries** — `user_roles` table only allows users to view their own roles, so the master admin can't fetch all students/admins from the client
+4. **No way to block/manage students** from the master panel
 
-## 1. Enhanced Landing Page Footer (`src/pages/Landing.tsx`)
-- Add social media icons row (Instagram, Twitter/X, YouTube, LinkedIn) using Lucide icons
-- Add "Download App" or "Connect" section
-- Keep existing structure but add social links row above copyright
+## Plan
 
-## 2. Master Admin Section on Landing Page (`src/pages/Landing.tsx`)
-- Add a small, subtle admin icon (Shield/Lock) at the very bottom of the page (after footer copyright) that links to `/auth?role=admin&master=true`
-- Clicking opens the normal auth page — master admin uses hardcoded credentials checked in code
+### 1. Database Changes
 
-## 3. Master Admin Dashboard (`src/pages/admin/MasterAdmin.tsx`)
-- New page at `/master-admin`
-- Protected route: only accessible when logged in with the master email (`ankitzavier@gmail.com`)
-- **Top toggle switch**: Student view / Admin view
-- **Student view**: Lists all students from `profiles` table with search
-- **Admin view**: Lists all library admins from `user_roles` + `profiles`
-- **Earn Apps section**: Same CRUD as `ManageEarnApps` but embedded or linked
-- Auth check: `useAuth()` → verify `user.email === 'ankitzavier@gmail.com'`
-
-## 4. Earn App Reviews (`src/pages/student/EarnMoney.tsx`)
-- Add a `reviews` display per app (star rating + comment)
-- Students can submit a review (rating 1-5 + text) for any earn app
-- New table `earn_app_reviews` with columns: id, app_id (uuid), user_id (uuid), rating (int), text, created_at
-
-## Database Migration
+**Add a `is_blocked` column to `profiles` table** so master admin can block students:
 ```sql
-CREATE TABLE public.earn_app_reviews (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  app_id uuid NOT NULL REFERENCES earn_apps(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL,
-  rating integer NOT NULL DEFAULT 5,
-  review_text text,
-  created_at timestamptz DEFAULT now()
-);
-ALTER TABLE public.earn_app_reviews ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Anyone authenticated can view reviews"
-  ON public.earn_app_reviews FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Users can insert own reviews"
-  ON public.earn_app_reviews FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own reviews"
-  ON public.earn_app_reviews FOR UPDATE TO authenticated USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete own reviews"
-  ON public.earn_app_reviews FOR DELETE TO authenticated USING (auth.uid() = user_id);
+ALTER TABLE profiles ADD COLUMN is_blocked boolean DEFAULT false;
 ```
 
+**Add RLS policy on `user_roles`** so the master admin can read all roles. Create a security definer function `is_master_admin()` that checks if the current user's email matches `ankitzavier@gmail.com`, then use it in a new SELECT policy on `user_roles`.
+
+**Add UPDATE policy on `profiles`** for master admin to block/unblock users.
+
+### 2. Fix Routing (`src/App.tsx`)
+
+Change the root redirect logic: when `user.email === 'ankitzavier@gmail.com'`, redirect to `/master-admin` instead of `/dashboard`. Same for `/auth` route.
+
+### 3. Rebuild Master Admin Panel (`src/pages/admin/MasterAdmin.tsx`)
+
+Complete rewrite with:
+- **Header**: "Master Admin Panel" with master email shown
+- **Stats cards**: Total students, total admins, total earn apps
+- **3 tabs**: Students | Admins | Earn Apps
+- **Students tab**:
+  - Full profile cards: avatar, name, city, college, course, class, referral code
+  - **Block/Unblock** toggle button per student (red for block, green for unblock)
+  - Search by name, city, college
+  - Show blocked status with badge
+- **Admins tab**:
+  - Admin profiles with their library names
+  - Library count per admin
+- **Earn Apps tab**:
+  - Inline CRUD (embedded, not just a link) — or keep the link to `/admin/earn-apps`
+
+### 4. Block Student Logic
+
+When master admin blocks a student:
+- Update `profiles.is_blocked = true`
+- Blocked students see a "Your account has been blocked" screen when they log in (add check in `StudentRoute`)
+
 ## Files
+
 | Action | File |
 |--------|------|
-| Create | `src/pages/admin/MasterAdmin.tsx` |
-| Modify | `src/pages/Landing.tsx` (footer + master admin icon) |
-| Modify | `src/pages/student/EarnMoney.tsx` (add review UI per app) |
-| Modify | `src/App.tsx` (add `/master-admin` route) |
-| Migration | `earn_app_reviews` table |
-
-## Security Note
-Master admin access is gated by checking `user.email` server-side via the auth context. No role escalation — just an email check for the specific master account.
+| Migration | Add `is_blocked` to profiles, add master admin RLS policies |
+| Modify | `src/App.tsx` — redirect master admin to `/master-admin` |
+| Rewrite | `src/pages/admin/MasterAdmin.tsx` — full management UI |
+| Modify | `src/contexts/AuthContext.tsx` — fetch `is_blocked` in profile |
 
