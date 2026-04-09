@@ -119,6 +119,51 @@ export type Database = {
           },
         ]
       }
+      earn_apps: {
+        Row: {
+          category: string
+          created_at: string | null
+          created_by: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          logo_url: string | null
+          meta_info: string | null
+          name: string
+          play_store_link: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string | null
+          created_by: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
+          meta_info?: string | null
+          name: string
+          play_store_link?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
+          meta_info?: string | null
+          name?: string
+          play_store_link?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       hostels: {
         Row: {
           address: string | null
