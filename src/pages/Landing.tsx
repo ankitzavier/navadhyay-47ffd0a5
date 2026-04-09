@@ -62,6 +62,100 @@ const adminProblems = [
   { problem: 'Manual billing errors & missed payments', solution: 'Automated billing with payment status tracking' },
 ];
 
+const MASTER_EMAIL = 'ankitzavier@gmail.com';
+
+const MasterAdminLogin = () => {
+  const navigate = useNavigate();
+  const [showForm, setShowForm] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [verifying, setVerifying] = useState(false);
+
+  const handleSendCode = async () => {
+    setSending(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: MASTER_EMAIL,
+    });
+    setSending(false);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setCodeSent(true);
+      toast.success('Login code sent to ' + MASTER_EMAIL);
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    setVerifying(true);
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: MASTER_EMAIL,
+      token: otp,
+      type: 'email',
+    });
+    setVerifying(false);
+    if (error) {
+      toast.error(error.message);
+    } else if (data.session) {
+      toast.success('Welcome, Master Admin!');
+      navigate('/master-admin');
+    }
+  };
+
+  if (!showForm) {
+    return (
+      <button
+        onClick={() => setShowForm(true)}
+        className="mt-2 opacity-30 hover:opacity-80 transition-opacity"
+        aria-label="Master Admin"
+        title="Master Admin"
+      >
+        <Shield className="w-4 h-4 text-muted-foreground" />
+      </button>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mt-4 p-4 rounded-xl bg-card border border-border max-w-xs w-full"
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <Shield className="w-4 h-4 text-primary" />
+        <span className="text-xs font-bold text-foreground">Master Admin</span>
+      </div>
+      <div className="space-y-2">
+        <Input
+          value={MASTER_EMAIL}
+          readOnly
+          className="text-xs bg-muted"
+        />
+        {!codeSent ? (
+          <Button size="sm" className="w-full gap-2" onClick={handleSendCode} disabled={sending}>
+            {sending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
+            Get Code
+          </Button>
+        ) : (
+          <>
+            <Input
+              placeholder="Enter 6-digit code"
+              value={otp}
+              onChange={e => setOtp(e.target.value)}
+              maxLength={6}
+              className="text-xs text-center tracking-widest"
+            />
+            <Button size="sm" className="w-full gap-2" onClick={handleVerifyCode} disabled={verifying || otp.length < 6}>
+              {verifying ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowRight className="w-3 h-3" />}
+              Login
+            </Button>
+          </>
+        )}
+      </div>
+    </motion.div>
+  );
+};
+
 const Landing = () => {
   const navigate = useNavigate();
 
