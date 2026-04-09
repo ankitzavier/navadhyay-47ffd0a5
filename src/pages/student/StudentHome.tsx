@@ -502,11 +502,13 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
         setIsBreak(false);
         setTimeLeft(45 * 60);
         toast.success('Break over! Time to study 📖');
+        triggerHaptic([100, 50, 100]);
       } else {
         setIsBreak(true);
         setTimeLeft(5 * 60);
         setSessions(s => s + 1);
         toast.success('Great work! Take a 5-minute break ☕');
+        triggerHaptic([200, 100, 200, 100, 200]);
       }
       setIsRunning(false);
     }
