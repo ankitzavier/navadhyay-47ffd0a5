@@ -1,18 +1,24 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import LazyImage from '@/components/LazyImage';
-import { ArrowLeft, ExternalLink, AlertTriangle, Coins } from 'lucide-react';
+import { ArrowLeft, ExternalLink, AlertTriangle, Coins, Star, Send } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface EarnApp {
   id: string;
@@ -25,11 +31,25 @@ interface EarnApp {
   meta_info: string | null;
 }
 
+interface Review {
+  id: string;
+  app_id: string;
+  user_id: string;
+  rating: number;
+  review_text: string | null;
+  created_at: string;
+}
+
 const EarnMoney = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('all');
   const [show18Warning, setShow18Warning] = useState(false);
   const [confirmed18, setConfirmed18] = useState(false);
+  const [reviewApp, setReviewApp] = useState<EarnApp | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
 
   const { data: apps = [], isLoading } = useQuery({
     queryKey: ['earn-apps'],
@@ -44,6 +64,42 @@ const EarnMoney = () => {
     },
   });
 
+  const { data: reviews = [] } = useQuery({
+    queryKey: ['earn-app-reviews'],
+    queryFn: async () => {
+      const { data } = await supabase.from('earn_app_reviews').select('*');
+      return (data || []) as Review[];
+    },
+  });
+
+  const submitReview = useMutation({
+    mutationFn: async () => {
+      if (!user || !reviewApp) return;
+      // Check if user already reviewed
+      const existing = reviews.find(r => r.app_id === reviewApp.id && r.user_id === user.id);
+      if (existing) {
+        await supabase.from('earn_app_reviews').update({
+          rating: reviewRating,
+          review_text: reviewText || null,
+        } as any).eq('id', existing.id);
+      } else {
+        await supabase.from('earn_app_reviews').insert({
+          app_id: reviewApp.id,
+          user_id: user.id,
+          rating: reviewRating,
+          review_text: reviewText || null,
+        } as any);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['earn-app-reviews'] });
+      setReviewApp(null);
+      setReviewText('');
+      setReviewRating(5);
+      toast.success('Review submitted!');
+    },
+  });
+
   const filteredApps = activeTab === 'all'
     ? apps.filter(a => confirmed18 || a.category !== '18+')
     : apps.filter(a => a.category === activeTab);
@@ -54,6 +110,13 @@ const EarnMoney = () => {
       return;
     }
     setActiveTab(value);
+  };
+
+  const getAppReviews = (appId: string) => reviews.filter(r => r.app_id === appId);
+  const getAvgRating = (appId: string) => {
+    const appReviews = getAppReviews(appId);
+    if (!appReviews.length) return 0;
+    return appReviews.reduce((sum, r) => sum + r.rating, 0) / appReviews.length;
   };
 
   return (
@@ -74,7 +137,6 @@ const EarnMoney = () => {
       </div>
 
       <div className="px-4 mt-4 max-w-lg mx-auto">
-        {/* Tabs */}
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="w-full grid grid-cols-4">
             <TabsTrigger value="all">All</TabsTrigger>
@@ -92,9 +154,68 @@ const EarnMoney = () => {
               ) : filteredApps.length === 0 ? (
                 <p className="text-center text-sm text-muted-foreground py-8">No apps available yet</p>
               ) : (
-                filteredApps.map(app => (
-                  <AppCard key={app.id} app={app} />
-                ))
+                filteredApps.map(app => {
+                  const avg = getAvgRating(app.id);
+                  const count = getAppReviews(app.id).length;
+                  return (
+                    <Card key={app.id} className="overflow-hidden hover:shadow-md transition-shadow">
+                      <CardContent className="p-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted">
+                            {app.logo_url ? (
+                              <LazyImage src={app.logo_url} alt={app.name} className="w-14 h-14 rounded-xl" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-muted-foreground">
+                                {app.name.charAt(0)}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-sm font-semibold text-foreground truncate">{app.name}</h3>
+                            <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{app.description || 'Install and earn rewards'}</p>
+                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                              {app.tags?.map(tag => (
+                                <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">{tag}</Badge>
+                              ))}
+                            </div>
+                          </div>
+                          {app.play_store_link && (
+                            <Button size="sm" variant="default" className="shrink-0 text-xs"
+                              onClick={() => window.open(app.play_store_link!, '_blank')}>
+                              <ExternalLink className="w-3 h-3 mr-1" /> Install
+                            </Button>
+                          )}
+                        </div>
+                        {/* Rating & Review row */}
+                        <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
+                          <div className="flex items-center gap-1">
+                            {avg > 0 ? (
+                              <>
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Star key={i} className={`w-3 h-3 ${i < Math.round(avg) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} />
+                                ))}
+                                <span className="text-[10px] text-muted-foreground ml-1">{avg.toFixed(1)} ({count})</span>
+                              </>
+                            ) : (
+                              <span className="text-[10px] text-muted-foreground">No reviews yet</span>
+                            )}
+                          </div>
+                          <Button size="sm" variant="ghost" className="text-[10px] h-6 px-2"
+                            onClick={() => {
+                              const existing = reviews.find(r => r.app_id === app.id && r.user_id === user?.id);
+                              if (existing) {
+                                setReviewRating(existing.rating);
+                                setReviewText(existing.review_text || '');
+                              }
+                              setReviewApp(app);
+                            }}>
+                            <Star className="w-3 h-3 mr-1" /> Review
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
               )}
             </TabsContent>
           ))}
@@ -113,6 +234,28 @@ const EarnMoney = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Review Dialog */}
+      <Dialog open={!!reviewApp} onOpenChange={open => !open && setReviewApp(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Review {reviewApp?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex items-center justify-center gap-1">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <button key={i} onClick={() => setReviewRating(i + 1)}>
+                  <Star className={`w-7 h-7 transition-colors ${i < reviewRating ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} />
+                </button>
+              ))}
+            </div>
+            <Textarea placeholder="Write your review (optional)..." value={reviewText} onChange={e => setReviewText(e.target.value)} rows={3} />
+            <Button className="w-full gap-2" onClick={() => submitReview.mutate()} disabled={submitReview.isPending}>
+              <Send className="w-4 h-4" /> Submit Review
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* 18+ Warning Dialog */}
       <AlertDialog open={show18Warning} onOpenChange={setShow18Warning}>
@@ -142,45 +285,5 @@ const EarnMoney = () => {
     </div>
   );
 };
-
-const AppCard = ({ app }: { app: EarnApp }) => (
-  <Card className="overflow-hidden hover:shadow-md transition-shadow">
-    <CardContent className="p-3 flex items-center gap-3">
-      {/* App logo */}
-      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted">
-        {app.logo_url ? (
-          <LazyImage src={app.logo_url} alt={app.name} className="w-14 h-14 rounded-xl" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-muted-foreground">
-            {app.name.charAt(0)}
-          </div>
-        )}
-      </div>
-
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <h3 className="text-sm font-semibold text-foreground truncate">{app.name}</h3>
-        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{app.description || 'Install and earn rewards'}</p>
-        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-          {app.tags?.map(tag => (
-            <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">{tag}</Badge>
-          ))}
-        </div>
-      </div>
-
-      {/* Action */}
-      {app.play_store_link && (
-        <Button
-          size="sm"
-          variant="default"
-          className="shrink-0 text-xs"
-          onClick={() => window.open(app.play_store_link!, '_blank')}
-        >
-          <ExternalLink className="w-3 h-3 mr-1" /> Install
-        </Button>
-      )}
-    </CardContent>
-  </Card>
-);
 
 export default EarnMoney;
