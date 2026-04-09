@@ -176,6 +176,16 @@ const StudentHome = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
+      {/* Pull to Refresh indicator */}
+      {pullDistance > 0 && (
+        <div className="flex justify-center pt-2 transition-all" style={{ height: pullDistance }}>
+          <div className={`w-8 h-8 rounded-full border-2 border-accent flex items-center justify-center transition-transform ${isRefreshing ? 'animate-spin' : ''}`}
+            style={{ transform: `rotate(${pullDistance * 3}deg)`, opacity: Math.min(pullDistance / threshold, 1) }}>
+            <span className="text-xs">↻</span>
+          </div>
+        </div>
+      )}
+      <OnboardingTour />
       {/* Sticky Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center justify-between max-w-lg mx-auto">
