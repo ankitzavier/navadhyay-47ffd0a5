@@ -61,10 +61,21 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 const StudentRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading, profile } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role !== 'student') return <Navigate to="/auth" replace />;
+  if (profile?.is_blocked) return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="text-center max-w-sm">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+          <Loader2 className="w-8 h-8 text-destructive" />
+        </div>
+        <h2 className="text-lg font-bold text-foreground mb-2">Account Blocked</h2>
+        <p className="text-sm text-muted-foreground">Your account has been blocked by the administrator. Please contact support for more information.</p>
+      </div>
+    </div>
+  );
   return <>{children}</>;
 };
 
@@ -72,10 +83,19 @@ const AppRoutes = () => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
 
+  const MASTER_EMAIL = 'ankitzavier@gmail.com';
+  const isMaster = user?.email === MASTER_EMAIL;
+
+  const getRedirect = () => {
+    if (isMaster) return <Navigate to="/master-admin" replace />;
+    if (role === 'student') return <Navigate to="/student/home" replace />;
+    return <Navigate to="/dashboard" replace />;
+  };
+
   return (
     <Routes>
-      <Route path="/" element={user ? (role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />) : <Landing />} />
-      <Route path="/auth" element={user ? (role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />) : <Auth />} />
+      <Route path="/" element={user ? getRedirect() : <Landing />} />
+      <Route path="/auth" element={user ? getRedirect() : <Auth />} />
       <Route path="/onboarding" element={user && role === 'admin' ? <Onboarding /> : <Navigate to="/auth" replace />} />
 
       {/* Admin */}

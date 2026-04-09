@@ -553,6 +553,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          is_blocked: boolean | null
           pin_code: string | null
           referral_code: string | null
           referral_count: number | null
@@ -569,6 +570,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          is_blocked?: boolean | null
           pin_code?: string | null
           referral_code?: string | null
           referral_count?: number | null
@@ -585,6 +587,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          is_blocked?: boolean | null
           pin_code?: string | null
           referral_code?: string | null
           referral_count?: number | null
@@ -831,6 +834,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_master_admin: { Args: never; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "student"

@@ -8,6 +8,7 @@ type AppRole = 'admin' | 'student' | null;
 interface Profile {
   display_name: string | null;
   avatar_url: string | null;
+  is_blocked?: boolean;
 }
 
 interface AuthContextType {
@@ -47,7 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const [rolesRes, profileRes] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', userId),
-      supabase.from('profiles').select('display_name, avatar_url, referral_code, referred_by, referral_count').eq('user_id', userId).maybeSingle(),
+      supabase.from('profiles').select('display_name, avatar_url, referral_code, referred_by, referral_count, is_blocked').eq('user_id', userId).maybeSingle(),
     ]);
 
     if (rolesRes.data && rolesRes.data.length > 0) {
