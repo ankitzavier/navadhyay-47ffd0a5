@@ -1,8 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Users, ScanLine, BarChart3, Shield, Zap, Search, Building2, Home, ArrowRight, CheckCircle, XCircle, Star, GraduationCap, PenLine, MessageCircle, Smartphone, Instagram, Twitter, Youtube, Linkedin } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { BookOpen, Users, ScanLine, BarChart3, Shield, Zap, Search, Building2, Home, ArrowRight, CheckCircle, XCircle, Star, GraduationCap, PenLine, MessageCircle, Smartphone, Instagram, Twitter, Youtube, Linkedin, Loader2, Mail } from 'lucide-react';
 import { motion, useInView } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import heroImg from '@/assets/hero-students.jpg';
 import problemStudentImg from '@/assets/problem-student.jpg';
 import problemAdminImg from '@/assets/problem-admin.jpg';
