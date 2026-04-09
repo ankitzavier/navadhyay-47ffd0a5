@@ -358,15 +358,8 @@ const Landing = () => {
             <p className="text-xs text-muted-foreground">
               © {new Date().getFullYear()} Navadhyay. Built with ❤️ in India.
             </p>
-            {/* Master Admin Icon */}
-            <button
-              onClick={() => navigate('/auth?role=admin&master=true')}
-              className="mt-2 opacity-30 hover:opacity-80 transition-opacity"
-              aria-label="Master Admin"
-              title="Master Admin"
-            >
-              <Shield className="w-4 h-4 text-muted-foreground" />
-            </button>
+            {/* Master Admin Login */}
+            <MasterAdminLogin />
           </div>
         </div>
       </footer>
