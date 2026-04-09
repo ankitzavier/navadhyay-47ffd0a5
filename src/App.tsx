@@ -37,6 +37,7 @@ import HelpSupport from "./pages/student/HelpSupport";
 import PrivacyTerms from "./pages/student/PrivacyTerms";
 import EarnMoney from "./pages/student/EarnMoney";
 import ManageEarnApps from "./pages/admin/ManageEarnApps";
+import MasterAdmin from "./pages/admin/MasterAdmin";
 import StudentNotes from "./pages/student/StudentNotes";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
@@ -92,6 +93,7 @@ const AppRoutes = () => {
       <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
       <Route path="/admin/chat" element={<AdminRoute><AdminChat /></AdminRoute>} />
       <Route path="/admin/earn-apps" element={<AdminRoute><ManageEarnApps /></AdminRoute>} />
+      <Route path="/master-admin" element={user ? <MasterAdmin /> : <Navigate to="/auth" replace />} />
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
