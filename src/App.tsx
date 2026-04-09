@@ -72,10 +72,19 @@ const AppRoutes = () => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
 
+  const MASTER_EMAIL = 'ankitzavier@gmail.com';
+  const isMaster = user?.email === MASTER_EMAIL;
+
+  const getRedirect = () => {
+    if (isMaster) return <Navigate to="/master-admin" replace />;
+    if (role === 'student') return <Navigate to="/student/home" replace />;
+    return <Navigate to="/dashboard" replace />;
+  };
+
   return (
     <Routes>
-      <Route path="/" element={user ? (role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />) : <Landing />} />
-      <Route path="/auth" element={user ? (role === 'student' ? <Navigate to="/student/home" replace /> : <Navigate to="/dashboard" replace />) : <Auth />} />
+      <Route path="/" element={user ? getRedirect() : <Landing />} />
+      <Route path="/auth" element={user ? getRedirect() : <Auth />} />
       <Route path="/onboarding" element={user && role === 'admin' ? <Onboarding /> : <Navigate to="/auth" replace />} />
 
       {/* Admin */}

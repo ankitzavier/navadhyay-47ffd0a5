@@ -8,6 +8,7 @@ type AppRole = 'admin' | 'student' | null;
 interface Profile {
   display_name: string | null;
   avatar_url: string | null;
+  is_blocked?: boolean;
 }
 
 interface AuthContextType {
