@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
-  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap,
+  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap, Coins,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,6 +25,7 @@ const navItems = [
   { title: 'Analytics', url: '/analytics', icon: BarChart3 },
   { title: 'Attendance', url: '/attendance-history', icon: ClipboardList },
   { title: 'Settings', url: '/settings', icon: Settings },
+  { title: 'Earn Apps', url: '/admin/earn-apps', icon: Coins },
 ];
 
 export function AdminSidebar() {
