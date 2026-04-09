@@ -119,6 +119,41 @@ export type Database = {
           },
         ]
       }
+      earn_app_reviews: {
+        Row: {
+          app_id: string
+          created_at: string | null
+          id: string
+          rating: number
+          review_text: string | null
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          created_at?: string | null
+          id?: string
+          rating?: number
+          review_text?: string | null
+          user_id: string
+        }
+        Update: {
+          app_id?: string
+          created_at?: string | null
+          id?: string
+          rating?: number
+          review_text?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "earn_app_reviews_app_id_fkey"
+            columns: ["app_id"]
+            isOneToOne: false
+            referencedRelation: "earn_apps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       earn_apps: {
         Row: {
           category: string

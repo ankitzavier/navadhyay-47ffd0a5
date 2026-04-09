@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Users, ScanLine, BarChart3, Shield, Zap, Search, Building2, Home, ArrowRight, CheckCircle, XCircle, Star, GraduationCap, PenLine, MessageCircle, Smartphone } from 'lucide-react';
+import { BookOpen, Users, ScanLine, BarChart3, Shield, Zap, Search, Building2, Home, ArrowRight, CheckCircle, XCircle, Star, GraduationCap, PenLine, MessageCircle, Smartphone, Instagram, Twitter, Youtube, Linkedin } from 'lucide-react';
 import { motion, useInView } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
 import heroImg from '@/assets/hero-students.jpg';
@@ -337,8 +337,33 @@ const Landing = () => {
               </ul>
             </div>
           </div>
-          <div className="border-t border-border mt-8 pt-6 text-center text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Navadhyay. Built with ❤️ in India.
+          {/* Social Icons */}
+          <div className="border-t border-border mt-8 pt-6 flex flex-col items-center gap-4">
+            <div className="flex items-center gap-4">
+              {[
+                { icon: Instagram, href: '#', label: 'Instagram' },
+                { icon: Twitter, href: '#', label: 'Twitter' },
+                { icon: Youtube, href: '#', label: 'YouTube' },
+                { icon: Linkedin, href: '#', label: 'LinkedIn' },
+              ].map(({ icon: Icon, href, label }) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
+                  className="w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-accent/10 hover:text-accent transition-colors text-muted-foreground">
+                  <Icon className="w-4 h-4" />
+                </a>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              © {new Date().getFullYear()} Navadhyay. Built with ❤️ in India.
+            </p>
+            {/* Master Admin Icon */}
+            <button
+              onClick={() => navigate('/auth?role=admin&master=true')}
+              className="mt-2 opacity-30 hover:opacity-80 transition-opacity"
+              aria-label="Master Admin"
+              title="Master Admin"
+            >
+              <Shield className="w-4 h-4 text-muted-foreground" />
+            </button>
           </div>
         </div>
       </footer>
