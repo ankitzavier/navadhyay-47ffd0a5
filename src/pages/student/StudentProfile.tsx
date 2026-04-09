@@ -273,6 +273,46 @@ const StudentProfile = () => {
           </motion.div>
         )}
 
+        {/* Dark Mode */}
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Moon className="w-4 h-4 text-foreground" /></div>
+              <span className="text-sm font-medium text-foreground">Dark Mode</span>
+            </div>
+            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
+          </CardContent>
+        </Card>
+
+        {/* Referral Section */}
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Share2 className="w-4 h-4 text-accent" />
+              <span className="font-semibold text-sm text-foreground">Invite Friends</span>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">Share your referral code — both you and your friend get a level boost! 🎉</p>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 bg-muted rounded-xl px-4 py-3 font-mono text-sm text-foreground tracking-wider text-center">
+                {(profile as any)?.referral_code || '--------'}
+              </div>
+              <Button variant="outline" size="icon" onClick={() => {
+                const code = (profile as any)?.referral_code;
+                if (code) {
+                  navigator.clipboard.writeText(`Join Navadhyay with my code: ${code}\nhttps://navadhyay.lovable.app/auth?ref=${code}`);
+                  triggerHaptic();
+                  toast.success('Referral link copied!');
+                }
+              }}>
+                <Copy className="w-4 h-4" />
+              </Button>
+            </div>
+            {(profile as any)?.referral_count > 0 && (
+              <p className="text-xs text-accent mt-2 font-medium">🎯 {(profile as any).referral_count} friends joined!</p>
+            )}
+          </CardContent>
+        </Card>
+
         <div className="flex gap-3 mb-4">
           <Button variant="outline" className="flex-1 gap-2" onClick={() => setIdCardOpen(true)}>
             <IdCard className="w-4 h-4" /> My ID Card
