@@ -28,6 +28,15 @@ const Auth = () => {
     if (user) navigate('/dashboard');
   }, [user, navigate]);
 
+  // Store referral code from URL
+  useEffect(() => {
+    const ref = searchParams.get('ref');
+    if (ref) {
+      localStorage.setItem('navadhyay_referral', ref);
+      setSelectedRole('student');
+    }
+  }, [searchParams]);
+
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {

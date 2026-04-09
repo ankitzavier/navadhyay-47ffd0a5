@@ -474,6 +474,9 @@ export type Database = {
           display_name: string | null
           id: string
           pin_code: string | null
+          referral_code: string | null
+          referral_count: number | null
+          referred_by: string | null
           updated_at: string
           user_id: string
         }
@@ -487,6 +490,9 @@ export type Database = {
           display_name?: string | null
           id?: string
           pin_code?: string | null
+          referral_code?: string | null
+          referral_count?: number | null
+          referred_by?: string | null
           updated_at?: string
           user_id: string
         }
@@ -500,6 +506,9 @@ export type Database = {
           display_name?: string | null
           id?: string
           pin_code?: string | null
+          referral_code?: string | null
+          referral_count?: number | null
+          referred_by?: string | null
           updated_at?: string
           user_id?: string
         }

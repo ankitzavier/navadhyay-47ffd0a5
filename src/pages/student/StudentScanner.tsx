@@ -9,6 +9,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { ScanLine, Clock, BookOpen, Loader2, ArrowLeft, Camera, QrCode } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { toast } from 'sonner';
+import { triggerHaptic } from '@/hooks/usePullToRefresh';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
@@ -81,6 +82,7 @@ const StudentScanner = () => {
         .eq('id', openAttendance.id);
       if (error) { toast.error(error.message); return; }
       toast.success('Checked out! See you next time 👋');
+      triggerHaptic([100, 50, 100]);
     } else {
       // Check in
       const { error } = await supabase.from('attendance_logs').insert({
@@ -88,6 +90,7 @@ const StudentScanner = () => {
       });
       if (error) { toast.error(error.message); return; }
       toast.success('Checked in! 🎉');
+      triggerHaptic([200, 100, 200]);
     }
     queryClient.invalidateQueries({ queryKey: ['open-attendance'] });
     setShowCamera(false);

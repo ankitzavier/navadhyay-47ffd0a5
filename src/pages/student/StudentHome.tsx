@@ -1,10 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import OnboardingTour from '@/components/OnboardingTour';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import NotificationBell from '@/components/NotificationBell';
@@ -17,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
 
 const categories = [
   { icon: BookOpen, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
@@ -67,12 +69,22 @@ const getGreeting = () => {
 const StudentHome = () => {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '' });
   const [saving, setSaving] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['my-memberships-home'] });
+    await queryClient.invalidateQueries({ queryKey: ['attendance-streak'] });
+    await queryClient.invalidateQueries({ queryKey: ['nearby-libraries'] });
+    triggerHaptic(30);
+  }, [queryClient]);
+
+  const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
 
   const greeting = useMemo(() => getGreeting(), []);
   const todayTip = useMemo(() => dailyTips[new Date().getDate() % dailyTips.length], []);
@@ -164,6 +176,16 @@ const StudentHome = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
+      {/* Pull to Refresh indicator */}
+      {pullDistance > 0 && (
+        <div className="flex justify-center pt-2 transition-all" style={{ height: pullDistance }}>
+          <div className={`w-8 h-8 rounded-full border-2 border-accent flex items-center justify-center transition-transform ${isRefreshing ? 'animate-spin' : ''}`}
+            style={{ transform: `rotate(${pullDistance * 3}deg)`, opacity: Math.min(pullDistance / threshold, 1) }}>
+            <span className="text-xs">↻</span>
+          </div>
+        </div>
+      )}
+      <OnboardingTour />
       {/* Sticky Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center justify-between max-w-lg mx-auto">
@@ -480,11 +502,13 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
         setIsBreak(false);
         setTimeLeft(45 * 60);
         toast.success('Break over! Time to study 📖');
+        triggerHaptic([100, 50, 100]);
       } else {
         setIsBreak(true);
         setTimeLeft(5 * 60);
         setSessions(s => s + 1);
         toast.success('Great work! Take a 5-minute break ☕');
+        triggerHaptic([200, 100, 200, 100, 200]);
       }
       setIsRunning(false);
     }
