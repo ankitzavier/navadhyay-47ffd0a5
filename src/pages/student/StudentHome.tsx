@@ -69,12 +69,22 @@ const getGreeting = () => {
 const StudentHome = () => {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '' });
   const [saving, setSaving] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['my-memberships-home'] });
+    await queryClient.invalidateQueries({ queryKey: ['attendance-streak'] });
+    await queryClient.invalidateQueries({ queryKey: ['nearby-libraries'] });
+    triggerHaptic(30);
+  }, [queryClient]);
+
+  const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
 
   const greeting = useMemo(() => getGreeting(), []);
   const todayTip = useMemo(() => dailyTips[new Date().getDate() % dailyTips.length], []);
