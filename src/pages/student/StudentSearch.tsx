@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import { motion } from 'framer-motion';
+import LazyImage from '@/components/LazyImage';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; }
@@ -275,7 +276,7 @@ const StudentSearch = () => {
                 <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
                   className="p-4 rounded-2xl bg-card border border-border cursor-pointer hover:shadow-md transition-shadow"
                   onClick={() => setSelectedListing(l)}>
-                  {l.image_url && <img src={l.image_url} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />}
+                  {l.image_url && <LazyImage src={l.image_url} alt="" className="w-full h-32 rounded-xl mb-3" />}
                   <div className="flex items-start justify-between mb-1">
                     <h3 className="font-semibold text-foreground">{l.title}</h3>
                     <span className="text-xs font-mono bg-accent/10 text-accent px-2 py-0.5 rounded">{l.access_code}</span>
@@ -310,7 +311,7 @@ const StudentSearch = () => {
               </DialogHeader>
               <div className="space-y-4 mt-2">
                 {selectedListing.image_url && (
-                  <img src={selectedListing.image_url} alt="" className="w-full h-48 object-cover rounded-xl" />
+                  <LazyImage src={selectedListing.image_url} alt="" className="w-full h-48 rounded-xl" />
                 )}
                 <Badge variant="secondary" className="text-xs">
                   {selectedListing.type === 'room_rent' ? '🏠 Room Rent' : selectedListing.type === 'notes_books' ? '📖 Notes & Books' : selectedListing.type === 'home_tuition' ? '🎓 Home Tuition' : selectedListing.type === 'find_partner' ? '🤝 Find Partner' : '🔧 Service'}
