@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -8,15 +9,18 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { LogOut, User, BookOpen, ArrowLeft, Edit2, Loader2, IdCard, Download } from 'lucide-react';
+import { LogOut, User, BookOpen, ArrowLeft, Edit2, Loader2, IdCard, Download, Moon, Share2, Copy } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { QRCodeSVG } from 'qrcode.react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { triggerHaptic } from '@/hooks/usePullToRefresh';
 
 const StudentProfile = () => {
   const { profile, user, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
   const [idCardOpen, setIdCardOpen] = useState(false);
