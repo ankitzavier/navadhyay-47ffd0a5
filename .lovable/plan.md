@@ -1,43 +1,29 @@
-# Student UX: Image Optimization + Earn Money Platform + Master Admin
 
-## 1. Lazy Loading Image Component
-Create a reusable `LazyImage` component with:
-- Native `loading="lazy"` attribute
-- Blur placeholder (low-res gradient background) that fades out when image loads
-- `onLoad` callback to transition from blur to sharp
-- Used across listings, search results, and cards
 
+# Image Optimization + Earn Money Platform + Admin Management
+
+## Overview
+Three changes: (1) reusable lazy-loading image component with blur placeholders, (2) full Earn Money platform for students with app listings and category tabs, (3) admin page to manage earning apps.
+
+---
+
+## 1. LazyImage Component
 **New file:** `src/components/LazyImage.tsx`
-**Modified:** `StudentSearch.tsx`, `StudentListings.tsx`, `CreateListing.tsx` — replace `<img>` with `<LazyImage>`
+- Uses native `loading="lazy"`, blur gradient placeholder, fade-in on load
+- Replace `<img>` tags in search/listing pages
 
----
+## 2. Earn Money Page Rewrite (`src/pages/student/EarnMoney.tsx`)
+- Tabs: **All** | **Browser** | **APK** | **18+**
+- 18+ tab triggers warning dialog before showing content
+- Each app card: logo (left), name + description + tags (right, 3 lines)
+- Fetches from new `earn_apps` table
+- Referral section at bottom
 
-## 2. Earn Money Platform (Student Side)
-Replace the "Coming Soon" page with a real app listing platform:
-
-**UI Layout:**
-- Header with tabs: **All** | **Browser** | **APK** | **18+**
-- 18+ tab shows a warning dialog: "This is only for 18+. Too risky, play at your own risk"
-- Each app card: App icon/logo (left), App name + description (3 lines, right), referral tag
-- "Install" or "Open" button per app
-- Referral earning section at bottom
-
-**Data source:** New `earn_apps` table managed by master admin
-
----
-
-## 3. Master Admin: Earn Apps Management
-Add a new admin page to manage earning apps:
-
-**New page:** `src/pages/admin/ManageEarnApps.tsx`
-- CRUD interface: Add/Edit/Delete earn apps
-- Fields: App name, Logo URL, Play Store link, Description, Category tag (browser/apk/18+), Meta info
-- View All toggle at top
-- Only accessible by master admin (hardcoded check: specific user email or a `master_admin` role)
-
-**Admin sidebar:** Add "Earn Apps" nav item with a `Coins` icon
-
----
+## 3. Admin Earn Apps Management
+**New file:** `src/pages/admin/ManageEarnApps.tsx`
+- CRUD: add/edit/delete apps with fields — name, logo URL, Play Store link, description, category (browser/apk/18+), tags
+- Table view with edit/delete actions
+- Add to admin sidebar with Coins icon
 
 ## 4. Database Migration
 ```sql
@@ -47,7 +33,7 @@ CREATE TABLE public.earn_apps (
   logo_url text,
   description text,
   play_store_link text,
-  category text NOT NULL DEFAULT 'browser', -- 'browser', 'apk', '18+'
+  category text NOT NULL DEFAULT 'browser',
   tags text[] DEFAULT '{}',
   meta_info text,
   is_active boolean DEFAULT true,
@@ -55,33 +41,20 @@ CREATE TABLE public.earn_apps (
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );
-
-ALTER TABLE public.earn_apps ENABLE ROW LEVEL SECURITY;
-
--- Everyone authenticated can view active apps
-CREATE POLICY "Anyone can view active earn apps" ON public.earn_apps
-  FOR SELECT TO authenticated USING (is_active = true);
-
--- Only master admin can manage (using has_role check for admin)
-CREATE POLICY "Admins can manage earn apps" ON public.earn_apps
-  FOR ALL TO authenticated USING (has_role(auth.uid(), 'admin'))
-  WITH CHECK (has_role(auth.uid(), 'admin'));
+-- RLS: authenticated can view active, admins can manage all
 ```
 
----
+## 5. Route & Nav Changes
+- `App.tsx`: Add `/admin/earn-apps` route
+- `AdminSidebar.tsx`: Add "Earn Apps" nav item
 
-## 5. Route Changes (App.tsx)
-- Add `/admin/earn-apps` route → `ManageEarnApps` (AdminRoute)
+## Files
+| Action | File |
+|--------|------|
+| Create | `src/components/LazyImage.tsx` |
+| Create | `src/pages/admin/ManageEarnApps.tsx` |
+| Modify | `src/pages/student/EarnMoney.tsx` |
+| Modify | `src/pages/student/StudentSearch.tsx` |
+| Modify | `src/components/AdminSidebar.tsx` |
+| Modify | `src/App.tsx` |
 
-## Files to Create
-- `src/components/LazyImage.tsx`
-- `src/pages/admin/ManageEarnApps.tsx`
-
-## Files to Modify
-- `src/pages/student/EarnMoney.tsx` (full rewrite — app listing UI with tabs)
-- `src/pages/student/StudentSearch.tsx` (use LazyImage)
-- `src/components/AdminSidebar.tsx` (add Earn Apps nav)
-- `src/App.tsx` (add admin earn-apps route)
-
-## Security Note
-Master admin access is controlled via the existing `admin` role in `user_roles` table. All admins can manage earn apps. No hardcoded credentials are stored in code.
