@@ -1,53 +1,24 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, Moon, HelpCircle, Shield, ChevronRight, User, Bell, ArrowLeft, PenLine, BookOpen, MessageCircle, ShoppingBag, GraduationCap, Mail } from 'lucide-react';
+import { LogOut, Moon, HelpCircle, Shield, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, ShoppingBag, GraduationCap, BookOpen, Share2, Info, Coins } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 const StudentMore = () => {
-  const { signOut, profile, user } = useAuth();
+  const { signOut, profile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-
-  const { data: notices } = useQuery({
-    queryKey: ['student-notices', user?.id],
-    queryFn: async () => {
-      if (!user) return [];
-      const { data } = await supabase.from('notifications').select('*')
-        .eq('user_id', user.id).eq('type', 'notice')
-        .order('created_at', { ascending: false }).limit(10);
-      return data || [];
-    },
-    enabled: !!user,
-  });
-
-  const { data: contactRequests } = useQuery({
-    queryKey: ['contact-requests', user?.id],
-    queryFn: async () => {
-      if (!user) return [];
-      const { data } = await supabase.from('notifications').select('*')
-        .eq('user_id', user.id).eq('type', 'contact_request')
-        .order('created_at', { ascending: false }).limit(20);
-      return data || [];
-    },
-    enabled: !!user,
-  });
 
   const tools = [
     { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => navigate('/student/notes') },
     { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
     { icon: GraduationCap, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: () => toast.info('Coming soon!') },
-    { icon: ShoppingBag, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/earn') },
+    { icon: Coins, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/earn') },
   ];
-
-  const unreadRequests = contactRequests?.filter((r: any) => !r.read).length || 0;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -57,7 +28,7 @@ const StudentMore = () => {
           <h1 className="text-xl font-bold text-foreground">More</h1>
         </div>
 
-        {/* Profile Card */}
+        {/* Profile Card — display name only */}
         <Link to="/student/profile">
           <Card className="border-0 shadow-sm mb-4">
             <CardContent className="p-4 flex items-center gap-3">
@@ -68,33 +39,12 @@ const StudentMore = () => {
               )}
               <div className="flex-1">
                 <p className="font-semibold text-foreground">{profile?.display_name || 'Student'}</p>
-                <p className="text-xs text-muted-foreground">{user?.email}</p>
+                <p className="text-xs text-muted-foreground">View & edit your profile</p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </CardContent>
           </Card>
         </Link>
-
-        {/* Notices Section */}
-        {notices && notices.length > 0 && (
-          <Card className="border-0 shadow-sm mb-4">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Bell className="w-4 h-4 text-accent" />
-                <span className="font-medium text-foreground text-sm">Notices from Libraries</span>
-              </div>
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {notices.map((n: any) => (
-                  <div key={n.id} className="p-3 rounded-xl bg-muted/50">
-                    <p className="text-xs font-semibold text-foreground">{n.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
-                    <p className="text-[10px] text-muted-foreground mt-1">{new Date(n.created_at).toLocaleDateString('en-IN')}</p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* Tools Section */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Tools</h2>
@@ -121,22 +71,31 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
-        {/* Requests / Contact */}
-        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => toast.info('Contact requests details coming soon!')}>
+        {/* Invite Friends */}
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/invite')}>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center"><Mail className="w-4 h-4 text-blue-600" /></div>
+            <div className="w-9 h-9 rounded-lg bg-pink-500/10 flex items-center justify-center"><Share2 className="w-4 h-4 text-pink-600" /></div>
             <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Requests / Contact</p>
-              <p className="text-xs text-muted-foreground">Inquiries on your listings</p>
+              <p className="text-sm font-medium text-foreground">Invite Friends</p>
+              <p className="text-xs text-muted-foreground">Share & earn level boosts together</p>
             </div>
-            {unreadRequests > 0 && (
-              <Badge className="bg-destructive text-destructive-foreground border-0 text-[10px]">{unreadRequests}</Badge>
-            )}
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
         </Card>
 
-        {/* Settings */}
+        {/* About */}
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/about')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Info className="w-4 h-4 text-accent" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">About Navadhyay</p>
+              <p className="text-xs text-muted-foreground">Our mission to help students</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* Settings section */}
         <div className="space-y-2 mb-6 mt-4">
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4 flex items-center justify-between">

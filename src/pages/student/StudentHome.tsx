@@ -299,48 +299,6 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Earning Section */}
-      <div className="px-4 mt-5 max-w-lg mx-auto">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">💰 Earning</h2>
-          <button onClick={() => navigate('/student/earn')} className="text-xs text-accent font-medium">View All →</button>
-        </div>
-        {/* Category filters */}
-        <div className="flex gap-2 mb-3">
-          {['all', 'browser', 'apk', '18+'].map(cat => (
-            <button key={cat} onClick={() => setEarnCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${earnCategory === cat ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
-              {cat === 'all' ? 'All' : cat === '18+' ? '18+' : cat.charAt(0).toUpperCase() + cat.slice(1)}
-            </button>
-          ))}
-        </div>
-        {earnCategory === '18+' && (
-          <div className="flex items-center gap-2 p-2 rounded-lg bg-destructive/10 mb-3">
-            <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
-            <p className="text-[10px] text-destructive">⚠️ 18+ apps — play at your own risk</p>
-          </div>
-        )}
-        <div className="space-y-2">
-          {filteredEarnApps.slice(0, 4).map((app, i) => (
-            <motion.div key={app.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
-              className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
-              onClick={() => app.play_store_link && window.open(app.play_store_link, '_blank')}>
-              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
-                {app.logo_url ? <img src={app.logo_url} className="w-10 h-10 object-cover rounded-lg" alt="" /> : <Coins className="w-5 h-5 text-accent" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{app.name}</p>
-                <p className="text-[10px] text-muted-foreground truncate">{app.description || 'Earn money online'}</p>
-              </div>
-              <Badge variant="secondary" className="text-[9px] shrink-0">{app.category}</Badge>
-            </motion.div>
-          ))}
-          {filteredEarnApps.length === 0 && (
-            <p className="text-center text-xs text-muted-foreground py-4">No apps in this category yet</p>
-          )}
-        </div>
-      </div>
-
       {/* Nearby Libraries */}
       {nearbyLibraries && nearbyLibraries.length > 0 && (
         <div className="px-4 mt-5 max-w-lg mx-auto">
@@ -478,9 +436,48 @@ const StudentHome = () => {
         </div>
       </div>
 
-      <div className="h-4" />
+      {/* Earning Section — after Study Tools */}
+      <div className="px-4 mt-5 max-w-lg mx-auto">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">💰 Earning</h2>
+          <button onClick={() => navigate('/student/earn')} className="text-xs text-accent font-medium">View All →</button>
+        </div>
+        <div className="flex gap-2 mb-3">
+          {['all', 'browser', 'apk', '18+'].map(cat => (
+            <button key={cat} onClick={() => setEarnCategory(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${earnCategory === cat ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+              {cat === 'all' ? 'All' : cat === '18+' ? '18+' : cat.charAt(0).toUpperCase() + cat.slice(1)}
+            </button>
+          ))}
+        </div>
+        {earnCategory === '18+' && (
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-destructive/10 mb-3">
+            <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
+            <p className="text-[10px] text-destructive">⚠️ 18+ apps — play at your own risk</p>
+          </div>
+        )}
+        <div className="space-y-2">
+          {filteredEarnApps.slice(0, 4).map((app, i) => (
+            <motion.div key={app.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
+              className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
+              onClick={() => app.play_store_link && window.open(app.play_store_link, '_blank')}>
+              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
+                {app.logo_url ? <img src={app.logo_url} className="w-10 h-10 object-cover rounded-lg" alt="" /> : <Coins className="w-5 h-5 text-accent" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{app.name}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{app.description || 'Earn money online'}</p>
+              </div>
+              <Badge variant="secondary" className="text-[9px] shrink-0">{app.category}</Badge>
+            </motion.div>
+          ))}
+          {filteredEarnApps.length === 0 && (
+            <p className="text-center text-xs text-muted-foreground py-4">No apps in this category yet</p>
+          )}
+        </div>
+      </div>
 
-      <FloatingChatButton />
+      <div className="h-4" />
       <StudyTimerDialog open={showTimer} onOpenChange={setShowTimer} />
 
       {/* Multi-step Onboarding Dialog */}

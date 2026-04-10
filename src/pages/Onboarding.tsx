@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -24,11 +26,12 @@ const Onboarding = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [step, setStep] = useState(0); // Start at 0 for business type selection
+  const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selectedType, setSelectedType] = useState('library');
   const [form, setForm] = useState({
     name: '',
+    description: '',
     address: '',
     total_seats: 20,
     pricing_model: 'monthly' as 'hourly' | 'monthly' | 'both',
@@ -37,6 +40,14 @@ const Onboarding = () => {
     opening_time: '06:00',
     closing_time: '22:00',
     discount_info: { type: '', value: '' },
+    owner_name: '',
+    has_ac: false,
+    is_24_hours: false,
+    has_wifi: true,
+    has_parking: false,
+    special_features: '',
+    unique_point: '',
+    google_maps_link: '',
   });
   const [images, setImages] = useState<File[]>([]);
 
@@ -66,6 +77,13 @@ const Onboarding = () => {
         }
       }
 
+      const descParts = [form.description];
+      if (form.has_ac) descParts.push('AC Available');
+      if (form.has_wifi) descParts.push('Free WiFi');
+      if (form.has_parking) descParts.push('Parking');
+      if (form.special_features) descParts.push(form.special_features);
+      if (form.unique_point) descParts.push(`Unique: ${form.unique_point}`);
+
       const { error } = await supabase.from('libraries').insert({
         admin_id: user.id,
         name: form.name,
@@ -74,11 +92,12 @@ const Onboarding = () => {
         pricing_model: form.pricing_model,
         hourly_rate: form.hourly_rate,
         monthly_rate: form.monthly_rate,
-        opening_time: form.opening_time,
-        closing_time: form.closing_time,
+        opening_time: form.is_24_hours ? '00:00' : form.opening_time,
+        closing_time: form.is_24_hours ? '23:59' : form.closing_time,
         images: imageUrls,
         discount_info: form.discount_info.type ? form.discount_info : {},
         business_type: selectedType,
+        google_maps_link: form.google_maps_link || null,
       } as any);
       if (error) throw error;
 
@@ -100,7 +119,7 @@ const Onboarding = () => {
     }
   };
 
-  const totalSteps = 5; // 0: type, 1: details, 2: pricing, 3: timings, 4: discounts
+  const totalSteps = 4;
 
   return (
     <div className="min-h-screen bg-background px-4 py-8">
@@ -145,87 +164,120 @@ const Onboarding = () => {
           </motion.div>
         )}
 
-        {/* Step 1: Basic Info */}
+        {/* Step 1: Name, Title & Description */}
         {step === 1 && (
-          <Card className="border-0 shadow-lg">
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><MapPin className="w-4 h-4 text-accent" /> {typeLabel} Details</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
-              <div><Label>Address</Label><Input placeholder="Full address" value={form.address} onChange={(e) => updateForm('address', e.target.value)} className="h-11 mt-1" /></div>
-              {needsSeats && (
-                <div><Label>Total Seats</Label><Input type="number" placeholder="20" value={form.total_seats} onChange={(e) => updateForm('total_seats', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
-              )}
-            </CardContent>
-          </Card>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+            <Card className="border-0 shadow-lg">
+              <CardHeader><CardTitle className="text-base flex items-center gap-2"><Sparkles className="w-4 h-4 text-accent" /> {typeLabel} Identity</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>Description</Label><Textarea placeholder={`Tell students what makes your ${typeLabel.toLowerCase()} special...`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="mt-1 min-h-[80px]" /></div>
+              </CardContent>
+            </Card>
+          </motion.div>
         )}
 
-        {/* Step 2: Pricing */}
+        {/* Step 2: Full Details */}
         {step === 2 && (
-          <Card className="border-0 shadow-lg">
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><IndianRupee className="w-4 h-4 text-accent" /> Pricing</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label>Pricing Model</Label>
-                <Select value={form.pricing_model} onValueChange={(v: any) => updateForm('pricing_model', v)}>
-                  <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {needsHourlyRate && <SelectItem value="hourly">Hourly</SelectItem>}
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    {needsHourlyRate && <SelectItem value="both">Both</SelectItem>}
-                  </SelectContent>
-                </Select>
-              </div>
-              {needsHourlyRate && (form.pricing_model === 'hourly' || form.pricing_model === 'both') && (
-                <div><Label>Hourly Rate (₹)</Label><Input type="number" placeholder="50" value={form.hourly_rate || ''} onChange={(e) => updateForm('hourly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
-              )}
-              {(form.pricing_model === 'monthly' || form.pricing_model === 'both') && (
-                <div><Label>Monthly Rate (₹)</Label><Input type="number" placeholder="1500" value={form.monthly_rate || ''} onChange={(e) => updateForm('monthly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
-              )}
-            </CardContent>
-          </Card>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+            <Card className="border-0 shadow-lg">
+              <CardHeader><CardTitle className="text-base flex items-center gap-2"><Armchair className="w-4 h-4 text-accent" /> Details & Features</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                {needsSeats && (
+                  <div><Label>Total Seats</Label><Input type="number" placeholder="20" value={form.total_seats} onChange={(e) => updateForm('total_seats', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
+                )}
+                <div>
+                  <Label>Pricing Model</Label>
+                  <Select value={form.pricing_model} onValueChange={(v: any) => updateForm('pricing_model', v)}>
+                    <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {needsHourlyRate && <SelectItem value="hourly">Hourly</SelectItem>}
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                      {needsHourlyRate && <SelectItem value="both">Both</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {needsHourlyRate && (form.pricing_model === 'hourly' || form.pricing_model === 'both') && (
+                  <div><Label>Hourly Rate (₹)</Label><Input type="number" placeholder="50" value={form.hourly_rate || ''} onChange={(e) => updateForm('hourly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                )}
+                {(form.pricing_model === 'monthly' || form.pricing_model === 'both') && (
+                  <div><Label>Monthly Rate (₹)</Label><Input type="number" placeholder="1500" value={form.monthly_rate || ''} onChange={(e) => updateForm('monthly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                )}
+
+                {/* Feature toggles */}
+                <div className="space-y-3 pt-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Facilities</p>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                    <div className="flex items-center gap-2"><Wind className="w-4 h-4 text-accent" /><span className="text-sm text-foreground">AC Available</span></div>
+                    <Switch checked={form.has_ac} onCheckedChange={(v) => updateForm('has_ac', v)} />
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                    <div className="flex items-center gap-2"><Clock className="w-4 h-4 text-accent" /><span className="text-sm text-foreground">24 Hours Open</span></div>
+                    <Switch checked={form.is_24_hours} onCheckedChange={(v) => updateForm('is_24_hours', v)} />
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                    <div className="flex items-center gap-2"><Wifi className="w-4 h-4 text-accent" /><span className="text-sm text-foreground">Free WiFi</span></div>
+                    <Switch checked={form.has_wifi} onCheckedChange={(v) => updateForm('has_wifi', v)} />
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                    <div className="flex items-center gap-2"><Car className="w-4 h-4 text-accent" /><span className="text-sm text-foreground">Parking</span></div>
+                    <Switch checked={form.has_parking} onCheckedChange={(v) => updateForm('has_parking', v)} />
+                  </div>
+                </div>
+
+                <div><Label>Special Features</Label><Input placeholder="e.g., Power backup, Locker facility" value={form.special_features} onChange={(e) => updateForm('special_features', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>What makes your {typeLabel.toLowerCase()} unique? ✨</Label><Textarea placeholder="One thing that sets you apart from others..." value={form.unique_point} onChange={(e) => updateForm('unique_point', e.target.value)} className="mt-1" /></div>
+              </CardContent>
+            </Card>
+          </motion.div>
         )}
 
-        {/* Step 3: Timings & Images */}
+        {/* Step 3: Address, Photos, Timing, Discounts */}
         {step === 3 && (
-          <Card className="border-0 shadow-lg">
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Clock className="w-4 h-4 text-accent" /> Timings & Photos</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>Opening Time</Label><Input type="time" value={form.opening_time} onChange={(e) => updateForm('opening_time', e.target.value)} className="h-11 mt-1" /></div>
-                <div><Label>Closing Time</Label><Input type="time" value={form.closing_time} onChange={(e) => updateForm('closing_time', e.target.value)} className="h-11 mt-1" /></div>
-              </div>
-              <div>
-                <Label>Photos (up to 3)</Label>
-                <label className="flex flex-col items-center gap-2 mt-1 p-6 border-2 border-dashed rounded-lg cursor-pointer hover:border-accent transition-colors">
-                  <ImagePlus className="w-8 h-8 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">{images.length > 0 ? `${images.length} file(s) selected` : 'Click to upload'}</span>
-                  <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
-                </label>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+            <Card className="border-0 shadow-lg">
+              <CardHeader><CardTitle className="text-base flex items-center gap-2"><MapPin className="w-4 h-4 text-accent" /> Location, Photos & Offers</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div><Label>Full Address *</Label><Textarea placeholder="Street, Area, City, Pin Code" value={form.address} onChange={(e) => updateForm('address', e.target.value)} className="mt-1" /></div>
+                <div><Label>Google Maps Link</Label><Input placeholder="https://maps.google.com/..." value={form.google_maps_link} onChange={(e) => updateForm('google_maps_link', e.target.value)} className="h-11 mt-1" /></div>
 
-        {/* Step 4: Discounts */}
-        {step === 4 && (
-          <Card className="border-0 shadow-lg">
-            <CardHeader><CardTitle className="text-base flex items-center gap-2"><Tag className="w-4 h-4 text-accent" /> Offers & Discounts (Optional)</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label>Discount Type</Label>
-                <Select value={form.discount_info.type} onValueChange={(v) => updateForm('discount_info', { ...form.discount_info, type: v })}>
-                  <SelectTrigger className="h-11 mt-1"><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="percentage">Percentage Off</SelectItem>
-                    <SelectItem value="flat">Flat Discount</SelectItem>
-                    <SelectItem value="trial">Free Trial Days</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div><Label>Value</Label><Input placeholder="e.g., 10" value={form.discount_info.value} onChange={(e) => updateForm('discount_info', { ...form.discount_info, value: e.target.value })} className="h-11 mt-1" /></div>
-              <p className="text-xs text-muted-foreground">You can skip this and set up offers later.</p>
-            </CardContent>
-          </Card>
+                {!form.is_24_hours && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><Label>Opening Time</Label><Input type="time" value={form.opening_time} onChange={(e) => updateForm('opening_time', e.target.value)} className="h-11 mt-1" /></div>
+                    <div><Label>Closing Time</Label><Input type="time" value={form.closing_time} onChange={(e) => updateForm('closing_time', e.target.value)} className="h-11 mt-1" /></div>
+                  </div>
+                )}
+
+                <div>
+                  <Label>Photos (up to 3)</Label>
+                  <label className="flex flex-col items-center gap-2 mt-1 p-6 border-2 border-dashed rounded-lg cursor-pointer hover:border-accent transition-colors">
+                    <ImagePlus className="w-8 h-8 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">{images.length > 0 ? `${images.length} file(s) selected` : 'Click to upload'}</span>
+                    <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+                  </label>
+                </div>
+
+                <div className="border-t border-border pt-4">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Offers & Discounts (Optional)</p>
+                  <div>
+                    <Label>Discount Type</Label>
+                    <Select value={form.discount_info.type} onValueChange={(v) => updateForm('discount_info', { ...form.discount_info, type: v })}>
+                      <SelectTrigger className="h-11 mt-1"><SelectValue placeholder="Select type" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="percentage">Percentage Off</SelectItem>
+                        <SelectItem value="flat">Flat Discount</SelectItem>
+                        <SelectItem value="trial">Free Trial Days</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {form.discount_info.type && (
+                    <div className="mt-3"><Label>Value</Label><Input placeholder="e.g., 10" value={form.discount_info.value} onChange={(e) => updateForm('discount_info', { ...form.discount_info, value: e.target.value })} className="h-11 mt-1" /></div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
         )}
 
         {/* Navigation */}
