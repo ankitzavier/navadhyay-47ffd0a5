@@ -37,6 +37,26 @@ const Auth = () => {
     }
   }, [searchParams]);
 
+  // After signup, set referred_by from stored referral code
+  useEffect(() => {
+    if (user) {
+      const ref = localStorage.getItem('navadhyay_referral');
+      if (ref) {
+        supabase.from('profiles').update({ referred_by: ref }).eq('user_id', user.id).then(() => {
+          // Increment referrer's count
+          supabase.from('profiles').select('user_id').eq('referral_code', ref).maybeSingle().then(({ data }) => {
+            if (data) {
+              supabase.rpc('has_role', { _user_id: data.user_id, _role: 'student' }).then(() => {
+                supabase.from('profiles').update({ referral_count: ((data as any).referral_count || 0) + 1 } as any).eq('referral_code', ref);
+              });
+            }
+          });
+          localStorage.removeItem('navadhyay_referral');
+        });
+      }
+    }
+  }, [user]);
+
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
