@@ -15,6 +15,7 @@ const Auth = () => {
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get('role') === 'student' ? 'student' : 'admin';
   const [selectedRole, setSelectedRole] = useState<'admin' | 'student'>(initialRole);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -74,6 +75,7 @@ const Auth = () => {
 
   const handleEmailAuth = async () => {
     if (!email || !password) { toast.error('Please fill all fields'); return; }
+    if (authMode === 'signup' && !agreedTerms) { toast.error('Please agree to Terms & Privacy Policy'); return; }
     setLoading(true);
     try {
       if (authMode === 'signup') {
@@ -178,7 +180,16 @@ const Auth = () => {
           </CardContent>
         </Card>
 
-        <p className="text-xs text-muted-foreground text-center mt-6">By continuing, you agree to our Terms of Service</p>
+        <p className="text-xs text-muted-foreground text-center mt-6">
+          By continuing, you agree to our{' '}
+          <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a>
+        </p>
+        {authMode === 'signup' && (
+          <label className="flex items-center gap-2 justify-center mt-3 cursor-pointer">
+            <input type="checkbox" checked={agreedTerms} onChange={e => setAgreedTerms(e.target.checked)} className="rounded border-border" />
+            <span className="text-xs text-muted-foreground">I agree to the <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a></span>
+          </label>
+        )}
       </motion.div>
     </div>
   );
