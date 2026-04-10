@@ -374,7 +374,21 @@ const EarnAppsList = ({ search }: { search: string }) => {
           <div className="space-y-3 mt-2">
             <div><Label>App Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., JumpTask" className="mt-1" /></div>
             <div><Label>Description</Label><Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Short description" className="mt-1" /></div>
-            <div><Label>Logo URL</Label><Input value={form.logo_url} onChange={e => setForm({ ...form, logo_url: e.target.value })} placeholder="https://..." className="mt-1" /></div>
+            <div>
+              <Label>App Logo</Label>
+              {form.logo_url && <img src={form.logo_url} alt="" className="w-12 h-12 rounded-lg object-cover mt-1 mb-1" />}
+              <input type="file" accept="image/*" className="mt-1 text-xs" onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const ext = file.name.split('.').pop();
+                const path = `earn-logos/${Date.now()}.${ext}`;
+                const { error } = await supabase.storage.from('library-images').upload(path, file);
+                if (error) { toast.error('Upload failed'); return; }
+                const { data: urlData } = supabase.storage.from('library-images').getPublicUrl(path);
+                setForm({ ...form, logo_url: urlData.publicUrl });
+                toast.success('Logo uploaded!');
+              }} />
+            </div>
             <div><Label>Play Store / Link</Label><Input value={form.play_store_link} onChange={e => setForm({ ...form, play_store_link: e.target.value })} placeholder="https://..." className="mt-1" /></div>
             <div>
               <Label>Category</Label>
