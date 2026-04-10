@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, Lock, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import OnboardingTour from '@/components/OnboardingTour';
 import { Input } from '@/components/ui/input';
@@ -74,13 +74,16 @@ const StudentHome = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
-  const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '' });
+  const [onboardingStep, setOnboardingStep] = useState(1);
+  const [onboardingForm, setOnboardingForm] = useState({ display_name: '', class_name: '', course: '', college_name: '', city: '', pin_code: '' });
   const [saving, setSaving] = useState(false);
+  const [earnCategory, setEarnCategory] = useState('all');
 
   const handleRefresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['my-memberships-home'] });
     await queryClient.invalidateQueries({ queryKey: ['attendance-streak'] });
     await queryClient.invalidateQueries({ queryKey: ['nearby-libraries'] });
+    await queryClient.invalidateQueries({ queryKey: ['earn-apps-home'] });
     triggerHaptic(30);
   }, [queryClient]);
 
@@ -89,7 +92,6 @@ const StudentHome = () => {
   const greeting = useMemo(() => getGreeting(), []);
   const todayTip = useMemo(() => dailyTips[new Date().getDate() % dailyTips.length], []);
 
-  // Profile completion
   const profileCompletion = useMemo(() => {
     if (!profile) return 0;
     const p = profile as any;
@@ -100,18 +102,12 @@ const StudentHome = () => {
   const { data: memberships } = useQuery({
     queryKey: ['my-memberships-home', user?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('student_memberships')
-        .select('*, libraries(name, address)')
-        .eq('student_user_id', user!.id)
-        .eq('status', 'approved')
-        .limit(3);
+      const { data } = await supabase.from('student_memberships').select('*, libraries(name, address)').eq('student_user_id', user!.id).eq('status', 'approved').limit(3);
       return data || [];
     },
     enabled: !!user,
   });
 
-  // Nearby libraries based on city
   const userCity = (profile as any)?.city;
   const { data: nearbyLibraries } = useQuery({
     queryKey: ['nearby-libraries', userCity],
@@ -122,7 +118,6 @@ const StudentHome = () => {
     enabled: !!userCity,
   });
 
-  // Attendance streak
   const { data: streak } = useQuery({
     queryKey: ['attendance-streak', user?.id],
     queryFn: async () => {
@@ -145,6 +140,17 @@ const StudentHome = () => {
     enabled: !!user,
   });
 
+  // Earn apps
+  const { data: earnApps = [] } = useQuery({
+    queryKey: ['earn-apps-home'],
+    queryFn: async () => {
+      const { data } = await supabase.from('earn_apps').select('*').eq('is_active', true).order('created_at', { ascending: false });
+      return data || [];
+    },
+  });
+
+  const filteredEarnApps = earnCategory === 'all' ? earnApps : earnApps.filter(a => a.category === earnCategory);
+
   const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
   useState(() => { if (needsOnboarding) setShowOnboarding(true); });
 
@@ -166,6 +172,7 @@ const StudentHome = () => {
       course: onboardingForm.course || null,
       college_name: onboardingForm.college_name || null,
       city: onboardingForm.city || null,
+      pin_code: onboardingForm.pin_code || null,
     }).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
@@ -174,9 +181,19 @@ const StudentHome = () => {
     setTimeout(() => { setShowSuccess(false); window.location.reload(); }, 2000);
   };
 
+  const switchRole = async () => {
+    if (!user) return;
+    const { data: existing } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
+    const currentRole = existing?.[0]?.role;
+    const newRole = currentRole === 'student' ? 'admin' : 'student';
+    await supabase.from('user_roles').delete().eq('user_id', user.id);
+    await supabase.from('user_roles').insert({ user_id: user.id, role: newRole });
+    toast.success(`Switched to ${newRole}. Reloading...`);
+    setTimeout(() => window.location.reload(), 1000);
+  };
+
   return (
     <div className="min-h-screen bg-background pb-20">
-      {/* Pull to Refresh indicator */}
       {pullDistance > 0 && (
         <div className="flex justify-center pt-2 transition-all" style={{ height: pullDistance }}>
           <div className={`w-8 h-8 rounded-full border-2 border-accent flex items-center justify-center transition-transform ${isRefreshing ? 'animate-spin' : ''}`}
@@ -199,16 +216,14 @@ const StudentHome = () => {
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-                  <User className="w-4 h-4 text-accent" />
-                </div>
+                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-4 h-4 text-accent" /></div>
               )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Profile Completion Bar */}
+      {/* Profile Completion */}
       {profileCompletion < 100 && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="px-4 mt-3 max-w-lg mx-auto">
           <Card className="border-0 shadow-sm cursor-pointer" onClick={() => navigate('/student/profile')}>
@@ -284,6 +299,48 @@ const StudentHome = () => {
         </div>
       </div>
 
+      {/* Earning Section */}
+      <div className="px-4 mt-5 max-w-lg mx-auto">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">💰 Earning</h2>
+          <button onClick={() => navigate('/student/earn')} className="text-xs text-accent font-medium">View All →</button>
+        </div>
+        {/* Category filters */}
+        <div className="flex gap-2 mb-3">
+          {['all', 'browser', 'apk', '18+'].map(cat => (
+            <button key={cat} onClick={() => setEarnCategory(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${earnCategory === cat ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+              {cat === 'all' ? 'All' : cat === '18+' ? '18+' : cat.charAt(0).toUpperCase() + cat.slice(1)}
+            </button>
+          ))}
+        </div>
+        {earnCategory === '18+' && (
+          <div className="flex items-center gap-2 p-2 rounded-lg bg-destructive/10 mb-3">
+            <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
+            <p className="text-[10px] text-destructive">⚠️ 18+ apps — play at your own risk</p>
+          </div>
+        )}
+        <div className="space-y-2">
+          {filteredEarnApps.slice(0, 4).map((app, i) => (
+            <motion.div key={app.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
+              className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
+              onClick={() => app.play_store_link && window.open(app.play_store_link, '_blank')}>
+              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
+                {app.logo_url ? <img src={app.logo_url} className="w-10 h-10 object-cover rounded-lg" alt="" /> : <Coins className="w-5 h-5 text-accent" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{app.name}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{app.description || 'Earn money online'}</p>
+              </div>
+              <Badge variant="secondary" className="text-[9px] shrink-0">{app.category}</Badge>
+            </motion.div>
+          ))}
+          {filteredEarnApps.length === 0 && (
+            <p className="text-center text-xs text-muted-foreground py-4">No apps in this category yet</p>
+          )}
+        </div>
+      </div>
+
       {/* Nearby Libraries */}
       {nearbyLibraries && nearbyLibraries.length > 0 && (
         <div className="px-4 mt-5 max-w-lg mx-auto">
@@ -296,9 +353,7 @@ const StudentHome = () => {
               <motion.div key={lib.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}
                 className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
                 onClick={() => navigate(`/student/library/${lib.id}`)}>
-                <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
-                  <BookOpen className="w-4 h-4 text-accent" />
-                </div>
+                <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0"><BookOpen className="w-4 h-4 text-accent" /></div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{lib.name}</p>
                   <p className="text-[11px] text-muted-foreground truncate">{lib.address}</p>
@@ -324,9 +379,7 @@ const StudentHome = () => {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                          <BookOpen className="w-5 h-5 text-accent" />
-                        </div>
+                        <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><BookOpen className="w-5 h-5 text-accent" /></div>
                         <div>
                           <p className="font-semibold text-sm text-foreground">{m.libraries?.name}</p>
                           <p className="text-xs text-muted-foreground">{m.libraries?.address || 'Library'}</p>
@@ -347,9 +400,7 @@ const StudentHome = () => {
         <div className="px-4 mt-5 max-w-lg mx-auto">
           <Card className="border-0 shadow-sm bg-gradient-to-r from-warning/10 to-warning/5">
             <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-warning/20 flex items-center justify-center">
-                <Flame className="w-7 h-7 text-warning" />
-              </div>
+              <div className="w-14 h-14 rounded-2xl bg-warning/20 flex items-center justify-center"><Flame className="w-7 h-7 text-warning" /></div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <p className="text-2xl font-bold text-foreground">{streak.current}</p>
@@ -385,9 +436,7 @@ const StudentHome = () => {
           <div className="px-4 mt-5 max-w-lg mx-auto">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">🎮 Your Level</h2>
-              <button onClick={() => navigate('/student/leaderboard')} className="text-xs text-accent font-medium flex items-center gap-1">
-                <Trophy className="w-3 h-3" /> Leaderboard
-              </button>
+              <button onClick={() => navigate('/student/leaderboard')} className="text-xs text-accent font-medium flex items-center gap-1"><Trophy className="w-3 h-3" /> Leaderboard</button>
             </div>
             <Card className="border-0 shadow-sm">
               <CardContent className="p-4">
@@ -429,51 +478,65 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Earn by Doing Small Tasks - Coming Soon */}
-      <div className="px-4 mt-5 mb-4 max-w-lg mx-auto">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">💸 Earn by Doing Small Tasks</h2>
-        <Card className="border border-dashed border-border shadow-none">
-          <CardContent className="p-6 flex flex-col items-center gap-3 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
-              <Lock className="w-7 h-7 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-foreground">Coming Soon!</p>
-              <p className="text-xs text-muted-foreground mt-1">Earn money by completing tasks — launching soon!</p>
-            </div>
-            <Badge variant="secondary" className="text-[10px]">🚀 Stay tuned</Badge>
-          </CardContent>
-        </Card>
-      </div>
+      <div className="h-4" />
 
       <FloatingChatButton />
-
-      {/* Study Timer Dialog */}
       <StudyTimerDialog open={showTimer} onOpenChange={setShowTimer} />
 
-      {/* Onboarding Dialog */}
+      {/* Multi-step Onboarding Dialog */}
       <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Complete Your Profile</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground mb-3">Help us personalize your experience</p>
-          <div className="space-y-3">
-            <div><Label>Display Name</Label><Input placeholder="Your name" value={onboardingForm.display_name} onChange={e => setOnboardingForm({ ...onboardingForm, display_name: e.target.value })} className="mt-1" /></div>
-            <div><Label>Class</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={onboardingForm.class_name} onChange={e => setOnboardingForm({ ...onboardingForm, class_name: e.target.value })} className="mt-1" /></div>
-            <div><Label>Course</Label><Input placeholder="e.g., Science, CSE, UPSC" value={onboardingForm.course} onChange={e => setOnboardingForm({ ...onboardingForm, course: e.target.value })} className="mt-1" /></div>
-            <div><Label>College / School</Label><Input placeholder="Your institution name" value={onboardingForm.college_name} onChange={e => setOnboardingForm({ ...onboardingForm, college_name: e.target.value })} className="mt-1" /></div>
-            <div><Label>City</Label><Input placeholder="Your city" value={onboardingForm.city} onChange={e => setOnboardingForm({ ...onboardingForm, city: e.target.value })} className="mt-1" /></div>
-            <Button className="w-full" onClick={saveOnboarding} disabled={saving}>{saving ? 'Saving...' : 'Save & Continue'}</Button>
+          <DialogHeader>
+            <DialogTitle>
+              {onboardingStep === 1 ? '👋 Welcome! Tell us about yourself' : onboardingStep === 2 ? '🎓 Your Education' : '📍 Your Location'}
+            </DialogTitle>
+          </DialogHeader>
+          {/* Progress */}
+          <div className="flex gap-1 mb-2">
+            {[1, 2, 3].map(s => (
+              <div key={s} className={`h-1.5 flex-1 rounded-full transition-all ${s <= onboardingStep ? 'bg-accent' : 'bg-muted'}`} />
+            ))}
           </div>
+          <p className="text-[10px] text-muted-foreground mb-2">Step {onboardingStep} of 3</p>
+
+          {onboardingStep === 1 && (
+            <div className="space-y-3">
+              <div><Label>Display Name</Label><Input placeholder="Your name" value={onboardingForm.display_name} onChange={e => setOnboardingForm({ ...onboardingForm, display_name: e.target.value })} className="mt-1" /></div>
+              <Button className="w-full" onClick={() => setOnboardingStep(2)}>Next →</Button>
+            </div>
+          )}
+          {onboardingStep === 2 && (
+            <div className="space-y-3">
+              <div><Label>Class / Category</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={onboardingForm.class_name} onChange={e => setOnboardingForm({ ...onboardingForm, class_name: e.target.value })} className="mt-1" /></div>
+              <div><Label>Course</Label><Input placeholder="e.g., Science, CSE, UPSC" value={onboardingForm.course} onChange={e => setOnboardingForm({ ...onboardingForm, course: e.target.value })} className="mt-1" /></div>
+              <div><Label>College / School</Label><Input placeholder="Your institution" value={onboardingForm.college_name} onChange={e => setOnboardingForm({ ...onboardingForm, college_name: e.target.value })} className="mt-1" /></div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setOnboardingStep(1)}>← Back</Button>
+                <Button className="flex-1" onClick={() => setOnboardingStep(3)}>Next →</Button>
+              </div>
+            </div>
+          )}
+          {onboardingStep === 3 && (
+            <div className="space-y-3">
+              <div><Label>City</Label><Input placeholder="Your city" value={onboardingForm.city} onChange={e => setOnboardingForm({ ...onboardingForm, city: e.target.value })} className="mt-1" /></div>
+              <div><Label>Pin Code</Label><Input placeholder="e.g., 110001" value={onboardingForm.pin_code} onChange={e => setOnboardingForm({ ...onboardingForm, pin_code: e.target.value })} className="mt-1" /></div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setOnboardingStep(2)}>← Back</Button>
+                <Button className="flex-1" onClick={saveOnboarding} disabled={saving}>{saving ? 'Saving...' : 'Complete ✓'}</Button>
+              </div>
+            </div>
+          )}
+          <button onClick={switchRole} className="text-[10px] text-muted-foreground hover:text-accent transition-colors text-center w-full mt-1">
+            Wrong account type? Switch to Admin
+          </button>
         </DialogContent>
       </Dialog>
 
-      {/* Profile Completed Success */}
+      {/* Success */}
       <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
         <DialogContent className="max-w-xs text-center">
           <div className="flex flex-col items-center gap-3 py-4">
-            <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-success" />
-            </div>
+            <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center"><CheckCircle2 className="w-8 h-8 text-success" /></div>
             <h2 className="text-lg font-bold text-foreground">Profile Completed!</h2>
             <p className="text-sm text-muted-foreground">Your profile has been set up successfully</p>
           </div>
@@ -531,7 +594,6 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
           </DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center gap-4 py-4">
-          {/* Timer with growing plant */}
           <div className="relative w-40 h-40">
             <svg className="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
               <circle cx="60" cy="60" r="54" fill="none" stroke="hsl(var(--muted))" strokeWidth="8" />
@@ -543,15 +605,12 @@ const StudyTimerDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
               <span className="text-xs text-muted-foreground mt-1">{isBreak ? 'break' : 'focus'}</span>
             </div>
           </div>
-          {/* Growing plant */}
           <div className="text-3xl transition-transform duration-1000" style={{ transform: `scale(${plantScale})` }}>
             {progress < 25 ? '🌱' : progress < 50 ? '🌿' : progress < 75 ? '🌳' : '🌸'}
           </div>
           <p className="text-[10px] text-muted-foreground">45 min focus • 5 min break</p>
           <div className="flex gap-3">
-            <Button onClick={() => setIsRunning(!isRunning)} variant={isRunning ? 'outline' : 'default'} className="w-24">
-              {isRunning ? 'Pause' : 'Start'}
-            </Button>
+            <Button onClick={() => setIsRunning(!isRunning)} variant={isRunning ? 'outline' : 'default'} className="w-24">{isRunning ? 'Pause' : 'Start'}</Button>
             <Button variant="ghost" onClick={() => { setTimeLeft(45 * 60); setIsRunning(false); setIsBreak(false); }}>Reset</Button>
           </div>
         </div>

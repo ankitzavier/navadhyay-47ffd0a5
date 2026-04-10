@@ -5,6 +5,8 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import AdminLayout from '@/components/AdminLayout';
 import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -16,7 +18,9 @@ const Scanner = () => {
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const mode = searchParams.get('mode') || 'entry';
+  const initialMode = searchParams.get('mode') || 'entry';
+  const [isEntryMode, setIsEntryMode] = useState(initialMode === 'entry');
+  const mode = isEntryMode ? 'entry' : 'exit';
   const [scanResult, setScanResult] = useState<any>(null);
   const [manualCode, setManualCode] = useState('');
   const [useManual, setUseManual] = useState(true);
@@ -37,6 +41,8 @@ const Scanner = () => {
         await supabase.from('attendance_logs').insert({ member_id: member.id, library_id: library.id, seat_number: seat?.seat_number ?? null });
         if (seat) { await supabase.from('seats').update({ is_occupied: true, current_member_id: member.id }).eq('id', seat.id); }
         setScanResult({ success: true, message: `${member.name} checked in`, detail: seat ? `Seat #${seat.seat_number}` : 'No seat assigned' });
+        // Auto-switch to exit mode after successful entry
+        setIsEntryMode(false);
       } else {
         const { data: log } = await supabase.from('attendance_logs').select('*').eq('member_id', member.id).is('exit_time', null).maybeSingle();
         if (!log) { setScanResult({ success: false, message: `${member.name} is not checked in` }); setProcessing(false); return; }
@@ -72,7 +78,7 @@ const Scanner = () => {
       <div className="max-w-lg mx-auto px-4 py-6">
         <div className="flex items-center gap-3 mb-6 md:hidden">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold text-foreground flex-1">{mode === 'entry' ? 'Scan Entry' : 'Scan Exit'}</h1>
+          <h1 className="text-xl font-bold text-foreground flex-1">Scanner</h1>
           <Button variant="outline" size="sm" onClick={() => setUseManual(!useManual)} className="gap-1">
             {useManual ? <ScanLine className="w-4 h-4" /> : <Keyboard className="w-4 h-4" />}
             {useManual ? 'Camera' : 'Manual'}
@@ -86,14 +92,31 @@ const Scanner = () => {
           </Button>
         </div>
 
-        {/* Master QR Code for Students */}
+        {/* Entry/Exit Toggle */}
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {isEntryMode ? <LogIn className="w-5 h-5 text-success" /> : <LogOut className="w-5 h-5 text-destructive" />}
+                <div>
+                  <p className="font-medium text-foreground text-sm">{isEntryMode ? 'Entry Mode' : 'Exit Mode'}</p>
+                  <p className="text-[10px] text-muted-foreground">{isEntryMode ? 'Scanning for check-in' : 'Scanning for check-out'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs text-muted-foreground">{isEntryMode ? 'Entry' : 'Exit'}</Label>
+                <Switch checked={!isEntryMode} onCheckedChange={(checked) => { setIsEntryMode(!checked); setScanResult(null); }} />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Master QR Code */}
         <Card className="border-0 shadow-sm mb-4 cursor-pointer" onClick={() => setShowMasterQR(!showMasterQR)}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <QrCode className="w-5 h-5 text-primary" />
-                </div>
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><QrCode className="w-5 h-5 text-primary" /></div>
                 <div>
                   <p className="font-medium text-foreground text-sm">Library Master QR</p>
                   <p className="text-xs text-muted-foreground">Students scan this to check in/out</p>
@@ -102,19 +125,12 @@ const Scanner = () => {
             </div>
             {showMasterQR && library && (
               <div className="flex flex-col items-center pt-4 mt-4 border-t border-border">
-                <div className="bg-background p-4 rounded-2xl shadow-inner">
-                  <QRCodeSVG value={`navadhyay:${library.id}`} size={180} />
-                </div>
+                <div className="bg-background p-4 rounded-2xl shadow-inner"><QRCodeSVG value={`navadhyay:${library.id}`} size={180} /></div>
                 <p className="text-xs text-muted-foreground mt-3">Display this QR at the library entrance</p>
               </div>
             )}
           </CardContent>
         </Card>
-
-        <div className="flex gap-2 mb-6">
-          <Button variant={mode === 'entry' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => { const sp = new URLSearchParams(searchParams); sp.set('mode', 'entry'); window.history.replaceState(null, '', `?${sp}`); setScanResult(null); }}><LogIn className="w-4 h-4" /> Entry</Button>
-          <Button variant={mode === 'exit' ? 'default' : 'outline'} className="flex-1 gap-2" onClick={() => { const sp = new URLSearchParams(searchParams); sp.set('mode', 'exit'); window.history.replaceState(null, '', `?${sp}`); setScanResult(null); }}><LogOut className="w-4 h-4" /> Exit</Button>
-        </div>
 
         {useManual ? (
           <Card className="border-0 shadow-sm mb-6"><CardContent className="p-4 space-y-3">
