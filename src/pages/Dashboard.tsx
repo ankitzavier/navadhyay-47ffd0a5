@@ -56,7 +56,7 @@ const Dashboard = () => {
         </motion.div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 mt-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 mt-4">
           {[
             { icon: Users, value: stats?.activeUsers ?? 0, label: 'Active Now', color: 'text-accent bg-accent/10' },
             { icon: Armchair, value: (stats?.totalSeats ?? 0) - (stats?.occupied ?? 0), label: `Seats Free / ${stats?.totalSeats ?? 0}`, color: 'text-success bg-success/10' },
