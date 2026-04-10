@@ -1,129 +1,108 @@
 
 
-# Comprehensive Improvements Plan
+# Comprehensive UI & Feature Improvements
 
-## Overview
-Multiple improvements across Master Admin panel, Student onboarding, Scanner, Profile, Earn section, Admin dashboard, and general fixes.
-
----
-
-## 1. Master Admin Panel Enhancements (`src/pages/admin/MasterAdmin.tsx`)
-
-**Logout + Back buttons**: Add a proper `LogOut` button and working `Back` button in the header.
-
-**Earn Apps inline CRUD**: Replace the "Manage Apps" link with full inline CRUD directly in the Master Admin panel:
-- Add `+` button to create new apps inline
-- Each app card gets Edit, Delete, and Live toggle (is_active on/off) buttons
-- Live toggle updates `is_active` in real-time; students only see active apps
-- Add/Edit dialog with fields: name, description, logo_url, play_store_link, category (browser/apk/18+), tags
-
-**Delete user accounts**: Add delete button on student cards (removes profile + role).
-
-**Manage reviews**: Show and delete earn app reviews from the panel.
-
-**RLS migration needed**: Add DELETE policy on `profiles` and `user_roles` for master admin, and master admin CRUD policies on `earn_apps`.
+This is a large set of changes across multiple files. Breaking it down into clear sections:
 
 ---
 
-## 2. Improved Student Onboarding (`src/pages/student/StudentHome.tsx`)
+## 1. Add Real Earning Apps (JumpTask, Toloka, Remotasks)
 
-Replace the simple dialog with a **multi-step professional onboarding flow** (3 steps):
-- **Step 1 - Personal Info**: Display name
-- **Step 2 - Education**: Class/category, course, college name
-- **Step 3 - Address**: City, pin code, mohalla/locality
-
-Include proper progress bar and back/next navigation. On completion, triggers the success dialog.
-
-Also ensure the onboarding shows for both Student and Admin roles when first logging in. Add a "by mistake" role correction option: if someone picks Student but meant Admin (or vice versa), show a small link "Wrong account type? Switch to Admin/Student" during onboarding.
+Insert 3 new earning apps into the `earn_apps` table via the insert tool with proper descriptions and referral links. The existing JumpTask entry will be updated with better data.
 
 ---
 
-## 3. Student Profile Improvements (`src/pages/student/StudentProfile.tsx`)
+## 2. Admin Onboarding Improvements (`src/pages/Onboarding.tsx`)
 
-- **Remove ID Card section** entirely (button + dialog)
-- **Show all onboarding details** (name, class, course, college, city, pin code, locality) with edit capability
-- **Hide email** for privacy — replace with a "Privacy" note
-- **Add a motivational section**: "Navadhyay helps students grow — find ebooks, connect locally, and discover opportunities"
-
----
-
-## 4. Earn Money Section on Student Home (`src/pages/student/StudentHome.tsx`)
-
-Replace the "Coming Soon" locked section with a real **Earning section**:
-- Heading: "💰 Earning"
-- Show 3-4 earn app cards (fetched from `earn_apps` where `is_active = true`)
-- "View All" button navigates to `/student/earn`
-- Each card shows app icon, name, short description
-- Category filters shown as small tabs: Browser, APK, 18+
-- **18+ warning**: Small text "⚠️ 18+ apps — play at your own risk" below the 18+ category
+Rewrite the admin onboarding into a **better multi-step flow**:
+- **Step 1**: Business category selection (existing, keep)
+- **Step 2**: Library/business name, title, description
+- **Step 3**: Full details — owner name, total seats, pricing, AC/non-AC, special features, 24-hour open toggle, "What makes your library unique?" text field
+- **Step 4**: Address, photos, timing, discounts
+- After completion → redirect to dashboard (existing behavior)
 
 ---
 
-## 5. Admin Scanner Entry/Exit Toggle (`src/pages/Scanner.tsx`)
+## 3. Student Onboarding Fix (`src/pages/student/StudentHome.tsx`)
 
-Replace the two separate Entry/Exit buttons with a **single toggle switch**:
-- Default: Entry mode (first scan = entry)
-- After successful entry scan, auto-switch to Exit mode
-- Visual toggle with Entry/Exit labels
-- Cleaner UX for admin
-
----
-
-## 6. Admin Dashboard PC Improvements (`src/pages/Dashboard.tsx`)
-
-- Better desktop layout with wider cards
-- Improved spacing and typography for PC view
-- Stats cards in a 4-column grid on desktop
+The current 3-step onboarding dialog works but has issues. Fix:
+- Make it a **full-page** onboarding instead of a dialog (redirect to `/student/onboarding` route)
+- **Step 1**: Display name + select role correction option
+- **Step 2**: Class category (dropdown: 10th, 12th, UG, PG, UPSC, etc.), Course, College name
+- **Step 3**: Address — City, Pin Code, Mohalla/Area, Locality
+- On complete → success → redirect back to home
+- Add new route `/student/onboarding` in `App.tsx`
 
 ---
 
-## 7. Help & Support + Privacy for Admin
+## 4. Student "More" Page Restructure (`src/pages/student/StudentMore.tsx`)
 
-Add routes for admin Help & Support and Privacy pages, or make existing student pages accessible to admins too. Add links in admin sidebar/settings.
+Simplify to show only:
+- **Profile card** (display name only, click → profile page)
+- **Tools section** (Notes, Chatbot, Community, Earn Money)
+- **My Listings**
+- **Invite Friends** → click opens a dedicated referral page with long description about helping students
+- **About Navadhyay** → click opens about page
+- **Help & Support** → existing
+- **Privacy & Terms** → existing
+- **Dark Mode toggle**
+- **Sign Out**
+
+Remove: Notices section (move to notifications), Contact Requests inline display, email from profile card.
 
 ---
 
-## 8. Referral Link Fix
+## 5. Student Profile Page Overhaul (`src/pages/student/StudentProfile.tsx`)
 
-Ensure the referral link format works: `https://navadhyay.lovable.app/auth?ref=CODE` — add logic in Auth page to read the `ref` query param and store it so after signup, the referred_by field gets set.
+- **Remove**: "Member Since", My Memberships section (move to My Hub), QR codes from profile
+- **Keep**: Profile header with avatar, name, privacy note, edit button
+- **Show all onboarding details**: Class, Course, College, City, Pin Code displayed as cards
+- **Edit button** → opens full-page edit (like onboarding) with 3 sections + Save/Back buttons
+- **Motivational section** stays
+- **Dark Mode** stays
+- **Referral section** stays
+- **Sign Out** stays
+- Remove ID card references (already done)
 
 ---
 
-## Database Migration
+## 6. Earn Apps Logo Upload in Master Admin (`src/pages/admin/MasterAdmin.tsx`)
 
-```sql
--- Allow master admin to delete profiles
-CREATE POLICY "Master admin can delete profiles"
-ON public.profiles FOR DELETE TO authenticated
-USING (public.is_master_admin());
+Replace the "Logo URL" text input with a **file upload** option:
+- Upload logo image to `library-images` bucket
+- Store the public URL in `logo_url` field
+- Show preview of uploaded logo in the form
 
--- Allow master admin to delete user roles
-CREATE POLICY "Master admin can delete user roles"
-ON public.user_roles FOR DELETE TO authenticated
-USING (public.is_master_admin());
+---
 
--- Allow master admin full access to earn_apps
-CREATE POLICY "Master admin can manage earn apps"
-ON public.earn_apps FOR ALL TO authenticated
-USING (public.is_master_admin())
-WITH CHECK (public.is_master_admin());
+## 7. Student Home Earning Section Position (`src/pages/student/StudentHome.tsx`)
 
--- Allow master admin to delete reviews
-CREATE POLICY "Master admin can delete reviews"
-ON public.earn_app_reviews FOR DELETE TO authenticated
-USING (public.is_master_admin());
-```
+Move the "Earning" section to **after Study Tools** (currently it's before Nearby Libraries). Reorder:
+1. Browse Categories
+2. Sell & Earn
+3. Your Libraries
+4. Attendance Streak + Level
+5. Study Tools
+6. **Earning** (moved here, at bottom before footer)
 
-## Files
+---
+
+## 8. Auth Terms & Conditions (`src/pages/Auth.tsx`)
+
+Add a checkbox/text: "By signing up, you agree to our Terms & Privacy Policy" with links to `/student/privacy`.
+
+---
+
+## Files to Modify
 
 | Action | File |
 |--------|------|
-| Migration | Master admin DELETE policies on profiles, user_roles, earn_apps, earn_app_reviews |
-| Rewrite | `src/pages/admin/MasterAdmin.tsx` — full CRUD, logout, delete users, manage reviews |
-| Modify | `src/pages/student/StudentHome.tsx` — multi-step onboarding + real earn section |
-| Modify | `src/pages/student/StudentProfile.tsx` — remove ID card, hide email, show all details |
-| Modify | `src/pages/Scanner.tsx` — entry/exit toggle switch |
-| Modify | `src/pages/Dashboard.tsx` — improve PC layout |
-| Modify | `src/pages/Auth.tsx` — handle referral code from URL |
-| Modify | `src/App.tsx` — add admin help/privacy routes |
+| Insert data | `earn_apps` table — add Toloka, Remotasks, update JumpTask |
+| Rewrite | `src/pages/Onboarding.tsx` — better admin onboarding |
+| Modify | `src/pages/student/StudentHome.tsx` — move earning section, fix onboarding |
+| Rewrite | `src/pages/student/StudentMore.tsx` — simplified structure |
+| Rewrite | `src/pages/student/StudentProfile.tsx` — remove memberships, add full edit page |
+| Modify | `src/pages/admin/MasterAdmin.tsx` — logo upload instead of URL |
+| Modify | `src/pages/Auth.tsx` — add terms checkbox |
+| Modify | `src/App.tsx` — add student onboarding route if needed |
 
