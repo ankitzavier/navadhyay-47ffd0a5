@@ -1,0 +1,351 @@
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+import { format } from 'date-fns';
+import StudentBottomNav from '@/components/StudentBottomNav';
+
+type Tab = 'messages' | 'community' | 'hub' | 'requests';
+
+const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
+  { key: 'messages', icon: MessageCircle, label: 'Messages' },
+  { key: 'community', icon: Users, label: 'Community' },
+  { key: 'hub', icon: Users, label: 'Hub' },
+  { key: 'requests', icon: Inbox, label: 'Requests' },
+];
+
+const StudentChatHub = () => {
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<Tab>('messages');
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      {/* Header */}
+      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
+        <div className="flex items-center gap-3 max-w-2xl mx-auto">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h1 className="text-lg font-bold text-foreground flex-1">Chat</h1>
+        </div>
+      </div>
+
+      {/* Tab Bar */}
+      <div className="sticky top-[57px] z-20 bg-background border-b border-border">
+        <div className="flex max-w-2xl mx-auto">
+          {tabs.map(({ key, icon: Icon, label }) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-all border-b-2 ${
+                activeTab === key
+                  ? 'border-accent text-accent'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="max-w-2xl mx-auto">
+        {activeTab === 'messages' && <MessagesTab />}
+        {activeTab === 'community' && <CommunityTab />}
+        {activeTab === 'hub' && <HubTab />}
+        {activeTab === 'requests' && <RequestsTab />}
+      </div>
+
+      <StudentBottomNav />
+    </div>
+  );
+};
+
+/* ====== MESSAGES TAB ====== */
+const MessagesTab = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const { data: conversations = [], isLoading } = useQuery({
+    queryKey: ['my-conversations', user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select('*')
+        .or(`sender_id.eq.${user!.id},receiver_id.eq.${user!.id}`)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (!data) return [];
+
+      // Group by conversation partner
+      const convMap = new Map<string, { partnerId: string; lastMsg: string; lastTime: string; unread: number }>();
+      for (const msg of data) {
+        const partnerId = msg.sender_id === user!.id ? msg.receiver_id : msg.sender_id;
+        if (!convMap.has(partnerId)) {
+          convMap.set(partnerId, {
+            partnerId,
+            lastMsg: msg.text,
+            lastTime: msg.created_at || '',
+            unread: msg.receiver_id === user!.id && !msg.read ? 1 : 0,
+          });
+        } else if (msg.receiver_id === user!.id && !msg.read) {
+          convMap.get(partnerId)!.unread++;
+        }
+      }
+      return Array.from(convMap.values());
+    },
+    enabled: !!user,
+  });
+
+  // Fetch partner profiles
+  const partnerIds = conversations.map(c => c.partnerId);
+  const { data: profiles = [] } = useQuery({
+    queryKey: ['conv-profiles', partnerIds.join(',')],
+    queryFn: async () => {
+      if (!partnerIds.length) return [];
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', partnerIds);
+      return data || [];
+    },
+    enabled: partnerIds.length > 0,
+  });
+
+  const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
+
+  if (isLoading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>;
+
+  if (conversations.length === 0) {
+    return (
+      <div className="text-center py-16 px-4">
+        <MessageCircle className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="font-medium text-foreground">No messages yet</p>
+        <p className="text-sm text-muted-foreground mt-1">Start a conversation by visiting a library page and tapping "Message"</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1 p-4">
+      {conversations.map((conv, i) => {
+        const p = getProfile(conv.partnerId);
+        return (
+          <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+            className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors"
+            onClick={() => navigate(`/student/chat`)}
+          >
+            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+              {p?.avatar_url ? <img src={p.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <User className="w-5 h-5 text-accent" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-foreground truncate">{p?.display_name || 'User'}</p>
+                <span className="text-[10px] text-muted-foreground">{conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}</span>
+              </div>
+              <p className="text-xs text-muted-foreground truncate">{conv.lastMsg}</p>
+            </div>
+            {conv.unread > 0 && (
+              <Badge className="bg-accent text-accent-foreground text-[10px] h-5 min-w-[20px] flex items-center justify-center rounded-full">{conv.unread}</Badge>
+            )}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ====== COMMUNITY TAB ====== */
+const CommunityTab = () => {
+  const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [msg, setMsg] = useState('');
+  const [sending, setSending] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const { data: messages = [], isLoading } = useQuery({
+    queryKey: ['community-messages'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('community_messages')
+        .select('*')
+        .eq('type', 'general')
+        .order('created_at', { ascending: true })
+        .limit(100);
+      return data || [];
+    },
+  });
+
+  // Fetch profiles for messages
+  const userIds = [...new Set(messages.map(m => m.user_id))];
+  const { data: profiles = [] } = useQuery({
+    queryKey: ['community-profiles', userIds.join(',')],
+    queryFn: async () => {
+      if (!userIds.length) return [];
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', userIds);
+      return data || [];
+    },
+    enabled: userIds.length > 0,
+  });
+
+  // Realtime subscription
+  useEffect(() => {
+    const channel = supabase
+      .channel('community-realtime')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['community-messages'] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
+
+  const sendMessage = async () => {
+    if (!msg.trim() || !user || sending) return;
+    setSending(true);
+    const { error } = await supabase.from('community_messages').insert({
+      user_id: user.id,
+      content: msg.trim(),
+      type: 'general',
+    });
+    if (error) toast.error('Failed to send');
+    else { setMsg(''); queryClient.invalidateQueries({ queryKey: ['community-messages'] }); }
+    setSending(false);
+  };
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-180px)]">
+      <ScrollArea className="flex-1 px-4 py-3">
+        {isLoading ? (
+          <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
+        ) : messages.length === 0 ? (
+          <div className="text-center py-16">
+            <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="font-medium text-foreground">Welcome to the Community!</p>
+            <p className="text-sm text-muted-foreground mt-1">Be the first to say hello 👋</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {messages.map((m, i) => {
+              const p = getProfile(m.user_id);
+              const isMe = m.user_id === user?.id;
+              return (
+                <motion.div key={m.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.02, 0.5) }}
+                  className={`flex gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                  {!isMe && (
+                    <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center shrink-0 mt-1">
+                      {p?.avatar_url ? <img src={p.avatar_url} className="w-7 h-7 rounded-full object-cover" alt="" /> : <User className="w-3.5 h-3.5 text-accent" />}
+                    </div>
+                  )}
+                  <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-accent text-accent-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md'}`}>
+                    {!isMe && <p className="text-[10px] font-medium text-accent mb-0.5">{p?.display_name || 'User'}</p>}
+                    <p>{m.content}</p>
+                    <p className={`text-[9px] mt-1 ${isMe ? 'text-accent-foreground/60' : 'text-muted-foreground'}`}>
+                      {m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+            <div ref={endRef} />
+          </div>
+        )}
+      </ScrollArea>
+
+      {/* Input */}
+      <div className="border-t border-border px-4 py-3">
+        <div className="flex gap-2">
+          <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Type a message..."
+            className="flex-1 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
+          <Button size="icon" onClick={sendMessage} disabled={sending || !msg.trim()} className="rounded-xl shrink-0">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ====== HUB TAB ====== */
+const HubTab = () => {
+  return (
+    <div className="text-center py-16 px-4">
+      <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+      <p className="font-medium text-foreground">Study Groups</p>
+      <p className="text-sm text-muted-foreground mt-1">Join or create study groups with fellow students</p>
+      <Badge variant="secondary" className="mt-3">Coming Soon</Badge>
+    </div>
+  );
+};
+
+/* ====== REQUESTS TAB ====== */
+const RequestsTab = () => {
+  const { user } = useAuth();
+
+  const { data: requests = [], isLoading } = useQuery({
+    queryKey: ['my-membership-requests', user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('student_memberships')
+        .select('*, libraries(name)')
+        .eq('student_user_id', user!.id)
+        .order('created_at', { ascending: false });
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
+  if (isLoading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>;
+
+  if (requests.length === 0) {
+    return (
+      <div className="text-center py-16 px-4">
+        <Inbox className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="font-medium text-foreground">No requests</p>
+        <p className="text-sm text-muted-foreground mt-1">Your membership requests will appear here</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 p-4">
+      {requests.map((req: any, i: number) => (
+        <motion.div key={req.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                req.status === 'approved' ? 'bg-green-500/10' : req.status === 'rejected' ? 'bg-destructive/10' : 'bg-accent/10'
+              }`}>
+                <Inbox className={`w-5 h-5 ${
+                  req.status === 'approved' ? 'text-green-500' : req.status === 'rejected' ? 'text-destructive' : 'text-accent'
+                }`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{req.libraries?.name || 'Library'}</p>
+                <p className="text-[10px] text-muted-foreground">{req.subscription_type} • {format(new Date(req.created_at), 'd MMM yyyy')}</p>
+              </div>
+              <Badge variant={req.status === 'approved' ? 'default' : req.status === 'rejected' ? 'destructive' : 'secondary'} className="text-[10px]">
+                {req.status}
+              </Badge>
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
+    </div>
+  );
+};
+
+export default StudentChatHub;
