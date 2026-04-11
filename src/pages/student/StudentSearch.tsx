@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal, Phone, Tag } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal, Phone, Tag, MessageCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
