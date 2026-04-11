@@ -138,6 +138,7 @@ const AppRoutes = () => {
       <Route path="/student/leaderboard" element={<StudentRoute><Leaderboard /></StudentRoute>} />
       <Route path="/student/invite" element={<StudentRoute><InviteFriends /></StudentRoute>} />
       <Route path="/student/about" element={<StudentRoute><AboutNavadhyay /></StudentRoute>} />
+      <Route path="/student/study-tracker" element={<StudentRoute><StudyTracker /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
