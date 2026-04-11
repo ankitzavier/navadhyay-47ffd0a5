@@ -110,8 +110,9 @@ const Onboarding = () => {
       }
 
       await queryClient.invalidateQueries({ queryKey: ['library'] });
+      await queryClient.refetchQueries({ queryKey: ['library'] });
       toast.success(`${typeLabel} setup complete!`);
-      navigate('/dashboard');
+      setTimeout(() => navigate('/dashboard'), 500);
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {
