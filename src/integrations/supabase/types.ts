@@ -119,6 +119,30 @@ export type Database = {
           },
         ]
       }
+      community_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       earn_app_reviews: {
         Row: {
           app_id: string
@@ -560,6 +584,7 @@ export type Database = {
           referred_by: string | null
           updated_at: string
           user_id: string
+          weekly_study_goal: number | null
         }
         Insert: {
           avatar_url?: string | null
@@ -577,6 +602,7 @@ export type Database = {
           referred_by?: string | null
           updated_at?: string
           user_id: string
+          weekly_study_goal?: number | null
         }
         Update: {
           avatar_url?: string | null
@@ -594,6 +620,7 @@ export type Database = {
           referred_by?: string | null
           updated_at?: string
           user_id?: string
+          weekly_study_goal?: number | null
         }
         Relationships: []
       }

@@ -214,6 +214,9 @@ const StudentHome = () => {
           </div>
           <div className="flex items-center gap-1">
             <NotificationBell />
+            <button onClick={() => navigate('/student/chat-hub')} className="p-2 rounded-xl hover:bg-muted transition-colors">
+              <MessageCircle className="w-5 h-5 text-muted-foreground" />
+            </button>
             <button onClick={() => navigate('/student/profile')} className="p-2 rounded-xl hover:bg-muted transition-colors">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
