@@ -160,6 +160,7 @@ const StudentHome = () => {
     if (action === 'chat') navigate('/student/chat');
     else if (action === 'notes') navigate('/student/notes');
     else if (action === 'timer') setShowTimer(true);
+    else if (action === 'tracker') navigate('/student/study-tracker');
     else toast.info('Coming soon!');
   };
   const handleCategoryClick = (path: string) => { if (!path) { toast.info('Coming soon!'); return; } navigate(path); };
