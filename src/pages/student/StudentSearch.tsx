@@ -249,10 +249,19 @@ const StudentSearch = () => {
           hostels.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No hostels found</p></div> : (
             <div className="space-y-3">
               {hostels.map((h, i) => (
-                <motion.div key={h.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border">
+                <motion.div key={h.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border hover:shadow-md transition-shadow">
                   <h3 className="font-semibold text-foreground mb-1">{h.name}</h3>
                   {h.address && <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1"><MapPin className="w-3.5 h-3.5" /><span>{h.address}</span></div>}
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground"><IndianRupee className="w-3.5 h-3.5" /><span>₹{h.rent}/mo</span></div>
+                  {h.city && <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2"><MapPin className="w-3 h-3" /><span>{h.city}</span></div>}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1 text-sm font-semibold text-accent"><IndianRupee className="w-3.5 h-3.5" /><span>₹{h.rent}/mo</span></div>
+                    {h.amenities && h.amenities.length > 0 && (
+                      <div className="flex gap-1">{h.amenities.slice(0, 3).map((a: string) => <Badge key={a} variant="outline" className="text-[9px]">{a}</Badge>)}</div>
+                    )}
+                  </div>
+                  <Button variant="outline" size="sm" className="w-full mt-3 gap-1 text-xs" onClick={() => navigate('/student/chat-hub')}>
+                    <MessageCircle className="w-3.5 h-3.5" /> Contact via Chat
+                  </Button>
                 </motion.div>
               ))}
             </div>
@@ -261,10 +270,19 @@ const StudentSearch = () => {
           pgs.length === 0 ? <div className="text-center py-16"><p className="text-muted-foreground">No PGs found</p></div> : (
             <div className="space-y-3">
               {pgs.map((p, i) => (
-                <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border">
+                <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="p-4 rounded-2xl bg-card border border-border hover:shadow-md transition-shadow">
                   <h3 className="font-semibold text-foreground mb-1">{p.name}</h3>
                   {p.address && <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1"><MapPin className="w-3.5 h-3.5" /><span>{p.address}</span></div>}
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground"><IndianRupee className="w-3.5 h-3.5" /><span>₹{p.rent}/mo</span></div>
+                  {p.city && <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2"><MapPin className="w-3 h-3" /><span>{p.city}</span></div>}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1 text-sm font-semibold text-accent"><IndianRupee className="w-3.5 h-3.5" /><span>₹{p.rent}/mo</span></div>
+                    {p.amenities && p.amenities.length > 0 && (
+                      <div className="flex gap-1">{p.amenities.slice(0, 3).map((a: string) => <Badge key={a} variant="outline" className="text-[9px]">{a}</Badge>)}</div>
+                    )}
+                  </div>
+                  <Button variant="outline" size="sm" className="w-full mt-3 gap-1 text-xs" onClick={() => navigate('/student/chat-hub')}>
+                    <MessageCircle className="w-3.5 h-3.5" /> Contact via Chat
+                  </Button>
                 </motion.div>
               ))}
             </div>
