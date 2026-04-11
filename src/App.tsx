@@ -41,6 +41,7 @@ import MasterAdmin from "./pages/admin/MasterAdmin";
 import StudentNotes from "./pages/student/StudentNotes";
 import InviteFriends from "./pages/student/InviteFriends";
 import AboutNavadhyay from "./pages/student/AboutNavadhyay";
+import StudyTracker from "./pages/student/StudyTracker";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
