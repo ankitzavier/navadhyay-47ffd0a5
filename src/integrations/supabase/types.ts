@@ -800,6 +800,36 @@ export type Database = {
         }
         Relationships: []
       }
+      study_logs: {
+        Row: {
+          created_at: string | null
+          date: string
+          hours: number
+          id: string
+          notes: string | null
+          subject: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          date?: string
+          hours?: number
+          id?: string
+          notes?: string | null
+          subject?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          date?: string
+          hours?: number
+          id?: string
+          notes?: string | null
+          subject?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
