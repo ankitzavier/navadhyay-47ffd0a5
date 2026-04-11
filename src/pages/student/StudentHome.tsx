@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3 } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import OnboardingTour from '@/components/OnboardingTour';
 import { Input } from '@/components/ui/input';
@@ -41,6 +41,7 @@ const studentTools = [
   { icon: StickyNote, label: 'Notes', color: 'bg-yellow-500/10 text-yellow-600', action: 'notes' },
   { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
   { icon: Timer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: 'timer' },
+  { icon: BarChart3, label: 'Study Tracker', color: 'bg-teal-500/10 text-teal-600', action: 'tracker' },
   { icon: Users, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
 ];
 
