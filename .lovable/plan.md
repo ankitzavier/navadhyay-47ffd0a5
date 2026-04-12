@@ -1,125 +1,85 @@
 
 
-# Comprehensive Flow Fixes & UI Restructuring
+# Bug Fixes & Feature Improvements Plan
 
-## Summary
-Fix onboarding flows (both admin & student), restructure navigation so Chat is only in the header (not bottom nav), move settings items to Profile page, add star ratings to libraries/listings, make Study Tracker full-page, and fix real-time chat.
+## Issues Identified
+
+1. **Admin keeps seeing onboarding** — The `useLibrary` hook queries by `admin_id`, but the `AdminRoute` guard checks `if (!library)` which fails when the library query hasn't loaded yet or the query key doesn't match. The `Onboarding.tsx` uses `queryKey: ['library']` but `useLibrary` uses `queryKey: ['library', user?.id]` — cache key mismatch causes the redirect loop.
+
+2. **AI Chat not working** — The `ai-chat` edge function is not deployed. Needs deployment.
+
+3. **Student profile completion not saving properly** — The `needsOnboarding` check uses direct state mutation inside render (line 159-162 of StudentHome), which is a React anti-pattern.
+
+4. **Profile section order wrong** — Need to add "About Navadhyay" after Dark Mode, before Help & Support. Remove "Share with Friends" from profile main view (keep in More page under Invite Friends).
+
+5. **Chat Hub should be header-only** — Already done in bottom nav, but the Chat Hub header should just say "My Hub" not "Chat".
+
+6. **Listings privacy** — Listings should allow "Contact via Chat" instead of showing phone numbers.
+
+7. **Admin Settings missing features** — No Google Review link, no upload section for books/notes.
+
+8. **Coaching should only add students, not teachers** — The admin Students page should clarify this is for student records only.
 
 ---
 
-## 1. Fix Student Bottom Nav — Remove Chat, Replace with "My Hub"
+## Changes to Make
 
-**File:** `src/components/StudentBottomNav.tsx`
+### 1. Fix Admin Onboarding Loop
+**File:** `src/hooks/useLibrary.ts` + `src/pages/Onboarding.tsx`
+- Fix query key mismatch: Onboarding uses `['library']` but useLibrary uses `['library', user?.id]`
+- Update Onboarding to invalidate and fetch with correct key `['library', user?.id]`
 
-Change the 5 tabs from `[Home, Discover, Scanner, Chat, More]` to `[Home, Discover, Scanner, My Hub, More]`. "My Hub" links to `/student/my-library` (existing membership/attendance page). Chat access moves to the header icon only.
+### 2. Deploy AI Chat Edge Function
+- Deploy `ai-chat` edge function so the student chatbot works
 
----
-
-## 2. Chat Access Only via Header
-
+### 3. Fix Student Onboarding Trigger
 **File:** `src/pages/student/StudentHome.tsx`
+- Replace the render-time state mutation (lines 158-162) with a proper `useEffect`
 
-The message icon in the header already links to `/student/chat-hub`. Just remove the bottom nav chat entry (step 1) — chat is now header-only.
-
----
-
-## 3. Restructure Student Profile Page
-
+### 4. Reorder Student Profile
 **File:** `src/pages/student/StudentProfile.tsx`
+New order:
+1. Profile card + details
+2. "Navadhyay helps students grow"
+3. Dark Mode toggle
+4. About Navadhyay (new — links to `/student/about`)
+5. Help & Support
+6. Privacy & Terms
+7. Sign Out
 
-New layout order:
-1. Profile card (avatar, name, edit button, privacy note)
-2. Profile details cards (Class, Course, College, City, Pin Code)
-3. "Navadhyay helps students grow" motivational card
-4. **Share with Friends** (referral code + copy link)
-5. **Dark Mode** toggle
-6. **Help & Support** → links to `/student/help`
-7. **Privacy & Terms** → links to `/student/privacy`
-8. **Sign Out** button
+Remove "Share with Friends" from profile (already in Invite Friends page).
 
-Remove: separate Dark Mode, Help, Privacy, About from the "More" page.
-
----
-
-## 4. Simplify Student "More" Page
-
-**File:** `src/pages/student/StudentMore.tsx`
-
-Remove: About Navadhyay, Dark Mode, Help & Support, Privacy & Terms (all moved to Profile). Keep only:
-- Profile card (link to profile)
-- Tools section (Notes, Chatbot, Community, Earn Money)
-- My Listings
-- Invite Friends
-- Sign Out
-
----
-
-## 5. Fix Student Onboarding — Complete Profile Not Working
-
-**File:** `src/pages/student/StudentHome.tsx`
-
-The student onboarding dialog triggers via `needsOnboarding` check but uses `useState(() => ...)` incorrectly (should be `useEffect`). Fix:
-- Change to `useEffect` to properly trigger onboarding dialog
-- Ensure the 3-step form saves correctly and reloads profile data without full page reload (use `queryClient.invalidateQueries` instead of `window.location.reload`)
-
----
-
-## 6. Fix Admin Onboarding → Dashboard Flow
-
-**File:** `src/pages/Onboarding.tsx`
-
-The current flow uses `setTimeout(() => navigate('/dashboard'), 500)` which races with the `AdminRoute` guard. Fix:
-- After `refetchQueries`, wait for the library data to be available before navigating
-- Use `queryClient.fetchQuery` to confirm data exists, then navigate immediately
-
----
-
-## 7. Real-time Chat — Users Can Message Each Other
-
+### 5. Fix Chat Hub Header
 **File:** `src/pages/student/StudentChatHub.tsx`
+- Rename header from "Chat" to "My Hub"
 
-The Messages tab currently shows conversation list but clicking goes to `/student/chat` (AI chatbot). Fix:
-- Create a proper DM view: clicking a conversation opens a chat thread with that user
-- Add real-time subscription on `messages` table for live updates
-- Allow sending messages (insert into `messages` table with proper sender/receiver IDs)
-
----
-
-## 8. Student Listings — Switch Between Student & Admin Listings
-
+### 6. Add "Contact via Chat" to Listings
 **File:** `src/pages/student/StudentListings.tsx`
+- For business listings, add a "Message" button that creates/opens a DM conversation instead of showing phone numbers
 
-Add a toggle/switch at the top: "Student Listings" | "Business Listings". Student listings show user-created listings. Business listings show libraries/coaching from the `libraries` table. Both with a "+" button to create new.
+### 7. Enhance Admin Settings
+**File:** `src/pages/Settings.tsx`
+- Add Google Review Link field
+- Add upload section for books/notes/documents (store in library-images bucket)
 
----
-
-## 9. Star Ratings on Libraries & Listings
-
-**Files:** `src/pages/student/LibraryDetail.tsx`, `src/pages/student/StudentSearch.tsx`
-
-Show average star rating on library cards and listing cards using existing `reviews` table. Display `⭐ 4.2` badge on each card.
-
----
-
-## 10. Study Tracker — Full Page Layout
-
-**File:** `src/pages/student/StudyTracker.tsx`
-
-Remove the bottom nav from StudyTracker and make it a full-page experience (remove `pb-20`, remove `StudentBottomNav` component). Add a proper back button header.
+### 8. Admin Students Page — Clarify "Students Only"
+**File:** `src/pages/Students.tsx`
+- Update header/subtitle to clarify this manages student records (not teachers)
+- Coaching centers only add students here
 
 ---
 
-## Files to Modify
+## Technical Details
 
 | Action | File |
 |--------|------|
-| Modify | `src/components/StudentBottomNav.tsx` — replace Chat with My Hub |
-| Rewrite | `src/pages/student/StudentProfile.tsx` — add Help, Privacy, Dark Mode, About |
-| Simplify | `src/pages/student/StudentMore.tsx` — remove items moved to Profile |
-| Fix | `src/pages/student/StudentHome.tsx` — fix onboarding useEffect |
-| Fix | `src/pages/Onboarding.tsx` — fix dashboard redirect race |
-| Enhance | `src/pages/student/StudentChatHub.tsx` — real DM chat with realtime |
-| Modify | `src/pages/student/StudentListings.tsx` — student/admin toggle |
-| Modify | `src/pages/student/StudyTracker.tsx` — full page, no bottom nav |
-| Modify | `src/pages/student/StudentSearch.tsx` — star ratings on cards |
+| Fix | `src/hooks/useLibrary.ts` — no change needed, key is correct |
+| Fix | `src/pages/Onboarding.tsx` — use `['library', user?.id]` for cache invalidation |
+| Deploy | `supabase/functions/ai-chat/index.ts` — deploy edge function |
+| Fix | `src/pages/student/StudentHome.tsx` — useEffect for onboarding trigger |
+| Modify | `src/pages/student/StudentProfile.tsx` — reorder sections, add About |
+| Modify | `src/pages/student/StudentChatHub.tsx` — rename header |
+| Modify | `src/pages/student/StudentListings.tsx` — add Contact via Chat button |
+| Modify | `src/pages/Settings.tsx` — add Google Review link + document uploads |
+| Modify | `src/pages/Students.tsx` — clarify students-only |
 
