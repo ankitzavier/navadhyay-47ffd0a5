@@ -8,7 +8,7 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -16,6 +16,7 @@ const StudentListings = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [view, setView] = useState<'student' | 'business'>('student');
 
   const { data: listings, isLoading } = useQuery({
     queryKey: ['my-listings', user?.id],
@@ -24,6 +25,15 @@ const StudentListings = () => {
       return data || [];
     },
     enabled: !!user,
+  });
+
+  const { data: businessListings = [], isLoading: bizLoading } = useQuery({
+    queryKey: ['business-listings'],
+    queryFn: async () => {
+      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate, business_type').order('created_at', { ascending: false }).limit(20);
+      return data || [];
+    },
+    enabled: view === 'business',
   });
 
   const deleteMutation = useMutation({
@@ -35,11 +45,14 @@ const StudentListings = () => {
   });
 
   const typeLabels: Record<string, string> = { room_rent: '🏠 Room Rent', coaching: '📚 Coaching', service: '🔧 Service', notes_books: '📖 Notes & Books', home_tuition: '🎓 Home Tuition', find_partner: '🤝 Find Partner' };
+  const bizTypeLabels: Record<string, string> = { library: '📖 Library', coaching: '📚 Coaching', hostel: '🏨 Hostel', pg: '🏠 PG', school: '🏫 School' };
+
+  const isLoaded = view === 'student' ? !isLoading : !bizLoading;
 
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="px-4 pt-6 max-w-lg mx-auto">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate(-1)} className="p-2 rounded-xl hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
             <h1 className="text-xl font-bold text-foreground">My Listings</h1>
@@ -49,54 +62,111 @@ const StudentListings = () => {
           </Button>
         </div>
 
-        {isLoading ? (
+        {/* Toggle */}
+        <div className="flex gap-2 mb-4">
+          <button onClick={() => setView('student')} className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${view === 'student' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+            Student Listings
+          </button>
+          <button onClick={() => setView('business')} className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${view === 'business' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+            Business Listings
+          </button>
+        </div>
+
+        {!isLoaded ? (
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
-        ) : !listings?.length ? (
-          <div className="text-center py-16">
-            <p className="text-muted-foreground mb-4">No listings yet</p>
-            <Button onClick={() => navigate('/student/create-listing')}>Create Your First Listing</Button>
-          </div>
+        ) : view === 'student' ? (
+          !listings?.length ? (
+            <div className="text-center py-16">
+              <p className="text-muted-foreground mb-4">No listings yet</p>
+              <Button onClick={() => navigate('/student/create-listing')}>Create Your First Listing</Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {listings.map((item: any, i: number) => (
+                <motion.div key={item.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                  <Card className="border-0 shadow-sm">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <Badge variant="secondary" className="text-[10px] mb-1">{typeLabels[item.type] || item.type}</Badge>
+                          <h3 className="font-semibold text-foreground">{item.title}</h3>
+                        </div>
+                        <button onClick={() => deleteMutation.mutate(item.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      {item.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{item.description}</p>}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                          {item.price && <span>₹{item.price}</span>}
+                          {item.city && <span>{item.city}</span>}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => { navigator.clipboard.writeText(item.access_code); toast.success('Access code copied!'); }}
+                            className="flex items-center gap-1 text-xs font-mono bg-accent/10 text-accent px-2 py-1 rounded-lg">
+                            <Copy className="w-3 h-3" /> {item.access_code}
+                          </button>
+                          <button onClick={() => {
+                            const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
+                            window.open(`https://wa.me/?text=${text}`, '_blank');
+                          }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg">
+                            <Share2 className="w-3 h-3" /> Share
+                          </button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )
         ) : (
-          <div className="space-y-3">
-            {listings.map((item: any, i: number) => (
-              <motion.div key={item.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                <Card className="border-0 shadow-sm">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <Badge variant="secondary" className="text-[10px] mb-1">{typeLabels[item.type] || item.type}</Badge>
-                        <h3 className="font-semibold text-foreground">{item.title}</h3>
+          businessListings.length === 0 ? (
+            <div className="text-center py-16"><p className="text-muted-foreground">No business listings found</p></div>
+          ) : (
+            <div className="space-y-3">
+              {businessListings.map((biz: any, i: number) => (
+                <motion.div key={biz.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                  <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/library/${biz.id}`)}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-1">
+                        <div>
+                          <Badge variant="secondary" className="text-[10px] mb-1">{bizTypeLabels[biz.business_type] || biz.business_type}</Badge>
+                          <h3 className="font-semibold text-foreground">{biz.name}</h3>
+                        </div>
+                        <LibraryStarRating libraryId={biz.id} />
                       </div>
-                      <button onClick={() => deleteMutation.mutate(item.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    {item.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{item.description}</p>}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                        {item.price && <span>₹{item.price}</span>}
-                        {item.city && <span>{item.city}</span>}
-                      </div>
-                      <button onClick={() => { navigator.clipboard.writeText(item.access_code); toast.success('Access code copied!'); }}
-                        className="flex items-center gap-1 text-xs font-mono bg-accent/10 text-accent px-2 py-1 rounded-lg">
-                        <Copy className="w-3 h-3" /> {item.access_code}
-                      </button>
-                      <button onClick={() => {
-                        const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
-                        window.open(`https://wa.me/?text=${text}`, '_blank');
-                      }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg">
-                        <Share2 className="w-3 h-3" /> Share
-                      </button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
+                      {biz.address && <p className="text-sm text-muted-foreground mb-1">{biz.address}</p>}
+                      {biz.monthly_rate > 0 && <p className="text-sm font-semibold text-accent">₹{biz.monthly_rate}/mo</p>}
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )
         )}
       </div>
       <FloatingChatButton />
       <StudentBottomNav />
+    </div>
+  );
+};
+
+const LibraryStarRating = ({ libraryId }: { libraryId: string }) => {
+  const { data: avg } = useQuery({
+    queryKey: ['lib-rating', libraryId],
+    queryFn: async () => {
+      const { data } = await supabase.from('reviews').select('rating').eq('library_id', libraryId);
+      if (!data || data.length === 0) return null;
+      return (data.reduce((s, r) => s + r.rating, 0) / data.length).toFixed(1);
+    },
+    staleTime: 60000,
+  });
+  if (!avg) return null;
+  return (
+    <div className="flex items-center gap-0.5 text-xs text-yellow-600">
+      <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
+      <span className="font-medium">{avg}</span>
     </div>
   );
 };
