@@ -153,7 +153,13 @@ const StudentHome = () => {
   const filteredEarnApps = earnCategory === 'all' ? earnApps : earnApps.filter(a => a.category === earnCategory);
 
   const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
-  useState(() => { if (needsOnboarding) setShowOnboarding(true); });
+  
+  // Use proper effect to trigger onboarding
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  if (needsOnboarding && !onboardingChecked && !showOnboarding) {
+    setShowOnboarding(true);
+    setOnboardingChecked(true);
+  }
 
   const handleSearch = () => { if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`); };
   const handleToolAction = (action: string) => {
@@ -180,7 +186,8 @@ const StudentHome = () => {
     if (error) { toast.error(error.message); return; }
     setShowOnboarding(false);
     setShowSuccess(true);
-    setTimeout(() => { setShowSuccess(false); window.location.reload(); }, 2000);
+    await queryClient.invalidateQueries({ queryKey: ['profile'] });
+    setTimeout(() => { setShowSuccess(false); }, 2000);
   };
 
   const switchRole = async () => {

@@ -1,12 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, ScanLine, MessageCircle, MoreHorizontal } from 'lucide-react';
+import { Home, Search, ScanLine, BookOpen, MoreHorizontal } from 'lucide-react';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 
 const navItems = [
   { icon: Home, label: 'Home', path: '/student/home' },
   { icon: Search, label: 'Discover', path: '/student/search' },
   { icon: ScanLine, label: 'Scanner', path: '/student/scanner', prominent: true },
-  { icon: MessageCircle, label: 'Chat', path: '/student/chat-hub' },
+  { icon: BookOpen, label: 'My Hub', path: '/student/my-library' },
   { icon: MoreHorizontal, label: 'More', path: '/student/more' },
 ];
 

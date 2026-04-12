@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal, Phone, Tag, MessageCircle } from 'lucide-react';
+import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, Compass, SlidersHorizontal, Phone, Tag, MessageCircle, Star } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,25 @@ const exploreCategories = [
   { key: 'listings', label: '🔧 Services', color: 'bg-pink-500/10' },
   { key: 'find_partner', label: '🤝 Find Partner', color: 'bg-teal-500/10' },
 ];
+
+const StarRating = ({ libraryId }: { libraryId: string }) => {
+  const { data: avg } = useQuery({
+    queryKey: ['lib-rating', libraryId],
+    queryFn: async () => {
+      const { data } = await supabase.from('reviews').select('rating').eq('library_id', libraryId);
+      if (!data || data.length === 0) return null;
+      return (data.reduce((s, r) => s + r.rating, 0) / data.length).toFixed(1);
+    },
+    staleTime: 60000,
+  });
+  if (!avg) return null;
+  return (
+    <div className="flex items-center gap-0.5 text-xs text-yellow-600">
+      <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
+      <span className="font-medium">{avg}</span>
+    </div>
+  );
+};
 
 const StudentSearch = () => {
   const [searchParams] = useSearchParams();
@@ -234,7 +254,10 @@ const StudentSearch = () => {
                   onClick={() => navigate(`/student/library/${lib.id}`)}>
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="font-semibold text-foreground">{lib.name}</h3>
-                    <Badge variant="secondary" className="text-xs">{lib.total_seats} seats</Badge>
+                    <div className="flex items-center gap-2">
+                      <StarRating libraryId={lib.id} />
+                      <Badge variant="secondary" className="text-xs">{lib.total_seats} seats</Badge>
+                    </div>
                   </div>
                   {lib.address && <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-2"><MapPin className="w-3.5 h-3.5" /><span>{lib.address}</span></div>}
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
