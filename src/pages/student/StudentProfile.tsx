@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -8,18 +8,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Share2, Copy, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { triggerHaptic } from '@/hooks/usePullToRefresh';
-import { useQueryClient } from '@tanstack/react-query';
 
 const StudentProfile = () => {
-  const { profile, user, signOut } = useAuth();
+  const { profile, user, signOut, refreshProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [editMode, setEditMode] = useState(false);
   const [editStep, setEditStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -31,6 +28,17 @@ const StudentProfile = () => {
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
   });
+
+  useEffect(() => {
+    setEditForm({
+      display_name: profile?.display_name || '',
+      class_name: (profile as any)?.class_name || '',
+      course: (profile as any)?.course || '',
+      college_name: (profile as any)?.college_name || '',
+      city: (profile as any)?.city || '',
+      pin_code: (profile as any)?.pin_code || '',
+    });
+  }, [profile]);
 
   const saveProfile = async () => {
     if (!user) return;
@@ -45,9 +53,10 @@ const StudentProfile = () => {
     }).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
+    await refreshProfile();
     toast.success('Profile updated!');
     setEditMode(false);
-    queryClient.invalidateQueries({ queryKey: ['profile'] });
+    setEditStep(1);
   };
 
   const profileDetails = [

@@ -26,7 +26,7 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user) navigate('/dashboard');
+    if (user) navigate('/', { replace: true });
   }, [user, navigate]);
 
   // Store referral code from URL
@@ -62,6 +62,7 @@ const Auth = () => {
     setLoading(true);
     try {
       localStorage.setItem('navadhyay_pending_role', selectedRole);
+      localStorage.setItem('navadhyay_active_role', selectedRole);
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
       if (result.error) { toast.error('Sign in failed.'); localStorage.removeItem('navadhyay_pending_role'); setLoading(false); return; }
       if (result.redirected) return;
@@ -79,17 +80,19 @@ const Auth = () => {
     setLoading(true);
     try {
       if (authMode === 'signup') {
+        localStorage.setItem('navadhyay_pending_role', selectedRole);
+        localStorage.setItem('navadhyay_active_role', selectedRole);
         const { error } = await supabase.auth.signUp({
           email, password,
           options: { data: { full_name: name, city }, emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        localStorage.setItem('navadhyay_pending_role', selectedRole);
         toast.success('Check your email to verify your account!');
       } else {
+        localStorage.setItem('navadhyay_pending_role', selectedRole);
+        localStorage.setItem('navadhyay_active_role', selectedRole);
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        localStorage.setItem('navadhyay_pending_role', selectedRole);
       }
     } catch (err: any) {
       toast.error(err.message);

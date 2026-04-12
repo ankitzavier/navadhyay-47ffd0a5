@@ -69,6 +69,7 @@ const StudentChatHub = () => {
 /* ====== MESSAGES TAB ====== */
 const MessagesTab = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
 
   const { data: conversations = [], isLoading } = useQuery({
@@ -107,6 +108,22 @@ const MessagesTab = () => {
   });
 
   const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
+
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel(`my-conversations-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+        const message = ((payload as any).new || (payload as any).old) as any;
+        if (!message) return;
+        if (message.sender_id === user.id || message.receiver_id === user.id) {
+          queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
+        }
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [user, queryClient]);
 
   if (selectedPartner) {
     const conv = conversations.find(c => c.partnerId === selectedPartner);
@@ -187,19 +204,22 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
   useEffect(() => {
     if (user && messages.length > 0) {
       supabase.from('messages').update({ read: true }).eq('receiver_id', user.id).eq('sender_id', partnerId).eq('read', false).then(() => {
-        queryClient.invalidateQueries({ queryKey: ['my-conversations'] });
+        queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
       });
     }
   }, [messages, user, partnerId, queryClient]);
 
   // Realtime
   useEffect(() => {
+    if (!user) return;
     const channel = supabase
-      .channel(`dm-${partnerId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
-        const msg = payload.new as any;
-        if ((msg.sender_id === partnerId && msg.receiver_id === user?.id) || (msg.sender_id === user?.id && msg.receiver_id === partnerId)) {
-          queryClient.invalidateQueries({ queryKey: ['dm-messages', user?.id, partnerId] });
+      .channel(`dm-${user.id}-${partnerId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+        const message = ((payload as any).new || (payload as any).old) as any;
+        if (!message) return;
+        if ((message.sender_id === partnerId && message.receiver_id === user.id) || (message.sender_id === user.id && message.receiver_id === partnerId)) {
+          queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
+          queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
         }
       })
       .subscribe();
@@ -218,7 +238,11 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
       library_id: libraryId,
     });
     if (error) toast.error('Failed to send');
-    else { setMsg(''); queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] }); }
+    else {
+      setMsg('');
+      queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
+      queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
+    }
     setSending(false);
   };
 
