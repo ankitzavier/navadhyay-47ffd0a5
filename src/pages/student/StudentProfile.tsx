@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Share2, Copy, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Share2, Copy, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';

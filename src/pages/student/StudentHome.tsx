@@ -154,12 +154,12 @@ const StudentHome = () => {
 
   const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
   
-  // Use proper effect to trigger onboarding
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
-  if (needsOnboarding && !onboardingChecked && !showOnboarding) {
-    setShowOnboarding(true);
-    setOnboardingChecked(true);
-  }
+  // Proper useEffect to trigger onboarding
+  useEffect(() => {
+    if (needsOnboarding && !showOnboarding) {
+      setShowOnboarding(true);
+    }
+  }, [needsOnboarding]);
 
   const handleSearch = () => { if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`); };
   const handleToolAction = (action: string) => {
