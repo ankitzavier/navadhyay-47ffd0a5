@@ -17,11 +17,11 @@ const Settings = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ name: '', address: '', total_seats: 0, pricing_model: 'monthly', hourly_rate: 0, monthly_rate: 0, opening_time: '06:00', closing_time: '22:00' });
+  const [form, setForm] = useState({ name: '', address: '', total_seats: 0, pricing_model: 'monthly', hourly_rate: 0, monthly_rate: 0, opening_time: '06:00', closing_time: '22:00', google_maps_link: '' });
 
   useEffect(() => {
     if (library) {
-      setForm({ name: library.name, address: library.address || '', total_seats: library.total_seats, pricing_model: library.pricing_model, hourly_rate: Number(library.hourly_rate) || 0, monthly_rate: Number(library.monthly_rate) || 0, opening_time: library.opening_time || '06:00', closing_time: library.closing_time || '22:00' });
+      setForm({ name: library.name, address: library.address || '', total_seats: library.total_seats, pricing_model: library.pricing_model, hourly_rate: Number(library.hourly_rate) || 0, monthly_rate: Number(library.monthly_rate) || 0, opening_time: library.opening_time || '06:00', closing_time: library.closing_time || '22:00', google_maps_link: library.google_maps_link || '' });
     }
   }, [library]);
 
@@ -54,6 +54,7 @@ const Settings = () => {
               <div><Label>Opening</Label><Input type="time" value={form.opening_time} onChange={(e) => setForm({ ...form, opening_time: e.target.value })} className="mt-1 h-11" /></div>
               <div><Label>Closing</Label><Input type="time" value={form.closing_time} onChange={(e) => setForm({ ...form, closing_time: e.target.value })} className="mt-1 h-11" /></div>
             </div>
+            <div><Label>Google Review Link</Label><Input placeholder="https://g.page/..." value={form.google_maps_link} onChange={(e) => setForm({ ...form, google_maps_link: e.target.value })} className="mt-1 h-11" /></div>
             <Button className="w-full h-12" onClick={handleSave} disabled={loading}>{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-2" /> Save Settings</>}</Button>
           </CardContent>
         </Card>

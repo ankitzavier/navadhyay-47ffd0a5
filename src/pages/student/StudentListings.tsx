@@ -8,7 +8,7 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
