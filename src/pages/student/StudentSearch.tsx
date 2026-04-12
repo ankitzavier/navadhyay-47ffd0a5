@@ -234,7 +234,10 @@ const StudentSearch = () => {
                   onClick={() => navigate(`/student/library/${lib.id}`)}>
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="font-semibold text-foreground">{lib.name}</h3>
-                    <Badge variant="secondary" className="text-xs">{lib.total_seats} seats</Badge>
+                    <div className="flex items-center gap-2">
+                      <StarRating libraryId={lib.id} />
+                      <Badge variant="secondary" className="text-xs">{lib.total_seats} seats</Badge>
+                    </div>
                   </div>
                   {lib.address && <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-2"><MapPin className="w-3.5 h-3.5" /><span>{lib.address}</span></div>}
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">

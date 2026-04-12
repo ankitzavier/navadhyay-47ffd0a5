@@ -8,16 +8,18 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Share2, Copy, Shield, Sparkles, ArrowRight } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Share2, Copy, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/hooks/usePullToRefresh';
+import { useQueryClient } from '@tanstack/react-query';
 
 const StudentProfile = () => {
   const { profile, user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [editMode, setEditMode] = useState(false);
   const [editStep, setEditStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -45,7 +47,7 @@ const StudentProfile = () => {
     if (error) { toast.error(error.message); return; }
     toast.success('Profile updated!');
     setEditMode(false);
-    window.location.reload();
+    queryClient.invalidateQueries({ queryKey: ['profile'] });
   };
 
   const profileDetails = [
@@ -56,7 +58,6 @@ const StudentProfile = () => {
     { label: 'Pin Code', value: (profile as any)?.pin_code },
   ].filter(d => d.value);
 
-  // Edit mode — multi-step like onboarding
   if (editMode) {
     return (
       <div className="min-h-screen bg-background pb-20">
@@ -65,65 +66,45 @@ const StudentProfile = () => {
             <Button variant="ghost" size="icon" onClick={() => { setEditMode(false); setEditStep(1); }}><ArrowLeft className="w-5 h-5" /></Button>
             <h1 className="text-xl font-bold text-foreground">Edit Profile</h1>
           </div>
-
-          {/* Progress */}
           <div className="flex gap-1 mb-4">
             {[1, 2, 3].map(s => (
               <div key={s} className={`h-1.5 flex-1 rounded-full transition-all ${s <= editStep ? 'bg-accent' : 'bg-muted'}`} />
             ))}
           </div>
           <p className="text-xs text-muted-foreground mb-4">Step {editStep} of 3</p>
-
           {editStep === 1 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-              <Card className="border-0 shadow-lg">
-                <CardContent className="p-5 space-y-4">
-                  <h2 className="text-base font-semibold text-foreground">👋 Personal Info</h2>
-                  <div><Label>Display Name</Label><Input value={editForm.display_name} onChange={e => setEditForm({ ...editForm, display_name: e.target.value })} className="mt-1" /></div>
-                </CardContent>
-              </Card>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">👋 Personal Info</h2>
+                <div><Label>Display Name</Label><Input value={editForm.display_name} onChange={e => setEditForm({ ...editForm, display_name: e.target.value })} className="mt-1" /></div>
+              </CardContent></Card>
             </motion.div>
           )}
-
           {editStep === 2 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-              <Card className="border-0 shadow-lg">
-                <CardContent className="p-5 space-y-4">
-                  <h2 className="text-base font-semibold text-foreground">🎓 Education</h2>
-                  <div><Label>Class / Category</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={editForm.class_name} onChange={e => setEditForm({ ...editForm, class_name: e.target.value })} className="mt-1" /></div>
-                  <div><Label>Course</Label><Input placeholder="e.g., Science, CSE" value={editForm.course} onChange={e => setEditForm({ ...editForm, course: e.target.value })} className="mt-1" /></div>
-                  <div><Label>College / School</Label><Input placeholder="Institution name" value={editForm.college_name} onChange={e => setEditForm({ ...editForm, college_name: e.target.value })} className="mt-1" /></div>
-                </CardContent>
-              </Card>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">🎓 Education</h2>
+                <div><Label>Class / Category</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={editForm.class_name} onChange={e => setEditForm({ ...editForm, class_name: e.target.value })} className="mt-1" /></div>
+                <div><Label>Course</Label><Input placeholder="e.g., Science, CSE" value={editForm.course} onChange={e => setEditForm({ ...editForm, course: e.target.value })} className="mt-1" /></div>
+                <div><Label>College / School</Label><Input placeholder="Institution name" value={editForm.college_name} onChange={e => setEditForm({ ...editForm, college_name: e.target.value })} className="mt-1" /></div>
+              </CardContent></Card>
             </motion.div>
           )}
-
           {editStep === 3 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-              <Card className="border-0 shadow-lg">
-                <CardContent className="p-5 space-y-4">
-                  <h2 className="text-base font-semibold text-foreground">📍 Address</h2>
-                  <div><Label>City</Label><Input placeholder="Your city" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="mt-1" /></div>
-                  <div><Label>Pin Code</Label><Input placeholder="e.g., 110001" value={editForm.pin_code} onChange={e => setEditForm({ ...editForm, pin_code: e.target.value })} className="mt-1" /></div>
-                </CardContent>
-              </Card>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">📍 Address</h2>
+                <div><Label>City</Label><Input placeholder="Your city" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="mt-1" /></div>
+                <div><Label>Pin Code</Label><Input placeholder="e.g., 110001" value={editForm.pin_code} onChange={e => setEditForm({ ...editForm, pin_code: e.target.value })} className="mt-1" /></div>
+              </CardContent></Card>
             </motion.div>
           )}
-
           <div className="flex gap-3 mt-6">
-            {editStep > 1 && (
-              <Button variant="outline" className="flex-1 h-12" onClick={() => setEditStep(editStep - 1)}>
-                <ArrowLeft className="w-4 h-4 mr-1" /> Back
-              </Button>
-            )}
+            {editStep > 1 && <Button variant="outline" className="flex-1 h-12" onClick={() => setEditStep(editStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>}
             {editStep < 3 ? (
-              <Button className="flex-1 h-12" onClick={() => setEditStep(editStep + 1)}>
-                Next <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
+              <Button className="flex-1 h-12" onClick={() => setEditStep(editStep + 1)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button>
             ) : (
-              <Button className="flex-1 h-12" onClick={saveProfile} disabled={saving}>
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
-              </Button>
+              <Button className="flex-1 h-12" onClick={saveProfile} disabled={saving}>{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}</Button>
             )}
           </div>
         </div>
@@ -140,6 +121,7 @@ const StudentProfile = () => {
           <h1 className="text-xl font-bold text-foreground">Profile</h1>
         </div>
 
+        {/* Profile Card */}
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="border-0 shadow-md mb-6">
             <CardContent className="pt-6">
@@ -158,7 +140,6 @@ const StudentProfile = () => {
                 </div>
                 <Button variant="outline" size="icon" onClick={() => setEditMode(true)}><Edit2 className="w-4 h-4" /></Button>
               </div>
-
               {profileDetails.length > 0 ? (
                 <div className="space-y-3">
                   {profileDetails.map(d => (
@@ -178,7 +159,7 @@ const StudentProfile = () => {
           </Card>
         </motion.div>
 
-        {/* Motivational Section */}
+        {/* Motivational */}
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
           <Card className="border-0 shadow-sm mb-4 bg-accent/5">
             <CardContent className="p-4 flex items-start gap-3">
@@ -191,23 +172,12 @@ const StudentProfile = () => {
           </Card>
         </motion.div>
 
-        {/* Dark Mode */}
-        <Card className="border-0 shadow-sm mb-4">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Moon className="w-4 h-4 text-foreground" /></div>
-              <span className="text-sm font-medium text-foreground">Dark Mode</span>
-            </div>
-            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
-          </CardContent>
-        </Card>
-
-        {/* Referral Section */}
+        {/* Share with Friends */}
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
               <Share2 className="w-4 h-4 text-accent" />
-              <span className="font-semibold text-sm text-foreground">Invite Friends</span>
+              <span className="font-semibold text-sm text-foreground">Share with Friends</span>
             </div>
             <p className="text-xs text-muted-foreground mb-3">Share your referral code — both you and your friend get a level boost! 🎉</p>
             <div className="flex items-center gap-2">
@@ -231,6 +201,42 @@ const StudentProfile = () => {
           </CardContent>
         </Card>
 
+        {/* Dark Mode */}
+        <Card className="border-0 shadow-sm mb-2">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Moon className="w-4 h-4 text-foreground" /></div>
+              <span className="text-sm font-medium text-foreground">Dark Mode</span>
+            </div>
+            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
+          </CardContent>
+        </Card>
+
+        {/* Help & Support */}
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/help')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><HelpCircle className="w-4 h-4 text-foreground" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">Help & Support</p>
+              <p className="text-xs text-muted-foreground">Get help with your account</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* Privacy & Terms */}
+        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/privacy')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Shield className="w-4 h-4 text-foreground" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">Privacy & Terms</p>
+              <p className="text-xs text-muted-foreground">Read our policies</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* Sign Out */}
         <Button variant="destructive" className="w-full" onClick={signOut}>
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>

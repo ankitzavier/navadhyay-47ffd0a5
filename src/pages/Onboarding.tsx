@@ -110,9 +110,15 @@ const Onboarding = () => {
       }
 
       await queryClient.invalidateQueries({ queryKey: ['library'] });
-      await queryClient.refetchQueries({ queryKey: ['library'] });
+      const lib = await queryClient.fetchQuery({
+        queryKey: ['library'],
+        queryFn: async () => {
+          const { data } = await supabase.from('libraries').select('*').eq('admin_id', user.id).maybeSingle();
+          return data;
+        },
+      });
       toast.success(`${typeLabel} setup complete!`);
-      setTimeout(() => navigate('/dashboard'), 500);
+      if (lib) navigate('/dashboard');
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {

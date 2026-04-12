@@ -12,7 +12,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
-import StudentBottomNav from '@/components/StudentBottomNav';
 
 type Tab = 'messages' | 'community' | 'hub' | 'requests';
 
@@ -24,12 +23,11 @@ const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
 ];
 
 const StudentChatHub = () => {
-  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('messages');
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center gap-3 max-w-2xl mx-auto">
@@ -48,9 +46,7 @@ const StudentChatHub = () => {
               key={key}
               onClick={() => setActiveTab(key)}
               className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-all border-b-2 ${
-                activeTab === key
-                  ? 'border-accent text-accent'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                activeTab === key ? 'border-accent text-accent' : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -60,14 +56,12 @@ const StudentChatHub = () => {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
         {activeTab === 'messages' && <MessagesTab />}
         {activeTab === 'community' && <CommunityTab />}
         {activeTab === 'hub' && <HubTab />}
         {activeTab === 'requests' && <RequestsTab />}
       </div>
-
-      <StudentBottomNav />
     </div>
   );
 };
@@ -75,7 +69,7 @@ const StudentChatHub = () => {
 /* ====== MESSAGES TAB ====== */
 const MessagesTab = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
 
   const { data: conversations = [], isLoading } = useQuery({
     queryKey: ['my-conversations', user?.id],
@@ -87,18 +81,11 @@ const MessagesTab = () => {
         .order('created_at', { ascending: false })
         .limit(50);
       if (!data) return [];
-
-      // Group by conversation partner
-      const convMap = new Map<string, { partnerId: string; lastMsg: string; lastTime: string; unread: number }>();
+      const convMap = new Map<string, { partnerId: string; lastMsg: string; lastTime: string; unread: number; libraryId: string }>();
       for (const msg of data) {
         const partnerId = msg.sender_id === user!.id ? msg.receiver_id : msg.sender_id;
         if (!convMap.has(partnerId)) {
-          convMap.set(partnerId, {
-            partnerId,
-            lastMsg: msg.text,
-            lastTime: msg.created_at || '',
-            unread: msg.receiver_id === user!.id && !msg.read ? 1 : 0,
-          });
+          convMap.set(partnerId, { partnerId, lastMsg: msg.text, lastTime: msg.created_at || '', unread: msg.receiver_id === user!.id && !msg.read ? 1 : 0, libraryId: msg.library_id });
         } else if (msg.receiver_id === user!.id && !msg.read) {
           convMap.get(partnerId)!.unread++;
         }
@@ -108,7 +95,6 @@ const MessagesTab = () => {
     enabled: !!user,
   });
 
-  // Fetch partner profiles
   const partnerIds = conversations.map(c => c.partnerId);
   const { data: profiles = [] } = useQuery({
     queryKey: ['conv-profiles', partnerIds.join(',')],
@@ -121,6 +107,11 @@ const MessagesTab = () => {
   });
 
   const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
+
+  if (selectedPartner) {
+    const conv = conversations.find(c => c.partnerId === selectedPartner);
+    return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} onBack={() => setSelectedPartner(null)} />;
+  }
 
   if (isLoading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>;
 
@@ -141,8 +132,7 @@ const MessagesTab = () => {
         return (
           <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
             className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors"
-            onClick={() => navigate(`/student/chat`)}
-          >
+            onClick={() => setSelectedPartner(conv.partnerId)}>
             <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
               {p?.avatar_url ? <img src={p.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <User className="w-5 h-5 text-accent" />}
             </div>
@@ -163,9 +153,125 @@ const MessagesTab = () => {
   );
 };
 
+/* ====== DM CHAT VIEW ====== */
+const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId: string; onBack: () => void }) => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [msg, setMsg] = useState('');
+  const [sending, setSending] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const { data: partnerProfile } = useQuery({
+    queryKey: ['dm-partner', partnerId],
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('display_name, avatar_url').eq('user_id', partnerId).maybeSingle();
+      return data;
+    },
+  });
+
+  const { data: messages = [], isLoading } = useQuery({
+    queryKey: ['dm-messages', user?.id, partnerId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select('*')
+        .or(`and(sender_id.eq.${user!.id},receiver_id.eq.${partnerId}),and(sender_id.eq.${partnerId},receiver_id.eq.${user!.id})`)
+        .order('created_at', { ascending: true })
+        .limit(100);
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
+  // Mark as read
+  useEffect(() => {
+    if (user && messages.length > 0) {
+      supabase.from('messages').update({ read: true }).eq('receiver_id', user.id).eq('sender_id', partnerId).eq('read', false).then(() => {
+        queryClient.invalidateQueries({ queryKey: ['my-conversations'] });
+      });
+    }
+  }, [messages, user, partnerId, queryClient]);
+
+  // Realtime
+  useEffect(() => {
+    const channel = supabase
+      .channel(`dm-${partnerId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        const msg = payload.new as any;
+        if ((msg.sender_id === partnerId && msg.receiver_id === user?.id) || (msg.sender_id === user?.id && msg.receiver_id === partnerId)) {
+          queryClient.invalidateQueries({ queryKey: ['dm-messages', user?.id, partnerId] });
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [partnerId, user, queryClient]);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+
+  const sendMessage = async () => {
+    if (!msg.trim() || !user || sending) return;
+    setSending(true);
+    const { error } = await supabase.from('messages').insert({
+      sender_id: user.id,
+      receiver_id: partnerId,
+      text: msg.trim(),
+      library_id: libraryId,
+    });
+    if (error) toast.error('Failed to send');
+    else { setMsg(''); queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] }); }
+    setSending(false);
+  };
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-114px)]">
+      {/* DM Header */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
+        <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
+        <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
+          {partnerProfile?.avatar_url ? <img src={partnerProfile.avatar_url} className="w-8 h-8 rounded-full object-cover" alt="" /> : <User className="w-4 h-4 text-accent" />}
+        </div>
+        <p className="text-sm font-semibold text-foreground">{partnerProfile?.display_name || 'User'}</p>
+      </div>
+
+      <ScrollArea className="flex-1 px-4 py-3">
+        {isLoading ? (
+          <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
+        ) : (
+          <div className="space-y-2">
+            {messages.map((m) => {
+              const isMe = m.sender_id === user?.id;
+              return (
+                <div key={m.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-accent text-accent-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md'}`}>
+                    <p>{m.text}</p>
+                    <p className={`text-[9px] mt-1 ${isMe ? 'text-accent-foreground/60' : 'text-muted-foreground'}`}>
+                      {m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={endRef} />
+          </div>
+        )}
+      </ScrollArea>
+
+      <div className="border-t border-border px-4 py-3">
+        <div className="flex gap-2">
+          <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Type a message..."
+            className="flex-1 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
+          <Button size="icon" onClick={sendMessage} disabled={sending || !msg.trim()} className="rounded-xl shrink-0">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 /* ====== COMMUNITY TAB ====== */
 const CommunityTab = () => {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);
@@ -174,17 +280,11 @@ const CommunityTab = () => {
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ['community-messages'],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('community_messages')
-        .select('*')
-        .eq('type', 'general')
-        .order('created_at', { ascending: true })
-        .limit(100);
+      const { data } = await supabase.from('community_messages').select('*').eq('type', 'general').order('created_at', { ascending: true }).limit(100);
       return data || [];
     },
   });
 
-  // Fetch profiles for messages
   const userIds = [...new Set(messages.map(m => m.user_id))];
   const { data: profiles = [] } = useQuery({
     queryKey: ['community-profiles', userIds.join(',')],
@@ -196,7 +296,6 @@ const CommunityTab = () => {
     enabled: userIds.length > 0,
   });
 
-  // Realtime subscription
   useEffect(() => {
     const channel = supabase
       .channel('community-realtime')
@@ -207,27 +306,21 @@ const CommunityTab = () => {
     return () => { supabase.removeChannel(channel); };
   }, [queryClient]);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
 
   const sendMessage = async () => {
     if (!msg.trim() || !user || sending) return;
     setSending(true);
-    const { error } = await supabase.from('community_messages').insert({
-      user_id: user.id,
-      content: msg.trim(),
-      type: 'general',
-    });
+    const { error } = await supabase.from('community_messages').insert({ user_id: user.id, content: msg.trim(), type: 'general' });
     if (error) toast.error('Failed to send');
     else { setMsg(''); queryClient.invalidateQueries({ queryKey: ['community-messages'] }); }
     setSending(false);
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-180px)]">
+    <div className="flex flex-col flex-1 h-[calc(100vh-114px)]">
       <ScrollArea className="flex-1 px-4 py-3">
         {isLoading ? (
           <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
@@ -264,8 +357,6 @@ const CommunityTab = () => {
           </div>
         )}
       </ScrollArea>
-
-      {/* Input */}
       <div className="border-t border-border px-4 py-3">
         <div className="flex gap-2">
           <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Type a message..."
@@ -280,16 +371,14 @@ const CommunityTab = () => {
 };
 
 /* ====== HUB TAB ====== */
-const HubTab = () => {
-  return (
-    <div className="text-center py-16 px-4">
-      <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-      <p className="font-medium text-foreground">Study Groups</p>
-      <p className="text-sm text-muted-foreground mt-1">Join or create study groups with fellow students</p>
-      <Badge variant="secondary" className="mt-3">Coming Soon</Badge>
-    </div>
-  );
-};
+const HubTab = () => (
+  <div className="text-center py-16 px-4">
+    <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+    <p className="font-medium text-foreground">Study Groups</p>
+    <p className="text-sm text-muted-foreground mt-1">Join or create study groups with fellow students</p>
+    <Badge variant="secondary" className="mt-3">Coming Soon</Badge>
+  </div>
+);
 
 /* ====== REQUESTS TAB ====== */
 const RequestsTab = () => {
@@ -298,11 +387,7 @@ const RequestsTab = () => {
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ['my-membership-requests', user?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('student_memberships')
-        .select('*, libraries(name)')
-        .eq('student_user_id', user!.id)
-        .order('created_at', { ascending: false });
+      const { data } = await supabase.from('student_memberships').select('*, libraries(name)').eq('student_user_id', user!.id).order('created_at', { ascending: false });
       return data || [];
     },
     enabled: !!user,
