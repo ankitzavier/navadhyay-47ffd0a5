@@ -8,7 +8,7 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -127,9 +127,9 @@ const StudentListings = () => {
             <div className="space-y-3">
               {businessListings.map((biz: any, i: number) => (
                 <motion.div key={biz.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/library/${biz.id}`)}>
+                  <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-1">
+                      <div className="flex items-start justify-between mb-1 cursor-pointer" onClick={() => navigate(`/student/library/${biz.id}`)}>
                         <div>
                           <Badge variant="secondary" className="text-[10px] mb-1">{bizTypeLabels[biz.business_type] || biz.business_type}</Badge>
                           <h3 className="font-semibold text-foreground">{biz.name}</h3>
@@ -137,7 +137,16 @@ const StudentListings = () => {
                         <LibraryStarRating libraryId={biz.id} />
                       </div>
                       {biz.address && <p className="text-sm text-muted-foreground mb-1">{biz.address}</p>}
-                      {biz.monthly_rate > 0 && <p className="text-sm font-semibold text-accent">₹{biz.monthly_rate}/mo</p>}
+                      <div className="flex items-center justify-between mt-2">
+                        {biz.monthly_rate > 0 && <p className="text-sm font-semibold text-accent">₹{biz.monthly_rate}/mo</p>}
+                        <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/student/chat-hub`);
+                          toast.info('Start a conversation from the library page');
+                        }}>
+                          <MessageCircle className="w-3 h-3" /> Contact
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 </motion.div>

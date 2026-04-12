@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3 } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
@@ -154,12 +154,12 @@ const StudentHome = () => {
 
   const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
   
-  // Use proper effect to trigger onboarding
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
-  if (needsOnboarding && !onboardingChecked && !showOnboarding) {
-    setShowOnboarding(true);
-    setOnboardingChecked(true);
-  }
+  // Proper useEffect to trigger onboarding
+  useEffect(() => {
+    if (needsOnboarding && !showOnboarding) {
+      setShowOnboarding(true);
+    }
+  }, [needsOnboarding]);
 
   const handleSearch = () => { if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`); };
   const handleToolAction = (action: string) => {
