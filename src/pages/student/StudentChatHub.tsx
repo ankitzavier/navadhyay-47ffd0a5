@@ -34,7 +34,7 @@ const StudentChatHub = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="text-lg font-bold text-foreground flex-1">Chat</h1>
+          <h1 className="text-lg font-bold text-foreground flex-1">My Hub</h1>
         </div>
       </div>
 

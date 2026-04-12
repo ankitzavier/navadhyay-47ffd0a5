@@ -109,9 +109,9 @@ const Onboarding = () => {
         }
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['library'] });
+      await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
       const lib = await queryClient.fetchQuery({
-        queryKey: ['library'],
+        queryKey: ['library', user.id],
         queryFn: async () => {
           const { data } = await supabase.from('libraries').select('*').eq('admin_id', user.id).maybeSingle();
           return data;

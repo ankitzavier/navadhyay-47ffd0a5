@@ -173,6 +173,7 @@ const Students = () => {
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Students</h1>
+          <p className="text-xs text-muted-foreground -mt-1 ml-12">Manage student records only (not teachers)</p>
           <Button variant="outline" size="sm" className="gap-1" onClick={exportCSV} disabled={!filtered?.length}>
             <Download className="w-4 h-4" /> Export
           </Button>
