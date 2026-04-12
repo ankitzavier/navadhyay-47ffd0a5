@@ -84,7 +84,7 @@ const Onboarding = () => {
       if (form.special_features) descParts.push(form.special_features);
       if (form.unique_point) descParts.push(`Unique: ${form.unique_point}`);
 
-      const { error } = await supabase.from('libraries').insert({
+      const { data: createdLibrary, error } = await supabase.from('libraries').insert({
         admin_id: user.id,
         name: form.name,
         address: form.address,
@@ -98,27 +98,19 @@ const Onboarding = () => {
         discount_info: form.discount_info.type ? form.discount_info : {},
         business_type: selectedType,
         google_maps_link: form.google_maps_link || null,
-      } as any);
+      } as any).select('*').single();
       if (error) throw error;
 
-      if (needsSeats && form.total_seats > 0) {
-        const { data: library } = await supabase.from('libraries').select('id').eq('admin_id', user.id).single();
-        if (library) {
-          const seats = Array.from({ length: form.total_seats }, (_, i) => ({ library_id: library.id, seat_number: i + 1 }));
-          await supabase.from('seats').insert(seats);
-        }
+      if (needsSeats && form.total_seats > 0 && createdLibrary) {
+        const seats = Array.from({ length: form.total_seats }, (_, i) => ({ library_id: createdLibrary.id, seat_number: i + 1 }));
+        const { error: seatsError } = await supabase.from('seats').insert(seats);
+        if (seatsError) throw seatsError;
       }
 
+      queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
-      const lib = await queryClient.fetchQuery({
-        queryKey: ['library', user.id],
-        queryFn: async () => {
-          const { data } = await supabase.from('libraries').select('*').eq('admin_id', user.id).maybeSingle();
-          return data;
-        },
-      });
       toast.success(`${typeLabel} setup complete!`);
-      if (lib) navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {

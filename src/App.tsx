@@ -83,6 +83,16 @@ const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const AdminOnboardingRoute = () => {
+  const { user, role, loading: authLoading } = useAuth();
+  const { data: library, isLoading: libLoading } = useLibrary();
+  if (authLoading || libLoading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (role !== 'admin') return <Navigate to="/auth" replace />;
+  if (library) return <Navigate to="/dashboard" replace />;
+  return <Onboarding />;
+};
+
 const AppRoutes = () => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
@@ -100,7 +110,7 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={user ? getRedirect() : <Landing />} />
       <Route path="/auth" element={user ? getRedirect() : <Auth />} />
-      <Route path="/onboarding" element={user && role === 'admin' ? <Onboarding /> : <Navigate to="/auth" replace />} />
+      <Route path="/onboarding" element={<AdminOnboardingRoute />} />
 
       {/* Admin */}
       <Route path="/dashboard" element={<AdminRoute><Dashboard /></AdminRoute>} />

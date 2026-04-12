@@ -8,6 +8,11 @@ type AppRole = 'admin' | 'student' | null;
 interface Profile {
   display_name: string | null;
   avatar_url: string | null;
+  class_name?: string | null;
+  course?: string | null;
+  college_name?: string | null;
+  city?: string | null;
+  pin_code?: string | null;
   is_blocked?: boolean;
 }
 
@@ -18,6 +23,7 @@ interface AuthContextType {
   role: AppRole;
   profile: Profile | null;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -27,6 +33,7 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   profile: null,
   signOut: async () => {},
+  refreshProfile: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -48,13 +55,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const [rolesRes, profileRes] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', userId),
-      supabase.from('profiles').select('display_name, avatar_url, referral_code, referred_by, referral_count, is_blocked').eq('user_id', userId).maybeSingle(),
+      supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked').eq('user_id', userId).maybeSingle(),
     ]);
 
-    if (rolesRes.data && rolesRes.data.length > 0) {
-      setRole(rolesRes.data[0].role as AppRole);
+    const availableRoles = (rolesRes.data || [])
+      .map(({ role }) => role as AppRole)
+      .filter((value): value is Exclude<AppRole, null> => value === 'admin' || value === 'student');
+    const activeRole = localStorage.getItem('navadhyay_active_role');
+    const preferredRole =
+      pendingRole === 'admin' || pendingRole === 'student'
+        ? pendingRole
+        : activeRole === 'admin' || activeRole === 'student'
+          ? activeRole
+          : null;
+    const nextRole = preferredRole && availableRoles.includes(preferredRole)
+      ? preferredRole
+      : availableRoles[0] ?? null;
+
+    setRole(nextRole);
+
+    if (nextRole) {
+      localStorage.setItem('navadhyay_active_role', nextRole);
     } else {
-      setRole(null);
+      localStorage.removeItem('navadhyay_active_role');
     }
 
     setProfile(profileRes.data || null);
@@ -79,8 +102,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        // Defer to avoid Supabase auth deadlock
-        setTimeout(() => fetchRoleAndProfile(session.user.id), 0);
+        setLoading(true);
+        setTimeout(() => {
+          fetchRoleAndProfile(session.user.id).finally(() => setLoading(false));
+        }, 0);
       } else {
         setRole(null);
         setProfile(null);
@@ -101,14 +126,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => subscription.unsubscribe();
   }, []);
 
+  const refreshProfile = async () => {
+    if (!user) return;
+    await fetchRoleAndProfile(user.id);
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
+    localStorage.removeItem('navadhyay_active_role');
+    localStorage.removeItem('navadhyay_pending_role');
     setRole(null);
     setProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, loading, role, profile, signOut }}>
+    <AuthContext.Provider value={{ session, user, loading, role, profile, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

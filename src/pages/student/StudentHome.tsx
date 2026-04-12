@@ -68,7 +68,7 @@ const getGreeting = () => {
 };
 
 const StudentHome = () => {
-  const { profile, user } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -98,6 +98,19 @@ const StudentHome = () => {
     const p = profile as any;
     const fields = [p.display_name, p.class_name, p.course, p.college_name, p.city, p.avatar_url];
     return Math.round((fields.filter(Boolean).length / fields.length) * 100);
+  }, [profile]);
+
+  useEffect(() => {
+    if (!profile) return;
+    const currentProfile = profile as any;
+    setOnboardingForm({
+      display_name: currentProfile.display_name || '',
+      class_name: currentProfile.class_name || '',
+      course: currentProfile.course || '',
+      college_name: currentProfile.college_name || '',
+      city: currentProfile.city || '',
+      pin_code: currentProfile.pin_code || '',
+    });
   }, [profile]);
 
   const { data: memberships } = useQuery({
@@ -152,14 +165,28 @@ const StudentHome = () => {
 
   const filteredEarnApps = earnCategory === 'all' ? earnApps : earnApps.filter(a => a.category === earnCategory);
 
-  const needsOnboarding = profile && !(profile as any).class_name && !(profile as any).course && !(profile as any).college_name;
+  const needsOnboarding = useMemo(() => {
+    if (!profile) return false;
+    const currentProfile = profile as any;
+    return [
+      currentProfile.display_name,
+      currentProfile.class_name,
+      currentProfile.course,
+      currentProfile.college_name,
+      currentProfile.city,
+      currentProfile.pin_code,
+    ].some((value) => !String(value ?? '').trim());
+  }, [profile]);
   
   // Proper useEffect to trigger onboarding
   useEffect(() => {
     if (needsOnboarding && !showOnboarding) {
       setShowOnboarding(true);
     }
-  }, [needsOnboarding]);
+    if (!needsOnboarding && showOnboarding) {
+      setShowOnboarding(false);
+    }
+  }, [needsOnboarding, showOnboarding]);
 
   const handleSearch = () => { if (search.trim()) navigate(`/student/search?q=${encodeURIComponent(search)}`); };
   const handleToolAction = (action: string) => {
@@ -173,6 +200,10 @@ const StudentHome = () => {
 
   const saveOnboarding = async () => {
     if (!user) return;
+    if (Object.values(onboardingForm).some((value) => !value.trim())) {
+      toast.error('Please complete all profile details');
+      return;
+    }
     setSaving(true);
     const { error } = await supabase.from('profiles').update({
       display_name: onboardingForm.display_name || profile?.display_name,
@@ -184,9 +215,10 @@ const StudentHome = () => {
     }).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
+    await refreshProfile();
+    setOnboardingStep(1);
     setShowOnboarding(false);
     setShowSuccess(true);
-    await queryClient.invalidateQueries({ queryKey: ['profile'] });
     setTimeout(() => { setShowSuccess(false); }, 2000);
   };
 
@@ -197,6 +229,7 @@ const StudentHome = () => {
     const newRole = currentRole === 'student' ? 'admin' : 'student';
     await supabase.from('user_roles').delete().eq('user_id', user.id);
     await supabase.from('user_roles').insert({ user_id: user.id, role: newRole });
+    localStorage.setItem('navadhyay_active_role', newRole);
     toast.success(`Switched to ${newRole}. Reloading...`);
     setTimeout(() => window.location.reload(), 1000);
   };

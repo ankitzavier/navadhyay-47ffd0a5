@@ -70,13 +70,17 @@ const AdminChat = () => {
   // Realtime subscription
   useEffect(() => {
     if (!user) return;
-    const channel = supabase.channel('admin-chat-realtime')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['admin-chat-messages'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-conversations'] });
+    const channel = supabase.channel(`admin-chat-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+        const message = ((payload as any).new || (payload as any).old) as any;
+        if (!message) return;
+        if (message.sender_id === user.id || message.receiver_id === user.id) {
+          queryClient.invalidateQueries({ queryKey: ['admin-chat-messages', selectedStudent, user.id] });
+          queryClient.invalidateQueries({ queryKey: ['admin-conversations', user.id] });
+        }
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, queryClient]);
+  }, [user, selectedStudent, queryClient]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -85,13 +89,19 @@ const AdminChat = () => {
   const sendMessage = async () => {
     if (!message.trim() || !user || !selectedStudent || !library) return;
     setSending(true);
-    await supabase.from('messages').insert({
+    const { error } = await supabase.from('messages').insert({
       sender_id: user.id,
       receiver_id: selectedStudent,
       library_id: library.id,
       text: message.trim(),
     });
+    if (error) {
+      setSending(false);
+      return;
+    }
     setMessage('');
+    queryClient.invalidateQueries({ queryKey: ['admin-chat-messages', selectedStudent, user.id] });
+    queryClient.invalidateQueries({ queryKey: ['admin-conversations', user.id] });
     setSending(false);
   };
 
