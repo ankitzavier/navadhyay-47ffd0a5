@@ -306,8 +306,18 @@ const StudentHome = () => {
         </motion.div>
       )}
 
+      {/* Daily Motivational Quote */}
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="px-4 mt-3 max-w-lg mx-auto">
+        <Card className="border-0 shadow-sm bg-gradient-to-r from-accent/5 to-accent/10">
+          <CardContent className="p-3 flex items-start gap-2.5">
+            <Flame className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+            <p className="text-xs text-foreground leading-relaxed italic">{todayQuote}</p>
+          </CardContent>
+        </Card>
+      </motion.div>
+
       {/* Daily Tip */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-3 max-w-lg mx-auto">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-2 max-w-lg mx-auto">
         <Card className="border-0 shadow-sm bg-accent/5">
           <CardContent className="p-3 flex items-start gap-2.5">
             <Lightbulb className="w-4 h-4 text-accent shrink-0 mt-0.5" />
