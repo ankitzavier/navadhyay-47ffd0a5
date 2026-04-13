@@ -45,6 +45,19 @@ const studentTools = [
   { icon: Users, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
 ];
 
+const dailyQuotes = [
+  "📖 \"The expert in anything was once a beginner.\" – Helen Hayes",
+  "💡 \"Education is the most powerful weapon which you can use to change the world.\" – Nelson Mandela",
+  "🧠 \"The beautiful thing about learning is nobody can take it away from you.\" – B.B. King",
+  "🎯 \"Success is the sum of small efforts, repeated day in and day out.\" – Robert Collier",
+  "💪 \"Don't let what you cannot do interfere with what you can do.\" – John Wooden",
+  "📝 \"The more that you read, the more things you will know.\" – Dr. Seuss",
+  "🌙 \"It does not matter how slowly you go as long as you do not stop.\" – Confucius",
+  "🍎 \"An investment in knowledge pays the best interest.\" – Benjamin Franklin",
+  "⏰ \"The secret of getting ahead is getting started.\" – Mark Twain",
+  "🔇 \"Believe you can and you're halfway there.\" – Theodore Roosevelt",
+];
+
 const dailyTips = [
   "📖 Break study sessions into 25-minute focused blocks (Pomodoro technique)",
   "💡 Teach what you learn to someone — it's the best way to retain knowledge",
@@ -92,6 +105,7 @@ const StudentHome = () => {
 
   const greeting = useMemo(() => getGreeting(), []);
   const todayTip = useMemo(() => dailyTips[new Date().getDate() % dailyTips.length], []);
+  const todayQuote = useMemo(() => dailyQuotes[new Date().getDate() % dailyQuotes.length], []);
 
   const profileCompletion = useMemo(() => {
     if (!profile) return 0;
@@ -292,8 +306,18 @@ const StudentHome = () => {
         </motion.div>
       )}
 
+      {/* Daily Motivational Quote */}
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="px-4 mt-3 max-w-lg mx-auto">
+        <Card className="border-0 shadow-sm bg-gradient-to-r from-accent/5 to-accent/10">
+          <CardContent className="p-3 flex items-start gap-2.5">
+            <Flame className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+            <p className="text-xs text-foreground leading-relaxed italic">{todayQuote}</p>
+          </CardContent>
+        </Card>
+      </motion.div>
+
       {/* Daily Tip */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-3 max-w-lg mx-auto">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-2 max-w-lg mx-auto">
         <Card className="border-0 shadow-sm bg-accent/5">
           <CardContent className="p-3 flex items-start gap-2.5">
             <Lightbulb className="w-4 h-4 text-accent shrink-0 mt-0.5" />
