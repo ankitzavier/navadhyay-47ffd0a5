@@ -8,10 +8,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { BadgeGrid } from '@/components/BadgeSystem';
 
 const StudentProfile = () => {
   const { profile, user, signOut, refreshProfile } = useAuth();
@@ -168,8 +169,19 @@ const StudentProfile = () => {
           </Card>
         </motion.div>
 
-        {/* Motivational */}
+        {/* Badges */}
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+          <div className="mb-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Award className="w-4 h-4 text-accent" />
+              <h3 className="text-sm font-semibold text-foreground">Badges & Achievements</h3>
+            </div>
+            <BadgeGrid />
+          </div>
+        </motion.div>
+
+        {/* Motivational */}
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
           <Card className="border-0 shadow-sm mb-4 bg-accent/5">
             <CardContent className="p-4 flex items-start gap-3">
               <Sparkles className="w-5 h-5 text-accent shrink-0 mt-0.5" />
