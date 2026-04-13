@@ -177,6 +177,39 @@ const StudentHome = () => {
     },
   });
 
+  // Announcements / broadcasts from library admins
+  const { data: announcements = [] } = useQuery({
+    queryKey: ['student-announcements', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      // Get messages that are broadcasts (prefixed with 📢) sent to this user in last 30 days
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const { data } = await supabase
+        .from('messages')
+        .select('id, text, created_at, sender_id, library_id')
+        .eq('receiver_id', user.id)
+        .like('text', '📢%')
+        .gte('created_at', thirtyDaysAgo.toISOString())
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (!data?.length) return [];
+      // Fetch sender profiles and library names
+      const senderIds = [...new Set(data.map(m => m.sender_id))];
+      const libIds = [...new Set(data.map(m => m.library_id))];
+      const [profilesRes, libsRes] = await Promise.all([
+        supabase.from('profiles').select('user_id, display_name').in('user_id', senderIds),
+        supabase.from('libraries').select('id, name').in('id', libIds),
+      ]);
+      return data.map(m => ({
+        ...m,
+        senderName: profilesRes.data?.find(p => p.user_id === m.sender_id)?.display_name || 'Admin',
+        libraryName: libsRes.data?.find(l => l.id === m.library_id)?.name || 'Library',
+      }));
+    },
+    enabled: !!user,
+  });
+
   const filteredEarnApps = earnCategory === 'all' ? earnApps : earnApps.filter(a => a.category === earnCategory);
 
   const needsOnboarding = useMemo(() => {
