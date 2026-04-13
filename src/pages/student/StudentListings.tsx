@@ -102,10 +102,13 @@ const StudentListings = () => {
                           {item.city && <span>{item.city}</span>}
                         </div>
                         <div className="flex items-center gap-1">
-                          <button onClick={() => { navigator.clipboard.writeText(item.access_code); toast.success('Access code copied!'); }}
-                            className="flex items-center gap-1 text-xs font-mono bg-accent/10 text-accent px-2 py-1 rounded-lg">
-                            <Copy className="w-3 h-3" /> {item.access_code}
-                          </button>
+                          <Button size="sm" variant="outline" className="gap-1 text-xs h-7" onClick={(e) => {
+                            e.stopPropagation();
+                            navigate('/student/chat-hub');
+                            toast.info('Contact seller privately via Chat Hub');
+                          }}>
+                            <MessageCircle className="w-3 h-3" /> Chat
+                          </Button>
                           <button onClick={() => {
                             const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
                             window.open(`https://wa.me/?text=${text}`, '_blank');
@@ -142,9 +145,9 @@ const StudentListings = () => {
                         <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/student/chat-hub`);
-                          toast.info('Start a conversation from the library page');
+                          toast.info('Message the library admin from Chat Hub');
                         }}>
-                          <MessageCircle className="w-3 h-3" /> Contact
+                          <MessageCircle className="w-3 h-3" /> Message
                         </Button>
                       </div>
                     </CardContent>
