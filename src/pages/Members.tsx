@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
-import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft } from 'lucide-react';
+import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft, BookOpen, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 
@@ -23,6 +23,7 @@ const Members = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrMember, setQrMember] = useState<any>(null);
   const [editMember, setEditMember] = useState<any>(null);
+  const [viewMode, setViewMode] = useState<'library' | 'coaching'>('library');
   const [form, setForm] = useState({ name: '', phone: '', subscription_type: 'monthly' });
 
   const { data: members, isLoading } = useQuery({
@@ -72,15 +73,27 @@ const Members = () => {
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add New Member</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>Add New {viewMode === 'library' ? 'Member' : 'Student'}</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-2">
                 <div><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" /></div>
                 <div><Label>Phone *</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" type="tel" /></div>
                 <div><Label>Subscription</Label><Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="daily">Daily</SelectItem><SelectItem value="monthly">Monthly</SelectItem></SelectContent></Select></div>
-                <Button className="w-full" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || !form.name || !form.phone}>{addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Member'}</Button>
+                <Button className="w-full" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || !form.name || !form.phone}>{addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : `Add ${viewMode === 'library' ? 'Member' : 'Student'}`}</Button>
               </div>
             </DialogContent>
           </Dialog>
+        </div>
+
+        {/* Library / Coaching Toggle */}
+        <div className="flex gap-2 mb-4">
+          <button onClick={() => setViewMode('library')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${viewMode === 'library' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <BookOpen className="w-4 h-4" /> Library
+          </button>
+          <button onClick={() => setViewMode('coaching')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${viewMode === 'coaching' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <GraduationCap className="w-4 h-4" /> Coaching
+          </button>
         </div>
 
         <div className="relative mb-4">
@@ -91,7 +104,10 @@ const Members = () => {
         {isLoading ? (
           <ListSkeleton count={5} />
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12"><p className="text-muted-foreground">No members found</p></div>
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">No {viewMode === 'library' ? 'members' : 'students'} found</p>
+            <p className="text-xs text-muted-foreground mt-1">Tap "Add" to add your first {viewMode === 'library' ? 'member' : 'student'}</p>
+          </div>
         ) : (
           <div className="space-y-3">
             {filtered.map((member) => (
@@ -101,10 +117,13 @@ const Members = () => {
                     <div className="flex-1">
                       <p className="font-semibold text-foreground">{member.name}</p>
                       <div className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5"><Phone className="w-3 h-3" /> {member.phone}</div>
-                      <div className="flex items-center gap-2 mt-1.5">
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${member.status === 'active' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>{member.status}</span>
                         <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent">{member.subscription_type}</span>
                         <span className="text-[10px] text-muted-foreground font-mono">#{member.unique_code}</span>
+                        {viewMode === 'coaching' && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600">Coaching</span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
@@ -119,6 +138,14 @@ const Members = () => {
           </div>
         )}
 
+        {/* Floating Add Button (mobile) */}
+        <button
+          onClick={() => setDialogOpen(true)}
+          className="fixed bottom-20 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center md:hidden z-40 hover:shadow-xl transition-shadow"
+        >
+          <UserPlus className="w-6 h-6" />
+        </button>
+
         <Dialog open={!!qrMember} onOpenChange={() => setQrMember(null)}>
           <DialogContent className="max-w-xs">
             <DialogHeader><DialogTitle>{qrMember?.name}'s QR Code</DialogTitle></DialogHeader>
@@ -131,7 +158,7 @@ const Members = () => {
 
         <Dialog open={!!editMember} onOpenChange={() => setEditMember(null)}>
           <DialogContent>
-            <DialogHeader><DialogTitle>Edit Member</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Edit {viewMode === 'library' ? 'Member' : 'Student'}</DialogTitle></DialogHeader>
             {editMember && (
               <div className="space-y-4 mt-2">
                 <div><Label>Name</Label><Input value={editMember.name} onChange={(e) => setEditMember({ ...editMember, name: e.target.value })} className="mt-1" /></div>

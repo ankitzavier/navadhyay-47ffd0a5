@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,32 +13,30 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 
-type Tab = 'messages' | 'community' | 'hub' | 'requests';
+type Tab = 'library' | 'marketplace' | 'community' | 'requests';
 
 const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
-  { key: 'messages', icon: MessageCircle, label: 'Messages' },
+  { key: 'library', icon: MessageCircle, label: 'Library' },
+  { key: 'marketplace', icon: ShoppingBag, label: 'Market' },
   { key: 'community', icon: Users, label: 'Community' },
-  { key: 'hub', icon: Users, label: 'Hub' },
   { key: 'requests', icon: Inbox, label: 'Requests' },
 ];
 
 const StudentChatHub = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<Tab>('messages');
+  const [activeTab, setActiveTab] = useState<Tab>('library');
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center gap-3 max-w-2xl mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="text-lg font-bold text-foreground flex-1">My Hub</h1>
+          <h1 className="text-lg font-bold text-foreground flex-1">Chat Hub</h1>
         </div>
       </div>
 
-      {/* Tab Bar */}
       <div className="sticky top-[57px] z-20 bg-background border-b border-border">
         <div className="flex max-w-2xl mx-auto">
           {tabs.map(({ key, icon: Icon, label }) => (
@@ -57,28 +55,30 @@ const StudentChatHub = () => {
       </div>
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
-        {activeTab === 'messages' && <MessagesTab />}
+        {activeTab === 'library' && <LibraryChatTab />}
+        {activeTab === 'marketplace' && <MarketplaceChatTab />}
         {activeTab === 'community' && <CommunityTab />}
-        {activeTab === 'hub' && <HubTab />}
         {activeTab === 'requests' && <RequestsTab />}
       </div>
     </div>
   );
 };
 
-/* ====== MESSAGES TAB ====== */
-const MessagesTab = () => {
+/* ====== LIBRARY CHAT TAB (admin-student only) ====== */
+const LibraryChatTab = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
 
+  // Get conversations where library_id is NOT empty (library chats)
   const { data: conversations = [], isLoading } = useQuery({
-    queryKey: ['my-conversations', user?.id],
+    queryKey: ['library-conversations', user?.id],
     queryFn: async () => {
       const { data } = await supabase
         .from('messages')
         .select('*')
         .or(`sender_id.eq.${user!.id},receiver_id.eq.${user!.id}`)
+        .not('library_id', 'is', null)
         .order('created_at', { ascending: false })
         .limit(50);
       if (!data) return [];
@@ -107,21 +107,17 @@ const MessagesTab = () => {
     enabled: partnerIds.length > 0,
   });
 
-  const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
-
   useEffect(() => {
     if (!user) return;
     const channel = supabase
-      .channel(`my-conversations-${user.id}`)
+      .channel(`lib-conv-${user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
         const message = ((payload as any).new || (payload as any).old) as any;
-        if (!message) return;
-        if (message.sender_id === user.id || message.receiver_id === user.id) {
-          queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
+        if (message && (message.sender_id === user.id || message.receiver_id === user.id)) {
+          queryClient.invalidateQueries({ queryKey: ['library-conversations', user.id] });
         }
       })
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [user, queryClient]);
 
@@ -136,11 +132,101 @@ const MessagesTab = () => {
     return (
       <div className="text-center py-16 px-4">
         <MessageCircle className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="font-medium text-foreground">No messages yet</p>
-        <p className="text-sm text-muted-foreground mt-1">Start a conversation by visiting a library page and tapping "Message"</p>
+        <p className="font-medium text-foreground">No library chats yet</p>
+        <p className="text-sm text-muted-foreground mt-1">Visit a library page and tap "Message" to start chatting with admins</p>
       </div>
     );
   }
+
+  return <ConversationList conversations={conversations} profiles={profiles} onSelect={setSelectedPartner} userId={user!.id} />;
+};
+
+/* ====== MARKETPLACE CHAT TAB ====== */
+const MarketplaceChatTab = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
+
+  // Marketplace chats — for now reuse messages table, we filter by context
+  // In future could add a 'context' column. For now show all conversations.
+  const { data: conversations = [], isLoading } = useQuery({
+    queryKey: ['marketplace-conversations', user?.id],
+    queryFn: async () => {
+      // Get all conversations — marketplace ones are those without a library context
+      const { data } = await supabase
+        .from('messages')
+        .select('*')
+        .or(`sender_id.eq.${user!.id},receiver_id.eq.${user!.id}`)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (!data) return [];
+      const convMap = new Map<string, { partnerId: string; lastMsg: string; lastTime: string; unread: number; libraryId: string }>();
+      for (const msg of data) {
+        const partnerId = msg.sender_id === user!.id ? msg.receiver_id : msg.sender_id;
+        if (!convMap.has(partnerId)) {
+          convMap.set(partnerId, { partnerId, lastMsg: msg.text, lastTime: msg.created_at || '', unread: msg.receiver_id === user!.id && !msg.read ? 1 : 0, libraryId: msg.library_id });
+        } else if (msg.receiver_id === user!.id && !msg.read) {
+          convMap.get(partnerId)!.unread++;
+        }
+      }
+      return Array.from(convMap.values());
+    },
+    enabled: !!user,
+  });
+
+  const partnerIds = conversations.map(c => c.partnerId);
+  const { data: profiles = [] } = useQuery({
+    queryKey: ['mkt-profiles', partnerIds.join(',')],
+    queryFn: async () => {
+      if (!partnerIds.length) return [];
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', partnerIds);
+      return data || [];
+    },
+    enabled: partnerIds.length > 0,
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel(`mkt-conv-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+        const message = ((payload as any).new || (payload as any).old) as any;
+        if (message && (message.sender_id === user.id || message.receiver_id === user.id)) {
+          queryClient.invalidateQueries({ queryKey: ['marketplace-conversations', user.id] });
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, queryClient]);
+
+  if (selectedPartner) {
+    const conv = conversations.find(c => c.partnerId === selectedPartner);
+    return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} onBack={() => setSelectedPartner(null)} />;
+  }
+
+  if (isLoading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>;
+
+  if (conversations.length === 0) {
+    return (
+      <div className="text-center py-16 px-4">
+        <ShoppingBag className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="font-medium text-foreground">No marketplace chats</p>
+        <p className="text-sm text-muted-foreground mt-1">Chat with sellers from listings — no phone numbers needed!</p>
+      </div>
+    );
+  }
+
+  return <ConversationList conversations={conversations} profiles={profiles} onSelect={setSelectedPartner} userId={user!.id} />;
+};
+
+/* ====== SHARED CONVERSATION LIST ====== */
+const ConversationList = ({ conversations, profiles, onSelect, userId }: {
+  conversations: { partnerId: string; lastMsg: string; lastTime: string; unread: number }[];
+  profiles: { user_id: string; display_name: string | null; avatar_url: string | null }[];
+  onSelect: (id: string) => void;
+  userId: string;
+}) => {
+  const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
 
   return (
     <div className="space-y-1 p-4">
@@ -149,7 +235,7 @@ const MessagesTab = () => {
         return (
           <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
             className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors"
-            onClick={() => setSelectedPartner(conv.partnerId)}>
+            onClick={() => onSelect(conv.partnerId)}>
             <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
               {p?.avatar_url ? <img src={p.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <User className="w-5 h-5 text-accent" />}
             </div>
@@ -176,7 +262,9 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);
+  const [showNewMsg, setShowNewMsg] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const { data: partnerProfile } = useQuery({
     queryKey: ['dm-partner', partnerId],
@@ -204,7 +292,9 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
   useEffect(() => {
     if (user && messages.length > 0) {
       supabase.from('messages').update({ read: true }).eq('receiver_id', user.id).eq('sender_id', partnerId).eq('read', false).then(() => {
-        queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['library-conversations', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['marketplace-conversations', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['unread-count', user.id] });
       });
     }
   }, [messages, user, partnerId, queryClient]);
@@ -219,7 +309,14 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
         if (!message) return;
         if ((message.sender_id === partnerId && message.receiver_id === user.id) || (message.sender_id === user.id && message.receiver_id === partnerId)) {
           queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
-          queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
+          // Check if scrolled up
+          const el = scrollAreaRef.current;
+          if (el && message.sender_id === partnerId) {
+            const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+            if (!isNearBottom) {
+              setShowNewMsg(true);
+            }
+          }
         }
       })
       .subscribe();
@@ -227,6 +324,11 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
   }, [partnerId, user, queryClient]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+
+  const scrollToBottom = () => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    setShowNewMsg(false);
+  };
 
   const sendMessage = async () => {
     if (!msg.trim() || !user || sending) return;
@@ -241,14 +343,12 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
     else {
       setMsg('');
       queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
-      queryClient.invalidateQueries({ queryKey: ['my-conversations', user.id] });
     }
     setSending(false);
   };
 
   return (
     <div className="flex flex-col h-[calc(100vh-114px)]">
-      {/* DM Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
         <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
         <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
@@ -257,7 +357,7 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
         <p className="text-sm font-semibold text-foreground">{partnerProfile?.display_name || 'User'}</p>
       </div>
 
-      <ScrollArea className="flex-1 px-4 py-3">
+      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto px-4 py-3 relative">
         {isLoading ? (
           <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
         ) : (
@@ -278,7 +378,15 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
             <div ref={endRef} />
           </div>
         )}
-      </ScrollArea>
+
+        {/* New message banner */}
+        {showNewMsg && (
+          <button onClick={scrollToBottom}
+            className="sticky bottom-2 left-1/2 -translate-x-1/2 bg-accent text-accent-foreground text-xs px-4 py-2 rounded-full shadow-lg animate-bounce">
+            ↓ New message
+          </button>
+        )}
+      </div>
 
       <div className="border-t border-border px-4 py-3">
         <div className="flex gap-2">
@@ -393,16 +501,6 @@ const CommunityTab = () => {
     </div>
   );
 };
-
-/* ====== HUB TAB ====== */
-const HubTab = () => (
-  <div className="text-center py-16 px-4">
-    <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-    <p className="font-medium text-foreground">Study Groups</p>
-    <p className="text-sm text-muted-foreground mt-1">Join or create study groups with fellow students</p>
-    <Badge variant="secondary" className="mt-3">Coming Soon</Badge>
-  </div>
-);
 
 /* ====== REQUESTS TAB ====== */
 const RequestsTab = () => {
