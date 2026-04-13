@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3 } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3, Megaphone } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import OnboardingTour from '@/components/OnboardingTour';
 import { Input } from '@/components/ui/input';
@@ -177,6 +177,39 @@ const StudentHome = () => {
     },
   });
 
+  // Announcements / broadcasts from library admins
+  const { data: announcements = [] } = useQuery({
+    queryKey: ['student-announcements', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      // Get messages that are broadcasts (prefixed with 📢) sent to this user in last 30 days
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const { data } = await supabase
+        .from('messages')
+        .select('id, text, created_at, sender_id, library_id')
+        .eq('receiver_id', user.id)
+        .like('text', '📢%')
+        .gte('created_at', thirtyDaysAgo.toISOString())
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (!data?.length) return [];
+      // Fetch sender profiles and library names
+      const senderIds = [...new Set(data.map(m => m.sender_id))];
+      const libIds = [...new Set(data.map(m => m.library_id))];
+      const [profilesRes, libsRes] = await Promise.all([
+        supabase.from('profiles').select('user_id, display_name').in('user_id', senderIds),
+        supabase.from('libraries').select('id, name').in('id', libIds),
+      ]);
+      return data.map(m => ({
+        ...m,
+        senderName: profilesRes.data?.find(p => p.user_id === m.sender_id)?.display_name || 'Admin',
+        libraryName: libsRes.data?.find(l => l.id === m.library_id)?.name || 'Library',
+      }));
+    },
+    enabled: !!user,
+  });
+
   const filteredEarnApps = earnCategory === 'all' ? earnApps : earnApps.filter(a => a.category === earnCategory);
 
   const needsOnboarding = useMemo(() => {
@@ -325,6 +358,42 @@ const StudentHome = () => {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* 📢 Announcements / My Hub */}
+      {announcements.length > 0 && (
+        <div className="px-4 mt-4 max-w-lg mx-auto">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Megaphone className="w-3.5 h-3.5" /> My Hub
+            </h2>
+            <Badge variant="secondary" className="text-[10px]">{announcements.length} new</Badge>
+          </div>
+          <div className="space-y-2">
+            {announcements.map((a: any, i: number) => (
+              <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                <Card className="border-0 shadow-sm">
+                  <CardContent className="p-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <Megaphone className="w-4 h-4 text-accent" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-xs font-semibold text-foreground">{a.libraryName}</span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {new Date(a.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                          </span>
+                        </div>
+                        <p className="text-xs text-foreground leading-relaxed">{a.text.replace('📢 ', '')}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Find Your Need */}
       <div className="px-4 mt-4 max-w-lg mx-auto">
