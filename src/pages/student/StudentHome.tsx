@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3 } from 'lucide-react';
+import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3, Megaphone } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import OnboardingTour from '@/components/OnboardingTour';
 import { Input } from '@/components/ui/input';
