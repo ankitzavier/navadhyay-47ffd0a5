@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { BookOpen, Loader2, Mail, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth, assignRole } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 
 const Auth = () => {
@@ -29,7 +29,6 @@ const Auth = () => {
     if (user) navigate('/', { replace: true });
   }, [user, navigate]);
 
-  // Store referral code from URL
   useEffect(() => {
     const ref = searchParams.get('ref');
     if (ref) {
@@ -37,26 +36,6 @@ const Auth = () => {
       setSelectedRole('student');
     }
   }, [searchParams]);
-
-  // After signup, set referred_by from stored referral code
-  useEffect(() => {
-    if (user) {
-      const ref = localStorage.getItem('navadhyay_referral');
-      if (ref) {
-        supabase.from('profiles').update({ referred_by: ref }).eq('user_id', user.id).then(() => {
-          // Increment referrer's count
-          supabase.from('profiles').select('user_id').eq('referral_code', ref).maybeSingle().then(({ data }) => {
-            if (data) {
-              supabase.rpc('has_role', { _user_id: data.user_id, _role: 'student' }).then(() => {
-                supabase.from('profiles').update({ referral_count: ((data as any).referral_count || 0) + 1 } as any).eq('referral_code', ref);
-              });
-            }
-          });
-          localStorage.removeItem('navadhyay_referral');
-        });
-      }
-    }
-  }, [user]);
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -107,7 +86,6 @@ const Auth = () => {
         <ArrowLeft className="w-5 h-5 text-foreground" />
       </button>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
-        {/* Logo */}
         <div className="flex flex-col items-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
             <BookOpen className="w-8 h-8 text-primary-foreground" />
@@ -118,7 +96,6 @@ const Auth = () => {
 
         <Card className="shadow-xl border-0 overflow-hidden">
           <CardContent className="p-6 space-y-5">
-            {/* Role Toggle */}
             <div className="flex rounded-xl bg-muted p-1 gap-1">
               <button onClick={() => setSelectedRole('student')}
                 className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all ${selectedRole === 'student' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -130,14 +107,12 @@ const Auth = () => {
               </button>
             </div>
 
-            {/* Role subtitle */}
             <p className="text-xs text-muted-foreground text-center">
               {selectedRole === 'student'
                 ? 'Find libraries, hostels & PGs near you'
                 : 'Library Owner · Hostel & PG Manager'}
             </p>
 
-            {/* Google Sign In */}
             <Button onClick={handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                 <>
@@ -152,13 +127,11 @@ const Auth = () => {
               )}
             </Button>
 
-            {/* Divider */}
             <div className="relative">
               <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
               <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-3 text-muted-foreground">or use email</span></div>
             </div>
 
-            {/* Email Form */}
             <div className="space-y-3">
               {authMode === 'signup' && (
                 <>
@@ -175,7 +148,6 @@ const Auth = () => {
               </Button>
             </div>
 
-            {/* Auth Mode Toggle - BELOW submit button */}
             <div className="flex rounded-lg bg-muted/50 p-0.5 gap-0.5">
               <button onClick={() => setAuthMode('login')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'login' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Log In</button>
               <button onClick={() => setAuthMode('signup')} className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${authMode === 'signup' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>Sign Up</button>
@@ -198,14 +170,4 @@ const Auth = () => {
   );
 };
 
-async function assignRole(role: 'admin' | 'student') {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
-  const { data: existing } = await supabase.from('user_roles').select('id').eq('user_id', user.id).eq('role', role).maybeSingle();
-  if (!existing) {
-    await supabase.from('user_roles').insert({ user_id: user.id, role });
-  }
-}
-
-export { assignRole };
 export default Auth;

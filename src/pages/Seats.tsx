@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,11 +8,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import AdminLayout from '@/components/AdminLayout';
-import { Armchair, Loader2, Plus, User, ArrowLeft, Download } from 'lucide-react';
+import EmptyState from '@/components/EmptyState';
+import { Armchair, Loader2, Plus, User, ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
+
+const seatColor = (seat: any) => {
+  if (!seat.is_occupied && seat.current_member_id) return 'bg-yellow-500/80 text-yellow-950'; // Reserved
+  if (seat.is_occupied) return 'bg-destructive text-destructive-foreground'; // Occupied = Red
+  return 'bg-green-500/80 text-green-950'; // Available = Green
+};
+
+const seatStatus = (seat: any) => {
+  if (!seat.is_occupied && seat.current_member_id) return 'reserved';
+  if (seat.is_occupied) return 'occupied';
+  return 'available';
+};
 
 const Seats = () => {
   const { data: library } = useLibrary();
@@ -21,6 +35,7 @@ const Seats = () => {
   const [selectedSeat, setSelectedSeat] = useState<any>(null);
   const [assignDialog, setAssignDialog] = useState(false);
   const [assignForm, setAssignForm] = useState({ name: '' });
+  const [refreshing, setRefreshing] = useState(false);
 
   const { data: seats, isLoading } = useQuery({
     queryKey: ['seats', library?.id],
@@ -47,6 +62,7 @@ const Seats = () => {
     enabled: !!library,
   });
 
+  // Realtime subscription
   useEffect(() => {
     if (!library) return;
     const channel = supabase
@@ -56,6 +72,20 @@ const Seats = () => {
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
+  }, [library, queryClient]);
+
+  // Re-fetch on tab visibility change (BUG FIX 5)
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && library) {
+        setRefreshing(true);
+        queryClient.invalidateQueries({ queryKey: ['seats', library.id] }).then(() => {
+          setTimeout(() => setRefreshing(false), 800);
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [library, queryClient]);
 
   const assignMutation = useMutation({
@@ -74,7 +104,9 @@ const Seats = () => {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seats'] }); setSelectedSeat(null); toast.success('Seat freed'); },
   });
 
-  const occupied = seats?.filter((s) => s.is_occupied).length ?? 0;
+  const available = seats?.filter(s => !s.is_occupied && !s.current_member_id).length ?? 0;
+  const occupied = seats?.filter(s => s.is_occupied).length ?? 0;
+  const reserved = seats?.filter(s => !s.is_occupied && s.current_member_id).length ?? 0;
   const total = seats?.length ?? 0;
 
   const exportCSV = () => {
@@ -95,36 +127,46 @@ const Seats = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <div className="flex-1">
             <h1 className="text-xl font-bold text-foreground">Seat Management</h1>
-            <p className="text-sm text-muted-foreground">{occupied} occupied / {total} total seats</p>
+            <p className="text-sm text-muted-foreground">{available} Available | {occupied} Occupied | {reserved} Reserved</p>
           </div>
+          {refreshing && <RefreshCw className="w-4 h-4 animate-spin text-muted-foreground" />}
         </div>
 
-        {isLoading ? (
-          <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
-        ) : (
-          <div className="grid grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2">
-            {seats?.map((seat, i) => (
-              <motion.button key={seat.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.01 }}
-                onClick={() => setSelectedSeat(seat)}
-                className={`aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-medium transition-all hover:scale-105 cursor-pointer ${
-                  seat.is_occupied ? 'bg-accent text-accent-foreground shadow-md' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-                title={seat.is_occupied && seat.members ? `${(seat.members as any).name}` : 'Available'}>
-                <Armchair className="w-4 h-4 mb-0.5" />
-                <span>{seat.seat_number}</span>
-              </motion.button>
-            ))}
-          </div>
-        )}
-
-        <Card className="border-0 shadow-sm mt-6">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-4 text-sm">
-              <div className="flex items-center gap-2"><div className="w-3 h-3 rounded bg-muted" /><span className="text-muted-foreground">Available</span></div>
-              <div className="flex items-center gap-2"><div className="w-3 h-3 rounded bg-accent" /><span className="text-muted-foreground">Occupied</span></div>
+        {/* Color Legend */}
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-4 text-xs flex-wrap">
+              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-green-500/80" /><span className="text-muted-foreground">Available</span></div>
+              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-destructive" /><span className="text-muted-foreground">Occupied</span></div>
+              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-yellow-500/80" /><span className="text-muted-foreground">Reserved</span></div>
+              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-muted" /><span className="text-muted-foreground">Inactive</span></div>
             </div>
           </CardContent>
         </Card>
+
+        {isLoading ? (
+          <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
+        ) : !seats || seats.length === 0 ? (
+          <EmptyState icon={Armchair} title="No seats configured" description="Add seats during library setup to manage seating" />
+        ) : (
+          <div className="grid grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2">
+            {seats.map((seat, i) => (
+              <Tooltip key={seat.id}>
+                <TooltipTrigger asChild>
+                  <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.01 }}
+                    onClick={() => setSelectedSeat(seat)}
+                    className={`aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-medium transition-all hover:scale-105 cursor-pointer ${seatColor(seat)}`}>
+                    <Armchair className="w-4 h-4 mb-0.5" />
+                    <span>{seat.seat_number}</span>
+                  </motion.button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{seat.is_occupied && seat.members ? `${(seat.members as any).name}` : seatStatus(seat)}</p>
+                </TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
+        )}
 
         {/* Member Activity List */}
         {activeMembers && activeMembers.length > 0 && (

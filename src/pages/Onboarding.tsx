@@ -107,6 +107,8 @@ const Onboarding = () => {
         if (seatsError) throw seatsError;
       }
 
+      // Mark onboarding complete
+      await supabase.from('profiles').update({ onboarding_complete: true } as any).eq('user_id', user.id);
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
       toast.success(`${typeLabel} setup complete!`);

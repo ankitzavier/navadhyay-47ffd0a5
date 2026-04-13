@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { assignRole } from '@/pages/Auth';
 
 type AppRole = 'admin' | 'student' | null;
 
@@ -14,6 +13,10 @@ interface Profile {
   city?: string | null;
   pin_code?: string | null;
   is_blocked?: boolean;
+  onboarding_complete?: boolean;
+  referral_code?: string | null;
+  referred_by?: string | null;
+  referral_count?: number | null;
 }
 
 interface AuthContextType {
@@ -38,6 +41,15 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
+export async function assignRole(role: 'admin' | 'student') {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { data: existing } = await supabase.from('user_roles').select('id').eq('user_id', user.id).eq('role', role).maybeSingle();
+  if (!existing) {
+    await supabase.from('user_roles').insert({ user_id: user.id, role });
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -55,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const [rolesRes, profileRes] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', userId),
-      supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked').eq('user_id', userId).maybeSingle(),
+      supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
     ]);
 
     const availableRoles = (rolesRes.data || [])
@@ -86,12 +98,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const referralCode = localStorage.getItem('navadhyay_referral');
     if (referralCode && profileRes.data && !(profileRes.data as any).referred_by) {
       localStorage.removeItem('navadhyay_referral');
-      // Find referrer
       const { data: referrer } = await supabase.from('profiles').select('user_id, referral_count').eq('referral_code', referralCode).maybeSingle();
       if (referrer && referrer.user_id !== userId) {
-        // Mark this user as referred
         await supabase.from('profiles').update({ referred_by: referralCode } as any).eq('user_id', userId);
-        // Increment referrer's count
         await supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 } as any).eq('user_id', referrer.user_id);
       }
     }
