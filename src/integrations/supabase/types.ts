@@ -578,6 +578,7 @@ export type Database = {
           display_name: string | null
           id: string
           is_blocked: boolean | null
+          onboarding_complete: boolean
           pin_code: string | null
           referral_code: string | null
           referral_count: number | null
@@ -596,6 +597,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_blocked?: boolean | null
+          onboarding_complete?: boolean
           pin_code?: string | null
           referral_code?: string | null
           referral_count?: number | null
@@ -614,6 +616,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_blocked?: boolean | null
+          onboarding_complete?: boolean
           pin_code?: string | null
           referral_code?: string | null
           referral_count?: number | null
