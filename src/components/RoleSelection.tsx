@@ -1,0 +1,70 @@
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth, assignRole } from '@/contexts/AuthContext';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Building2, GraduationCap, Loader2, BookOpen } from 'lucide-react';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+
+const RoleSelection = () => {
+  const { user, refreshProfile } = useAuth();
+  const [selected, setSelected] = useState<'admin' | 'student' | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const handleSelect = async () => {
+    if (!selected || !user) return;
+    setSaving(true);
+    try {
+      await assignRole(selected);
+      localStorage.setItem('navadhyay_active_role', selected);
+      await refreshProfile();
+    } catch (err: any) {
+      toast.error(err.message || 'Something went wrong');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
+        <div className="flex flex-col items-center mb-8">
+          <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
+            <BookOpen className="w-8 h-8 text-primary-foreground" />
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">Welcome to Navadhyay!</h1>
+          <p className="text-muted-foreground text-sm mt-1">How will you use this app?</p>
+        </div>
+
+        <div className="space-y-3">
+          <button onClick={() => setSelected('admin')} className={`w-full p-5 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'admin' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selected === 'admin' ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'}`}>
+              <Building2 className="w-7 h-7" />
+            </div>
+            <div>
+              <p className="font-semibold text-foreground text-base">I am an Admin</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Library, Coaching Center, or Hostel Owner</p>
+            </div>
+          </button>
+
+          <button onClick={() => setSelected('student')} className={`w-full p-5 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'student' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selected === 'student' ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'}`}>
+              <GraduationCap className="w-7 h-7" />
+            </div>
+            <div>
+              <p className="font-semibold text-foreground text-base">I am a Student</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Find libraries, track study, and connect</p>
+            </div>
+          </button>
+        </div>
+
+        <Button className="w-full h-12 mt-6 text-base" disabled={!selected || saving} onClick={handleSelect}>
+          {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Continue →'}
+        </Button>
+      </motion.div>
+    </div>
+  );
+};
+
+export default RoleSelection;
