@@ -212,7 +212,8 @@ const StudentHome = () => {
       college_name: onboardingForm.college_name || null,
       city: onboardingForm.city || null,
       pin_code: onboardingForm.pin_code || null,
-    }).eq('user_id', user.id);
+      onboarding_complete: true,
+    } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     await refreshProfile();
