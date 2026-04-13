@@ -6,47 +6,63 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useLibrary } from "@/hooks/useLibrary";
+import RoleSelection from "@/components/RoleSelection";
+import React, { Suspense } from "react";
+
+// Eager-loaded core pages
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
 import Dashboard from "./pages/Dashboard";
-import Members from "./pages/Members";
-import Scanner from "./pages/Scanner";
-import Billing from "./pages/Billing";
-import Seats from "./pages/Seats";
-import Analytics from "./pages/Analytics";
-import More from "./pages/More";
-import Settings from "./pages/Settings";
-import AttendanceHistory from "./pages/AttendanceHistory";
-import MembershipRequests from "./pages/MembershipRequests";
-import AdminChat from "./pages/AdminChat";
-import StudentHome from "./pages/student/StudentHome";
-import StudentSearch from "./pages/student/StudentSearch";
-import StudentProfile from "./pages/student/StudentProfile";
-import MyLibrary from "./pages/student/MyLibrary";
-import StudentMore from "./pages/student/StudentMore";
-import LibraryDetail from "./pages/student/LibraryDetail";
-import StudentScanner from "./pages/student/StudentScanner";
-import StudentListings from "./pages/student/StudentListings";
-import CreateListing from "./pages/student/CreateListing";
-import StudentChat from "./pages/student/StudentChat";
-import Leaderboard from "./pages/student/Leaderboard";
-import StaffManagement from "./pages/StaffManagement";
-import Students from "./pages/Students";
-import HelpSupport from "./pages/student/HelpSupport";
-import PrivacyTerms from "./pages/student/PrivacyTerms";
-import EarnMoney from "./pages/student/EarnMoney";
-import ManageEarnApps from "./pages/admin/ManageEarnApps";
-import MasterAdmin from "./pages/admin/MasterAdmin";
-import StudentNotes from "./pages/student/StudentNotes";
-import InviteFriends from "./pages/student/InviteFriends";
-import AboutNavadhyay from "./pages/student/AboutNavadhyay";
-import StudyTracker from "./pages/student/StudyTracker";
-import StudentChatHub from "./pages/student/StudentChatHub";
 import NotFound from "./pages/NotFound";
+
+// Lazy-loaded pages
+const Members = React.lazy(() => import("./pages/Members"));
+const Scanner = React.lazy(() => import("./pages/Scanner"));
+const Billing = React.lazy(() => import("./pages/Billing"));
+const Seats = React.lazy(() => import("./pages/Seats"));
+const Analytics = React.lazy(() => import("./pages/Analytics"));
+const More = React.lazy(() => import("./pages/More"));
+const Settings = React.lazy(() => import("./pages/Settings"));
+const AttendanceHistory = React.lazy(() => import("./pages/AttendanceHistory"));
+const MembershipRequests = React.lazy(() => import("./pages/MembershipRequests"));
+const AdminChat = React.lazy(() => import("./pages/AdminChat"));
+const StudentHome = React.lazy(() => import("./pages/student/StudentHome"));
+const StudentSearch = React.lazy(() => import("./pages/student/StudentSearch"));
+const StudentProfile = React.lazy(() => import("./pages/student/StudentProfile"));
+const MyLibrary = React.lazy(() => import("./pages/student/MyLibrary"));
+const StudentMore = React.lazy(() => import("./pages/student/StudentMore"));
+const LibraryDetail = React.lazy(() => import("./pages/student/LibraryDetail"));
+const StudentScanner = React.lazy(() => import("./pages/student/StudentScanner"));
+const StudentListings = React.lazy(() => import("./pages/student/StudentListings"));
+const CreateListing = React.lazy(() => import("./pages/student/CreateListing"));
+const StudentChat = React.lazy(() => import("./pages/student/StudentChat"));
+const Leaderboard = React.lazy(() => import("./pages/student/Leaderboard"));
+const StaffManagement = React.lazy(() => import("./pages/StaffManagement"));
+const Students = React.lazy(() => import("./pages/Students"));
+const HelpSupport = React.lazy(() => import("./pages/student/HelpSupport"));
+const PrivacyTerms = React.lazy(() => import("./pages/student/PrivacyTerms"));
+const EarnMoney = React.lazy(() => import("./pages/student/EarnMoney"));
+const ManageEarnApps = React.lazy(() => import("./pages/admin/ManageEarnApps"));
+const MasterAdmin = React.lazy(() => import("./pages/admin/MasterAdmin"));
+const StudentNotes = React.lazy(() => import("./pages/student/StudentNotes"));
+const InviteFriends = React.lazy(() => import("./pages/student/InviteFriends"));
+const AboutNavadhyay = React.lazy(() => import("./pages/student/AboutNavadhyay"));
+const StudyTracker = React.lazy(() => import("./pages/student/StudyTracker"));
+const StudentChatHub = React.lazy(() => import("./pages/student/StudentChatHub"));
+
 import { Loader2 } from "lucide-react";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 2, // 2 minutes
+      gcTime: 1000 * 60 * 10, // 10 minutes cache
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 const LoadingScreen = () => (
   <div className="min-h-screen flex items-center justify-center bg-background">
@@ -54,21 +70,37 @@ const LoadingScreen = () => (
   </div>
 );
 
+const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
+  <Suspense fallback={<LoadingScreen />}>{children}</Suspense>
+);
+
+// Users with no role yet → show role selection
+const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
+  const { user, role, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!role) return <RoleSelection />;
+  return <>{children}</>;
+};
+
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, role, loading: authLoading } = useAuth();
+  const { user, role, loading: authLoading, profile } = useAuth();
   const { data: library, isLoading: libLoading } = useLibrary();
   if (authLoading || libLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== 'admin') return <Navigate to="/auth" replace />;
+  if (!role) return <RoleSelection />;
+  if (role !== 'admin') return <Navigate to="/student/home" replace />;
+  // If admin hasn't completed onboarding (no library yet), redirect
   if (!library) return <Navigate to="/onboarding" replace />;
-  return <>{children}</>;
+  return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
 
 const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading, profile } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== 'student') return <Navigate to="/auth" replace />;
+  if (!role) return <RoleSelection />;
+  if (role !== 'student') return <Navigate to="/dashboard" replace />;
   if (profile?.is_blocked) return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="text-center max-w-sm">
@@ -80,7 +112,7 @@ const StudentRoute = ({ children }: { children: React.ReactNode }) => {
       </div>
     </div>
   );
-  return <>{children}</>;
+  return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
 
 const AdminOnboardingRoute = () => {
@@ -88,7 +120,8 @@ const AdminOnboardingRoute = () => {
   const { data: library, isLoading: libLoading } = useLibrary();
   if (authLoading || libLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== 'admin') return <Navigate to="/auth" replace />;
+  if (!role) return <RoleSelection />;
+  if (role !== 'admin') return <Navigate to="/student/home" replace />;
   if (library) return <Navigate to="/dashboard" replace />;
   return <Onboarding />;
 };
@@ -101,6 +134,7 @@ const AppRoutes = () => {
   const isMaster = user?.email === MASTER_EMAIL;
 
   const getRedirect = () => {
+    if (!role) return <RoleSelection />;
     if (isMaster) return <Navigate to="/master-admin" replace />;
     if (role === 'student') return <Navigate to="/student/home" replace />;
     return <Navigate to="/dashboard" replace />;
@@ -129,7 +163,7 @@ const AppRoutes = () => {
       <Route path="/admin/earn-apps" element={<AdminRoute><ManageEarnApps /></AdminRoute>} />
       <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
-      <Route path="/master-admin" element={user ? <MasterAdmin /> : <Navigate to="/auth" replace />} />
+      <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
