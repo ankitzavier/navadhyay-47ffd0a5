@@ -1,53 +1,50 @@
 
 
-# Fix Plan: My Hub Page, Popup Conflicts, Onboarding Loop, Landing Dark Mode
+# Fix Plan: Admin Flow, Auth UX, and Google Login
 
-## Problems Identified (from screenshot + description)
+## Problems Identified
 
-1. **Both popups showing simultaneously** — The OnboardingTour (user guide) and the profile completion Dialog both appear at the same time, overlapping each other
-2. **Onboarding loop** — After filling all details, the page redirects back to the same screen instead of staying on the dashboard
-3. **No dedicated My Hub page** — Currently "My Hub" in bottom nav points to `/student/my-library` which only shows memberships, not announcements/activity
-4. **Landing page not in dark mode** — Landing page doesn't respect the dark mode theme
-5. **Gmail login issues on some devices** — Need to verify auth redirect configuration
+1. **App stuck on loading spinner** — The session replay shows an infinite loading spinner at `/`. The `AppRoutes` component waits for `loading` from `AuthContext`, which may never resolve if `fetchRoleAndProfile` fails silently or hangs.
+
+2. **Role selection toggle is too small and easy to miss** — The "I am a Student / Admin" toggle at the top of the Auth page is a tiny pill that users overlook. They sign up without noticing it, end up as the wrong role.
+
+3. **Admin dashboard not loading on desktop** — `AdminRoute` waits for both `authLoading` AND `libLoading` (useLibrary). If the library query takes too long or errors, users see an infinite spinner.
+
+4. **Google login issues on some devices** — The OAuth flow uses `lovable.auth.signInWithOAuth` but the redirect may fail on certain browsers/devices.
 
 ---
 
 ## Changes
 
-### 1. Fix Popup Conflict (OnboardingTour vs Profile Dialog)
-**File:** `src/components/OnboardingTour.tsx`
-- Check if `onboarding_complete` is false — if so, do NOT show the tour (let profile completion dialog take priority)
-- Only show the tour AFTER onboarding is complete
+### 1. Fix Loading State — Add Timeout & Error Handling
+**File: `src/contexts/AuthContext.tsx`**
+- Add a safety timeout (8 seconds) to `fetchRoleAndProfile` — if it doesn't resolve, stop loading and show the app anyway
+- Add try/catch around the fetch so errors don't leave the app stuck on loading forever
+- Log errors to console for debugging
 
-**File:** `src/pages/student/StudentHome.tsx`
-- Remove the `<OnboardingTour />` from rendering when `showOnboarding` dialog is active
-- Or better: OnboardingTour checks a flag and defers
+### 2. Redesign Auth Page — Make Role Selection Unmissable
+**File: `src/pages/Auth.tsx`**
+- Move the role selection ABOVE the card, make it full-width with large cards (not a tiny toggle)
+- Show two big tappable cards: 🎓 "I'm a Student" and 🏢 "I'm an Admin/Owner" with clear descriptions
+- Only show the login/signup form AFTER a role is selected
+- Make the selected role visually prominent with a colored border and checkmark
+- Add a "Login" vs "Sign Up" toggle that's more visible (currently at bottom, easy to miss)
 
-### 2. Fix Onboarding Loop
-**File:** `src/pages/student/StudentHome.tsx` (lines 215-236)
-- The `needsOnboarding` check forces the dialog open every render because it checks if ANY field is empty
-- After `saveOnboarding` succeeds and sets `onboarding_complete = true`, the `refreshProfile` call updates the profile — but the `needsOnboarding` check still fires because it checks individual fields, not `onboarding_complete`
-- Fix: Change `needsOnboarding` to check `profile.onboarding_complete === false` instead of checking individual fields
-- Once `onboarding_complete` is true, never show the dialog again regardless of empty fields
+### 3. Fix Admin Route Loading
+**File: `src/App.tsx`**
+- In `AdminRoute`: if `useLibrary` errors out (not just loading), redirect to onboarding instead of showing infinite spinner
+- Add error state handling to `useLibrary` query
 
-### 3. Create Dedicated My Hub Page
-**File:** `src/pages/student/MyLibrary.tsx` — Redesign as the full "My Hub" page with sections:
-- **Announcements** (broadcasts from admins)
-- **Memberships** (current approved + pending, with QR codes and attendance calendar — already exists)
-- **Quick Actions** (Scan QR, View Listings, Study Timer)
-- All libraries, PGs, coaching centers the student is associated with — tap to see details
+### 4. Fix Google Login Reliability
+**File: `src/pages/Auth.tsx`**
+- Add error handling around the Google OAuth call with user-friendly error messages
+- Ensure `redirect_uri` uses `window.location.origin` correctly
+- Add a retry mechanism if the OAuth popup/redirect fails
 
-**File:** `src/components/StudentBottomNav.tsx` — Already points to `/student/my-library` for "My Hub", no change needed
-
-### 4. Landing Page Dark Mode
-**File:** `src/pages/Landing.tsx`
-- The landing page likely uses hardcoded light colors (white backgrounds, dark text)
-- Update to use Tailwind theme tokens (`bg-background`, `text-foreground`, etc.) so it respects the dark class on `<html>`
-
-### 5. Prevent Tour + Onboarding Overlap
-**File:** `src/components/OnboardingTour.tsx`
-- Add a check: read `onboarding_complete` from profile context or check localStorage
-- If profile onboarding is not complete, skip the tour entirely
+### 5. Admin Dashboard Desktop — Fix Sidebar Navigation
+**File: `src/components/AdminSidebar.tsx`**
+- Verify all nav links match actual routes in App.tsx
+- Ensure the sidebar renders properly on desktop (not collapsed by default)
 
 ---
 
@@ -55,9 +52,9 @@
 
 | File | Change |
 |------|--------|
-| `src/pages/student/StudentHome.tsx` | Fix `needsOnboarding` to use `onboarding_complete` flag; suppress OnboardingTour when dialog is open |
-| `src/components/OnboardingTour.tsx` | Don't show tour if `onboarding_complete` is false |
-| `src/pages/student/MyLibrary.tsx` | Add announcements section and quick actions to make it a true "My Hub" |
-| `src/pages/Landing.tsx` | Replace hardcoded colors with Tailwind theme tokens for dark mode support |
-| `src/contexts/AuthContext.tsx` | No changes needed — already fetches `onboarding_complete` |
+| `src/contexts/AuthContext.tsx` | Add timeout + try/catch to `fetchRoleAndProfile` to prevent infinite loading |
+| `src/pages/Auth.tsx` | Redesign: large role cards above form, clearer Login/Signup toggle, better error handling for Google |
+| `src/App.tsx` | Handle `useLibrary` error state in `AdminRoute`, not just loading |
+| `src/components/AdminSidebar.tsx` | Verify all route links are correct |
+| `src/hooks/useLibrary.ts` | Add retry: false and proper error handling |
 
