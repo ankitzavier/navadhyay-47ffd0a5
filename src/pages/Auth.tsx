@@ -96,22 +96,24 @@ const Auth = () => {
 
         <Card className="shadow-xl border-0 overflow-hidden">
           <CardContent className="p-6 space-y-5">
-            <div className="flex rounded-xl bg-muted p-1 gap-1">
-              <button onClick={() => setSelectedRole('student')}
-                className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all ${selectedRole === 'student' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-                🎓 Student
-              </button>
-              <button onClick={() => setSelectedRole('admin')}
-                className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all ${selectedRole === 'admin' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-                🏢 Admin
-              </button>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground text-center mb-1">I am a...</p>
+              <div className="flex rounded-xl bg-muted p-1 gap-1">
+                <button onClick={() => setSelectedRole('student')}
+                  className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${selectedRole === 'student' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                  🎓 Student
+                </button>
+                <button onClick={() => setSelectedRole('admin')}
+                  className={`flex-1 py-3 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${selectedRole === 'admin' ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                  🏢 Admin / Owner
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground text-center">
+                {selectedRole === 'student'
+                  ? 'Find libraries, hostels & PGs near you'
+                  : 'Library · Coaching · Hostel & PG Owner'}
+              </p>
             </div>
-
-            <p className="text-xs text-muted-foreground text-center">
-              {selectedRole === 'student'
-                ? 'Find libraries, hostels & PGs near you'
-                : 'Library Owner · Hostel & PG Manager'}
-            </p>
 
             <Button onClick={handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (

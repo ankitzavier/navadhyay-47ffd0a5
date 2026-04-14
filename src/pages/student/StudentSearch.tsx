@@ -253,7 +253,12 @@ const StudentSearch = () => {
                   className="p-4 rounded-2xl bg-card border border-border cursor-pointer hover:shadow-md transition-shadow"
                   onClick={() => navigate(`/student/library/${lib.id}`)}>
                   <div className="flex items-start justify-between mb-2">
-                    <h3 className="font-semibold text-foreground">{lib.name}</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="font-semibold text-foreground">{lib.name}</h3>
+                      <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-accent/15" title="Verified Library">
+                        <Star className="w-2.5 h-2.5 fill-accent text-accent" />
+                      </span>
+                    </div>
                     <div className="flex items-center gap-2">
                       <StarRating libraryId={lib.id} />
                       <Badge variant="secondary" className="text-xs">{lib.total_seats} seats</Badge>

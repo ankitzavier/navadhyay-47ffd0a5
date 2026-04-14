@@ -4,7 +4,7 @@ import { useScrollDirection } from '@/hooks/useScrollDirection';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/dashboard' },
-  { icon: Users, label: 'Users', path: '/members' },
+  { icon: Users, label: 'Members', path: '/members' },
   { icon: ScanLine, label: 'Scan', path: '/scanner' },
   { icon: Receipt, label: 'Billing', path: '/billing' },
   { icon: MoreHorizontal, label: 'More', path: '/more' },
