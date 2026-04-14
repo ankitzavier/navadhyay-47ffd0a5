@@ -1,85 +1,63 @@
 
 
-# Bug Fixes & Feature Improvements Plan
+# Fix Plan: My Hub Page, Popup Conflicts, Onboarding Loop, Landing Dark Mode
 
-## Issues Identified
+## Problems Identified (from screenshot + description)
 
-1. **Admin keeps seeing onboarding** — The `useLibrary` hook queries by `admin_id`, but the `AdminRoute` guard checks `if (!library)` which fails when the library query hasn't loaded yet or the query key doesn't match. The `Onboarding.tsx` uses `queryKey: ['library']` but `useLibrary` uses `queryKey: ['library', user?.id]` — cache key mismatch causes the redirect loop.
-
-2. **AI Chat not working** — The `ai-chat` edge function is not deployed. Needs deployment.
-
-3. **Student profile completion not saving properly** — The `needsOnboarding` check uses direct state mutation inside render (line 159-162 of StudentHome), which is a React anti-pattern.
-
-4. **Profile section order wrong** — Need to add "About Navadhyay" after Dark Mode, before Help & Support. Remove "Share with Friends" from profile main view (keep in More page under Invite Friends).
-
-5. **Chat Hub should be header-only** — Already done in bottom nav, but the Chat Hub header should just say "My Hub" not "Chat".
-
-6. **Listings privacy** — Listings should allow "Contact via Chat" instead of showing phone numbers.
-
-7. **Admin Settings missing features** — No Google Review link, no upload section for books/notes.
-
-8. **Coaching should only add students, not teachers** — The admin Students page should clarify this is for student records only.
+1. **Both popups showing simultaneously** — The OnboardingTour (user guide) and the profile completion Dialog both appear at the same time, overlapping each other
+2. **Onboarding loop** — After filling all details, the page redirects back to the same screen instead of staying on the dashboard
+3. **No dedicated My Hub page** — Currently "My Hub" in bottom nav points to `/student/my-library` which only shows memberships, not announcements/activity
+4. **Landing page not in dark mode** — Landing page doesn't respect the dark mode theme
+5. **Gmail login issues on some devices** — Need to verify auth redirect configuration
 
 ---
 
-## Changes to Make
+## Changes
 
-### 1. Fix Admin Onboarding Loop
-**File:** `src/hooks/useLibrary.ts` + `src/pages/Onboarding.tsx`
-- Fix query key mismatch: Onboarding uses `['library']` but useLibrary uses `['library', user?.id]`
-- Update Onboarding to invalidate and fetch with correct key `['library', user?.id]`
+### 1. Fix Popup Conflict (OnboardingTour vs Profile Dialog)
+**File:** `src/components/OnboardingTour.tsx`
+- Check if `onboarding_complete` is false — if so, do NOT show the tour (let profile completion dialog take priority)
+- Only show the tour AFTER onboarding is complete
 
-### 2. Deploy AI Chat Edge Function
-- Deploy `ai-chat` edge function so the student chatbot works
-
-### 3. Fix Student Onboarding Trigger
 **File:** `src/pages/student/StudentHome.tsx`
-- Replace the render-time state mutation (lines 158-162) with a proper `useEffect`
+- Remove the `<OnboardingTour />` from rendering when `showOnboarding` dialog is active
+- Or better: OnboardingTour checks a flag and defers
 
-### 4. Reorder Student Profile
-**File:** `src/pages/student/StudentProfile.tsx`
-New order:
-1. Profile card + details
-2. "Navadhyay helps students grow"
-3. Dark Mode toggle
-4. About Navadhyay (new — links to `/student/about`)
-5. Help & Support
-6. Privacy & Terms
-7. Sign Out
+### 2. Fix Onboarding Loop
+**File:** `src/pages/student/StudentHome.tsx` (lines 215-236)
+- The `needsOnboarding` check forces the dialog open every render because it checks if ANY field is empty
+- After `saveOnboarding` succeeds and sets `onboarding_complete = true`, the `refreshProfile` call updates the profile — but the `needsOnboarding` check still fires because it checks individual fields, not `onboarding_complete`
+- Fix: Change `needsOnboarding` to check `profile.onboarding_complete === false` instead of checking individual fields
+- Once `onboarding_complete` is true, never show the dialog again regardless of empty fields
 
-Remove "Share with Friends" from profile (already in Invite Friends page).
+### 3. Create Dedicated My Hub Page
+**File:** `src/pages/student/MyLibrary.tsx` — Redesign as the full "My Hub" page with sections:
+- **Announcements** (broadcasts from admins)
+- **Memberships** (current approved + pending, with QR codes and attendance calendar — already exists)
+- **Quick Actions** (Scan QR, View Listings, Study Timer)
+- All libraries, PGs, coaching centers the student is associated with — tap to see details
 
-### 5. Fix Chat Hub Header
-**File:** `src/pages/student/StudentChatHub.tsx`
-- Rename header from "Chat" to "My Hub"
+**File:** `src/components/StudentBottomNav.tsx` — Already points to `/student/my-library` for "My Hub", no change needed
 
-### 6. Add "Contact via Chat" to Listings
-**File:** `src/pages/student/StudentListings.tsx`
-- For business listings, add a "Message" button that creates/opens a DM conversation instead of showing phone numbers
+### 4. Landing Page Dark Mode
+**File:** `src/pages/Landing.tsx`
+- The landing page likely uses hardcoded light colors (white backgrounds, dark text)
+- Update to use Tailwind theme tokens (`bg-background`, `text-foreground`, etc.) so it respects the dark class on `<html>`
 
-### 7. Enhance Admin Settings
-**File:** `src/pages/Settings.tsx`
-- Add Google Review Link field
-- Add upload section for books/notes/documents (store in library-images bucket)
-
-### 8. Admin Students Page — Clarify "Students Only"
-**File:** `src/pages/Students.tsx`
-- Update header/subtitle to clarify this manages student records (not teachers)
-- Coaching centers only add students here
+### 5. Prevent Tour + Onboarding Overlap
+**File:** `src/components/OnboardingTour.tsx`
+- Add a check: read `onboarding_complete` from profile context or check localStorage
+- If profile onboarding is not complete, skip the tour entirely
 
 ---
 
 ## Technical Details
 
-| Action | File |
-|--------|------|
-| Fix | `src/hooks/useLibrary.ts` — no change needed, key is correct |
-| Fix | `src/pages/Onboarding.tsx` — use `['library', user?.id]` for cache invalidation |
-| Deploy | `supabase/functions/ai-chat/index.ts` — deploy edge function |
-| Fix | `src/pages/student/StudentHome.tsx` — useEffect for onboarding trigger |
-| Modify | `src/pages/student/StudentProfile.tsx` — reorder sections, add About |
-| Modify | `src/pages/student/StudentChatHub.tsx` — rename header |
-| Modify | `src/pages/student/StudentListings.tsx` — add Contact via Chat button |
-| Modify | `src/pages/Settings.tsx` — add Google Review link + document uploads |
-| Modify | `src/pages/Students.tsx` — clarify students-only |
+| File | Change |
+|------|--------|
+| `src/pages/student/StudentHome.tsx` | Fix `needsOnboarding` to use `onboarding_complete` flag; suppress OnboardingTour when dialog is open |
+| `src/components/OnboardingTour.tsx` | Don't show tour if `onboarding_complete` is false |
+| `src/pages/student/MyLibrary.tsx` | Add announcements section and quick actions to make it a true "My Hub" |
+| `src/pages/Landing.tsx` | Replace hardcoded colors with Tailwind theme tokens for dark mode support |
+| `src/contexts/AuthContext.tsx` | No changes needed — already fetches `onboarding_complete` |
 
