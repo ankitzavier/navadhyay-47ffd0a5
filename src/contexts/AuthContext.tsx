@@ -58,55 +58,70 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const fetchRoleAndProfile = async (userId: string) => {
-    // Check for pending role from login flow
-    const pendingRole = localStorage.getItem('navadhyay_pending_role');
-    if (pendingRole === 'admin' || pendingRole === 'student') {
-      localStorage.removeItem('navadhyay_pending_role');
-      await assignRole(pendingRole);
-    }
-
-    const [rolesRes, profileRes] = await Promise.all([
-      supabase.from('user_roles').select('role').eq('user_id', userId),
-      supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
-    ]);
-
-    const availableRoles = (rolesRes.data || [])
-      .map(({ role }) => role as AppRole)
-      .filter((value): value is Exclude<AppRole, null> => value === 'admin' || value === 'student');
-    const activeRole = localStorage.getItem('navadhyay_active_role');
-    const preferredRole =
-      pendingRole === 'admin' || pendingRole === 'student'
-        ? pendingRole
-        : activeRole === 'admin' || activeRole === 'student'
-          ? activeRole
-          : null;
-    const nextRole = preferredRole && availableRoles.includes(preferredRole)
-      ? preferredRole
-      : availableRoles[0] ?? null;
-
-    setRole(nextRole);
-
-    if (nextRole) {
-      localStorage.setItem('navadhyay_active_role', nextRole);
-    } else {
-      localStorage.removeItem('navadhyay_active_role');
-    }
-
-    setProfile(profileRes.data || null);
-
-    // Process referral code if present
-    const referralCode = localStorage.getItem('navadhyay_referral');
-    if (referralCode && profileRes.data && !(profileRes.data as any).referred_by) {
-      localStorage.removeItem('navadhyay_referral');
-      const { data: referrer } = await supabase.from('profiles').select('user_id, referral_count').eq('referral_code', referralCode).maybeSingle();
-      if (referrer && referrer.user_id !== userId) {
-        await supabase.from('profiles').update({ referred_by: referralCode } as any).eq('user_id', userId);
-        await supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 } as any).eq('user_id', referrer.user_id);
+    try {
+      // Check for pending role from login flow
+      const pendingRole = localStorage.getItem('navadhyay_pending_role');
+      if (pendingRole === 'admin' || pendingRole === 'student') {
+        localStorage.removeItem('navadhyay_pending_role');
+        await assignRole(pendingRole);
       }
+
+      const [rolesRes, profileRes] = await Promise.all([
+        supabase.from('user_roles').select('role').eq('user_id', userId),
+        supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
+      ]);
+
+      const availableRoles = (rolesRes.data || [])
+        .map(({ role }) => role as AppRole)
+        .filter((value): value is Exclude<AppRole, null> => value === 'admin' || value === 'student');
+      const activeRole = localStorage.getItem('navadhyay_active_role');
+      const preferredRole =
+        pendingRole === 'admin' || pendingRole === 'student'
+          ? pendingRole
+          : activeRole === 'admin' || activeRole === 'student'
+            ? activeRole
+            : null;
+      const nextRole = preferredRole && availableRoles.includes(preferredRole)
+        ? preferredRole
+        : availableRoles[0] ?? null;
+
+      setRole(nextRole);
+
+      if (nextRole) {
+        localStorage.setItem('navadhyay_active_role', nextRole);
+      } else {
+        localStorage.removeItem('navadhyay_active_role');
+      }
+
+      setProfile(profileRes.data || null);
+
+      // Process referral code if present
+      const referralCode = localStorage.getItem('navadhyay_referral');
+      if (referralCode && profileRes.data && !(profileRes.data as any).referred_by) {
+        localStorage.removeItem('navadhyay_referral');
+        const { data: referrer } = await supabase.from('profiles').select('user_id, referral_count').eq('referral_code', referralCode).maybeSingle();
+        if (referrer && referrer.user_id !== userId) {
+          await supabase.from('profiles').update({ referred_by: referralCode } as any).eq('user_id', userId);
+          await supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 } as any).eq('user_id', referrer.user_id);
+        }
+      }
+    } catch (err) {
+      console.error('fetchRoleAndProfile error:', err);
     }
   };
 
   useEffect(() => {
+    // Safety timeout — never leave user on loading spinner forever
+    const safetyTimeout = setTimeout(() => {
+      setLoading(prev => {
+        if (prev) {
+          console.warn('Auth loading safety timeout triggered after 8s');
+          return false;
+        }
+        return prev;
+      });
+    }, 8000);
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
@@ -132,7 +147,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(safetyTimeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const refreshProfile = async () => {
