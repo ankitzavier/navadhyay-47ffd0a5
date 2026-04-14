@@ -214,15 +214,7 @@ const StudentHome = () => {
 
   const needsOnboarding = useMemo(() => {
     if (!profile) return false;
-    const currentProfile = profile as any;
-    return [
-      currentProfile.display_name,
-      currentProfile.class_name,
-      currentProfile.course,
-      currentProfile.college_name,
-      currentProfile.city,
-      currentProfile.pin_code,
-    ].some((value) => !String(value ?? '').trim());
+    return !(profile as any).onboarding_complete;
   }, [profile]);
   
   // Proper useEffect to trigger onboarding
@@ -292,7 +284,7 @@ const StudentHome = () => {
           </div>
         </div>
       )}
-      <OnboardingTour />
+      {!needsOnboarding && <OnboardingTour />}
       {/* Sticky Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center justify-between max-w-lg mx-auto">
