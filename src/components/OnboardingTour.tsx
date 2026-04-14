@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
 
 const tourSteps = [
   {
@@ -29,16 +30,19 @@ const tourSteps = [
 const TOUR_KEY = 'navadhyay_tour_done';
 
 const OnboardingTour = () => {
+  const { profile } = useAuth();
   const [step, setStep] = useState(0);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
+    // Don't show tour if onboarding isn't complete yet
+    if (!(profile as any)?.onboarding_complete) return;
     const done = localStorage.getItem(TOUR_KEY);
     if (!done) {
       const timer = setTimeout(() => setShow(true), 1500);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [profile]);
 
   const finish = () => {
     setShow(false);
