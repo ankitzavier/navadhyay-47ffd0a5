@@ -85,8 +85,8 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
 };
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, role, loading: authLoading } = useAuth();
-  const { data: library, isLoading: libLoading, error: libError } = useLibrary();
+  const { user, role, loading: authLoading, profile } = useAuth();
+  const { data: library, isLoading: libLoading, error: libError, isFetched } = useLibrary();
   if (authLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!role) return <RoleSelection />;
@@ -94,7 +94,8 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   // Still loading library — but cap at a reasonable wait
   if (libLoading && !libError) return <LoadingScreen />;
   // If admin hasn't completed onboarding (no library yet or error), redirect
-  if (!library) return <Navigate to="/onboarding" replace />;
+  // But if onboarding_complete is true, allow through (stale cache edge case)
+  if (!library && isFetched && !profile?.onboarding_complete) return <Navigate to="/onboarding" replace />;
   return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
 

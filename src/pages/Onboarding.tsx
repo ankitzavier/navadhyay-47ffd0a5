@@ -111,6 +111,8 @@ const Onboarding = () => {
       await supabase.from('profiles').update({ onboarding_complete: true } as any).eq('user_id', user.id);
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
+      // Small delay to ensure cache is settled before navigation
+      await new Promise(r => setTimeout(r, 300));
       toast.success(`${typeLabel} setup complete!`);
       navigate('/dashboard', { replace: true });
     } catch (err: any) {
