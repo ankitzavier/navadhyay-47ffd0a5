@@ -22,11 +22,12 @@ import { toast } from 'sonner';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'students' | 'admins' | 'listings' | 'earn-apps' | 'reviews' | 'more';
+type TabKey = 'students' | 'admins' | 'coaching' | 'listings' | 'earn-apps' | 'reviews' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'coaching', label: 'Coaching Centers', icon: Settings },
   { key: 'listings', label: 'Listings', icon: ClipboardList },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
   { key: 'reviews', label: 'Reviews', icon: MessageSquare },
@@ -35,7 +36,7 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
-  { key: 'listings', label: 'Listings', icon: ClipboardList },
+  { key: 'coaching', label: 'Coaching', icon: Settings },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
 
