@@ -323,7 +323,7 @@ const StudentHome = () => {
 
       {/* Profile Completion */}
       {profileCompletion < 100 && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="px-4 mt-3 max-w-lg mx-auto">
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="px-4 mt-3 max-w-5xl mx-auto">
           <Card className="border-0 shadow-sm cursor-pointer" onClick={() => navigate('/student/profile')}>
             <CardContent className="p-3 flex items-center gap-3">
               <div className="relative w-10 h-10 shrink-0">
@@ -345,7 +345,7 @@ const StudentHome = () => {
       )}
 
       {/* Daily Motivational Quote */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="px-4 mt-3 max-w-lg mx-auto">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="px-4 mt-3 max-w-5xl mx-auto">
         <Card className="border-0 shadow-sm bg-gradient-to-r from-accent/5 to-accent/10">
           <CardContent className="p-3 flex items-start gap-2.5">
             <Flame className="w-4 h-4 text-warning shrink-0 mt-0.5" />
@@ -355,7 +355,7 @@ const StudentHome = () => {
       </motion.div>
 
       {/* Daily Tip */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-2 max-w-lg mx-auto">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="px-4 mt-2 max-w-5xl mx-auto">
         <Card className="border-0 shadow-sm bg-accent/5">
           <CardContent className="p-3 flex items-start gap-2.5">
             <Lightbulb className="w-4 h-4 text-accent shrink-0 mt-0.5" />
@@ -366,7 +366,7 @@ const StudentHome = () => {
 
       {/* 📢 Announcements / My Hub */}
       {announcements.length > 0 && (
-        <div className="px-4 mt-4 max-w-lg mx-auto">
+        <div className="px-4 mt-4 max-w-5xl mx-auto">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Megaphone className="w-3.5 h-3.5" /> My Hub
@@ -401,7 +401,7 @@ const StudentHome = () => {
       )}
 
       {/* Find Your Need */}
-      <div className="px-4 mt-4 max-w-lg mx-auto">
+      <div className="px-4 mt-4 max-w-5xl mx-auto">
         <h2 className="text-sm font-semibold text-foreground mb-2">Find Your Need</h2>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -411,7 +411,7 @@ const StudentHome = () => {
       </div>
 
       {/* Browse */}
-      <div className="px-4 mt-5 max-w-lg mx-auto">
+      <div className="px-4 mt-5 max-w-5xl mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Browse</h2>
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex gap-3 pb-2">
@@ -429,7 +429,7 @@ const StudentHome = () => {
       </div>
 
       {/* Sell & Earn */}
-      <div className="px-4 mt-5 max-w-lg mx-auto">
+      <div className="px-4 mt-5 max-w-5xl mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">💰 Sell & Earn</h2>
         <div className="grid grid-cols-4 gap-3">
           {sellEarnItems.map(({ icon: Icon, label, color, type }, i) => (
@@ -445,7 +445,7 @@ const StudentHome = () => {
 
       {/* Nearby Libraries */}
       {nearbyLibraries && nearbyLibraries.length > 0 && (
-        <div className="px-4 mt-5 max-w-lg mx-auto">
+        <div className="px-4 mt-5 max-w-5xl mx-auto">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">📍 Near You</h2>
             <button onClick={() => navigate('/student/search?type=library')} className="text-xs text-accent font-medium">See All →</button>
@@ -469,7 +469,7 @@ const StudentHome = () => {
 
       {/* Your Libraries */}
       {memberships && memberships.length > 0 && (
-        <div className="px-4 mt-6 max-w-lg mx-auto">
+        <div className="px-4 mt-6 max-w-5xl mx-auto">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Your Libraries</h2>
             <button onClick={() => navigate('/student/my-library')} className="text-xs text-accent font-medium">View All</button>
@@ -499,7 +499,7 @@ const StudentHome = () => {
 
       {/* Attendance Streak */}
       {streak && (streak.current > 0 || streak.total > 0) && (
-        <div className="px-4 mt-5 max-w-lg mx-auto">
+        <div className="px-4 mt-5 max-w-5xl mx-auto">
           <Card className="border-0 shadow-sm bg-gradient-to-r from-warning/10 to-warning/5">
             <CardContent className="p-4 flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-warning/20 flex items-center justify-center"><Flame className="w-7 h-7 text-warning" /></div>
@@ -535,7 +535,7 @@ const StudentHome = () => {
         const nextLevel = levels.find(l => l.days > streak.total);
         const progress = nextLevel ? ((streak.total - currentLevel.days) / (nextLevel.days - currentLevel.days)) * 100 : 100;
         return (
-          <div className="px-4 mt-5 max-w-lg mx-auto">
+          <div className="px-4 mt-5 max-w-5xl mx-auto">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">🎮 Your Level</h2>
               <button onClick={() => navigate('/student/leaderboard')} className="text-xs text-accent font-medium flex items-center gap-1"><Trophy className="w-3 h-3" /> Leaderboard</button>
@@ -566,7 +566,7 @@ const StudentHome = () => {
       })()}
 
       {/* Study Tools */}
-      <div className="px-4 mt-6 max-w-lg mx-auto">
+      <div className="px-4 mt-6 max-w-5xl mx-auto">
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🛠 Study Tools</h2>
         <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
           {studentTools.map(({ icon: Icon, label, color, action }, i) => (
@@ -581,7 +581,7 @@ const StudentHome = () => {
       </div>
 
       {/* Earning Section — after Study Tools */}
-      <div className="px-4 mt-5 max-w-lg mx-auto">
+      <div className="px-4 mt-5 max-w-5xl mx-auto">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">💰 Earning</h2>
           <button onClick={() => navigate('/student/earn')} className="text-xs text-accent font-medium">View All →</button>
