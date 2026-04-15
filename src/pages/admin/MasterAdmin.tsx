@@ -77,6 +77,7 @@ const MasterAdmin = () => {
     switch (activeTab) {
       case 'students': return <StudentsList search={search} />;
       case 'admins': return <AdminsList search={search} />;
+      case 'coaching': return <CoachingList search={search} userId={user.id} />;
       case 'listings': return <ListingsList search={search} />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'reviews': return <ReviewsList search={search} />;
