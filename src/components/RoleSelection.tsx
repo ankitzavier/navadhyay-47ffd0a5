@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth, assignRole } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Building2, GraduationCap, Loader2, BookOpen } from 'lucide-react';
@@ -8,17 +8,16 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
 const RoleSelection = () => {
-  const { user, refreshProfile } = useAuth();
+  const { user, activateRole, availableRoles } = useAuth();
   const [selected, setSelected] = useState<'admin' | 'student' | null>(null);
   const [saving, setSaving] = useState(false);
+  const hasMultipleDashboards = availableRoles.length > 1;
 
   const handleSelect = async () => {
     if (!selected || !user) return;
     setSaving(true);
     try {
-      await assignRole(selected);
-      localStorage.setItem('navadhyay_active_role', selected);
-      await refreshProfile();
+      await activateRole(selected);
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {
@@ -33,8 +32,8 @@ const RoleSelection = () => {
           <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
             <BookOpen className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">Welcome to Navadhyay!</h1>
-          <p className="text-muted-foreground text-sm mt-1">How will you use this app?</p>
+          <h1 className="text-2xl font-bold text-foreground">{hasMultipleDashboards ? 'Choose your dashboard' : 'Welcome to Navadhyay!'}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{hasMultipleDashboards ? 'Select where you want to continue right now' : 'How will you use this app?'}</p>
         </div>
 
         <div className="space-y-3">
@@ -60,7 +59,7 @@ const RoleSelection = () => {
         </div>
 
         <Button className="w-full h-12 mt-6 text-base" disabled={!selected || saving} onClick={handleSelect}>
-          {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Continue →'}
+          {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : hasMultipleDashboards ? 'Open Dashboard →' : 'Continue →'}
         </Button>
       </motion.div>
     </div>
