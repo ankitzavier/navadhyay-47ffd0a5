@@ -57,8 +57,8 @@ import { Loader2 } from "lucide-react";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 2, // 2 minutes
-      gcTime: 1000 * 60 * 10, // 10 minutes cache
+      staleTime: 1000 * 60 * 2,
+      gcTime: 1000 * 60 * 10,
       refetchOnWindowFocus: false,
       retry: 1,
     },
@@ -75,7 +75,6 @@ const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
   <Suspense fallback={<LoadingScreen />}>{children}</Suspense>
 );
 
-// Users with no role yet → show role selection
 const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
@@ -85,14 +84,27 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
 };
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, role, loading: authLoading } = useAuth();
-  const { data: library, isLoading: libLoading, error: libError, isFetched } = useLibrary();
+  const { user, role, profile, loading: authLoading } = useAuth();
+  const { data: library, isLoading: libLoading, isFetched } = useLibrary();
+
   if (authLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!role) return <RoleSelection />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
-  if (libLoading && !isFetched && !libError) return <LoadingScreen />;
-  if (!libLoading && isFetched && !library) return <Navigate to="/onboarding" replace />;
+
+  // Still loading library data — show spinner
+  if (libLoading && !isFetched) return <LoadingScreen />;
+
+  // Library fetched but not found
+  if (isFetched && !library) {
+    // If profile says onboarding is complete, the cache is just stale — show content anyway
+    // The dashboard will handle the missing library gracefully
+    if (profile?.onboarding_complete) {
+      return <SuspenseWrapper>{children}</SuspenseWrapper>;
+    }
+    return <Navigate to="/onboarding" replace />;
+  }
+
   return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
 
