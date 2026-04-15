@@ -25,6 +25,7 @@ const navItems = [
   { title: 'Analytics', url: '/analytics', icon: BarChart3 },
   { title: 'Attendance', url: '/attendance-history', icon: ClipboardList },
   { title: 'Messages', url: '/admin/chat', icon: MessageCircle },
+  { title: 'My Listings', url: '/admin/listings', icon: ClipboardList },
   { title: 'Settings', url: '/settings', icon: Settings },
   { title: 'Earn Apps', url: '/admin/earn-apps', icon: Coins },
 ];
