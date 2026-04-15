@@ -174,6 +174,7 @@ const StudentSearch = () => {
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
+          if (pinCodeFilter) q = q.ilike('address', `%${pinCodeFilter}%`);
           const { data } = await q.limit(20);
           setLibraries(data || []);
         })());
@@ -207,6 +208,7 @@ const StudentSearch = () => {
           if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);
+          if (pinCodeFilter) q = q.ilike('pin_code', `%${pinCodeFilter}%`);
           const { data } = await q.limit(50);
           let filtered = (data as any) || [];
           if (postFilter === 'admin' && adminUserIds.length > 0) filtered = filtered.filter((l: any) => adminUserIds.includes(l.user_id));
