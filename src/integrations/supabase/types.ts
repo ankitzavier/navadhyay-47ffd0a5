@@ -277,6 +277,7 @@ export type Database = {
           hourly_rate: number | null
           id: string
           images: string[] | null
+          is_verified: boolean | null
           monthly_rate: number | null
           name: string
           opening_time: string | null
@@ -295,6 +296,7 @@ export type Database = {
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
+          is_verified?: boolean | null
           monthly_rate?: number | null
           name: string
           opening_time?: string | null
@@ -313,6 +315,7 @@ export type Database = {
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
+          is_verified?: boolean | null
           monthly_rate?: number | null
           name?: string
           opening_time?: string | null

@@ -13,7 +13,7 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
 
-interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; }
+interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; is_verified?: boolean; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
 interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; contact?: string | null; address?: string | null; google_review_link?: string | null; pin_code?: string | null; }
@@ -75,11 +75,11 @@ const LibraryCard = ({ lib, onClick, variant = 'vertical' }: { lib: Library; onC
           {img ? <img src={img} alt={lib.name} className="w-full h-full object-cover" /> : (
             <div className="w-full h-full flex items-center justify-center bg-accent/5"><span className="text-3xl">📖</span></div>
           )}
-          <div className="absolute top-2 right-2">
+          {(lib as any).is_verified && (
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent/90 shadow-sm" title="Verified">
               <Star className="w-3 h-3 fill-white text-white" />
             </span>
-          </div>
+          )}
         </div>
         <div className="p-3">
           <h3 className="font-semibold text-foreground text-sm truncate">{lib.name}</h3>
@@ -101,11 +101,13 @@ const LibraryCard = ({ lib, onClick, variant = 'vertical' }: { lib: Library; onC
         {img ? <img src={img} alt={lib.name} className="w-full h-full object-cover" /> : (
           <div className="w-full h-full flex items-center justify-center bg-accent/5"><span className="text-4xl">📖</span></div>
         )}
-        <div className="absolute top-2 right-2">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent/90 shadow-sm" title="Verified">
-            <Star className="w-3 h-3 fill-white text-white" />
-          </span>
-        </div>
+        {lib.is_verified && (
+          <div className="absolute top-2 right-2">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent/90 shadow-sm" title="Verified">
+              <Star className="w-3 h-3 fill-white text-white" />
+            </span>
+          </div>
+        )}
         <div className="absolute bottom-2 left-2">
           <Badge className="bg-background/80 text-foreground text-[10px] backdrop-blur-sm">{lib.total_seats} seats</Badge>
         </div>
@@ -166,7 +168,7 @@ const StudentSearch = () => {
 
       if (shouldFetchLibraries) {
         promises.push((async () => {
-          let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model, images') as any;
+          let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model, images, is_verified') as any;
           if (type === 'coaching') q = q.eq('business_type', 'coaching');
           else if (type === 'library') q = q.eq('business_type', 'library');
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
