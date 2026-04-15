@@ -158,7 +158,6 @@ const MasterAdmin = () => {
           </main>
         </div>
 
-        <AddCoachingDialog open={addCoachingOpen} onOpenChange={setAddCoachingOpen} userId={user.id} />
       </div>
     );
   }
@@ -175,7 +174,7 @@ const MasterAdmin = () => {
             <h1 className="text-base font-bold text-foreground">Master Admin</h1>
             <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setAddCoachingOpen(true)}>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setActiveTab('coaching')}>
             <Plus className="w-4 h-4 text-accent" />
           </Button>
           <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
@@ -239,7 +238,7 @@ const MasterAdmin = () => {
         </DialogContent>
       </Dialog>
 
-      <AddCoachingDialog open={addCoachingOpen} onOpenChange={setAddCoachingOpen} userId={user.id} />
+      
     </div>
   );
 };
