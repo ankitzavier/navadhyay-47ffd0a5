@@ -108,7 +108,7 @@ const StudentScanner = () => {
       } catch { toast.error('Camera access denied'); setShowCamera(false); }
     };
     initScanner();
-    return () => { html5QrCode?.stop?.().catch(() => {}); };
+    return () => { try { html5QrCode?.getState?.() === 2 && html5QrCode?.stop?.().catch(() => {}); } catch {} };
   }, [showCamera, activeMembership, isCheckedIn]);
 
   return (
