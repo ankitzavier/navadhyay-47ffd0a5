@@ -13,7 +13,7 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
 
-interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; }
+interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; is_verified?: boolean; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
 interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
 interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; contact?: string | null; address?: string | null; google_review_link?: string | null; pin_code?: string | null; }

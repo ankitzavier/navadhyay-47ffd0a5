@@ -8,20 +8,42 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star, ExternalLink, LogOut, Plus, Edit2, Trash2, Eye, MessageSquare } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import {
+  Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
+  ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings, MoreHorizontal, Eye,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
+
+type TabKey = 'students' | 'admins' | 'listings' | 'earn-apps' | 'reviews' | 'more';
+
+const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
+  { key: 'students', label: 'Students', icon: GraduationCap },
+  { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'listings', label: 'Listings', icon: ClipboardList },
+  { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
+  { key: 'reviews', label: 'Reviews', icon: MessageSquare },
+];
+
+const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
+  { key: 'students', label: 'Students', icon: GraduationCap },
+  { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'listings', label: 'Listings', icon: ClipboardList },
+  { key: 'more', label: 'More', icon: MoreHorizontal },
+];
 
 const MasterAdmin = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState('students');
+  const [activeTab, setActiveTab] = useState<TabKey>('students');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   if (!user || user.email !== MASTER_EMAIL) {
     return (
@@ -38,18 +60,93 @@ const MasterAdmin = () => {
     );
   }
 
+  const handleTabChange = (key: TabKey) => {
+    if (key === 'more') {
+      setMoreOpen(true);
+    } else {
+      setActiveTab(key);
+      setMoreOpen(false);
+    }
+  };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'students': return <StudentsList search={search} />;
+      case 'admins': return <AdminsList search={search} />;
+      case 'listings': return <ListingsList search={search} />;
+      case 'earn-apps': return <EarnAppsList search={search} />;
+      case 'reviews': return <ReviewsList search={search} />;
+      default: return <StudentsList search={search} />;
+    }
+  };
+
+  // Desktop layout with sidebar
+  if (!isMobile) {
+    return (
+      <div className="min-h-screen flex bg-background">
+        {/* Sidebar */}
+        <div className="w-64 border-r border-border bg-card flex flex-col shrink-0">
+          <div className="p-4 border-b border-border">
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
+                <Shield className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-foreground">Master Admin</p>
+                <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
+              </div>
+            </div>
+          </div>
+
+          <nav className="flex-1 p-3 space-y-1">
+            {sidebarItems.map(item => (
+              <button key={item.key} onClick={() => setActiveTab(item.key)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  activeTab === item.key ? 'bg-accent/10 text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}>
+                <item.icon className="w-4 h-4" />
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="p-3 border-t border-border">
+            <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/5" onClick={signOut}>
+              <LogOut className="w-4 h-4 mr-2" /> Sign Out
+            </Button>
+          </div>
+        </div>
+
+        {/* Main content */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="h-14 flex items-center border-b border-border px-6 bg-card gap-4">
+            <h1 className="text-lg font-semibold text-foreground capitalize">{activeTab.replace('-', ' ')}</h1>
+            <div className="flex-1" />
+            <div className="relative w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9" />
+            </div>
+          </header>
+
+          <main className="flex-1 overflow-auto p-6">
+            <StatsCards />
+            <div className="mt-6">{renderContent()}</div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // Mobile layout
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
+    <div className="min-h-screen bg-background pb-20">
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
-        <div className="flex items-center gap-3 max-w-5xl mx-auto">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <Shield className="w-4 h-4 text-primary-foreground" />
+          </div>
           <div className="flex-1">
-            <h1 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Shield className="w-4 h-4 text-primary" /> Master Admin Panel
-            </h1>
+            <h1 className="text-base font-bold text-foreground">Master Admin</h1>
             <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
           </div>
           <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
@@ -58,27 +155,48 @@ const MasterAdmin = () => {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 mt-4 pb-10">
+      <div className="px-4 mt-4 pb-4">
         <StatsCards />
-
         <div className="relative my-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search by name, city, college..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full grid grid-cols-4">
-            <TabsTrigger value="students" className="gap-1.5 text-xs"><GraduationCap className="w-3.5 h-3.5" /> Students</TabsTrigger>
-            <TabsTrigger value="admins" className="gap-1.5 text-xs"><BookOpen className="w-3.5 h-3.5" /> Admins</TabsTrigger>
-            <TabsTrigger value="earn-apps" className="gap-1.5 text-xs"><Coins className="w-3.5 h-3.5" /> Apps</TabsTrigger>
-            <TabsTrigger value="reviews" className="gap-1.5 text-xs"><MessageSquare className="w-3.5 h-3.5" /> Reviews</TabsTrigger>
-          </TabsList>
-          <TabsContent value="students"><StudentsList search={search} /></TabsContent>
-          <TabsContent value="admins"><AdminsList search={search} /></TabsContent>
-          <TabsContent value="earn-apps"><EarnAppsList search={search} /></TabsContent>
-          <TabsContent value="reviews"><ReviewsList search={search} /></TabsContent>
-        </Tabs>
+        {renderContent()}
       </div>
+
+      {/* Mobile Bottom Nav */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border safe-area-bottom">
+        <div className="flex items-center justify-around h-16">
+          {mobileNavItems.map(item => (
+            <button key={item.key} onClick={() => handleTabChange(item.key)}
+              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
+                (item.key === 'more' ? moreOpen : activeTab === item.key) ? 'text-accent' : 'text-muted-foreground'
+              }`}>
+              <item.icon className="w-5 h-5" />
+              <span className="text-[10px] font-medium">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* More menu dialog */}
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader><DialogTitle>More Options</DialogTitle></DialogHeader>
+          <div className="space-y-2 mt-2">
+            {[
+              { key: 'earn-apps' as TabKey, label: 'Earn Apps', icon: Coins },
+              { key: 'reviews' as TabKey, label: 'Reviews', icon: MessageSquare },
+            ].map(item => (
+              <button key={item.key} onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
+                <item.icon className="w-5 h-5 text-muted-foreground" />
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -88,29 +206,36 @@ const StatsCards = () => {
   const { data } = useQuery({
     queryKey: ['master-stats'],
     queryFn: async () => {
-      const [students, admins, apps] = await Promise.all([
+      const [students, admins, apps, libraries, listings] = await Promise.all([
         supabase.from('user_roles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
         supabase.from('user_roles').select('id', { count: 'exact', head: true }).eq('role', 'admin'),
         supabase.from('earn_apps').select('id', { count: 'exact', head: true }),
+        supabase.from('libraries').select('id', { count: 'exact', head: true }),
+        supabase.from('listings').select('id', { count: 'exact', head: true }),
       ]);
-      return { students: students.count || 0, admins: admins.count || 0, apps: apps.count || 0 };
+      return {
+        students: students.count || 0, admins: admins.count || 0, apps: apps.count || 0,
+        libraries: libraries.count || 0, listings: listings.count || 0,
+      };
     },
   });
 
   const stats = [
     { label: 'Students', value: data?.students ?? '—', icon: GraduationCap, color: 'text-accent' },
     { label: 'Admins', value: data?.admins ?? '—', icon: BookOpen, color: 'text-primary' },
-    { label: 'Earn Apps', value: data?.apps ?? '—', icon: Coins, color: 'text-yellow-500' },
+    { label: 'Libraries', value: data?.libraries ?? '—', icon: BookOpen, color: 'text-green-500' },
+    { label: 'Listings', value: data?.listings ?? '—', icon: ClipboardList, color: 'text-orange-500' },
+    { label: 'Apps', value: data?.apps ?? '—', icon: Coins, color: 'text-yellow-500' },
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-5 gap-2">
       {stats.map(s => (
         <Card key={s.label}>
-          <CardContent className="p-3 text-center">
-            <s.icon className={`w-5 h-5 mx-auto mb-1 ${s.color}`} />
-            <p className="text-xl font-bold text-foreground">{s.value}</p>
-            <p className="text-[10px] text-muted-foreground">{s.label}</p>
+          <CardContent className="p-2.5 text-center">
+            <s.icon className={`w-4 h-4 mx-auto mb-1 ${s.color}`} />
+            <p className="text-lg font-bold text-foreground">{s.value}</p>
+            <p className="text-[9px] text-muted-foreground">{s.label}</p>
           </CardContent>
         </Card>
       ))}
@@ -167,7 +292,7 @@ const StudentsList = ({ search }: { search: string }) => {
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="mt-4 space-y-2">
+    <div className="space-y-2">
       <p className="text-xs text-muted-foreground">{filtered.length} students found</p>
       {filtered.map(s => {
         const isBlocked = (s as any).is_blocked;
@@ -207,8 +332,10 @@ const StudentsList = ({ search }: { search: string }) => {
   );
 };
 
-/* ── Admins List ── */
+/* ── Admins List with Verified Toggle ── */
 const AdminsList = ({ search }: { search: string }) => {
+  const queryClient = useQueryClient();
+
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
     queryFn: async () => {
@@ -217,7 +344,7 @@ const AdminsList = ({ search }: { search: string }) => {
       const ids = roles.map(r => r.user_id);
       const [profilesRes, librariesRes] = await Promise.all([
         supabase.from('profiles').select('*').in('user_id', ids),
-        supabase.from('libraries').select('admin_id, name').in('admin_id', ids),
+        supabase.from('libraries').select('id, admin_id, name, business_type, is_verified').in('admin_id', ids),
       ]);
       return (profilesRes.data || []).map(p => ({
         ...p,
@@ -226,28 +353,163 @@ const AdminsList = ({ search }: { search: string }) => {
     },
   });
 
+  const verifyMutation = useMutation({
+    mutationFn: async ({ libId, verified }: { libId: string; verified: boolean }) => {
+      const { error } = await supabase.from('libraries').update({ is_verified: verified } as any).eq('id', libId);
+      if (error) throw error;
+    },
+    onSuccess: (_, { verified }) => {
+      toast.success(verified ? 'Library verified ✓' : 'Verification removed');
+      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+    },
+    onError: () => toast.error('Failed to update'),
+  });
+
   const filtered = admins.filter(a => (a.display_name || '').toLowerCase().includes(search.toLowerCase()));
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="mt-4 space-y-2">
+    <div className="space-y-2">
       <p className="text-xs text-muted-foreground">{filtered.length} admins found</p>
       {filtered.map(a => (
         <Card key={a.id}>
-          <CardContent className="p-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
+          <CardContent className="p-3">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
+                <p className="text-[10px] text-muted-foreground">{a.city || '—'}</p>
+              </div>
+              <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
-              <p className="text-[10px] text-muted-foreground">{a.libraries.length > 0 ? a.libraries.map((l: any) => l.name).join(', ') : 'No libraries yet'}</p>
-              <p className="text-[10px] text-muted-foreground">{a.city || '—'}</p>
-            </div>
-            <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
+            {/* Libraries with verified toggle */}
+            {a.libraries.length > 0 && (
+              <div className="ml-12 space-y-1.5">
+                {a.libraries.map((lib: any) => (
+                  <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
+                      <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
+                      <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
+                        <Switch
+                          checked={!!lib.is_verified}
+                          onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
+                        />
+                        Verified
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       ))}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No admins found</p>}
+    </div>
+  );
+};
+
+/* ── Listings Management ── */
+const ListingsList = ({ search }: { search: string }) => {
+  const queryClient = useQueryClient();
+  const [selectedListing, setSelectedListing] = useState<any>(null);
+
+  const { data: listings = [], isLoading } = useQuery({
+    queryKey: ['master-listings'],
+    queryFn: async () => {
+      const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false });
+      return data || [];
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('listings').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Listing deleted');
+      queryClient.invalidateQueries({ queryKey: ['master-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+    },
+    onError: () => toast.error('Failed to delete'),
+  });
+
+  const filtered = listings.filter(l =>
+    (l.title || '').toLowerCase().includes(search.toLowerCase()) ||
+    (l.access_code || '').toLowerCase().includes(search.toLowerCase()) ||
+    (l.city || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  if (isLoading) return <SkeletonList />;
+
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">{filtered.length} listings found — search by code, title, or city</p>
+      {filtered.map(l => (
+        <Card key={l.id}>
+          <CardContent className="p-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                {l.image_url ? <img src={l.image_url} className="w-10 h-10 object-cover rounded-lg" alt="" /> : <ClipboardList className="w-5 h-5 text-muted-foreground" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground truncate">{l.title}</p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className="text-[10px] font-mono text-accent bg-accent/10 px-1.5 py-0.5 rounded">{l.access_code}</span>
+                  <Badge variant="secondary" className="text-[9px]">{l.type}</Badge>
+                  {l.city && <span className="text-[10px] text-muted-foreground">{l.city}</span>}
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSelectedListing(l)}>
+                  <Eye className="w-3.5 h-3.5" />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  onClick={() => { if (confirm('Delete this listing?')) deleteMutation.mutate(l.id); }}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No listings found</p>}
+
+      <Dialog open={!!selectedListing} onOpenChange={() => setSelectedListing(null)}>
+        <DialogContent className="max-w-sm max-h-[80vh] overflow-y-auto">
+          {selectedListing && (
+            <>
+              <DialogHeader><DialogTitle>{selectedListing.title}</DialogTitle></DialogHeader>
+              <div className="space-y-3 mt-2 text-sm">
+                {selectedListing.image_url && <img src={selectedListing.image_url} alt="" className="w-full h-40 rounded-xl object-cover" />}
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-accent bg-accent/10 px-2 py-1 rounded text-xs">Code: {selectedListing.access_code}</span>
+                  <Badge variant="secondary">{selectedListing.type}</Badge>
+                </div>
+                {selectedListing.description && <p className="text-muted-foreground">{selectedListing.description}</p>}
+                {selectedListing.price && <p className="font-semibold text-foreground">₹{selectedListing.price}</p>}
+                {selectedListing.address && <p className="text-muted-foreground">{selectedListing.address}</p>}
+                {selectedListing.city && <p className="text-muted-foreground">City: {selectedListing.city}</p>}
+                {selectedListing.area && <p className="text-muted-foreground">Area: {selectedListing.area}</p>}
+                {selectedListing.pin_code && <p className="text-muted-foreground">Pin: {selectedListing.pin_code}</p>}
+                <p className="text-[10px] text-muted-foreground">User ID: {selectedListing.user_id}</p>
+                <Button variant="destructive" className="w-full" onClick={() => {
+                  if (confirm('Delete?')) { deleteMutation.mutate(selectedListing.id); setSelectedListing(null); }
+                }}>
+                  <Trash2 className="w-4 h-4 mr-2" /> Delete Listing
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -289,8 +551,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
       toast.success(editingApp ? 'App updated' : 'App created');
       queryClient.invalidateQueries({ queryKey: ['master-earn-apps'] });
       queryClient.invalidateQueries({ queryKey: ['master-stats'] });
-      setDialogOpen(false);
-      resetForm();
+      setDialogOpen(false); resetForm();
     },
     onError: () => toast.error('Failed to save'),
   });
@@ -318,24 +579,15 @@ const EarnAppsList = ({ search }: { search: string }) => {
     },
   });
 
-  const resetForm = () => {
-    setForm({ name: '', description: '', logo_url: '', play_store_link: '', category: 'browser', meta_info: '' });
-    setEditingApp(null);
-  };
-
-  const openEdit = (app: any) => {
-    setEditingApp(app);
-    setForm({ name: app.name, description: app.description || '', logo_url: app.logo_url || '', play_store_link: app.play_store_link || '', category: app.category, meta_info: app.meta_info || '' });
-    setDialogOpen(true);
-  };
-
+  const resetForm = () => { setForm({ name: '', description: '', logo_url: '', play_store_link: '', category: 'browser', meta_info: '' }); setEditingApp(null); };
+  const openEdit = (app: any) => { setEditingApp(app); setForm({ name: app.name, description: app.description || '', logo_url: app.logo_url || '', play_store_link: app.play_store_link || '', category: app.category, meta_info: app.meta_info || '' }); setDialogOpen(true); };
   const openCreate = () => { resetForm(); setDialogOpen(true); };
 
   const filtered = apps.filter(a => a.name.toLowerCase().includes(search.toLowerCase()) || (a.description || '').toLowerCase().includes(search.toLowerCase()));
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="mt-4 space-y-2">
+    <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">{filtered.length} apps</p>
         <Button size="sm" onClick={openCreate} className="text-xs h-7 gap-1"><Plus className="w-3 h-3" /> Add App</Button>
@@ -352,7 +604,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
                 <p className="text-[10px] text-muted-foreground truncate">{app.description || '—'}</p>
                 <div className="flex items-center gap-2 mt-0.5">
                   <Badge variant="secondary" className="text-[9px]">{app.category}</Badge>
-                  {app.is_active ? <Badge className="text-[9px] bg-success/10 text-success border-0">Live</Badge> : <Badge variant="destructive" className="text-[9px]">Hidden</Badge>}
+                  {app.is_active ? <Badge className="text-[9px] bg-green-500/10 text-green-600 border-0">Live</Badge> : <Badge variant="destructive" className="text-[9px]">Hidden</Badge>}
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -367,7 +619,6 @@ const EarnAppsList = ({ search }: { search: string }) => {
       ))}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No apps found</p>}
 
-      {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) resetForm(); setDialogOpen(open); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>{editingApp ? 'Edit App' : 'Add New App'}</DialogTitle></DialogHeader>
@@ -378,8 +629,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
               <Label>App Logo</Label>
               {form.logo_url && <img src={form.logo_url} alt="" className="w-12 h-12 rounded-lg object-cover mt-1 mb-1" />}
               <input type="file" accept="image/*" className="mt-1 text-xs" onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
+                const file = e.target.files?.[0]; if (!file) return;
                 const ext = file.name.split('.').pop();
                 const path = `earn-logos/${Date.now()}.${ext}`;
                 const { error } = await supabase.storage.from('library-images').upload(path, file);
@@ -401,7 +651,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Meta Info</Label><Input value={form.meta_info} onChange={e => setForm({ ...form, meta_info: e.target.value })} placeholder="Extra info for students" className="mt-1" /></div>
+            <div><Label>Meta Info</Label><Input value={form.meta_info} onChange={e => setForm({ ...form, meta_info: e.target.value })} placeholder="Extra info" className="mt-1" /></div>
             <Button className="w-full" onClick={() => saveMutation.mutate()} disabled={!form.name || saveMutation.isPending}>
               {saveMutation.isPending ? 'Saving...' : editingApp ? 'Update App' : 'Create App'}
             </Button>
@@ -415,7 +665,6 @@ const EarnAppsList = ({ search }: { search: string }) => {
 /* ── Reviews List ── */
 const ReviewsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
-
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['master-reviews'],
     queryFn: async () => {
@@ -429,21 +678,17 @@ const ReviewsList = ({ search }: { search: string }) => {
       const { error } = await supabase.from('earn_app_reviews').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success('Review deleted');
-      queryClient.invalidateQueries({ queryKey: ['master-reviews'] });
-    },
+    onSuccess: () => { toast.success('Review deleted'); queryClient.invalidateQueries({ queryKey: ['master-reviews'] }); },
   });
 
   const filtered = reviews.filter(r =>
     (r.review_text || '').toLowerCase().includes(search.toLowerCase()) ||
     ((r as any).earn_apps?.name || '').toLowerCase().includes(search.toLowerCase())
   );
-
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="mt-4 space-y-2">
+    <div className="space-y-2">
       <p className="text-xs text-muted-foreground">{filtered.length} reviews</p>
       {filtered.map(r => (
         <Card key={r.id}>
@@ -477,7 +722,7 @@ const ReviewsList = ({ search }: { search: string }) => {
 
 /* ── Skeleton ── */
 const SkeletonList = () => (
-  <div className="space-y-3 mt-4">
+  <div className="space-y-3">
     {Array.from({ length: 3 }).map((_, i) => (
       <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
     ))}
