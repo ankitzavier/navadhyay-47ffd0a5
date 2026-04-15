@@ -46,7 +46,6 @@ const MasterAdmin = () => {
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
-  const [addCoachingOpen, setAddCoachingOpen] = useState(false);
   const isMobile = useIsMobile();
 
   if (!user || user.email !== MASTER_EMAIL) {
@@ -127,7 +126,7 @@ const MasterAdmin = () => {
 
           {/* Quick actions */}
           <div className="p-3 space-y-1 border-t border-border">
-            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setAddCoachingOpen(true)}>
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setActiveTab('coaching')}>
               <Plus className="w-3.5 h-3.5" /> Add Coaching Center
             </Button>
             <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={shareInvite}>
