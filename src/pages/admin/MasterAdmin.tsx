@@ -243,60 +243,6 @@ const MasterAdmin = () => {
   );
 };
 
-/* ── Add Coaching Center Dialog (Master Admin only) ── */
-const AddCoachingDialog = ({ open, onOpenChange, userId }: { open: boolean; onOpenChange: (v: boolean) => void; userId: string }) => {
-  const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: '', address: '', monthly_rate: '', total_seats: '20' });
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (!form.name.trim()) { toast.error('Name is required'); return; }
-    setSaving(true);
-    try {
-      const { error } = await supabase.from('libraries').insert({
-        admin_id: userId,
-        name: form.name.trim(),
-        address: form.address.trim() || null,
-        business_type: 'coaching',
-        monthly_rate: parseFloat(form.monthly_rate) || 0,
-        total_seats: parseInt(form.total_seats) || 20,
-        pricing_model: 'monthly',
-      } as any);
-      if (error) throw error;
-      toast.success('Coaching center added!');
-      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
-      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
-      setForm({ name: '', address: '', monthly_rate: '', total_seats: '20' });
-      onOpenChange(false);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to add');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Plus className="w-4 h-4 text-accent" /> Add Coaching Center</DialogTitle>
-          <DialogDescription>Only master admin can add coaching centers for privacy & revision.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 mt-2">
-          <div><Label>Coaching Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., Elite Coaching" className="mt-1" /></div>
-          <div><Label>Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>Monthly Fee (₹)</Label><Input type="number" value={form.monthly_rate} onChange={e => setForm({ ...form, monthly_rate: e.target.value })} placeholder="1500" className="mt-1" /></div>
-            <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={e => setForm({ ...form, total_seats: e.target.value })} placeholder="20" className="mt-1" /></div>
-          </div>
-          <Button className="w-full" onClick={handleSave} disabled={saving || !form.name.trim()}>
-            {saving ? 'Adding...' : 'Add Coaching Center'}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
 
 /* ── Stats Cards ── */
 const StatsCards = () => {
