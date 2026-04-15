@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,12 +9,14 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
-  ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings, MoreHorizontal, Eye,
+  ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
+  MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -43,6 +45,7 @@ const MasterAdmin = () => {
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
+  const [addCoachingOpen, setAddCoachingOpen] = useState(false);
   const isMobile = useIsMobile();
 
   if (!user || user.email !== MASTER_EMAIL) {
@@ -80,6 +83,16 @@ const MasterAdmin = () => {
     }
   };
 
+  const inviteLink = `${window.location.origin}/auth`;
+  const copyInviteLink = () => {
+    navigator.clipboard.writeText(inviteLink);
+    toast.success('Invite link copied!');
+  };
+  const shareInvite = () => {
+    const text = encodeURIComponent(`Join Navadhyay! Sign up here: ${inviteLink}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+  };
+
   // Desktop layout with sidebar
   if (!isMobile) {
     return (
@@ -110,9 +123,16 @@ const MasterAdmin = () => {
             ))}
           </nav>
 
-          <div className="p-3 border-t border-border">
-            <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/5" onClick={signOut}>
-              <LogOut className="w-4 h-4 mr-2" /> Sign Out
+          {/* Quick actions */}
+          <div className="p-3 space-y-1 border-t border-border">
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setAddCoachingOpen(true)}>
+              <Plus className="w-3.5 h-3.5" /> Add Coaching Center
+            </Button>
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={shareInvite}>
+              <Share2 className="w-3.5 h-3.5" /> Invite People
+            </Button>
+            <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/5 text-xs" onClick={signOut}>
+              <LogOut className="w-3.5 h-3.5 mr-2" /> Sign Out
             </Button>
           </div>
         </div>
@@ -122,7 +142,10 @@ const MasterAdmin = () => {
           <header className="h-14 flex items-center border-b border-border px-6 bg-card gap-4">
             <h1 className="text-lg font-semibold text-foreground capitalize">{activeTab.replace('-', ' ')}</h1>
             <div className="flex-1" />
-            <div className="relative w-80">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={copyInviteLink}>
+              <Copy className="w-3.5 h-3.5" /> Copy Invite
+            </Button>
+            <div className="relative w-72">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9" />
             </div>
@@ -133,6 +156,8 @@ const MasterAdmin = () => {
             <div className="mt-6">{renderContent()}</div>
           </main>
         </div>
+
+        <AddCoachingDialog open={addCoachingOpen} onOpenChange={setAddCoachingOpen} userId={user.id} />
       </div>
     );
   }
@@ -149,6 +174,9 @@ const MasterAdmin = () => {
             <h1 className="text-base font-bold text-foreground">Master Admin</h1>
             <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
           </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setAddCoachingOpen(true)}>
+            <Plus className="w-4 h-4 text-accent" />
+          </Button>
           <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
             <LogOut className="w-3.5 h-3.5" /> Logout
           </Button>
@@ -194,10 +222,77 @@ const MasterAdmin = () => {
                 {item.label}
               </button>
             ))}
+            <button onClick={() => { shareInvite(); setMoreOpen(false); }}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
+              <Share2 className="w-5 h-5 text-muted-foreground" />
+              Invite People
+            </button>
+            <button onClick={() => { copyInviteLink(); setMoreOpen(false); }}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
+              <Copy className="w-5 h-5 text-muted-foreground" />
+              Copy Invite Link
+            </button>
           </div>
         </DialogContent>
       </Dialog>
+
+      <AddCoachingDialog open={addCoachingOpen} onOpenChange={setAddCoachingOpen} userId={user.id} />
     </div>
+  );
+};
+
+/* ── Add Coaching Center Dialog (Master Admin only) ── */
+const AddCoachingDialog = ({ open, onOpenChange, userId }: { open: boolean; onOpenChange: (v: boolean) => void; userId: string }) => {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({ name: '', address: '', monthly_rate: '', total_seats: '20' });
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!form.name.trim()) { toast.error('Name is required'); return; }
+    setSaving(true);
+    try {
+      const { error } = await supabase.from('libraries').insert({
+        admin_id: userId,
+        name: form.name.trim(),
+        address: form.address.trim() || null,
+        business_type: 'coaching',
+        monthly_rate: parseFloat(form.monthly_rate) || 0,
+        total_seats: parseInt(form.total_seats) || 20,
+        pricing_model: 'monthly',
+      } as any);
+      if (error) throw error;
+      toast.success('Coaching center added!');
+      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      setForm({ name: '', address: '', monthly_rate: '', total_seats: '20' });
+      onOpenChange(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to add');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><Plus className="w-4 h-4 text-accent" /> Add Coaching Center</DialogTitle>
+          <DialogDescription>Only master admin can add coaching centers for privacy & revision.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 mt-2">
+          <div><Label>Coaching Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., Elite Coaching" className="mt-1" /></div>
+          <div><Label>Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>Monthly Fee (₹)</Label><Input type="number" value={form.monthly_rate} onChange={e => setForm({ ...form, monthly_rate: e.target.value })} placeholder="1500" className="mt-1" /></div>
+            <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={e => setForm({ ...form, total_seats: e.target.value })} placeholder="20" className="mt-1" /></div>
+          </div>
+          <Button className="w-full" onClick={handleSave} disabled={saving || !form.name.trim()}>
+            {saving ? 'Adding...' : 'Add Coaching Center'}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -205,6 +300,7 @@ const MasterAdmin = () => {
 const StatsCards = () => {
   const { data } = useQuery({
     queryKey: ['master-stats'],
+    staleTime: 60000,
     queryFn: async () => {
       const [students, admins, apps, libraries, listings] = await Promise.all([
         supabase.from('user_roles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
@@ -223,9 +319,9 @@ const StatsCards = () => {
   const stats = [
     { label: 'Students', value: data?.students ?? '—', icon: GraduationCap, color: 'text-accent' },
     { label: 'Admins', value: data?.admins ?? '—', icon: BookOpen, color: 'text-primary' },
-    { label: 'Libraries', value: data?.libraries ?? '—', icon: BookOpen, color: 'text-green-500' },
-    { label: 'Listings', value: data?.listings ?? '—', icon: ClipboardList, color: 'text-orange-500' },
-    { label: 'Apps', value: data?.apps ?? '—', icon: Coins, color: 'text-yellow-500' },
+    { label: 'Libraries', value: data?.libraries ?? '—', icon: BookOpen, color: 'text-accent' },
+    { label: 'Listings', value: data?.listings ?? '—', icon: ClipboardList, color: 'text-primary' },
+    { label: 'Apps', value: data?.apps ?? '—', icon: Coins, color: 'text-accent' },
   ];
 
   return (
@@ -246,9 +342,12 @@ const StatsCards = () => {
 /* ── Students List ── */
 const StudentsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
+  const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
+  const [deleteInput, setDeleteInput] = useState('');
 
   const { data: students = [], isLoading } = useQuery({
     queryKey: ['master-students'],
+    staleTime: 30000,
     queryFn: async () => {
       const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'student');
       if (!roles?.length) return [];
@@ -264,7 +363,7 @@ const StudentsList = ({ search }: { search: string }) => {
       if (error) throw error;
     },
     onSuccess: (_, { block }) => {
-      toast.success(block ? 'Student blocked' : 'Student unblocked');
+      toast.success(block ? 'Student blocked (temporary)' : 'Student unblocked');
       queryClient.invalidateQueries({ queryKey: ['master-students'] });
     },
     onError: () => toast.error('Failed to update'),
@@ -276,9 +375,11 @@ const StudentsList = ({ search }: { search: string }) => {
       await supabase.from('profiles').delete().eq('user_id', userId);
     },
     onSuccess: () => {
-      toast.success('User deleted');
+      toast.success('User permanently deleted');
       queryClient.invalidateQueries({ queryKey: ['master-students'] });
       queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      setDeleteConfirm(null);
+      setDeleteInput('');
     },
     onError: () => toast.error('Failed to delete'),
   });
@@ -313,12 +414,12 @@ const StudentsList = ({ search }: { search: string }) => {
                   {s.referral_code && <p className="text-[10px] text-primary mt-0.5">Referral: {s.referral_code} ({s.referral_count || 0} refs)</p>}
                 </div>
                 <div className="flex flex-col gap-1 shrink-0">
-                  <Button variant={isBlocked ? 'outline' : 'destructive'} size="sm" className="text-xs h-7"
+                  <Button variant={isBlocked ? 'outline' : 'secondary'} size="sm" className="text-xs h-7"
                     onClick={() => blockMutation.mutate({ userId: s.user_id, block: !isBlocked })} disabled={blockMutation.isPending}>
                     {isBlocked ? <><CheckCircle className="w-3 h-3 mr-1" /> Unblock</> : <><Ban className="w-3 h-3 mr-1" /> Block</>}
                   </Button>
                   <Button variant="ghost" size="sm" className="text-xs h-7 text-destructive hover:text-destructive"
-                    onClick={() => { if (confirm('Delete this user permanently?')) deleteMutation.mutate(s.user_id); }}>
+                    onClick={() => setDeleteConfirm({ userId: s.user_id, name: s.display_name || 'Unnamed' })}>
                     <Trash2 className="w-3 h-3 mr-1" /> Delete
                   </Button>
                 </div>
@@ -328,6 +429,31 @@ const StudentsList = ({ search }: { search: string }) => {
         );
       })}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No students found</p>}
+
+      {/* Safe Delete Confirmation Dialog */}
+      <Dialog open={!!deleteConfirm} onOpenChange={(open) => { if (!open) { setDeleteConfirm(null); setDeleteInput(''); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" /> Permanently Delete User
+            </DialogTitle>
+            <DialogDescription>
+              This action cannot be undone. All data for <strong>{deleteConfirm?.name}</strong> will be permanently removed.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <p className="text-xs text-muted-foreground">Type <strong>DELETE</strong> to confirm:</p>
+            <Input value={deleteInput} onChange={e => setDeleteInput(e.target.value)} placeholder="Type DELETE" className="font-mono" />
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => { setDeleteConfirm(null); setDeleteInput(''); }}>Cancel</Button>
+              <Button variant="destructive" className="flex-1" disabled={deleteInput !== 'DELETE' || deleteMutation.isPending}
+                onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm.userId)}>
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete Forever'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -337,9 +463,12 @@ const AdminsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [cityFilter, setCityFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
+  const [deleteInput, setDeleteInput] = useState('');
 
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
+    staleTime: 30000,
     queryFn: async () => {
       const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'admin');
       if (!roles?.length) return [];
@@ -367,6 +496,33 @@ const AdminsList = ({ search }: { search: string }) => {
     onError: () => toast.error('Failed to update'),
   });
 
+  const blockMutation = useMutation({
+    mutationFn: async ({ userId, block }: { userId: string; block: boolean }) => {
+      const { error } = await supabase.from('profiles').update({ is_blocked: block } as any).eq('user_id', userId);
+      if (error) throw error;
+    },
+    onSuccess: (_, { block }) => {
+      toast.success(block ? 'Admin blocked' : 'Admin unblocked');
+      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+    },
+    onError: () => toast.error('Failed'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      await supabase.from('user_roles').delete().eq('user_id', userId);
+      await supabase.from('profiles').delete().eq('user_id', userId);
+    },
+    onSuccess: () => {
+      toast.success('Admin permanently deleted');
+      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      setDeleteConfirm(null);
+      setDeleteInput('');
+    },
+    onError: () => toast.error('Failed'),
+  });
+
   const filtered = admins.filter(a => {
     const nameMatch = (a.display_name || '').toLowerCase().includes(search.toLowerCase());
     const cityMatch = !cityFilter || (a.city || '').toLowerCase().includes(cityFilter.toLowerCase()) ||
@@ -386,52 +542,91 @@ const AdminsList = ({ search }: { search: string }) => {
         {(cityFilter || pinFilter) && <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setCityFilter(''); setPinFilter(''); }}>Clear</Button>}
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} admins found</p>
-      {filtered.map(a => (
-        <Card key={a.id}>
-          <CardContent className="p-3">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
-                <p className="text-[10px] text-muted-foreground">{a.city || '—'} {a.pin_code ? `• ${a.pin_code}` : ''}</p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
-                <Button variant="ghost" size="icon" className="h-7 w-7" title="Send help email"
-                  onClick={() => window.open(`mailto:?subject=Help from Navadhyay Admin&body=Dear ${a.display_name || 'Admin'},`, '_blank')}>
-                  <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
-                </Button>
-              </div>
-            </div>
-            {/* Libraries with verified toggle */}
-            {a.libraries.length > 0 && (
-              <div className="ml-12 space-y-1.5">
-                {a.libraries.map((lib: any) => (
-                  <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
-                      <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
-                      <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
-                        <Switch
-                          checked={!!lib.is_verified}
-                          onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
-                        />
-                        Verified
-                      </label>
-                    </div>
+      {filtered.map(a => {
+        const isBlocked = (a as any).is_blocked;
+        return (
+          <Card key={a.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
+            <CardContent className="p-3">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
+                    {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
-                ))}
+                  <p className="text-[10px] text-muted-foreground">{a.city || '—'} {a.pin_code ? `• ${a.pin_code}` : ''}</p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" title="Send help email"
+                    onClick={() => window.open(`mailto:?subject=Help from Navadhyay Admin&body=Dear ${encodeURIComponent(a.display_name || 'Admin')},`, '_blank')}>
+                    <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                  </Button>
+                  <Button variant={isBlocked ? 'outline' : 'secondary'} size="icon" className="h-7 w-7"
+                    onClick={() => blockMutation.mutate({ userId: a.user_id, block: !isBlocked })}>
+                    {isBlocked ? <CheckCircle className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                    onClick={() => setDeleteConfirm({ userId: a.user_id, name: a.display_name || 'Unnamed' })}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      ))}
+              {/* Libraries with verified toggle */}
+              {a.libraries.length > 0 && (
+                <div className="ml-12 space-y-1.5">
+                  {a.libraries.map((lib: any) => (
+                    <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
+                        <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
+                        <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
+                          <Switch
+                            checked={!!lib.is_verified}
+                            onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
+                          />
+                          Verified
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No admins found</p>}
+
+      {/* Safe Delete Confirmation */}
+      <Dialog open={!!deleteConfirm} onOpenChange={(open) => { if (!open) { setDeleteConfirm(null); setDeleteInput(''); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" /> Permanently Delete Admin
+            </DialogTitle>
+            <DialogDescription>
+              This will remove <strong>{deleteConfirm?.name}</strong> and all their data permanently.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <p className="text-xs text-muted-foreground">Type <strong>DELETE</strong> to confirm:</p>
+            <Input value={deleteInput} onChange={e => setDeleteInput(e.target.value)} placeholder="Type DELETE" className="font-mono" />
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => { setDeleteConfirm(null); setDeleteInput(''); }}>Cancel</Button>
+              <Button variant="destructive" className="flex-1" disabled={deleteInput !== 'DELETE' || deleteMutation.isPending}
+                onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm.userId)}>
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete Forever'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -446,6 +641,7 @@ const ListingsList = ({ search }: { search: string }) => {
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ['master-listings'],
+    staleTime: 30000,
     queryFn: async () => {
       const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false });
       return data || [];
@@ -559,6 +755,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
 
   const { data: apps = [], isLoading } = useQuery({
     queryKey: ['master-earn-apps'],
+    staleTime: 30000,
     queryFn: async () => {
       const { data } = await supabase.from('earn_apps').select('*').order('created_at', { ascending: false });
       return data || [];
@@ -639,7 +836,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
                 <p className="text-[10px] text-muted-foreground truncate">{app.description || '—'}</p>
                 <div className="flex items-center gap-2 mt-0.5">
                   <Badge variant="secondary" className="text-[9px]">{app.category}</Badge>
-                  {app.is_active ? <Badge className="text-[9px] bg-green-500/10 text-green-600 border-0">Live</Badge> : <Badge variant="destructive" className="text-[9px]">Hidden</Badge>}
+                  {app.is_active ? <Badge className="text-[9px] bg-accent/10 text-accent border-0">Live</Badge> : <Badge variant="destructive" className="text-[9px]">Hidden</Badge>}
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -702,6 +899,7 @@ const ReviewsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['master-reviews'],
+    staleTime: 30000,
     queryFn: async () => {
       const { data } = await supabase.from('earn_app_reviews').select('*, earn_apps(name)').order('created_at', { ascending: false });
       return data || [];
@@ -729,14 +927,14 @@ const ReviewsList = ({ search }: { search: string }) => {
         <Card key={r.id}>
           <CardContent className="p-3">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-yellow-500/10 flex items-center justify-center shrink-0">
-                <Star className="w-4 h-4 text-yellow-500" />
+              <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+                <Star className="w-4 h-4 text-accent" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-medium text-foreground">{(r as any).earn_apps?.name || 'Unknown App'}</p>
                   <div className="flex items-center gap-0.5">
-                    {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="w-3 h-3 fill-yellow-500 text-yellow-500" />)}
+                    {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="w-3 h-3 fill-accent text-accent" />)}
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">{r.review_text || 'No text'}</p>
