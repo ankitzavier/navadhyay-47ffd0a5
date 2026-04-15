@@ -286,12 +286,26 @@ const StudentHome = () => {
       {!needsOnboarding && <OnboardingTour />}
       {/* Sticky Header */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
-        <div className="flex items-center justify-between max-w-lg mx-auto">
+        <div className="flex items-center justify-between max-w-5xl mx-auto">
           <div>
             <p className="text-xs text-muted-foreground">{greeting.text} {greeting.emoji}</p>
             <h1 className="text-base font-bold text-foreground">{profile?.display_name || 'Student'} 👋</h1>
           </div>
           <div className="flex items-center gap-1">
+            {/* Desktop nav links */}
+            <div className="hidden md:flex items-center gap-1 mr-4">
+              {[
+                { label: 'Home', path: '/student/home' },
+                { label: 'Discover', path: '/student/search' },
+                { label: 'My Library', path: '/student/my-library' },
+                { label: 'More', path: '/student/more' },
+              ].map(item => (
+                <button key={item.path} onClick={() => navigate(item.path)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <NotificationBell />
             <button onClick={() => navigate('/student/chat-hub')} className="p-2 rounded-xl hover:bg-muted transition-colors">
               <MessageCircle className="w-5 h-5 text-muted-foreground" />
