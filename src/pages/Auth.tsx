@@ -6,15 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { BookOpen, Loader2, Mail, ArrowLeft } from 'lucide-react';
+import { BookOpen, Loader2, Mail, ArrowLeft, Building2, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { motion } from 'framer-motion';
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [selectedRole, setSelectedRole] = useState<'admin' | 'student' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -29,9 +31,16 @@ const Auth = () => {
   useEffect(() => {
     const ref = searchParams.get('ref');
     if (ref) localStorage.setItem('navadhyay_referral', ref);
+    const roleParam = searchParams.get('role');
+    if (roleParam === 'admin' || roleParam === 'student') {
+      setSelectedRole(roleParam);
+    }
   }, [searchParams]);
 
   const handleGoogleSignIn = async () => {
+    if (selectedRole) {
+      localStorage.setItem('navadhyay_pending_role', selectedRole);
+    }
     setLoading(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
@@ -52,6 +61,9 @@ const Auth = () => {
   const handleEmailAuth = async () => {
     if (!email || !password) { toast.error('Please fill all fields'); return; }
     if (authMode === 'signup' && !agreedTerms) { toast.error('Please agree to Terms & Privacy Policy'); return; }
+    if (selectedRole) {
+      localStorage.setItem('navadhyay_pending_role', selectedRole);
+    }
     setLoading(true);
     try {
       if (authMode === 'signup') {
@@ -72,23 +84,69 @@ const Auth = () => {
     }
   };
 
+  // Step 1: Role selection
+  if (!selectedRole) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 relative">
+        <button onClick={() => navigate('/')} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
+          <ArrowLeft className="w-5 h-5 text-foreground" />
+        </button>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
+          <div className="flex flex-col items-center mb-8">
+            <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
+              <BookOpen className="w-8 h-8 text-primary-foreground" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground">Welcome to Navadhyay</h1>
+            <p className="text-muted-foreground text-sm mt-1">How will you use this app?</p>
+          </div>
+
+          <div className="space-y-3">
+            <button onClick={() => setSelectedRole('student')}
+              className="w-full p-5 rounded-2xl border-2 border-border hover:border-accent/50 hover:shadow-md transition-all text-left flex items-center gap-4 active:scale-[0.98]">
+              <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center text-accent">
+                <GraduationCap className="w-7 h-7" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground text-base">I am a Student</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Find libraries, track study, and connect</p>
+              </div>
+            </button>
+
+            <button onClick={() => setSelectedRole('admin')}
+              className="w-full p-5 rounded-2xl border-2 border-border hover:border-accent/50 hover:shadow-md transition-all text-left flex items-center gap-4 active:scale-[0.98]">
+              <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center text-accent">
+                <Building2 className="w-7 h-7" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground text-base">I am an Admin / Owner</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Library, Coaching Center, or Hostel Owner</p>
+              </div>
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Step 2: Auth form
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 relative">
-      <button onClick={() => navigate('/')} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
+      <button onClick={() => setSelectedRole(null)} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
         <ArrowLeft className="w-5 h-5 text-foreground" />
       </button>
 
-      <div className="w-full max-w-md">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-6">
           <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center mb-3 shadow-lg">
             <BookOpen className="w-7 h-7 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-bold text-foreground">Navadhyay</h1>
-          <p className="text-muted-foreground text-sm mt-1">Your campus life, simplified</p>
+          <p className="text-muted-foreground text-sm mt-1">
+            {selectedRole === 'student' ? '🎓 Student Account' : '🏢 Admin / Owner Account'}
+          </p>
         </div>
 
-        {/* Auth form — no role selection here, it happens after login */}
         <Card className="shadow-xl border-0 overflow-hidden">
           <CardContent className="p-5 space-y-4">
             {/* Login / Signup toggle */}
@@ -151,7 +209,7 @@ const Auth = () => {
           By continuing, you agree to our{' '}
           <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a>
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 };

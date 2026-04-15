@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -62,8 +62,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [role, setRole] = useState<AppRole>(null);
   const [availableRoles, setAvailableRoles] = useState<UserRole[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const fetchLock = useRef(false);
+  const initializedRef = useRef(false);
 
-  const fetchRoleAndProfile = async (userId: string) => {
+  const fetchRoleAndProfile = useCallback(async (userId: string) => {
+    if (fetchLock.current) return;
+    fetchLock.current = true;
     try {
       // Check for pending role from login flow
       const pendingRole = localStorage.getItem('navadhyay_pending_role');
@@ -117,29 +121,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (err) {
       console.error('fetchRoleAndProfile error:', err);
+    } finally {
+      fetchLock.current = false;
     }
-  };
+  }, []);
 
   useEffect(() => {
-    // Safety timeout — never leave user on loading spinner forever
     const safetyTimeout = setTimeout(() => {
       setLoading(prev => {
         if (prev) {
-          console.warn('Auth loading safety timeout triggered after 8s');
+          console.warn('Auth loading safety timeout triggered after 5s');
           return false;
         }
         return prev;
       });
-    }, 8000);
+    }, 5000);
 
+    // Set up listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        setLoading(true);
-        setTimeout(() => {
+        // Skip if getSession already handled initial load
+        if (initializedRef.current) {
           fetchRoleAndProfile(session.user.id).finally(() => setLoading(false));
-        }, 0);
+        }
       } else {
         setRole(null);
         setAvailableRoles([]);
@@ -148,7 +154,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
+    // Then get session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      initializedRef.current = true;
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -162,7 +170,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearTimeout(safetyTimeout);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchRoleAndProfile]);
 
   const refreshProfile = async () => {
     if (!user) return;
@@ -171,7 +179,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const activateRole = async (nextRole: UserRole) => {
     if (!user) return;
-
     await assignRole(nextRole);
     localStorage.setItem('navadhyay_active_role', nextRole);
     setRole(nextRole);
