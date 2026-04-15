@@ -27,13 +27,15 @@ const NotificationBell = () => {
   // Realtime subscription
   useEffect(() => {
     if (!user) return;
-    const channel = supabase
-      .channel('notifications-bell')
+    const channelName = `notifications-bell-${user.id}-${Date.now()}`;
+    const channel = supabase.channel(channelName);
+    channel
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
         () => queryClient.invalidateQueries({ queryKey: ['notifications', user.id] })
-      ).subscribe();
+      )
+      .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, queryClient]);
+  }, [user?.id, queryClient]);
 
   const markReadMutation = useMutation({
     mutationFn: async (id: string) => {
