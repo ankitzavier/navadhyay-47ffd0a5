@@ -8,7 +8,8 @@ export function useLibrary() {
   return useQuery({
     queryKey: ['library', user?.id],
     retry: 1,
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 30, // 30 seconds — avoid stale cache after onboarding
+    refetchOnMount: 'always' as const,
     queryFn: async () => {
       if (!user) return null;
       const { data, error } = await supabase

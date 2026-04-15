@@ -332,9 +332,11 @@ const StudentsList = ({ search }: { search: string }) => {
   );
 };
 
-/* ── Admins List with Verified Toggle ── */
+/* ── Admins List with Verified Toggle + Filters ── */
 const AdminsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
+  const [cityFilter, setCityFilter] = useState('');
+  const [pinFilter, setPinFilter] = useState('');
 
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
@@ -344,7 +346,7 @@ const AdminsList = ({ search }: { search: string }) => {
       const ids = roles.map(r => r.user_id);
       const [profilesRes, librariesRes] = await Promise.all([
         supabase.from('profiles').select('*').in('user_id', ids),
-        supabase.from('libraries').select('id, admin_id, name, business_type, is_verified').in('admin_id', ids),
+        supabase.from('libraries').select('id, admin_id, name, business_type, is_verified, address').in('admin_id', ids),
       ]);
       return (profilesRes.data || []).map(p => ({
         ...p,
@@ -365,11 +367,24 @@ const AdminsList = ({ search }: { search: string }) => {
     onError: () => toast.error('Failed to update'),
   });
 
-  const filtered = admins.filter(a => (a.display_name || '').toLowerCase().includes(search.toLowerCase()));
+  const filtered = admins.filter(a => {
+    const nameMatch = (a.display_name || '').toLowerCase().includes(search.toLowerCase());
+    const cityMatch = !cityFilter || (a.city || '').toLowerCase().includes(cityFilter.toLowerCase()) ||
+      a.libraries.some((l: any) => (l.address || '').toLowerCase().includes(cityFilter.toLowerCase()));
+    const pinMatch = !pinFilter || (a.pin_code || '').includes(pinFilter);
+    return nameMatch && cityMatch && pinMatch;
+  });
+
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {/* Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <Input placeholder="Filter by city..." value={cityFilter} onChange={e => setCityFilter(e.target.value)} className="h-8 text-xs w-40" />
+        <Input placeholder="Pin code..." value={pinFilter} onChange={e => setPinFilter(e.target.value)} className="h-8 text-xs w-28" maxLength={6} />
+        {(cityFilter || pinFilter) && <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setCityFilter(''); setPinFilter(''); }}>Clear</Button>}
+      </div>
       <p className="text-xs text-muted-foreground">{filtered.length} admins found</p>
       {filtered.map(a => (
         <Card key={a.id}>
@@ -380,9 +395,15 @@ const AdminsList = ({ search }: { search: string }) => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
-                <p className="text-[10px] text-muted-foreground">{a.city || '—'}</p>
+                <p className="text-[10px] text-muted-foreground">{a.city || '—'} {a.pin_code ? `• ${a.pin_code}` : ''}</p>
               </div>
-              <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
+              <div className="flex items-center gap-1 shrink-0">
+                <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
+                <Button variant="ghost" size="icon" className="h-7 w-7" title="Send help email"
+                  onClick={() => window.open(`mailto:?subject=Help from Navadhyay Admin&body=Dear ${a.display_name || 'Admin'},`, '_blank')}>
+                  <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
+                </Button>
+              </div>
             </div>
             {/* Libraries with verified toggle */}
             {a.libraries.length > 0 && (
@@ -415,10 +436,13 @@ const AdminsList = ({ search }: { search: string }) => {
   );
 };
 
-/* ── Listings Management ── */
+/* ── Listings Management with Filters ── */
 const ListingsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [selectedListing, setSelectedListing] = useState<any>(null);
+  const [cityFilter, setCityFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState('');
+  const [pinFilter, setPinFilter] = useState('');
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ['master-listings'],
@@ -441,16 +465,27 @@ const ListingsList = ({ search }: { search: string }) => {
     onError: () => toast.error('Failed to delete'),
   });
 
-  const filtered = listings.filter(l =>
-    (l.title || '').toLowerCase().includes(search.toLowerCase()) ||
-    (l.access_code || '').toLowerCase().includes(search.toLowerCase()) ||
-    (l.city || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = listings.filter(l => {
+    const searchMatch = (l.title || '').toLowerCase().includes(search.toLowerCase()) ||
+      (l.access_code || '').toLowerCase().includes(search.toLowerCase()) ||
+      (l.city || '').toLowerCase().includes(search.toLowerCase());
+    const cityMatch = !cityFilter || (l.city || '').toLowerCase().includes(cityFilter.toLowerCase());
+    const areaMatch = !areaFilter || (l.area || '').toLowerCase().includes(areaFilter.toLowerCase());
+    const pinMatch = !pinFilter || (l.pin_code || '').includes(pinFilter);
+    return searchMatch && cityMatch && areaMatch && pinMatch;
+  });
 
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {/* Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <Input placeholder="City..." value={cityFilter} onChange={e => setCityFilter(e.target.value)} className="h-8 text-xs w-32" />
+        <Input placeholder="Area..." value={areaFilter} onChange={e => setAreaFilter(e.target.value)} className="h-8 text-xs w-32" />
+        <Input placeholder="Pin code..." value={pinFilter} onChange={e => setPinFilter(e.target.value)} className="h-8 text-xs w-28" maxLength={6} />
+        {(cityFilter || areaFilter || pinFilter) && <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setCityFilter(''); setAreaFilter(''); setPinFilter(''); }}>Clear</Button>}
+      </div>
       <p className="text-xs text-muted-foreground">{filtered.length} listings found — search by code, title, or city</p>
       {filtered.map(l => (
         <Card key={l.id}>
