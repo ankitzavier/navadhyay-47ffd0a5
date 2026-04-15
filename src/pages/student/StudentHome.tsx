@@ -81,7 +81,7 @@ const getGreeting = () => {
 };
 
 const StudentHome = () => {
-  const { profile, user, refreshProfile } = useAuth();
+  const { profile, user, refreshProfile, activateRole } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -264,14 +264,13 @@ const StudentHome = () => {
 
   const switchRole = async () => {
     if (!user) return;
-    const { data: existing } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
-    const currentRole = existing?.[0]?.role;
-    const newRole = currentRole === 'student' ? 'admin' : 'student';
-    await supabase.from('user_roles').delete().eq('user_id', user.id);
-    await supabase.from('user_roles').insert({ user_id: user.id, role: newRole });
-    localStorage.setItem('navadhyay_active_role', newRole);
-    toast.success(`Switched to ${newRole}. Reloading...`);
-    setTimeout(() => window.location.reload(), 1000);
+    try {
+      await activateRole('admin');
+      toast.success('Opening admin dashboard...');
+      navigate('/dashboard', { replace: true });
+    } catch (err: any) {
+      toast.error(err.message || 'Unable to open admin dashboard');
+    }
   };
 
   return (

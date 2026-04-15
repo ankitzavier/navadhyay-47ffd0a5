@@ -3,6 +3,7 @@ import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
 type AppRole = 'admin' | 'student' | null;
+type UserRole = Exclude<AppRole, null>;
 
 interface Profile {
   display_name: string | null;
@@ -24,9 +25,11 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   role: AppRole;
+  availableRoles: UserRole[];
   profile: Profile | null;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  activateRole: (role: UserRole) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -34,9 +37,11 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   role: null,
+  availableRoles: [],
   profile: null,
   signOut: async () => {},
   refreshProfile: async () => {},
+  activateRole: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -55,6 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState<AppRole>(null);
+  const [availableRoles, setAvailableRoles] = useState<UserRole[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const fetchRoleAndProfile = async (userId: string) => {
@@ -71,9 +77,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
       ]);
 
-      const availableRoles = (rolesRes.data || [])
+      const nextAvailableRoles = (rolesRes.data || [])
         .map(({ role }) => role as AppRole)
         .filter((value): value is Exclude<AppRole, null> => value === 'admin' || value === 'student');
+      setAvailableRoles(nextAvailableRoles);
+
       const activeRole = localStorage.getItem('navadhyay_active_role');
       const preferredRole =
         pendingRole === 'admin' || pendingRole === 'student'
@@ -81,9 +89,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : activeRole === 'admin' || activeRole === 'student'
             ? activeRole
             : null;
-      const nextRole = preferredRole && availableRoles.includes(preferredRole)
+      const nextRole = preferredRole && nextAvailableRoles.includes(preferredRole)
         ? preferredRole
-        : availableRoles[0] ?? null;
+        : nextAvailableRoles.length === 1
+          ? nextAvailableRoles[0]
+          : null;
 
       setRole(nextRole);
 
@@ -132,6 +142,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }, 0);
       } else {
         setRole(null);
+        setAvailableRoles([]);
         setProfile(null);
         setLoading(false);
       }
@@ -158,16 +169,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await fetchRoleAndProfile(user.id);
   };
 
+  const activateRole = async (nextRole: UserRole) => {
+    if (!user) return;
+
+    await assignRole(nextRole);
+    localStorage.setItem('navadhyay_active_role', nextRole);
+    setRole(nextRole);
+    await fetchRoleAndProfile(user.id);
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     localStorage.removeItem('navadhyay_active_role');
     localStorage.removeItem('navadhyay_pending_role');
     setRole(null);
+    setAvailableRoles([]);
     setProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, loading, role, profile, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ session, user, loading, role, availableRoles, profile, signOut, refreshProfile, activateRole }}>
       {children}
     </AuthContext.Provider>
   );

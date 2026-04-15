@@ -1,14 +1,31 @@
+import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, BookOpen, Share2, Coins } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, BookOpen, Share2, Coins, Building2, Loader2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 const StudentMore = () => {
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, availableRoles, activateRole } = useAuth();
   const navigate = useNavigate();
+  const [openingAdmin, setOpeningAdmin] = useState(false);
+
+  const hasAdminAccess = availableRoles.includes('admin');
+
+  const openAdminDashboard = async () => {
+    setOpeningAdmin(true);
+    try {
+      await activateRole('admin');
+      toast.success(hasAdminAccess ? 'Opening admin dashboard...' : 'Starting admin setup...');
+      navigate('/dashboard', { replace: true });
+    } catch (err: any) {
+      toast.error(err.message || 'Unable to open admin dashboard');
+    } finally {
+      setOpeningAdmin(false);
+    }
+  };
 
   const tools = [
     { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => navigate('/student/notes') },
@@ -76,6 +93,19 @@ const StudentMore = () => {
               <p className="text-xs text-muted-foreground">Share & earn level boosts together</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm mb-6">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Building2 className="w-4 h-4 text-accent" /></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground">{hasAdminAccess ? 'Open Admin Dashboard' : 'Start Admin Setup'}</p>
+              <p className="text-xs text-muted-foreground">{hasAdminAccess ? 'Switch to your admin panel instantly' : 'Create or open your library/admin side'}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={openAdminDashboard} disabled={openingAdmin}>
+              {openingAdmin ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Open'}
+            </Button>
           </CardContent>
         </Card>
 
