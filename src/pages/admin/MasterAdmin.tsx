@@ -213,8 +213,10 @@ const MasterAdmin = () => {
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
         <DialogContent className="max-w-xs">
           <DialogHeader><DialogTitle>More Options</DialogTitle></DialogHeader>
+          <DialogDescription className="sr-only">Additional navigation options</DialogDescription>
           <div className="space-y-2 mt-2">
             {[
+              { key: 'listings' as TabKey, label: 'Listings', icon: ClipboardList },
               { key: 'earn-apps' as TabKey, label: 'Earn Apps', icon: Coins },
               { key: 'reviews' as TabKey, label: 'Reviews', icon: MessageSquare },
             ].map(item => (
