@@ -400,8 +400,13 @@ const StudentHome = () => {
         </div>
       )}
 
+      {/* Desktop 2-column grid wrapper */}
+      <div className="max-w-5xl mx-auto md:grid md:grid-cols-5 md:gap-6 px-4">
+        {/* Left column — discovery & listings */}
+        <div className="md:col-span-3">
+
       {/* Find Your Need */}
-      <div className="px-4 mt-4 max-w-5xl mx-auto">
+      <div className="mt-4">
         <h2 className="text-sm font-semibold text-foreground mb-2">Find Your Need</h2>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
