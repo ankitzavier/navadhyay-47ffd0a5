@@ -22,11 +22,12 @@ import { toast } from 'sonner';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'students' | 'admins' | 'listings' | 'earn-apps' | 'reviews' | 'more';
+type TabKey = 'students' | 'admins' | 'coaching' | 'listings' | 'earn-apps' | 'reviews' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'coaching', label: 'Coaching Centers', icon: Settings },
   { key: 'listings', label: 'Listings', icon: ClipboardList },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
   { key: 'reviews', label: 'Reviews', icon: MessageSquare },
@@ -35,7 +36,7 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
-  { key: 'listings', label: 'Listings', icon: ClipboardList },
+  { key: 'coaching', label: 'Coaching', icon: Settings },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
 
@@ -45,7 +46,6 @@ const MasterAdmin = () => {
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
-  const [addCoachingOpen, setAddCoachingOpen] = useState(false);
   const isMobile = useIsMobile();
 
   if (!user || user.email !== MASTER_EMAIL) {
@@ -76,6 +76,7 @@ const MasterAdmin = () => {
     switch (activeTab) {
       case 'students': return <StudentsList search={search} />;
       case 'admins': return <AdminsList search={search} />;
+      case 'coaching': return <CoachingList search={search} userId={user.id} />;
       case 'listings': return <ListingsList search={search} />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'reviews': return <ReviewsList search={search} />;
@@ -125,7 +126,7 @@ const MasterAdmin = () => {
 
           {/* Quick actions */}
           <div className="p-3 space-y-1 border-t border-border">
-            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setAddCoachingOpen(true)}>
+            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setActiveTab('coaching')}>
               <Plus className="w-3.5 h-3.5" /> Add Coaching Center
             </Button>
             <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={shareInvite}>
@@ -157,7 +158,6 @@ const MasterAdmin = () => {
           </main>
         </div>
 
-        <AddCoachingDialog open={addCoachingOpen} onOpenChange={setAddCoachingOpen} userId={user.id} />
       </div>
     );
   }
@@ -174,7 +174,7 @@ const MasterAdmin = () => {
             <h1 className="text-base font-bold text-foreground">Master Admin</h1>
             <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setAddCoachingOpen(true)}>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setActiveTab('coaching')}>
             <Plus className="w-4 h-4 text-accent" />
           </Button>
           <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
@@ -211,8 +211,10 @@ const MasterAdmin = () => {
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
         <DialogContent className="max-w-xs">
           <DialogHeader><DialogTitle>More Options</DialogTitle></DialogHeader>
+          <DialogDescription className="sr-only">Additional navigation options</DialogDescription>
           <div className="space-y-2 mt-2">
             {[
+              { key: 'listings' as TabKey, label: 'Listings', icon: ClipboardList },
               { key: 'earn-apps' as TabKey, label: 'Earn Apps', icon: Coins },
               { key: 'reviews' as TabKey, label: 'Reviews', icon: MessageSquare },
             ].map(item => (
@@ -236,65 +238,11 @@ const MasterAdmin = () => {
         </DialogContent>
       </Dialog>
 
-      <AddCoachingDialog open={addCoachingOpen} onOpenChange={setAddCoachingOpen} userId={user.id} />
+      
     </div>
   );
 };
 
-/* ── Add Coaching Center Dialog (Master Admin only) ── */
-const AddCoachingDialog = ({ open, onOpenChange, userId }: { open: boolean; onOpenChange: (v: boolean) => void; userId: string }) => {
-  const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: '', address: '', monthly_rate: '', total_seats: '20' });
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (!form.name.trim()) { toast.error('Name is required'); return; }
-    setSaving(true);
-    try {
-      const { error } = await supabase.from('libraries').insert({
-        admin_id: userId,
-        name: form.name.trim(),
-        address: form.address.trim() || null,
-        business_type: 'coaching',
-        monthly_rate: parseFloat(form.monthly_rate) || 0,
-        total_seats: parseInt(form.total_seats) || 20,
-        pricing_model: 'monthly',
-      } as any);
-      if (error) throw error;
-      toast.success('Coaching center added!');
-      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
-      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
-      setForm({ name: '', address: '', monthly_rate: '', total_seats: '20' });
-      onOpenChange(false);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to add');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Plus className="w-4 h-4 text-accent" /> Add Coaching Center</DialogTitle>
-          <DialogDescription>Only master admin can add coaching centers for privacy & revision.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 mt-2">
-          <div><Label>Coaching Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., Elite Coaching" className="mt-1" /></div>
-          <div><Label>Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>Monthly Fee (₹)</Label><Input type="number" value={form.monthly_rate} onChange={e => setForm({ ...form, monthly_rate: e.target.value })} placeholder="1500" className="mt-1" /></div>
-            <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={e => setForm({ ...form, total_seats: e.target.value })} placeholder="20" className="mt-1" /></div>
-          </div>
-          <Button className="w-full" onClick={handleSave} disabled={saving || !form.name.trim()}>
-            {saving ? 'Adding...' : 'Add Coaching Center'}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
 
 /* ── Stats Cards ── */
 const StatsCards = () => {
@@ -949,6 +897,157 @@ const ReviewsList = ({ search }: { search: string }) => {
         </Card>
       ))}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No reviews found</p>}
+    </div>
+  );
+};
+
+/* ── Coaching Centers Management ── */
+const CoachingList = ({ search, userId }: { search: string; userId: string }) => {
+  const queryClient = useQueryClient();
+  const [addOpen, setAddOpen] = useState(false);
+  const [editItem, setEditItem] = useState<any>(null);
+  const [nameFilter, setNameFilter] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [form, setForm] = useState({ name: '', address: '', monthly_rate: '', total_seats: '20' });
+
+  const { data: coaching = [], isLoading } = useQuery({
+    queryKey: ['master-coaching'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data } = await supabase.from('libraries').select('*').eq('business_type', 'coaching').order('created_at', { ascending: false });
+      return data || [];
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!form.name.trim()) throw new Error('Name required');
+      if (editItem) {
+        const { error } = await supabase.from('libraries').update({
+          name: form.name.trim(), address: form.address.trim() || null,
+          monthly_rate: parseFloat(form.monthly_rate) || 0, total_seats: parseInt(form.total_seats) || 20,
+        }).eq('id', editItem.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('libraries').insert({
+          admin_id: userId, name: form.name.trim(), address: form.address.trim() || null,
+          business_type: 'coaching', monthly_rate: parseFloat(form.monthly_rate) || 0,
+          total_seats: parseInt(form.total_seats) || 20, pricing_model: 'monthly',
+        } as any);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success(editItem ? 'Updated!' : 'Coaching center added!');
+      queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      resetForm();
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('libraries').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Coaching center deleted');
+      queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+    },
+    onError: () => toast.error('Failed to delete'),
+  });
+
+  const resetForm = () => {
+    setForm({ name: '', address: '', monthly_rate: '', total_seats: '20' });
+    setEditItem(null);
+    setAddOpen(false);
+  };
+
+  const openEdit = (item: any) => {
+    setEditItem(item);
+    setForm({ name: item.name, address: item.address || '', monthly_rate: String(item.monthly_rate || ''), total_seats: String(item.total_seats || 20) });
+    setAddOpen(true);
+  };
+
+  const filtered = coaching.filter(c => {
+    const searchMatch = c.name.toLowerCase().includes(search.toLowerCase()) || (c.address || '').toLowerCase().includes(search.toLowerCase());
+    const nameMatch = !nameFilter || c.name.toLowerCase().includes(nameFilter.toLowerCase());
+    const locMatch = !locationFilter || (c.address || '').toLowerCase().includes(locationFilter.toLowerCase());
+    return searchMatch && nameMatch && locMatch;
+  });
+
+  if (isLoading) return <SkeletonList />;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted-foreground">{filtered.length} coaching centers</p>
+        <Button size="sm" onClick={() => { resetForm(); setAddOpen(true); }} className="text-xs h-7 gap-1"><Plus className="w-3 h-3" /> Add Center</Button>
+      </div>
+      
+      {/* Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <Input placeholder="Filter by name..." value={nameFilter} onChange={e => setNameFilter(e.target.value)} className="h-8 text-xs w-40" />
+        <Input placeholder="Filter by location..." value={locationFilter} onChange={e => setLocationFilter(e.target.value)} className="h-8 text-xs w-40" />
+        {(nameFilter || locationFilter) && <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setLocationFilter(''); }}>Clear</Button>}
+      </div>
+
+      {filtered.map(c => (
+        <Card key={c.id}>
+          <CardContent className="p-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+                <Settings className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-semibold text-foreground truncate">{c.name}</p>
+                  {c.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
+                </div>
+                <p className="text-[10px] text-muted-foreground truncate">{c.address || 'No address'}</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <Badge variant="secondary" className="text-[9px]">₹{c.monthly_rate}/mo</Badge>
+                  <Badge variant="outline" className="text-[9px]">{c.total_seats} seats</Badge>
+                  <span className="text-[10px] text-muted-foreground">{new Date(c.created_at).toLocaleDateString()}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)}>
+                  <Edit2 className="w-3.5 h-3.5" />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                  onClick={() => { if (confirm(`Delete "${c.name}"?`)) deleteMutation.mutate(c.id); }}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No coaching centers found</p>}
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={addOpen} onOpenChange={(open) => { if (!open) resetForm(); setAddOpen(open); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Plus className="w-4 h-4 text-accent" /> {editItem ? 'Edit' : 'Add'} Coaching Center</DialogTitle>
+            <DialogDescription>Only master admin can add/manage coaching centers.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <div><Label>Coaching Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., Elite Coaching" className="mt-1" /></div>
+            <div><Label>Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label>Monthly Fee (₹)</Label><Input type="number" value={form.monthly_rate} onChange={e => setForm({ ...form, monthly_rate: e.target.value })} placeholder="1500" className="mt-1" /></div>
+              <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={e => setForm({ ...form, total_seats: e.target.value })} placeholder="20" className="mt-1" /></div>
+            </div>
+            <Button className="w-full" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !form.name.trim()}>
+              {saveMutation.isPending ? 'Saving...' : editItem ? 'Update Center' : 'Add Coaching Center'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import AdminLayout from '@/components/AdminLayout';
-import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft } from 'lucide-react';
+import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
@@ -23,10 +23,11 @@ const Scanner = () => {
   const mode = isEntryMode ? 'entry' : 'exit';
   const [scanResult, setScanResult] = useState<any>(null);
   const [manualCode, setManualCode] = useState('');
-  const [useManual, setUseManual] = useState(true);
+  const [inputMode, setInputMode] = useState<'manual' | 'camera'>('manual');
   const [processing, setProcessing] = useState(false);
   const [showMasterQR, setShowMasterQR] = useState(false);
   const scannerRef = useRef<HTMLDivElement>(null);
+  const html5QrCodeRef = useRef<any>(null);
 
   const processCode = async (code: string) => {
     if (!library || processing) return;
@@ -41,7 +42,6 @@ const Scanner = () => {
         await supabase.from('attendance_logs').insert({ member_id: member.id, library_id: library.id, seat_number: seat?.seat_number ?? null });
         if (seat) { await supabase.from('seats').update({ is_occupied: true, current_member_id: member.id }).eq('id', seat.id); }
         setScanResult({ success: true, message: `${member.name} checked in`, detail: seat ? `Seat #${seat.seat_number}` : 'No seat assigned' });
-        // Auto-switch to exit mode after successful entry
         setIsEntryMode(false);
       } else {
         const { data: log } = await supabase.from('attendance_logs').select('*').eq('member_id', member.id).is('exit_time', null).maybeSingle();
@@ -60,18 +60,42 @@ const Scanner = () => {
     } catch (err: any) { setScanResult({ success: false, message: err.message }); } finally { setProcessing(false); }
   };
 
+  // Camera scanner effect
   useEffect(() => {
-    if (useManual || !scannerRef.current) return;
-    let html5QrCode: any;
+    if (inputMode !== 'camera' || !scannerRef.current) return;
+    let cancelled = false;
     const initScanner = async () => {
       const { Html5Qrcode } = await import('html5-qrcode');
-      html5QrCode = new Html5Qrcode('qr-reader');
-      try { await html5QrCode.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } }, (text: string) => { html5QrCode.stop(); processCode(text); }, () => {}); }
-      catch { toast.error('Camera access denied. Use manual entry.'); setUseManual(true); }
+      if (cancelled) return;
+      const scanner = new Html5Qrcode('qr-reader');
+      html5QrCodeRef.current = scanner;
+      try {
+        await scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          (text: string) => {
+            try { scanner.stop().catch(() => {}); } catch {}
+            html5QrCodeRef.current = null;
+            processCode(text);
+            setInputMode('manual');
+          },
+          () => {}
+        );
+      } catch {
+        toast.error('Camera access denied. Use manual entry.');
+        setInputMode('manual');
+      }
     };
     initScanner();
-    return () => { try { html5QrCode?.getState?.() === 2 && html5QrCode?.stop?.().catch(() => {}); } catch {} };
-  }, [useManual, library]);
+    return () => {
+      cancelled = true;
+      const s = html5QrCodeRef.current;
+      if (s) {
+        try { s.getState?.() === 2 && s.stop?.().catch(() => {}); } catch {}
+        html5QrCodeRef.current = null;
+      }
+    };
+  }, [inputMode, library]);
 
   return (
     <AdminLayout title={mode === 'entry' ? 'Scan Entry' : 'Scan Exit'}>
@@ -79,17 +103,21 @@ const Scanner = () => {
         <div className="flex items-center gap-3 mb-6 md:hidden">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Scanner</h1>
-          <Button variant="outline" size="sm" onClick={() => setUseManual(!useManual)} className="gap-1">
-            {useManual ? <ScanLine className="w-4 h-4" /> : <Keyboard className="w-4 h-4" />}
-            {useManual ? 'Camera' : 'Manual'}
-          </Button>
         </div>
         <div className="hidden md:flex justify-between mb-4">
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1"><ArrowLeft className="w-4 h-4" /> Back</Button>
-          <Button variant="outline" size="sm" onClick={() => setUseManual(!useManual)} className="gap-1">
-            {useManual ? <ScanLine className="w-4 h-4" /> : <Keyboard className="w-4 h-4" />}
-            {useManual ? 'Camera' : 'Manual'}
-          </Button>
+        </div>
+
+        {/* Input Mode Toggle: Manual / Camera */}
+        <div className="flex gap-2 mb-4">
+          <button onClick={() => setInputMode('manual')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${inputMode === 'manual' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <Keyboard className="w-4 h-4" /> Manual Code
+          </button>
+          <button onClick={() => setInputMode('camera')}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${inputMode === 'camera' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <Camera className="w-4 h-4" /> Camera Scan
+          </button>
         </div>
 
         {/* Entry/Exit Toggle */}
@@ -97,7 +125,7 @@ const Scanner = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                {isEntryMode ? <LogIn className="w-5 h-5 text-success" /> : <LogOut className="w-5 h-5 text-destructive" />}
+                {isEntryMode ? <LogIn className="w-5 h-5 text-green-500" /> : <LogOut className="w-5 h-5 text-destructive" />}
                 <div>
                   <p className="font-medium text-foreground text-sm">{isEntryMode ? 'Entry Mode' : 'Exit Mode'}</p>
                   <p className="text-[10px] text-muted-foreground">{isEntryMode ? 'Scanning for check-in' : 'Scanning for check-out'}</p>
@@ -132,22 +160,35 @@ const Scanner = () => {
           </CardContent>
         </Card>
 
-        {useManual ? (
+        {/* Manual Input */}
+        {inputMode === 'manual' && (
           <Card className="border-0 shadow-sm mb-6"><CardContent className="p-4 space-y-3">
             <p className="text-sm text-muted-foreground">Enter member's unique code:</p>
             <div className="flex gap-2">
-              <Input value={manualCode} onChange={(e) => setManualCode(e.target.value)} placeholder="e.g., a1b2c3d4" className="h-12 font-mono" />
+              <Input value={manualCode} onChange={(e) => setManualCode(e.target.value)} placeholder="e.g., a1b2c3d4" className="h-12 font-mono"
+                onKeyDown={(e) => { if (e.key === 'Enter' && manualCode) processCode(manualCode); }} />
               <Button className="h-12 px-6" onClick={() => { if (manualCode) processCode(manualCode); }} disabled={processing || !manualCode}>Go</Button>
             </div>
           </CardContent></Card>
-        ) : (
-          <Card className="border-0 shadow-sm mb-6 overflow-hidden"><CardContent className="p-0"><div id="qr-reader" ref={scannerRef} className="w-full" /></CardContent></Card>
+        )}
+
+        {/* Camera View */}
+        {inputMode === 'camera' && (
+          <Card className="border-0 shadow-sm mb-6 overflow-hidden">
+            <CardContent className="p-0">
+              <div className="p-3 bg-muted/50 flex items-center justify-between">
+                <p className="text-sm font-medium text-foreground">Point camera at member's QR</p>
+                <Button variant="ghost" size="sm" onClick={() => setInputMode('manual')}>Close</Button>
+              </div>
+              <div id="qr-reader" ref={scannerRef} className="w-full" />
+            </CardContent>
+          </Card>
         )}
 
         {scanResult && (
-          <Card className={`border-0 shadow-sm animate-fade-in ${scanResult.success ? 'bg-success/5' : 'bg-destructive/5'}`}>
+          <Card className={`border-0 shadow-sm animate-fade-in ${scanResult.success ? 'bg-green-500/5' : 'bg-destructive/5'}`}>
             <CardContent className="p-6 text-center">
-              {scanResult.success ? <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-3" /> : <XCircle className="w-12 h-12 text-destructive mx-auto mb-3" />}
+              {scanResult.success ? <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" /> : <XCircle className="w-12 h-12 text-destructive mx-auto mb-3" />}
               <p className="text-lg font-semibold text-foreground">{scanResult.message}</p>
               {scanResult.detail && <p className="text-sm text-muted-foreground mt-1">{scanResult.detail}</p>}
               <Button variant="outline" className="mt-4" onClick={() => { setScanResult(null); setManualCode(''); }}>Scan Another</Button>

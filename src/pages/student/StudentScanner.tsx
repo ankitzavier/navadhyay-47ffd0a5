@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { QRCodeSVG } from 'qrcode.react';
-import { ScanLine, Clock, BookOpen, Loader2, ArrowLeft, Camera, QrCode } from 'lucide-react';
+import { Clock, BookOpen, Loader2, ArrowLeft, Camera, QrCode, LogIn, LogOut } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/hooks/usePullToRefresh';
@@ -20,7 +22,9 @@ const StudentScanner = () => {
   const [selectedMembership, setSelectedMembership] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [showQR, setShowQR] = useState(false);
+  const [isEntryMode, setIsEntryMode] = useState(true);
   const scannerRef = useRef<HTMLDivElement>(null);
+  const html5QrCodeRef = useRef<any>(null);
 
   const { data: memberships, isLoading } = useQuery({
     queryKey: ['student-memberships-scanner', user?.id],
@@ -59,10 +63,13 @@ const StudentScanner = () => {
 
   const isCheckedIn = !!openAttendance;
 
-  // Handle scanning admin's master QR
+  // Sync entry/exit toggle with actual status
+  useEffect(() => {
+    setIsEntryMode(!isCheckedIn);
+  }, [isCheckedIn]);
+
   const handleScanResult = async (scannedText: string) => {
     if (!activeMembership) return;
-    // Expect format: smartlib:<library_id>
     const match = scannedText.match(/^navadhyay:(.+)$/);
     if (!match) { toast.error('Invalid QR code'); return; }
     const libraryId = match[1];
@@ -72,7 +79,7 @@ const StudentScanner = () => {
       .eq('unique_code', activeMembership.unique_code).eq('library_id', libraryId).maybeSingle();
     if (!member) { toast.error('Member record not found. Contact library admin.'); return; }
 
-    if (isCheckedIn && openAttendance) {
+    if (!isEntryMode && openAttendance) {
       // Check out
       const now = new Date();
       const entry = new Date(openAttendance.entry_time);
@@ -98,18 +105,31 @@ const StudentScanner = () => {
 
   useEffect(() => {
     if (!showCamera || !scannerRef.current) return;
-    let html5QrCode: any;
+    let cancelled = false;
     const initScanner = async () => {
       const { Html5Qrcode } = await import('html5-qrcode');
-      html5QrCode = new Html5Qrcode('student-qr-reader');
+      if (cancelled) return;
+      const scanner = new Html5Qrcode('student-qr-reader');
+      html5QrCodeRef.current = scanner;
       try {
-        await html5QrCode.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } },
-          (text: string) => { html5QrCode.stop(); handleScanResult(text); }, () => {});
+        await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } },
+          (text: string) => {
+            try { scanner.stop().catch(() => {}); } catch {}
+            html5QrCodeRef.current = null;
+            handleScanResult(text);
+          }, () => {});
       } catch { toast.error('Camera access denied'); setShowCamera(false); }
     };
     initScanner();
-    return () => { try { html5QrCode?.getState?.() === 2 && html5QrCode?.stop?.().catch(() => {}); } catch {} };
-  }, [showCamera, activeMembership, isCheckedIn]);
+    return () => {
+      cancelled = true;
+      const s = html5QrCodeRef.current;
+      if (s) {
+        try { s.getState?.() === 2 && s.stop?.().catch(() => {}); } catch {}
+        html5QrCodeRef.current = null;
+      }
+    };
+  }, [showCamera, activeMembership, isEntryMode]);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -145,6 +165,25 @@ const StudentScanner = () => {
               </div>
             )}
 
+            {/* Entry/Exit Toggle - same as admin */}
+            <Card className="border-0 shadow-sm mb-4">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {isEntryMode ? <LogIn className="w-5 h-5 text-green-500" /> : <LogOut className="w-5 h-5 text-destructive" />}
+                    <div>
+                      <p className="font-medium text-foreground text-sm">{isEntryMode ? 'Entry Mode' : 'Exit Mode'}</p>
+                      <p className="text-[10px] text-muted-foreground">{isEntryMode ? 'Scan to check in' : 'Scan to check out'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs text-muted-foreground">{isEntryMode ? 'Entry' : 'Exit'}</Label>
+                    <Switch checked={!isEntryMode} onCheckedChange={(checked) => setIsEntryMode(!checked)} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Status Card */}
             <Card className="border-0 shadow-lg overflow-hidden mb-4">
               <div className={`p-4 ${isCheckedIn ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 'bg-gradient-to-r from-accent to-accent/80'}`}>
@@ -166,10 +205,9 @@ const StudentScanner = () => {
                   </div>
                 )}
 
-                {/* Scan Button */}
-                <Button className="w-full h-14 text-base gap-2" variant={isCheckedIn ? 'destructive' : 'default'} onClick={() => setShowCamera(true)}>
+                <Button className="w-full h-14 text-base gap-2" variant={!isEntryMode ? 'destructive' : 'default'} onClick={() => setShowCamera(true)}>
                   <Camera className="w-5 h-5" />
-                  {isCheckedIn ? 'Scan to Check Out' : 'Scan Library QR to Check In'}
+                  {isEntryMode ? 'Scan Library QR to Check In' : 'Scan to Check Out'}
                 </Button>
               </CardContent>
             </Card>
