@@ -1,50 +1,51 @@
 
 
-# Fix Plan: Admin Flow, Auth UX, and Google Login
+# Master Admin Redesign & Verified Badge Control
 
-## Problems Identified
+## What We're Building
 
-1. **App stuck on loading spinner** — The session replay shows an infinite loading spinner at `/`. The `AppRoutes` component waits for `loading` from `AuthContext`, which may never resolve if `fetchRoleAndProfile` fails silently or hangs.
-
-2. **Role selection toggle is too small and easy to miss** — The "I am a Student / Admin" toggle at the top of the Auth page is a tiny pill that users overlook. They sign up without noticing it, end up as the wrong role.
-
-3. **Admin dashboard not loading on desktop** — `AdminRoute` waits for both `authLoading` AND `libLoading` (useLibrary). If the library query takes too long or errors, users see an infinite spinner.
-
-4. **Google login issues on some devices** — The OAuth flow uses `lovable.auth.signInWithOAuth` but the redirect may fail on certain browsers/devices.
+1. **Master Admin page redesign** — Professional desktop layout with sidebar navigation and mobile bottom nav
+2. **Verified badge control** — Only master admin can grant the verified star to libraries/hostels/PGs (not automatic)
+3. **Listings management** — Search by unique code, block/delete bad listings
+4. **Admin services tab** — View all admin-listed libraries with option to manage
+5. **Mobile navigation** — Bottom nav with 4 tabs + "More" for master admin
 
 ---
 
 ## Changes
 
-### 1. Fix Loading State — Add Timeout & Error Handling
-**File: `src/contexts/AuthContext.tsx`**
-- Add a safety timeout (8 seconds) to `fetchRoleAndProfile` — if it doesn't resolve, stop loading and show the app anyway
-- Add try/catch around the fetch so errors don't leave the app stuck on loading forever
-- Log errors to console for debugging
+### 1. Database: Add `is_verified` column to `libraries` table
+- Migration: `ALTER TABLE libraries ADD COLUMN is_verified boolean DEFAULT false;`
+- Master admin toggles this flag; only verified libraries show the star badge in student search
 
-### 2. Redesign Auth Page — Make Role Selection Unmissable
-**File: `src/pages/Auth.tsx`**
-- Move the role selection ABOVE the card, make it full-width with large cards (not a tiny toggle)
-- Show two big tappable cards: 🎓 "I'm a Student" and 🏢 "I'm an Admin/Owner" with clear descriptions
-- Only show the login/signup form AFTER a role is selected
-- Make the selected role visually prominent with a colored border and checkmark
-- Add a "Login" vs "Sign Up" toggle that's more visible (currently at bottom, easy to miss)
+### 2. Redesign Master Admin Page (`src/pages/admin/MasterAdmin.tsx`)
+- **Desktop**: 2-column layout — left sidebar nav (Students, Admins, Listings, Apps, Reviews, More) + right content area
+- **Mobile**: Keep current tab layout but add bottom nav with 4 main tabs + "More"
+- **Tabs update**: Add "Listings" tab to manage all listings (search by `access_code`, block/delete)
+- **Admins tab**: Add "Verify" toggle button next to each admin's library to grant/revoke verified star
+- **Stats cards**: Add Libraries count and Listings count
+- **Search**: Support searching by unique code (`access_code`) in listings tab
 
-### 3. Fix Admin Route Loading
-**File: `src/App.tsx`**
-- In `AdminRoute`: if `useLibrary` errors out (not just loading), redirect to onboarding instead of showing infinite spinner
-- Add error state handling to `useLibrary` query
+### 3. Verified Badge in Student Search (`src/pages/student/StudentSearch.tsx`)
+- Change the star badge logic: only show if `library.is_verified === true` (fetched from DB)
+- Remove the current automatic star that shows on all libraries
 
-### 4. Fix Google Login Reliability
-**File: `src/pages/Auth.tsx`**
-- Add error handling around the Google OAuth call with user-friendly error messages
-- Ensure `redirect_uri` uses `window.location.origin` correctly
-- Add a retry mechanism if the OAuth popup/redirect fails
+### 4. Listings Management Tab (inside MasterAdmin)
+- Fetch all listings with user info
+- Show `access_code` prominently for each listing
+- Search by code, title, or city
+- Actions: View details dialog, Delete listing
+- Show listing owner info
 
-### 5. Admin Dashboard Desktop — Fix Sidebar Navigation
-**File: `src/components/AdminSidebar.tsx`**
-- Verify all nav links match actual routes in App.tsx
-- Ensure the sidebar renders properly on desktop (not collapsed by default)
+### 5. Admin Libraries Management
+- In "Admins" tab, show each admin's libraries
+- Add a toggle to mark library as verified/unverified
+- Master admin can also add coaching centers directly (insert into `libraries` with `business_type = 'coaching'`)
+
+### 6. Mobile Bottom Nav for Master Admin
+- Only shows when user is master admin on `/master-admin`
+- 4 tabs: Students, Admins, Listings, More
+- "More" opens Apps, Reviews, Settings sub-options
 
 ---
 
@@ -52,9 +53,7 @@
 
 | File | Change |
 |------|--------|
-| `src/contexts/AuthContext.tsx` | Add timeout + try/catch to `fetchRoleAndProfile` to prevent infinite loading |
-| `src/pages/Auth.tsx` | Redesign: large role cards above form, clearer Login/Signup toggle, better error handling for Google |
-| `src/App.tsx` | Handle `useLibrary` error state in `AdminRoute`, not just loading |
-| `src/components/AdminSidebar.tsx` | Verify all route links are correct |
-| `src/hooks/useLibrary.ts` | Add retry: false and proper error handling |
+| Migration | Add `is_verified boolean DEFAULT false` to `libraries` table |
+| `src/pages/admin/MasterAdmin.tsx` | Full redesign: desktop sidebar + mobile bottom nav, add Listings tab, verified toggle in Admins tab |
+| `src/pages/student/StudentSearch.tsx` | Show verified star only when `is_verified = true` |
 
