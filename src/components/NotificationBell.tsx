@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { Bell } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 const NotificationBell = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const instanceId = useId().replace(/:/g, '-');
 
   const { data: notifications } = useQuery({
     queryKey: ['notifications', user?.id],
@@ -24,18 +25,39 @@ const NotificationBell = () => {
     enabled: !!user,
   });
 
-  // Realtime subscription
   useEffect(() => {
-    if (!user) return;
-    const channelName = `notifications-bell-${user.id}-${Date.now()}`;
+    if (!user?.id) return;
+
+    const channelName = `notifications-bell-${user.id}-${instanceId}`;
+    const existingChannel = supabase
+      .getChannels()
+      .find((channel) => channel.topic === `realtime:${channelName}`);
+
+    if (existingChannel) {
+      supabase.removeChannel(existingChannel);
+    }
+
     const channel = supabase.channel(channelName);
-    channel
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
-        () => queryClient.invalidateQueries({ queryKey: ['notifications', user.id] })
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [user?.id, queryClient]);
+
+    channel.on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${user.id}`,
+      },
+      () => {
+        queryClient.invalidateQueries({ queryKey: ['notifications', user.id] });
+      }
+    );
+
+    channel.subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, instanceId, queryClient]);
 
   const markReadMutation = useMutation({
     mutationFn: async (id: string) => {
