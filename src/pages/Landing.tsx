@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { BookOpen, Users, ScanLine, BarChart3, Shield, Zap, Search, Building2, Home, ArrowRight, CheckCircle, XCircle, Star, GraduationCap, PenLine, MessageCircle, Smartphone, Instagram, Twitter, Youtube, Linkedin, Loader2, Mail } from 'lucide-react';
-import { motion, useInView } from 'framer-motion';
+import { BookOpen, Users, ScanLine, BarChart3, Shield, Zap, Search, Building2, Home, ArrowRight, CheckCircle, XCircle, Star, GraduationCap, PenLine, MessageCircle, Smartphone, Instagram, Twitter, Youtube, Linkedin, Loader2, Mail, Menu, X, Moon, Sun } from 'lucide-react';
+import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useTheme } from '@/contexts/ThemeContext';
 import heroImg from '@/assets/hero-students.jpg';
 import problemStudentImg from '@/assets/problem-student.jpg';
 import problemAdminImg from '@/assets/problem-admin.jpg';
@@ -74,80 +75,43 @@ const MasterAdminLogin = () => {
 
   const handleSendCode = async () => {
     setSending(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: MASTER_EMAIL,
-    });
+    const { error } = await supabase.auth.signInWithOtp({ email: MASTER_EMAIL });
     setSending(false);
-    if (error) {
-      toast.error(error.message);
-    } else {
-      setCodeSent(true);
-      toast.success('Login code sent to ' + MASTER_EMAIL);
-    }
+    if (error) { toast.error(error.message); } else { setCodeSent(true); toast.success('Login code sent to ' + MASTER_EMAIL); }
   };
 
   const handleVerifyCode = async () => {
     setVerifying(true);
-    const { data, error } = await supabase.auth.verifyOtp({
-      email: MASTER_EMAIL,
-      token: otp,
-      type: 'email',
-    });
+    const { data, error } = await supabase.auth.verifyOtp({ email: MASTER_EMAIL, token: otp, type: 'email' });
     setVerifying(false);
-    if (error) {
-      toast.error(error.message);
-    } else if (data.session) {
-      toast.success('Welcome, Master Admin!');
-      navigate('/master-admin');
-    }
+    if (error) { toast.error(error.message); } else if (data.session) { toast.success('Welcome, Master Admin!'); navigate('/master-admin'); }
   };
 
   if (!showForm) {
     return (
-      <button
-        onClick={() => setShowForm(true)}
-        className="mt-2 opacity-30 hover:opacity-80 transition-opacity"
-        aria-label="Master Admin"
-        title="Master Admin"
-      >
+      <button onClick={() => setShowForm(true)} className="mt-2 opacity-30 hover:opacity-80 transition-opacity" aria-label="Master Admin" title="Master Admin">
         <Shield className="w-4 h-4 text-muted-foreground" />
       </button>
     );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mt-4 p-4 rounded-xl bg-card border border-border max-w-xs w-full"
-    >
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 p-4 rounded-xl bg-card border border-border max-w-xs w-full">
       <div className="flex items-center gap-2 mb-3">
         <Shield className="w-4 h-4 text-primary" />
         <span className="text-xs font-bold text-foreground">Master Admin</span>
       </div>
       <div className="space-y-2">
-        <Input
-          value={MASTER_EMAIL}
-          readOnly
-          className="text-xs bg-muted"
-        />
+        <Input value={MASTER_EMAIL} readOnly className="text-xs bg-muted" />
         {!codeSent ? (
           <Button size="sm" className="w-full gap-2" onClick={handleSendCode} disabled={sending}>
-            {sending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
-            Get Code
+            {sending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />} Get Code
           </Button>
         ) : (
           <>
-            <Input
-              placeholder="Enter 6-digit code"
-              value={otp}
-              onChange={e => setOtp(e.target.value)}
-              maxLength={6}
-              className="text-xs text-center tracking-widest"
-            />
+            <Input placeholder="Enter 6-digit code" value={otp} onChange={e => setOtp(e.target.value)} maxLength={6} className="text-xs text-center tracking-widest" />
             <Button size="sm" className="w-full gap-2" onClick={handleVerifyCode} disabled={verifying || otp.length < 6}>
-              {verifying ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowRight className="w-3 h-3" />}
-              Login
+              {verifying ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowRight className="w-3 h-3" />} Login
             </Button>
           </>
         )}
@@ -158,6 +122,13 @@ const MasterAdminLogin = () => {
 
 const Landing = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const scrollTo = (id: string) => {
+    setMobileMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -170,13 +141,51 @@ const Landing = () => {
             </div>
             <span className="text-xl font-extrabold text-foreground tracking-tight">Navadhyay</span>
           </div>
-          <div className="flex items-center gap-3">
+
+          {/* Desktop links */}
+          <div className="hidden md:flex items-center gap-6">
+            <button onClick={() => scrollTo('about')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</button>
+            <button onClick={() => scrollTo('features')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">Features</button>
+            <button onClick={() => scrollTo('contact')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</button>
+            <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-muted transition-colors">
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-foreground" /> : <Moon className="w-4 h-4 text-foreground" />}
+            </button>
             <Button variant="ghost" size="sm" onClick={() => navigate('/auth')}>Log in</Button>
             <Button size="sm" className="gap-1.5" onClick={() => navigate('/auth')}>
               Get Started <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>
+
+          {/* Mobile hamburger */}
+          <div className="flex md:hidden items-center gap-2">
+            <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-muted transition-colors">
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-foreground" /> : <Moon className="w-4 h-4 text-foreground" />}
+            </button>
+            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 rounded-lg hover:bg-muted transition-colors">
+              {mobileMenuOpen ? <X className="w-5 h-5 text-foreground" /> : <Menu className="w-5 h-5 text-foreground" />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile menu */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              className="md:hidden border-t border-border bg-background overflow-hidden">
+              <div className="px-4 py-4 space-y-3">
+                <button onClick={() => scrollTo('about')} className="block w-full text-left text-sm text-foreground font-medium py-2">About Us</button>
+                <button onClick={() => scrollTo('features')} className="block w-full text-left text-sm text-foreground font-medium py-2">Features</button>
+                <button onClick={() => scrollTo('contact')} className="block w-full text-left text-sm text-foreground font-medium py-2">Contact</button>
+                <div className="pt-2 space-y-2">
+                  <Button variant="outline" className="w-full" onClick={() => { setMobileMenuOpen(false); navigate('/auth'); }}>Log in</Button>
+                  <Button className="w-full gap-1.5" onClick={() => { setMobileMenuOpen(false); navigate('/auth'); }}>
+                    Get Started <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
 
       {/* Hero */}
@@ -191,8 +200,7 @@ const Landing = () => {
                 <Star className="w-3.5 h-3.5" /> India's Student Super App
               </div>
               <h1 className="text-4xl md:text-[3.25rem] font-extrabold text-foreground leading-[1.15] tracking-tight">
-                Your campus life,
-                <br />
+                Your campus life,<br />
                 <span className="bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">simplified.</span>
               </h1>
               <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-lg leading-relaxed">
@@ -202,7 +210,7 @@ const Landing = () => {
                 <Button size="lg" className="text-base px-8 gap-2 shadow-lg shadow-accent/20" onClick={() => navigate('/auth')}>
                   Get Started Free <ArrowRight className="w-4 h-4" />
                 </Button>
-                <Button size="lg" variant="outline" className="text-base px-8" onClick={() => navigate('/auth?role=student')}>
+                <Button size="lg" variant="outline" className="text-base px-8" onClick={() => navigate('/auth')}>
                   🎓 I'm a Student
                 </Button>
               </div>
@@ -222,8 +230,20 @@ const Landing = () => {
         </div>
       </header>
 
+      {/* About Section */}
+      <section id="about" className="max-w-6xl mx-auto px-4 py-16">
+        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center max-w-2xl mx-auto">
+          <span className="inline-block px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-semibold mb-4">ABOUT US</span>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-4">What is Navadhyay?</h2>
+          <p className="text-muted-foreground leading-relaxed">
+            Navadhyay is India's first student super app that connects students with libraries, hostels, PGs, coaching centers, and more. 
+            For library and coaching owners, it's a powerful management tool with QR attendance, billing, analytics, and member management — all in one place.
+          </p>
+        </motion.div>
+      </section>
+
       {/* For Students heading */}
-      <section className="max-w-6xl mx-auto px-4 pt-20 pb-4">
+      <section id="features" className="max-w-6xl mx-auto px-4 pt-10 pb-4">
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center">
           <span className="inline-block px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-semibold mb-4">FOR STUDENTS</span>
           <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-3">Everything you need on campus</h2>
@@ -392,13 +412,13 @@ const Landing = () => {
             <Button size="lg" className="text-base px-8 gap-2 shadow-lg shadow-accent/20" onClick={() => navigate('/auth')}>
               Start for Free <ArrowRight className="w-4 h-4" />
             </Button>
-            <Button size="lg" variant="outline" className="text-base px-8" onClick={() => navigate('/auth?role=student')}>🎓 Find Study Spots</Button>
+            <Button size="lg" variant="outline" className="text-base px-8" onClick={() => navigate('/auth')}>🎓 Find Study Spots</Button>
           </div>
         </motion.div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border">
+      <footer id="contact" className="border-t border-border">
         <div className="max-w-6xl mx-auto px-4 py-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div>
@@ -413,47 +433,50 @@ const Landing = () => {
             <div>
               <h4 className="font-semibold text-foreground text-sm mb-3">Product</h4>
               <ul className="space-y-2 text-xs text-muted-foreground">
-                <li className="hover:text-foreground cursor-pointer transition-colors">For Students</li>
-                <li className="hover:text-foreground cursor-pointer transition-colors">For Libraries</li>
-                <li className="hover:text-foreground cursor-pointer transition-colors">Pricing</li>
+                <li className="hover:text-foreground cursor-pointer transition-colors" onClick={() => scrollTo('features')}>For Students</li>
+                <li className="hover:text-foreground cursor-pointer transition-colors" onClick={() => scrollTo('features')}>For Libraries</li>
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-foreground text-sm mb-3">Support</h4>
+              <h4 className="font-semibold text-foreground text-sm mb-3">Company</h4>
               <ul className="space-y-2 text-xs text-muted-foreground">
-                <li className="hover:text-foreground cursor-pointer transition-colors">Help Center</li>
-                <li className="hover:text-foreground cursor-pointer transition-colors">FAQs</li>
-                <li className="hover:text-foreground cursor-pointer transition-colors">Contact Us</li>
+                <li className="hover:text-foreground cursor-pointer transition-colors" onClick={() => scrollTo('about')}>About Us</li>
+                <li className="hover:text-foreground cursor-pointer transition-colors" onClick={() => scrollTo('contact')}>Contact Us</li>
               </ul>
             </div>
             <div>
               <h4 className="font-semibold text-foreground text-sm mb-3">Legal</h4>
               <ul className="space-y-2 text-xs text-muted-foreground">
-                <li className="hover:text-foreground cursor-pointer transition-colors">Privacy Policy</li>
-                <li className="hover:text-foreground cursor-pointer transition-colors">Terms of Service</li>
+                <li className="hover:text-foreground cursor-pointer transition-colors" onClick={() => navigate('/student/privacy')}>Privacy Policy</li>
+                <li className="hover:text-foreground cursor-pointer transition-colors" onClick={() => navigate('/student/privacy')}>Terms of Service</li>
               </ul>
             </div>
           </div>
-          {/* Social Icons */}
-          <div className="border-t border-border mt-8 pt-6 flex flex-col items-center gap-4">
-            <div className="flex items-center gap-4">
-              {[
-                { icon: Instagram, href: '#', label: 'Instagram' },
-                { icon: Twitter, href: '#', label: 'Twitter' },
-                { icon: Youtube, href: '#', label: 'YouTube' },
-                { icon: Linkedin, href: '#', label: 'LinkedIn' },
-              ].map(({ icon: Icon, href, label }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
-                  className="w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-accent/10 hover:text-accent transition-colors text-muted-foreground">
-                  <Icon className="w-4 h-4" />
-                </a>
-              ))}
+          {/* Contact info */}
+          <div className="border-t border-border mt-8 pt-6">
+            <div className="text-center mb-4">
+              <p className="text-sm font-semibold text-foreground mb-1">Contact Us</p>
+              <p className="text-xs text-muted-foreground">Email: support@navadhyay.com</p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} Navadhyay. Built with ❤️ in India.
-            </p>
-            {/* Master Admin Login */}
-            <MasterAdminLogin />
+            <div className="flex flex-col items-center gap-4">
+              <div className="flex items-center gap-4">
+                {[
+                  { icon: Instagram, href: '#', label: 'Instagram' },
+                  { icon: Twitter, href: '#', label: 'Twitter' },
+                  { icon: Youtube, href: '#', label: 'YouTube' },
+                  { icon: Linkedin, href: '#', label: 'LinkedIn' },
+                ].map(({ icon: Icon, href, label }) => (
+                  <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
+                    className="w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-accent/10 hover:text-accent transition-colors text-muted-foreground">
+                    <Icon className="w-4 h-4" />
+                  </a>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                © {new Date().getFullYear()} Navadhyay. Built with ❤️ in India.
+              </p>
+              <MasterAdminLogin />
+            </div>
           </div>
         </div>
       </footer>
