@@ -1,51 +1,44 @@
 
 
-# Master Admin Redesign & Verified Badge Control
+# Fix Plan: Admin Page Not Showing, Master Admin Improvements, Discovery Filters
 
-## What We're Building
+## Problems Identified
 
-1. **Master Admin page redesign** — Professional desktop layout with sidebar navigation and mobile bottom nav
-2. **Verified badge control** — Only master admin can grant the verified star to libraries/hostels/PGs (not automatic)
-3. **Listings management** — Search by unique code, block/delete bad listings
-4. **Admin services tab** — View all admin-listed libraries with option to manage
-5. **Mobile navigation** — Bottom nav with 4 tabs + "More" for master admin
+1. **Admin page not showing after onboarding** — After completing admin details, the `AdminRoute` checks `useLibrary()` which may still have stale cache. The `queryClient.setQueryData` in Onboarding sets the data, but the `navigate('/dashboard')` may trigger before the query cache updates, causing `AdminRoute` to see `library = null` and redirect back to `/onboarding`.
+
+2. **Master admin needs user management improvements** — Need ability to manage users (invite, help via email), and better admin filtering (city, area, pin code).
+
+3. **Student Discover page missing proper filters** — The filter section exists but needs city/area/pincode filter to work properly for browsing libraries. The "Browse Library" category should show a full filter-enabled page, not just a horizontal scroll.
 
 ---
 
 ## Changes
 
-### 1. Database: Add `is_verified` column to `libraries` table
-- Migration: `ALTER TABLE libraries ADD COLUMN is_verified boolean DEFAULT false;`
-- Master admin toggles this flag; only verified libraries show the star badge in student search
+### 1. Fix Admin Dashboard Access After Onboarding
+**File: `src/App.tsx`**
+- In `AdminRoute`, add a check: if `libLoading` is done and `library` is null but `profile?.onboarding_complete` is true, allow access (edge case where cache is stale)
+- Add `refetchOnMount: true` to `useLibrary` so it always checks fresh data
 
-### 2. Redesign Master Admin Page (`src/pages/admin/MasterAdmin.tsx`)
-- **Desktop**: 2-column layout — left sidebar nav (Students, Admins, Listings, Apps, Reviews, More) + right content area
-- **Mobile**: Keep current tab layout but add bottom nav with 4 main tabs + "More"
-- **Tabs update**: Add "Listings" tab to manage all listings (search by `access_code`, block/delete)
-- **Admins tab**: Add "Verify" toggle button next to each admin's library to grant/revoke verified star
-- **Stats cards**: Add Libraries count and Listings count
-- **Search**: Support searching by unique code (`access_code`) in listings tab
+**File: `src/hooks/useLibrary.ts`**
+- Lower `staleTime` to 30 seconds and add `refetchOnMount: 'always'`
 
-### 3. Verified Badge in Student Search (`src/pages/student/StudentSearch.tsx`)
-- Change the star badge logic: only show if `library.is_verified === true` (fetched from DB)
-- Remove the current automatic star that shows on all libraries
+**File: `src/pages/Onboarding.tsx`**
+- After insert, await `queryClient.invalidateQueries` before navigating
+- Add a small delay to ensure cache is updated
 
-### 4. Listings Management Tab (inside MasterAdmin)
-- Fetch all listings with user info
-- Show `access_code` prominently for each listing
-- Search by code, title, or city
-- Actions: View details dialog, Delete listing
-- Show listing owner info
+### 2. Improve Master Admin Page
+**File: `src/pages/admin/MasterAdmin.tsx`**
+- **Admins tab**: Add city/area/pincode filter inputs above the admin list
+- **Users tab**: Add "Send Help Email" button next to each user (opens mailto link)
+- **Listings tab**: Add filter by city, area, pin code (not just search text)
+- Fix the `StatsCards` component ref warning (convert to proper function component)
+- Add a "Settings" option in the More dialog for mobile
 
-### 5. Admin Libraries Management
-- In "Admins" tab, show each admin's libraries
-- Add a toggle to mark library as verified/unverified
-- Master admin can also add coaching centers directly (insert into `libraries` with `business_type = 'coaching'`)
-
-### 6. Mobile Bottom Nav for Master Admin
-- Only shows when user is master admin on `/master-admin`
-- 4 tabs: Students, Admins, Listings, More
-- "More" opens Apps, Reviews, Settings sub-options
+### 3. Improve Student Discover Filters
+**File: `src/pages/student/StudentSearch.tsx`**
+- Make the filter panel always visible as a collapsible section (not hidden behind a button)
+- Add proper City, Area, Pin Code filter inputs that actually filter library results
+- When "Libraries" category is selected, show a full vertical grid with filters, not marketplace scroll
 
 ---
 
@@ -53,7 +46,9 @@
 
 | File | Change |
 |------|--------|
-| Migration | Add `is_verified boolean DEFAULT false` to `libraries` table |
-| `src/pages/admin/MasterAdmin.tsx` | Full redesign: desktop sidebar + mobile bottom nav, add Listings tab, verified toggle in Admins tab |
-| `src/pages/student/StudentSearch.tsx` | Show verified star only when `is_verified = true` |
+| `src/hooks/useLibrary.ts` | Lower staleTime, add refetchOnMount |
+| `src/App.tsx` | Handle stale cache edge case in AdminRoute |
+| `src/pages/Onboarding.tsx` | Ensure cache invalidation completes before navigation |
+| `src/pages/admin/MasterAdmin.tsx` | Add city/area/pincode filters to Admins & Listings tabs, fix ref warnings |
+| `src/pages/student/StudentSearch.tsx` | Improve filter visibility and add proper location-based filtering |
 
