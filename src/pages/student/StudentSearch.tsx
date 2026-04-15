@@ -253,12 +253,13 @@ const StudentSearch = () => {
         </div>
 
         {/* Filter bar */}
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
-          <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-1 text-xs text-muted-foreground px-3 py-1.5 rounded-lg bg-muted hover:bg-muted/80">
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
+          <button onClick={() => setShowFilters(!showFilters)} className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition-colors ${showFilters ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
             <Filter className="w-3 h-3" /> Filters
           </button>
           {cityFilter && <Badge variant="secondary" className="text-xs gap-1">City: {cityFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setCityFilter('')} /></Badge>}
           {areaFilter && <Badge variant="secondary" className="text-xs gap-1">Area: {areaFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setAreaFilter('')} /></Badge>}
+          {pinCodeFilter && <Badge variant="secondary" className="text-xs gap-1">Pin: {pinCodeFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setPinCodeFilter('')} /></Badge>}
           {hasActiveFilters && <button onClick={clearFilters} className="text-[10px] text-destructive font-medium">Clear all</button>}
           <div className="ml-auto">
             <Select value={postFilter} onValueChange={setPostFilter}>
@@ -274,11 +275,15 @@ const StudentSearch = () => {
           </div>
         </div>
 
+        {/* Always visible filters when expanded */}
         {showFilters && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4 space-y-2">
-            <Input placeholder="Filter by city..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
-            <Input placeholder="Filter by area / mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-10 rounded-xl text-sm" />
-            <Input placeholder="Filter by pin code..." value={pinCodeFilter} onChange={(e) => setPinCodeFilter(e.target.value)} className="h-10 rounded-xl text-sm" maxLength={6} />
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4 p-3 rounded-xl bg-muted/30 border border-border space-y-2">
+            <p className="text-xs font-semibold text-muted-foreground">🔍 Location Filters</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Input placeholder="City..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-9 rounded-xl text-xs" />
+              <Input placeholder="Area / Mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-9 rounded-xl text-xs" />
+              <Input placeholder="Pin Code..." value={pinCodeFilter} onChange={(e) => setPinCodeFilter(e.target.value)} className="h-9 rounded-xl text-xs" maxLength={6} />
+            </div>
           </motion.div>
         )}
 
