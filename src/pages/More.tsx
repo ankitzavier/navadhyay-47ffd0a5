@@ -112,27 +112,6 @@ const More = () => {
                 )}
               </div>
             </div>
-            {/* Section 3: Address */}
-            <div className="p-4 border-b border-border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Location</p>
-              <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                <p className="text-sm text-foreground">{library?.address || 'No address set'}</p>
-              </div>
-              {library?.google_maps_link && (
-                <a href={library.google_maps_link} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline mt-1 inline-block">View on Maps →</a>
-              )}
-            </div>
-            {/* Section 4: Discount */}
-            {library?.discount_info && Object.keys(library.discount_info as object).length > 0 && (
-              <div className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Special Offers</p>
-                <div className="flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-green-600" />
-                  <p className="text-sm text-foreground">{JSON.stringify(library.discount_info)}</p>
-                </div>
-              </div>
-            )}
           </CardContent>
         </Card>
 

@@ -208,13 +208,22 @@ const Seats = () => {
           </Card>
         )}
 
-        {/* Color Legend */}
+        {/* Color Legend with Counts */}
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-3">
-            <div className="flex items-center gap-4 text-xs flex-wrap">
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-green-500/80" /><span className="text-muted-foreground">Available</span></div>
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-destructive" /><span className="text-muted-foreground">Occupied</span></div>
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-yellow-500/80" /><span className="text-muted-foreground">Reserved</span></div>
+            <div className="flex items-center gap-3 text-xs flex-wrap">
+              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-green-500/10 transition-colors">
+                <div className="w-3.5 h-3.5 rounded bg-green-500" />
+                <span className="text-foreground font-medium">Available ({available})</span>
+              </button>
+              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-destructive/10 transition-colors">
+                <div className="w-3.5 h-3.5 rounded bg-destructive" />
+                <span className="text-foreground font-medium">Occupied ({occupied})</span>
+              </button>
+              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-yellow-500/10 transition-colors">
+                <div className="w-3.5 h-3.5 rounded bg-yellow-500" />
+                <span className="text-foreground font-medium">Reserved ({reserved})</span>
+              </button>
             </div>
           </CardContent>
         </Card>
