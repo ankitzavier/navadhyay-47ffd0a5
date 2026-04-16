@@ -1,100 +1,93 @@
 
 
-# Plan: Admin Panel Major UI/UX Upgrade
+# Plan: Admin Panel Improvements — Round 2
 
 ## Summary
-Comprehensive upgrade of the admin panel covering navigation, members, seats, attendance, chat, staff, library board, and listings.
+Multiple UI/UX improvements across admin panel: chat discover browse, bottom nav change, seats legend, attendance calendar, More page cleanup, membership approval flow, onboarding logo, student search from Members, and shifts/timing management.
 
 ---
 
 ## Changes
 
-### 1. Admin Bottom Nav — Rename & Reorder
-**File: `src/components/BottomNav.tsx`**
-- Change nav to: `Home | Students | Scanner | My Hub | More`
-- "Members" → renamed to **"Students"** (same path `/members`, `Users` icon)
-- "Students" → replaced with **"My Hub"** (`BookOpen` icon, path `/attendance-history`)
-
-### 2. Admin Sidebar — Rename Members to Students
-**File: `src/components/AdminSidebar.tsx`**
-- Change `{ title: 'Members', url: '/members' }` → `{ title: 'Students', url: '/members' }`
-
-### 3. Members/Students Page — Major Form Upgrade
-**File: `src/pages/Members.tsx`**
-- Add **subscription "yearly"** option alongside daily/monthly
-- Add **"Batch"** option for coaching mode
-- Add **"Payment Now"** and **"Dues"** amount fields in the add form
-- Add **Photo upload** field for student photo
-- Add **Generate ID** button that shows the auto-generated unique code prominently
-- Library/Coaching toggle defaults to `library.business_type`
-- Student detail page link from each card
-
-### 4. Seat Management — Bulk Add/Delete & Horizontal View
-**File: `src/pages/Seats.tsx`**
-- Add **"Manage Seats"** section at top: horizontal scrollable row of seat numbers
-- **Add seats** (input count → bulk create) and **delete seats** (select & remove)
-- Edit seat number capability
-- Keep existing color-coded grid below
-
-### 5. Attendance History — Mobile Redesign
-**File: `src/pages/AttendanceHistory.tsx`**
-- Top: member selector dropdown (default "All Students")
-- 30-day horizontal scrollable calendar (already exists, keep it)
-- Below calendar: **horizontal scrollable table** with columns: Student Name | Entry Time (green text) | Exit Time (red text)
-- Entry shown with green background/text, Exit with red background/text
-- Responsive: same layout on mobile and desktop
-
-### 6. Admin Chat — Student Chat Hub Style
+### 1. Admin Chat — Add "Browse" option under Discover tab
 **File: `src/pages/AdminChat.tsx`**
-- Add **tab navigation**: Library Chat | Marketplace | Broadcast | Community
-- Library Chat: existing conversation list
-- Broadcast: existing broadcast feature (admin-only, create announcements)
-- Community: link to community messages
-- Marketplace: discover listings
-- Add **quick Discover** button to browse libraries/listings
+- In the Discover/Marketplace tab, add a **"Browse All"** button that navigates to the student Discover page (`/student/search`) so admin can find libraries, listings, services, notes, etc.
+- Show listings with type labels (coaching, library, hostel, PG, notes, services)
 
-### 7. Staff Management — Full Details
-**File: `src/pages/StaffManagement.tsx`**
-- Add **address** field to staff add form
-- Show full details (name, number, address) on staff cards
-- Need DB migration to add `address` column to `staff` table
+### 2. Admin Bottom Nav — Replace "My Hub" with "Bills"
+**File: `src/components/BottomNav.tsx`**
+- Change "My Hub" → **"Bills"** with `IndianRupee` icon, path `/billing`
+- Final nav: `Home | Students | Scanner | Bills | More`
 
-### 8. Library Board — Professional Info Display
-**File: `src/pages/More.tsx` (or new section in Dashboard)**
-- At top of More page, expand library card into a **4-section board**:
-  1. Library name, owner name, short description
-  2. Features/Facilities list
-  3. Full address (Amazon/Flipkart style: pin code, area, location)
-  4. Special discount section (if any)
+### 3. Seats Page — Clickable Legend with Counts + Real Colors
+**File: `src/pages/Seats.tsx`**
+- After the color legend, show counts: `Available (12) | Occupied (5) | Reserved (3)`
+- Make legend items clickable to filter/highlight seats of that type
+- Ensure green/red/yellow colors are vivid and clearly visible
 
-### 9. Admin Listings — Toggle Switch
-**File: `src/pages/admin/AdminListings.tsx`**
-- Add **switch/toggle** at top: "My Listings" vs "Inquiries & Requests"
-- Inquiries tab shows listing contact requests from students
+### 4. Student Seat Selection — Easy seat pick in library
+**File: `src/pages/student/StudentScanner.tsx` or related student attendance page**
+- When student checks in, show available seats from their library for easy selection (grid view like admin seats)
 
-### 10. Membership Requests — Inquiry Style
+### 5. Attendance History — Vertical Calendar (not horizontal)
+**File: `src/pages/AttendanceHistory.tsx`**
+- Replace horizontal scrollable calendar with a **vertical grid calendar** (standard month view, 7 columns for days)
+- Mobile-friendly: compact cells, tap to select date
+- Below calendar: student list with Entry (green), Exit (red), Seat columns
+- Keep member selector at top
+
+### 6. More Page — Remove Location & Special Offers sections
+**File: `src/pages/More.tsx`**
+- Remove Section 3 (Location/Address) and Section 4 (Special Offers/Discount) from the library board card
+- Keep only: Section 1 (Identity) and Section 2 (Features)
+
+### 7. Settings — Add Shifts & Timing Management
+**File: `src/pages/Settings.tsx`**
+- Add a **"Shifts & Timing"** section:
+  - For Library: manage multiple shifts (Shift 1: 6AM-2PM, Shift 2: 2PM-10PM, etc.) — stored as JSON in library table
+  - For Coaching: manage batch timings (Morning: 10AM-12PM, Evening: 4PM-6PM)
+  - Select business type (Library / Coaching / PG) at top of settings
+- Add **logo upload** option in settings (upload to `library-images` bucket)
+- These shifts will be available for student onboarding selection
+
+### 8. Onboarding — Logo Upload Option
+**File: `src/pages/Onboarding.tsx`**
+- Add **upload logo** field in the onboarding form (Step 1 or 2) — upload to `library-images` bucket
+
+### 9. Membership Requests — Approval Opens Add Student Form
 **File: `src/pages/MembershipRequests.tsx`**
-- Show as **"Student Inquiries"** with full profile details
-- Add easy **contact option** (open chat with student directly)
-- Show student name, class, course, college, city prominently
+- When admin clicks "Approve", instead of auto-adding, **open the Add Student dialog** (same as Members page) pre-filled with student's profile data (name, class, course, college, city)
+- Admin fills remaining details (payment, batch, etc.) and submits to create member + approve membership
+- This makes inquiries act as a funnel → proper student registration
+
+### 10. Members Page — Find by User ID / Phone at Top
+**File: `src/pages/Members.tsx`**
+- Add a prominent search at top: **"Find by User ID or Phone"**
+- If student already exists (by phone match), show their info and allow quick add to this library
+- Remove Library/Coaching toggle (default from `library.business_type` automatically)
+
+### 11. Admin Listings — Switch for "My Listings" / "Inquiries"
+**File: `src/pages/admin/AdminListings.tsx`**
+- Already has toggle from last update — verify it works correctly
+- Inquiries tab shows listing contact requests with student info
 
 ---
 
 ## Database Migration
-- Add `address` column (text, nullable) to `staff` table
+- Add `logo_url` column (text, nullable) to `libraries` table
+- Add `shifts` column (jsonb, nullable, default '[]') to `libraries` table for shift/batch timing data
 
 ## Files Modified
 | File | Change |
 |------|--------|
-| `src/components/BottomNav.tsx` | Nav rename & reorder |
-| `src/components/AdminSidebar.tsx` | Members → Students |
-| `src/pages/Members.tsx` | Yearly sub, batch, payment fields, photo upload, generate ID |
-| `src/pages/Seats.tsx` | Bulk add/delete seats, horizontal management |
-| `src/pages/AttendanceHistory.tsx` | Horizontal entry/exit table with green/red colors |
-| `src/pages/AdminChat.tsx` | Tab-based layout like student chat hub |
-| `src/pages/StaffManagement.tsx` | Add address field, full detail cards |
-| `src/pages/More.tsx` | Professional library board with 4 sections |
-| `src/pages/admin/AdminListings.tsx` | Listings/Inquiries toggle |
-| `src/pages/MembershipRequests.tsx` | Inquiry-style with contact option |
-| DB migration | Add `address` to `staff` table |
+| `src/pages/AdminChat.tsx` | Browse All button in Discover tab |
+| `src/components/BottomNav.tsx` | My Hub → Bills |
+| `src/pages/Seats.tsx` | Clickable legend with counts + colors |
+| `src/pages/AttendanceHistory.tsx` | Vertical calendar grid |
+| `src/pages/More.tsx` | Remove Location & Special Offers |
+| `src/pages/Settings.tsx` | Shifts/timing management + logo upload |
+| `src/pages/Onboarding.tsx` | Logo upload field |
+| `src/pages/MembershipRequests.tsx` | Approve → opens add student form |
+| `src/pages/Members.tsx` | Find by ID/phone, auto business type |
+| DB migration | Add `logo_url` and `shifts` to `libraries` |
 
