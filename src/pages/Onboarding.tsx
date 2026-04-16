@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car } from 'lucide-react';
+import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
