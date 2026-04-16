@@ -8,10 +8,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, Plus, Loader2, Users, Trash2, Phone } from 'lucide-react';
+import { ArrowLeft, Plus, Loader2, Users, Trash2, Phone, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 
 const StaffManagement = () => {
@@ -19,7 +20,7 @@ const StaffManagement = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: '', role: 'staff', phone: '' });
+  const [form, setForm] = useState({ name: '', role: 'staff', phone: '', address: '' });
   const [saving, setSaving] = useState(false);
 
   const { data: staff, isLoading } = useQuery({
@@ -35,13 +36,13 @@ const StaffManagement = () => {
     if (!library || !form.name.trim()) return;
     setSaving(true);
     const { error } = await supabase.from('staff').insert({
-      library_id: library.id, name: form.name, role: form.role, phone: form.phone || null,
+      library_id: library.id, name: form.name, role: form.role, phone: form.phone || null, address: form.address || null,
     } as any);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success('Staff added!');
     setShowAdd(false);
-    setForm({ name: '', role: 'staff', phone: '' });
+    setForm({ name: '', role: 'staff', phone: '', address: '' });
     queryClient.invalidateQueries({ queryKey: ['staff'] });
   };
 
@@ -86,17 +87,22 @@ const StaffManagement = () => {
           <div className="space-y-3">
             {staff.map((s: any) => (
               <Card key={s.id} className="border-0 shadow-sm">
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-sm font-bold text-accent">
+                <CardContent className="p-4 flex items-start justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-sm font-bold text-accent shrink-0">
                       {s.name[0].toUpperCase()}
                     </div>
                     <div>
                       <p className="font-medium text-foreground text-sm">{s.name}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         <Badge className={`text-[10px] border-0 ${roleColors[s.role] || roleColors.staff}`}>{s.role}</Badge>
-                        {s.phone && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Phone className="w-2.5 h-2.5" />{s.phone}</span>}
                       </div>
+                      {s.phone && (
+                        <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-1"><Phone className="w-2.5 h-2.5" />{s.phone}</p>
+                      )}
+                      {s.address && (
+                        <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{s.address}</p>
+                      )}
                     </div>
                   </div>
                   <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => deleteStaff(s.id)}>
@@ -126,6 +132,7 @@ const StaffManagement = () => {
                 </Select>
               </div>
               <div><Label>Phone</Label><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="Phone number" className="mt-1" type="tel" /></div>
+              <div><Label>Address</Label><Textarea value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" rows={2} /></div>
               <Button className="w-full" onClick={addStaff} disabled={saving || !form.name.trim()}>
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Staff'}
               </Button>

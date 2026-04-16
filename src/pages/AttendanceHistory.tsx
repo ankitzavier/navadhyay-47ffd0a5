@@ -2,11 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useLibrary } from '@/hooks/useLibrary';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, ArrowLeft, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths } from 'date-fns';
 import AdminLayout from '@/components/AdminLayout';
 
@@ -30,13 +29,11 @@ const AttendanceHistory = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const calendarRef = useRef<HTMLDivElement>(null);
 
-  // Fetch members list
   useEffect(() => {
     if (!library) return;
     supabase.from('members').select('id, name, phone').eq('library_id', library.id).order('name').then(({ data }) => setMembers(data || []));
   }, [library]);
 
-  // Fetch logs for selected month
   useEffect(() => {
     if (!library) return;
     const fetchLogs = async () => {
@@ -72,17 +69,16 @@ const AttendanceHistory = () => {
     <AdminLayout title="Attendance History">
       <div className="max-w-5xl mx-auto px-4 py-6">
         <div className="flex items-center gap-3 mb-5">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0 md:flex hidden"><ArrowLeft className="w-5 h-5" /></Button>
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0 md:hidden"><ArrowLeft className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Attendance History</h1>
           <Button variant="outline" size="sm" className="gap-1" onClick={exportCSV}><Download className="w-4 h-4" /> Export</Button>
         </div>
 
         {/* Member Selector */}
         <Select value={selectedMember} onValueChange={setSelectedMember}>
-          <SelectTrigger className="h-11 rounded-xl mb-4"><SelectValue placeholder="All Members" /></SelectTrigger>
+          <SelectTrigger className="h-11 rounded-xl mb-4"><SelectValue placeholder="All Students" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Members</SelectItem>
+            <SelectItem value="all">All Students</SelectItem>
             {members.map(m => <SelectItem key={m.id} value={m.id}>{m.name} ({m.phone})</SelectItem>)}
           </SelectContent>
         </Select>
@@ -116,16 +112,12 @@ const AttendanceHistory = () => {
                 );
               })}
             </div>
-            <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded-full bg-green-500" /> Present</div>
-              <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20" /> No record</div>
-            </div>
           </CardContent>
         </Card>
 
-        {/* Day Logs */}
+        {/* Day Logs - Horizontal Scroll Table */}
         <div className="mb-2">
-          <h3 className="text-sm font-semibold text-muted-foreground mb-2">{format(selectedDate, 'EEEE, MMM d, yyyy')} — {dayLogs.length} record{dayLogs.length !== 1 ? 's' : ''}</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground mb-2">{format(selectedDate, 'EEEE, MMM d')} — {dayLogs.length} record{dayLogs.length !== 1 ? 's' : ''}</h3>
         </div>
 
         {loading ? (
@@ -133,20 +125,50 @@ const AttendanceHistory = () => {
         ) : dayLogs.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">No records for this date</div>
         ) : (
-          <div className="space-y-2">
-            {dayLogs.map((log) => (
-              <div key={log.id} className="p-3.5 rounded-xl bg-card border border-border">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-medium text-foreground text-sm">{log.member?.name || 'Unknown'}</span>
-                  {log.seat_number && <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">Seat {log.seat_number}</span>}
-                </div>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span>In: {format(new Date(log.entry_time), 'hh:mm a')}</span>
-                  <span>Out: {log.exit_time ? format(new Date(log.exit_time), 'hh:mm a') : '—'}</span>
-                  {log.duration_minutes != null && <span>{Math.floor(log.duration_minutes / 60)}h {log.duration_minutes % 60}m</span>}
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full min-w-[400px]">
+              <thead>
+                <tr className="bg-muted/50">
+                  <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Student</th>
+                  <th className="text-center p-3 text-xs font-semibold text-green-600">Entry</th>
+                  <th className="text-center p-3 text-xs font-semibold text-destructive">Exit</th>
+                  <th className="text-center p-3 text-xs font-semibold text-muted-foreground">Seat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {dayLogs.map((log) => (
+                  <tr key={log.id} className="bg-card hover:bg-muted/30 transition-colors">
+                    <td className="p-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center text-[10px] font-bold text-accent shrink-0">
+                          {(log.member?.name || 'U')[0]}
+                        </div>
+                        <span className="text-sm font-medium text-foreground truncate max-w-[120px]">{log.member?.name || 'Unknown'}</span>
+                      </div>
+                    </td>
+                    <td className="p-3 text-center">
+                      <span className="text-xs font-medium text-green-600 bg-green-500/10 px-2 py-1 rounded-full">
+                        {format(new Date(log.entry_time), 'hh:mm a')}
+                      </span>
+                    </td>
+                    <td className="p-3 text-center">
+                      {log.exit_time ? (
+                        <span className="text-xs font-medium text-destructive bg-destructive/10 px-2 py-1 rounded-full">
+                          {format(new Date(log.exit_time), 'hh:mm a')}
+                        </span>
+                      ) : (
+                        <span className="text-xs font-medium text-green-600">Active</span>
+                      )}
+                    </td>
+                    <td className="p-3 text-center">
+                      {log.seat_number ? (
+                        <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{log.seat_number}</span>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

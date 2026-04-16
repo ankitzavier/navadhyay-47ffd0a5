@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -30,13 +30,13 @@ const More = () => {
   const [listingSaving, setListingSaving] = useState(false);
 
   const menuItems = [
-    { icon: UserCheck, label: 'Membership Requests', path: '/membership-requests', desc: 'Approve or reject student requests' },
+    { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Usage & revenue insights' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
     { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
-    { icon: MessageCircle, label: 'Listing Inquiries', path: '/admin/chat', desc: 'Contact requests from listings' },
+    { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
   ];
 
@@ -44,8 +44,7 @@ const More = () => {
     queryKey: ['admin-notices', library?.id],
     queryFn: async () => {
       if (!library || !user) return [];
-      const { data } = await supabase.from('notifications').select('*')
-        .eq('type', 'notice').order('created_at', { ascending: false }).limit(10);
+      const { data } = await supabase.from('notifications').select('*').eq('type', 'notice').order('created_at', { ascending: false }).limit(10);
       return data || [];
     },
     enabled: !!library && !!user,
@@ -55,10 +54,8 @@ const More = () => {
     if (!library || !noticeForm.title || !noticeForm.message) return;
     setSending(true);
     const { data: memberships } = await supabase.from('student_memberships').select('student_user_id').eq('library_id', library.id).eq('status', 'approved');
-    if (!memberships || memberships.length === 0) { toast.error('No approved students to notify'); setSending(false); return; }
-    const notifications = memberships.map(m => ({
-      user_id: m.student_user_id, title: `📢 ${noticeForm.title}`, message: `${library.name}: ${noticeForm.message}`, type: 'notice',
-    }));
+    if (!memberships || memberships.length === 0) { toast.error('No approved students'); setSending(false); return; }
+    const notifications = memberships.map(m => ({ user_id: m.student_user_id, title: `📢 ${noticeForm.title}`, message: `${library.name}: ${noticeForm.message}`, type: 'notice' }));
     const { error } = await supabase.from('notifications').insert(notifications);
     setSending(false);
     if (error) { toast.error(error.message); return; }
@@ -86,16 +83,56 @@ const More = () => {
   return (
     <AdminLayout title="More">
       <div className="max-w-5xl mx-auto px-4 py-6">
-        <Card className="border-0 shadow-sm mb-6">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center">
-              <BookOpen className="w-7 h-7 text-primary-foreground" />
+        {/* Library Board - 4 Sections */}
+        <Card className="border-0 shadow-sm mb-6 overflow-hidden">
+          <CardContent className="p-0">
+            {/* Section 1: Identity */}
+            <div className="p-4 flex items-center gap-4 border-b border-border">
+              <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shrink-0">
+                <BookOpen className="w-7 h-7 text-primary-foreground" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h2 className="font-bold text-foreground">{library?.name ?? 'My Library'}</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {library?.business_type === 'coaching' ? 'Coaching Center' : 'Library'} · {library?.total_seats} seats
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-bold text-foreground">{library?.name ?? 'My Library'}</h2>
-              <p className="text-sm text-muted-foreground">{library?.address || 'No address set'}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{library?.total_seats} seats · {library?.pricing_model} pricing</p>
+            {/* Section 2: Features */}
+            <div className="p-4 border-b border-border">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Features</p>
+              <div className="flex flex-wrap gap-2">
+                <span className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{library?.pricing_model || 'Monthly'} Pricing</span>
+                {library?.hourly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.hourly_rate}/hr</span> : null}
+                {library?.monthly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.monthly_rate}/mo</span> : null}
+                {library?.opening_time && (
+                  <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {library.opening_time} - {library.closing_time}
+                  </span>
+                )}
+              </div>
             </div>
+            {/* Section 3: Address */}
+            <div className="p-4 border-b border-border">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Location</p>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <p className="text-sm text-foreground">{library?.address || 'No address set'}</p>
+              </div>
+              {library?.google_maps_link && (
+                <a href={library.google_maps_link} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline mt-1 inline-block">View on Maps →</a>
+              )}
+            </div>
+            {/* Section 4: Discount */}
+            {library?.discount_info && Object.keys(library.discount_info as object).length > 0 && (
+              <div className="p-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Special Offers</p>
+                <div className="flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-green-600" />
+                  <p className="text-sm text-foreground">{JSON.stringify(library.discount_info)}</p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -114,13 +151,8 @@ const More = () => {
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-accent" />
-                <span className="font-medium text-foreground text-sm">Notice Board</span>
-              </div>
-              <Button variant="outline" size="sm" className="gap-1 h-8" onClick={() => setNoticeDialog(true)}>
-                <Plus className="w-3 h-3" /> Send Notice
-              </Button>
+              <div className="flex items-center gap-2"><Bell className="w-4 h-4 text-accent" /><span className="font-medium text-foreground text-sm">Notice Board</span></div>
+              <Button variant="outline" size="sm" className="gap-1 h-8" onClick={() => setNoticeDialog(true)}><Plus className="w-3 h-3" /> Send</Button>
             </div>
             {notices && notices.length > 0 ? (
               <div className="space-y-2 max-h-40 overflow-y-auto">
@@ -131,15 +163,14 @@ const More = () => {
                   </div>
                 ))}
               </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">No notices sent yet</p>
-            )}
+            ) : <p className="text-xs text-muted-foreground">No notices sent yet</p>}
           </CardContent>
         </Card>
 
+        {/* Menu Items */}
         <div className="space-y-2 mb-6">
           {menuItems.map(({ icon: Icon, label, path, desc }) => (
-            <Link key={path} to={path}>
+            <Link key={label + path} to={path}>
               <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><Icon className="w-5 h-5 text-accent" /></div>
@@ -151,7 +182,7 @@ const More = () => {
           ))}
         </div>
 
-        {/* About Section */}
+        {/* About */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">About</h2>
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-0 divide-y divide-border">
@@ -173,6 +204,7 @@ const More = () => {
           </CardContent>
         </Card>
 
+        {/* Legal */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Legal</h2>
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-0 divide-y divide-border">
@@ -201,13 +233,12 @@ const More = () => {
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
 
-        {/* Admin FAB */}
         <button onClick={() => setShowListingDialog(true)}
           className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20">
           <Plus className="w-6 h-6" />
         </button>
 
-        {/* Send Notice Dialog */}
+        {/* Dialogs */}
         <Dialog open={noticeDialog} onOpenChange={setNoticeDialog}>
           <DialogContent className="max-w-sm">
             <DialogHeader><DialogTitle>Send Notice to Students</DialogTitle></DialogHeader>
@@ -221,7 +252,6 @@ const More = () => {
           </DialogContent>
         </Dialog>
 
-        {/* Admin Create Listing Dialog */}
         <Dialog open={showListingDialog} onOpenChange={setShowListingDialog}>
           <DialogContent className="max-w-sm">
             <DialogHeader><DialogTitle>Create Listing</DialogTitle></DialogHeader>
