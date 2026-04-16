@@ -214,15 +214,15 @@ const StudentScanner = () => {
 
             {/* Camera Scanner */}
             {showCamera && (
-              <Card className="border-0 shadow-sm mb-4 overflow-hidden">
-                <CardContent className="p-0">
-                  <div className="p-3 bg-muted/50 flex items-center justify-between">
-                    <p className="text-sm font-medium text-foreground">Point camera at Library QR</p>
-                    <Button variant="ghost" size="sm" onClick={() => setShowCamera(false)}>Close</Button>
-                  </div>
-                  <div id="student-qr-reader" ref={scannerRef} className="w-full" />
-                </CardContent>
-              </Card>
+              <div className="fixed inset-0 z-50 bg-black flex flex-col">
+                <div className="flex items-center justify-between p-4">
+                  <p className="text-white font-medium">Point camera at Library QR</p>
+                  <Button variant="ghost" size="sm" className="text-white hover:bg-white/10" onClick={() => setShowCamera(false)}>✕ Close</Button>
+                </div>
+                <div className="flex-1 flex items-center justify-center">
+                  <div id="student-qr-reader" ref={scannerRef} className="w-full max-w-md" />
+                </div>
+              </div>
             )}
 
             {/* Show My QR (for admin to scan) */}

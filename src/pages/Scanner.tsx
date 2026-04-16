@@ -174,15 +174,15 @@ const Scanner = () => {
 
         {/* Camera View */}
         {inputMode === 'camera' && (
-          <Card className="border-0 shadow-sm mb-6 overflow-hidden">
-            <CardContent className="p-0">
-              <div className="p-3 bg-muted/50 flex items-center justify-between">
-                <p className="text-sm font-medium text-foreground">Point camera at member's QR</p>
-                <Button variant="ghost" size="sm" onClick={() => setInputMode('manual')}>Close</Button>
-              </div>
-              <div id="qr-reader" ref={scannerRef} className="w-full" />
-            </CardContent>
-          </Card>
+          <div className="fixed inset-0 z-50 bg-black flex flex-col">
+            <div className="flex items-center justify-between p-4">
+              <p className="text-white font-medium">Point camera at member's QR</p>
+              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10" onClick={() => setInputMode('manual')}>✕ Close</Button>
+            </div>
+            <div className="flex-1 flex items-center justify-center">
+              <div id="qr-reader" ref={scannerRef} className="w-full max-w-md" />
+            </div>
+          </div>
         )}
 
         {scanResult && (

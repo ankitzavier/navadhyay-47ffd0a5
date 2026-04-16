@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -150,6 +150,52 @@ const More = () => {
             </Link>
           ))}
         </div>
+
+        {/* About Section */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">About</h2>
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-0 divide-y divide-border">
+            <button onClick={() => {
+              if (navigator.share) navigator.share({ title: 'Navadhyay', text: 'Manage your library with Navadhyay', url: window.location.origin });
+              else { navigator.clipboard.writeText(window.location.origin); toast.success('Link copied!'); }
+            }} className="w-full p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
+              <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center"><Share2 className="w-4 h-4 text-blue-600" /></div>
+              <span className="text-sm font-medium text-foreground flex-1 text-left">Share App</span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </button>
+            <div className="p-4 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Info className="w-4 h-4 text-accent" /></div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">Navadhyay</p>
+                <p className="text-xs text-muted-foreground">Version 1.0.0</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Legal</h2>
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-0 divide-y divide-border">
+            <Link to="/student/privacy" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
+              <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center"><Shield className="w-4 h-4 text-purple-600" /></div>
+              <span className="text-sm font-medium text-foreground flex-1">Privacy Policy & Terms</span>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* Feedback */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Feedback</h2>
+        <Card className="border-0 shadow-sm mb-6">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><HelpCircle className="w-4 h-4 text-green-600" /></div>
+              <p className="text-sm font-medium text-foreground">Send Feedback</p>
+            </div>
+            <Textarea placeholder="Tell us how we can improve..." className="mb-2" rows={2} id="admin-feedback" />
+            <Button size="sm" variant="outline" onClick={() => { toast.success('Thanks for your feedback!'); const el = document.getElementById('admin-feedback') as HTMLTextAreaElement; if (el) el.value = ''; }}>Submit</Button>
+          </CardContent>
+        </Card>
 
         <Button variant="outline" className="w-full h-12 text-destructive border-destructive/20 hover:bg-destructive/5" onClick={signOut}>
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
