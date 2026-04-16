@@ -186,6 +186,21 @@ const Onboarding = () => {
             <Card className="border-0 shadow-lg">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><Sparkles className="w-4 h-4 text-accent" /> {typeLabel} Identity</CardTitle></CardHeader>
               <CardContent className="space-y-4">
+                {/* Logo Upload */}
+                <div>
+                  <Label>Logo (optional)</Label>
+                  <div className="flex items-center gap-3 mt-1">
+                    <label className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center cursor-pointer hover:bg-muted/80 transition-colors overflow-hidden border-2 border-dashed border-border shrink-0">
+                      {logoFile ? (
+                        <img src={URL.createObjectURL(logoFile)} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <Camera className="w-5 h-5 text-muted-foreground" />
+                      )}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => setLogoFile(e.target.files?.[0] || null)} />
+                    </label>
+                    <p className="text-xs text-muted-foreground">Upload your {typeLabel.toLowerCase()}'s logo</p>
+                  </div>
+                </div>
                 <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Description</Label><Textarea placeholder={`Tell students what makes your ${typeLabel.toLowerCase()} special...`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="mt-1 min-h-[80px]" /></div>
