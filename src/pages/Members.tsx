@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
-import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft, BookOpen, GraduationCap, MapPin, FileText, Upload, CreditCard, Copy } from 'lucide-react';
+import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft, BookOpen, GraduationCap, FileText, CreditCard, Copy, Camera, IndianRupee, IdCard } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 
@@ -24,14 +24,19 @@ const Members = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrMember, setQrMember] = useState<any>(null);
   const [editMember, setEditMember] = useState<any>(null);
-  const [viewMode, setViewMode] = useState<'library' | 'coaching'>('library');
+  const [viewMode, setViewMode] = useState<'library' | 'coaching'>(() => 
+    (library?.business_type === 'coaching' ? 'coaching' : 'library')
+  );
   const [form, setForm] = useState({
     name: '', phone: '', subscription_type: 'monthly',
     address: '', father_name: '', college_name: '', course: '', class_name: '',
+    batch: '', payment_now: '', dues: '',
   });
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [aadhaarFile, setAadhaarFile] = useState<File | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
 
   const { data: members, isLoading } = useQuery({
     queryKey: ['members', library?.id],
@@ -58,20 +63,23 @@ const Members = () => {
       if (!library) throw new Error('No library');
       setUploading(true);
       
-      // First add the member
       const { data: newMember, error } = await supabase.from('members').insert({
         library_id: library.id, name: data.name, phone: data.phone,
         subscription_type: data.subscription_type,
       }).select().single();
       if (error) throw error;
 
-      // If we have a student record to add (for detailed info)
-      if (data.address || data.father_name || data.college_name || receiptFile || aadhaarFile) {
-        let receiptUrl = null;
-        let aadhaarUrl = null;
-        if (receiptFile) receiptUrl = await uploadFile(receiptFile, 'receipts');
-        if (aadhaarFile) aadhaarUrl = await uploadFile(aadhaarFile, 'aadhaar');
+      setGeneratedCode(newMember.unique_code);
 
+      // Upload photo and documents for student record
+      let photoUrl = null;
+      let receiptUrl = null;
+      let aadhaarUrl = null;
+      if (photoFile) photoUrl = await uploadFile(photoFile, 'photos');
+      if (receiptFile) receiptUrl = await uploadFile(receiptFile, 'receipts');
+      if (aadhaarFile) aadhaarUrl = await uploadFile(aadhaarFile, 'aadhaar');
+
+      if (data.address || data.father_name || data.college_name || photoFile || receiptFile || aadhaarFile) {
         await supabase.from('students').insert({
           library_id: library.id,
           name: data.name,
@@ -81,18 +89,17 @@ const Members = () => {
           college_name: data.college_name || null,
           course: data.course || null,
           class_name: data.class_name || null,
+          photo_url: photoUrl,
           payment_receipt_url: receiptUrl,
           aadhaar_url: aadhaarUrl,
         });
       }
+
+      return newMember;
     },
-    onSuccess: () => {
+    onSuccess: (newMember) => {
       queryClient.invalidateQueries({ queryKey: ['members'] });
-      setDialogOpen(false);
-      setForm({ name: '', phone: '', subscription_type: 'monthly', address: '', father_name: '', college_name: '', course: '', class_name: '' });
-      setReceiptFile(null);
-      setAadhaarFile(null);
-      toast.success('Member added!');
+      toast.success('Student added successfully!');
     },
     onError: (err: any) => toast.error(err.message),
     onSettled: () => setUploading(false),
@@ -103,13 +110,13 @@ const Members = () => {
       const { error } = await supabase.from('members').update({ name: data.name, phone: data.phone, subscription_type: data.subscription_type }).eq('id', data.id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['members'] }); setEditMember(null); toast.success('Member updated!'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['members'] }); setEditMember(null); toast.success('Updated!'); },
     onError: (err: any) => toast.error(err.message),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from('members').delete().eq('id', id); if (error) throw error; },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['members'] }); toast.success('Member removed'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['members'] }); toast.success('Removed'); },
     onError: (err: any) => toast.error(err.message),
   });
 
@@ -118,75 +125,136 @@ const Members = () => {
     toast.success('Code copied!');
   };
 
+  const resetForm = () => {
+    setForm({ name: '', phone: '', subscription_type: 'monthly', address: '', father_name: '', college_name: '', course: '', class_name: '', batch: '', payment_now: '', dues: '' });
+    setReceiptFile(null);
+    setAadhaarFile(null);
+    setPhotoFile(null);
+    setGeneratedCode(null);
+  };
+
   const filtered = members?.filter(m => m.name.toLowerCase().includes(search.toLowerCase()) || m.phone.includes(search) || m.unique_code.includes(search)) ?? [];
 
   return (
-    <AdminLayout title="Members">
+    <AdminLayout title="Students">
       <div className="max-w-5xl mx-auto px-4 py-6">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold text-foreground flex-1">Members</h1>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <h1 className="text-xl font-bold text-foreground flex-1">Students</h1>
+          <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) resetForm(); }}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
             <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Add New {viewMode === 'library' ? 'Member' : 'Student'}</DialogTitle>
-                <DialogDescription>Fill in all required details. A unique ID will be auto-generated.</DialogDescription>
+                <DialogTitle>Add New {viewMode === 'library' ? 'Student' : 'Student'}</DialogTitle>
+                <DialogDescription>Fill in details. A unique ID will be auto-generated.</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 mt-2">
-                {/* Basic Info */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" placeholder="Full name" /></div>
-                  <div><Label>Phone *</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" type="tel" placeholder="Mobile number" /></div>
-                </div>
-                <div><Label>Father's Name</Label><Input value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="mt-1" placeholder="Father's name" /></div>
-                <div><Label>Full Address</Label><Textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1" placeholder="Complete address with pin code" rows={2} /></div>
-                
-                {/* Academic Info */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>College / School</Label><Input value={form.college_name} onChange={(e) => setForm({ ...form, college_name: e.target.value })} className="mt-1" placeholder="Institution" /></div>
-                  <div><Label>Course</Label><Input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="mt-1" placeholder="e.g., B.Tech" /></div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Class / Year</Label><Input value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className="mt-1" placeholder="e.g., 2nd Year" /></div>
-                  <div>
-                    <Label>Subscription</Label>
-                    <Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="daily">Daily</SelectItem>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
 
-                {/* Document Uploads */}
-                <div className="space-y-3 pt-2 border-t border-border">
-                  <p className="text-sm font-medium text-foreground">Documents</p>
-                  <div>
-                    <Label className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-muted-foreground" /> Payment Receipt</Label>
-                    <div className="mt-1 flex items-center gap-2">
-                      <input type="file" accept="image/*,.pdf" onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
-                        className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80" />
-                    </div>
-                    {receiptFile && <p className="text-[10px] text-green-600 mt-1">✓ {receiptFile.name}</p>}
+              {generatedCode ? (
+                <div className="space-y-4 mt-2 text-center">
+                  <div className="p-6 rounded-2xl bg-green-500/10 border border-green-500/20">
+                    <IdCard className="w-10 h-10 text-green-600 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground mb-1">Student ID Generated</p>
+                    <p className="text-2xl font-bold font-mono text-foreground">#{generatedCode}</p>
                   </div>
-                  <div>
-                    <Label className="flex items-center gap-2"><FileText className="w-4 h-4 text-muted-foreground" /> Aadhaar Card</Label>
-                    <div className="mt-1">
-                      <input type="file" accept="image/*,.pdf" onChange={(e) => setAadhaarFile(e.target.files?.[0] || null)}
-                        className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80" />
-                    </div>
-                    {aadhaarFile && <p className="text-[10px] text-green-600 mt-1">✓ {aadhaarFile.name}</p>}
+                  <div className="flex justify-center">
+                    <QRCodeSVG value={generatedCode} size={150} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" className="flex-1 gap-1" onClick={() => copyCode(generatedCode)}>
+                      <Copy className="w-4 h-4" /> Copy ID
+                    </Button>
+                    <Button className="flex-1" onClick={() => { setDialogOpen(false); resetForm(); }}>Done</Button>
                   </div>
                 </div>
+              ) : (
+                <div className="space-y-4 mt-2">
+                  {/* Photo Upload */}
+                  <div className="flex justify-center">
+                    <label className="w-20 h-20 rounded-full bg-muted flex items-center justify-center cursor-pointer hover:bg-muted/80 transition-colors overflow-hidden border-2 border-dashed border-border">
+                      {photoFile ? (
+                        <img src={URL.createObjectURL(photoFile)} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <Camera className="w-6 h-6 text-muted-foreground" />
+                      )}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />
+                    </label>
+                  </div>
 
-                <Button className="w-full" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || uploading || !form.name || !form.phone}>
-                  {(addMutation.isPending || uploading) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                  {(addMutation.isPending || uploading) ? 'Adding...' : `Add ${viewMode === 'library' ? 'Member' : 'Student'}`}
-                </Button>
-              </div>
+                  {/* Basic Info */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1" placeholder="Full name" /></div>
+                    <div><Label>Phone *</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" type="tel" placeholder="Mobile" /></div>
+                  </div>
+                  <div><Label>Father's Name</Label><Input value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="mt-1" placeholder="Father's name" /></div>
+                  <div><Label>Full Address</Label><Textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1" placeholder="Complete address with pin code" rows={2} /></div>
+
+                  {/* Academic Info */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><Label>College / School</Label><Input value={form.college_name} onChange={(e) => setForm({ ...form, college_name: e.target.value })} className="mt-1" placeholder="Institution" /></div>
+                    <div><Label>Course</Label><Input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="mt-1" placeholder="e.g., B.Tech" /></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><Label>Class / Year</Label><Input value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className="mt-1" placeholder="e.g., 2nd Year" /></div>
+                    <div>
+                      <Label>Subscription</Label>
+                      <Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="daily">Daily</SelectItem>
+                          <SelectItem value="monthly">Monthly</SelectItem>
+                          <SelectItem value="yearly">Yearly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Coaching-specific */}
+                  {viewMode === 'coaching' && (
+                    <div><Label>Batch</Label><Input value={form.batch} onChange={(e) => setForm({ ...form, batch: e.target.value })} className="mt-1" placeholder="e.g., Morning Batch, 10AM-12PM" /></div>
+                  )}
+
+                  {/* Payment Info */}
+                  <div className="space-y-3 pt-2 border-t border-border">
+                    <p className="text-sm font-medium text-foreground flex items-center gap-2"><IndianRupee className="w-4 h-4 text-muted-foreground" /> Payment</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label className="text-green-600">Payment Now (₹)</Label>
+                        <Input type="number" value={form.payment_now} onChange={(e) => setForm({ ...form, payment_now: e.target.value })} className="mt-1" placeholder="0" />
+                      </div>
+                      <div>
+                        <Label className="text-destructive">Dues (₹)</Label>
+                        <Input type="number" value={form.dues} onChange={(e) => setForm({ ...form, dues: e.target.value })} className="mt-1" placeholder="0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Document Uploads */}
+                  <div className="space-y-3 pt-2 border-t border-border">
+                    <p className="text-sm font-medium text-foreground">Documents</p>
+                    <div>
+                      <Label className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-muted-foreground" /> Payment Receipt</Label>
+                      <div className="mt-1">
+                        <input type="file" accept="image/*,.pdf" onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
+                          className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80" />
+                      </div>
+                      {receiptFile && <p className="text-[10px] text-green-600 mt-1">✓ {receiptFile.name}</p>}
+                    </div>
+                    <div>
+                      <Label className="flex items-center gap-2"><FileText className="w-4 h-4 text-muted-foreground" /> Aadhaar Card</Label>
+                      <div className="mt-1">
+                        <input type="file" accept="image/*,.pdf" onChange={(e) => setAadhaarFile(e.target.files?.[0] || null)}
+                          className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80" />
+                      </div>
+                      {aadhaarFile && <p className="text-[10px] text-green-600 mt-1">✓ {aadhaarFile.name}</p>}
+                    </div>
+                  </div>
+
+                  <Button className="w-full" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || uploading || !form.name || !form.phone}>
+                    {(addMutation.isPending || uploading) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    {(addMutation.isPending || uploading) ? 'Adding...' : 'Add Student'}
+                  </Button>
+                </div>
+              )}
             </DialogContent>
           </Dialog>
         </div>
@@ -212,8 +280,8 @@ const Members = () => {
           <ListSkeleton count={5} />
         ) : filtered.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">No {viewMode === 'library' ? 'members' : 'students'} found</p>
-            <p className="text-xs text-muted-foreground mt-1">Tap "Add" to add your first {viewMode === 'library' ? 'member' : 'student'}</p>
+            <p className="text-muted-foreground">No students found</p>
+            <p className="text-xs text-muted-foreground mt-1">Tap "Add" to add your first student</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -230,15 +298,12 @@ const Members = () => {
                         <button onClick={() => copyCode(member.unique_code)} className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono hover:text-foreground transition-colors">
                           #{member.unique_code} <Copy className="w-3 h-3" />
                         </button>
-                        {viewMode === 'coaching' && (
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600">Coaching</span>
-                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setQrMember(member)}><QrCode className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditMember(member)}><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (confirm('Delete this member?')) deleteMutation.mutate(member.id); }}><Trash2 className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(member.id); }}><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </div>
                 </CardContent>
@@ -248,17 +313,15 @@ const Members = () => {
         )}
 
         {/* Floating Add Button (mobile) */}
-        <button
-          onClick={() => setDialogOpen(true)}
-          className="fixed bottom-20 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center md:hidden z-40 hover:shadow-xl transition-shadow"
-        >
+        <button onClick={() => setDialogOpen(true)}
+          className="fixed bottom-20 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center md:hidden z-40 hover:shadow-xl transition-shadow">
           <UserPlus className="w-6 h-6" />
         </button>
 
         <Dialog open={!!qrMember} onOpenChange={() => setQrMember(null)}>
           <DialogContent className="max-w-xs">
             <DialogHeader><DialogTitle>{qrMember?.name}'s QR Code</DialogTitle></DialogHeader>
-            <DialogDescription className="sr-only">QR code for member identification</DialogDescription>
+            <DialogDescription className="sr-only">QR code for student identification</DialogDescription>
             <div className="flex flex-col items-center py-4">
               <QRCodeSVG value={qrMember?.unique_code ?? ''} size={200} />
               <p className="text-sm font-mono text-muted-foreground mt-3">#{qrMember?.unique_code}</p>
@@ -271,13 +334,23 @@ const Members = () => {
 
         <Dialog open={!!editMember} onOpenChange={() => setEditMember(null)}>
           <DialogContent>
-            <DialogHeader><DialogTitle>Edit {viewMode === 'library' ? 'Member' : 'Student'}</DialogTitle></DialogHeader>
-            <DialogDescription className="sr-only">Edit member details</DialogDescription>
+            <DialogHeader><DialogTitle>Edit Student</DialogTitle></DialogHeader>
+            <DialogDescription className="sr-only">Edit student details</DialogDescription>
             {editMember && (
               <div className="space-y-4 mt-2">
                 <div><Label>Name</Label><Input value={editMember.name} onChange={(e) => setEditMember({ ...editMember, name: e.target.value })} className="mt-1" /></div>
                 <div><Label>Phone</Label><Input value={editMember.phone} onChange={(e) => setEditMember({ ...editMember, phone: e.target.value })} className="mt-1" /></div>
-                <div><Label>Subscription</Label><Select value={editMember.subscription_type} onValueChange={(v) => setEditMember({ ...editMember, subscription_type: v })}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="daily">Daily</SelectItem><SelectItem value="monthly">Monthly</SelectItem></SelectContent></Select></div>
+                <div>
+                  <Label>Subscription</Label>
+                  <Select value={editMember.subscription_type} onValueChange={(v) => setEditMember({ ...editMember, subscription_type: v })}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Daily</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                      <SelectItem value="yearly">Yearly</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="text-xs text-muted-foreground mb-1">Unique Code</p>
                   <div className="flex items-center gap-2">

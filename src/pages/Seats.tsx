@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,15 +11,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import AdminLayout from '@/components/AdminLayout';
 import EmptyState from '@/components/EmptyState';
-import { Armchair, Loader2, Plus, User, ArrowLeft, Download, RefreshCw } from 'lucide-react';
+import { Armchair, Loader2, Plus, User, ArrowLeft, Download, RefreshCw, Trash2, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 
 const seatColor = (seat: any) => {
-  if (!seat.is_occupied && seat.current_member_id) return 'bg-yellow-500/80 text-yellow-950'; // Reserved
-  if (seat.is_occupied) return 'bg-destructive text-destructive-foreground'; // Occupied = Red
-  return 'bg-green-500/80 text-green-950'; // Available = Green
+  if (!seat.is_occupied && seat.current_member_id) return 'bg-yellow-500/80 text-yellow-950';
+  if (seat.is_occupied) return 'bg-destructive text-destructive-foreground';
+  return 'bg-green-500/80 text-green-950';
 };
 
 const seatStatus = (seat: any) => {
@@ -36,6 +36,10 @@ const Seats = () => {
   const [assignDialog, setAssignDialog] = useState(false);
   const [assignForm, setAssignForm] = useState({ name: '' });
   const [refreshing, setRefreshing] = useState(false);
+  const [manageMode, setManageMode] = useState(false);
+  const [addCount, setAddCount] = useState('');
+  const [selectedForDelete, setSelectedForDelete] = useState<Set<string>>(new Set());
+  const [adding, setAdding] = useState(false);
 
   const { data: seats, isLoading } = useQuery({
     queryKey: ['seats', library?.id],
@@ -62,19 +66,15 @@ const Seats = () => {
     enabled: !!library,
   });
 
-  // Realtime subscription
   useEffect(() => {
     if (!library) return;
-    const channel = supabase
-      .channel('seats-realtime')
+    const channel = supabase.channel('seats-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'seats', filter: `library_id=eq.${library.id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['seats', library.id] });
-      })
-      .subscribe();
+      }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [library, queryClient]);
 
-  // Re-fetch on tab visibility change (BUG FIX 5)
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === 'visible' && library) {
@@ -104,6 +104,41 @@ const Seats = () => {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seats'] }); setSelectedSeat(null); toast.success('Seat freed'); },
   });
 
+  const addSeats = async () => {
+    const count = parseInt(addCount);
+    if (!count || count < 1 || !library) return;
+    setAdding(true);
+    const maxSeat = seats?.reduce((max, s) => Math.max(max, s.seat_number), 0) ?? 0;
+    const newSeats = Array.from({ length: count }, (_, i) => ({
+      library_id: library.id,
+      seat_number: maxSeat + i + 1,
+    }));
+    const { error } = await supabase.from('seats').insert(newSeats);
+    setAdding(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${count} seats added!`);
+    setAddCount('');
+    queryClient.invalidateQueries({ queryKey: ['seats'] });
+  };
+
+  const deleteSelected = async () => {
+    if (selectedForDelete.size === 0) return;
+    const ids = Array.from(selectedForDelete);
+    const { error } = await supabase.from('seats').delete().in('id', ids);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${ids.length} seat(s) removed`);
+    setSelectedForDelete(new Set());
+    queryClient.invalidateQueries({ queryKey: ['seats'] });
+  };
+
+  const toggleSelectForDelete = (id: string) => {
+    setSelectedForDelete(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
   const available = seats?.filter(s => !s.is_occupied && !s.current_member_id).length ?? 0;
   const occupied = seats?.filter(s => s.is_occupied).length ?? 0;
   const reserved = seats?.filter(s => !s.is_occupied && s.current_member_id).length ?? 0;
@@ -127,10 +162,51 @@ const Seats = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
           <div className="flex-1">
             <h1 className="text-xl font-bold text-foreground">Seat Management</h1>
-            <p className="text-sm text-muted-foreground">{available} Available | {occupied} Occupied | {reserved} Reserved</p>
+            <p className="text-sm text-muted-foreground">{total} total · {available} free · {occupied} occupied</p>
           </div>
+          <Button variant="outline" size="sm" className="gap-1" onClick={() => setManageMode(!manageMode)}>
+            <Settings2 className="w-4 h-4" /> {manageMode ? 'Done' : 'Manage'}
+          </Button>
           {refreshing && <RefreshCw className="w-4 h-4 animate-spin text-muted-foreground" />}
         </div>
+
+        {/* Manage Seats Section */}
+        {manageMode && (
+          <Card className="border-0 shadow-sm mb-4">
+            <CardContent className="p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-foreground">Manage Seats</h3>
+              
+              {/* Horizontal scrollable seat list */}
+              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                {seats?.map(seat => (
+                  <button key={seat.id}
+                    onClick={() => toggleSelectForDelete(seat.id)}
+                    className={`min-w-[48px] h-12 rounded-xl flex flex-col items-center justify-center text-xs font-medium transition-all ${
+                      selectedForDelete.has(seat.id) ? 'bg-destructive text-destructive-foreground ring-2 ring-destructive' : seatColor(seat)
+                    }`}>
+                    <span>{seat.seat_number}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-2 items-end">
+                <div className="flex-1">
+                  <Label className="text-xs">Add seats</Label>
+                  <Input type="number" placeholder="Count (e.g. 5)" value={addCount} onChange={e => setAddCount(e.target.value)} className="mt-1" min="1" />
+                </div>
+                <Button size="sm" className="gap-1 h-10" onClick={addSeats} disabled={adding || !addCount}>
+                  {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4" /> Add</>}
+                </Button>
+              </div>
+
+              {selectedForDelete.size > 0 && (
+                <Button variant="destructive" size="sm" className="w-full gap-1" onClick={deleteSelected}>
+                  <Trash2 className="w-4 h-4" /> Delete {selectedForDelete.size} seat(s)
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Color Legend */}
         <Card className="border-0 shadow-sm mb-4">
@@ -139,7 +215,6 @@ const Seats = () => {
               <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-green-500/80" /><span className="text-muted-foreground">Available</span></div>
               <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-destructive" /><span className="text-muted-foreground">Occupied</span></div>
               <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-yellow-500/80" /><span className="text-muted-foreground">Reserved</span></div>
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-muted" /><span className="text-muted-foreground">Inactive</span></div>
             </div>
           </CardContent>
         </Card>
@@ -147,14 +222,14 @@ const Seats = () => {
         {isLoading ? (
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
         ) : !seats || seats.length === 0 ? (
-          <EmptyState icon={Armchair} title="No seats configured" description="Add seats during library setup to manage seating" />
+          <EmptyState icon={Armchair} title="No seats configured" description="Use 'Manage' to add seats" />
         ) : (
           <div className="grid grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2">
             {seats.map((seat, i) => (
               <Tooltip key={seat.id}>
                 <TooltipTrigger asChild>
                   <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.01 }}
-                    onClick={() => setSelectedSeat(seat)}
+                    onClick={() => !manageMode && setSelectedSeat(seat)}
                     className={`aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-medium transition-all hover:scale-105 cursor-pointer ${seatColor(seat)}`}>
                     <Armchair className="w-4 h-4 mb-0.5" />
                     <span>{seat.seat_number}</span>
@@ -168,7 +243,7 @@ const Seats = () => {
           </div>
         )}
 
-        {/* Member Activity List */}
+        {/* Member Activity */}
         {activeMembers && activeMembers.length > 0 && (
           <div className="mt-6">
             <div className="flex items-center justify-between mb-3">
