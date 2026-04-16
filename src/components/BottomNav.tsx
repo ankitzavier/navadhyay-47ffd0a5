@@ -1,12 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, ScanLine, Receipt, MoreHorizontal } from 'lucide-react';
+import { LayoutDashboard, Users, ScanLine, GraduationCap, MoreHorizontal } from 'lucide-react';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/dashboard' },
   { icon: Users, label: 'Members', path: '/members' },
-  { icon: ScanLine, label: 'Scan', path: '/scanner' },
-  { icon: Receipt, label: 'Billing', path: '/billing' },
+  { icon: ScanLine, label: 'Scanner', path: '/scanner' },
+  { icon: GraduationCap, label: 'Students', path: '/students' },
   { icon: MoreHorizontal, label: 'More', path: '/more' },
 ];
 
