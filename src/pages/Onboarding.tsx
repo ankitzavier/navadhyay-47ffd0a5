@@ -49,7 +49,8 @@ const Onboarding = () => {
     unique_point: '',
     google_maps_link: '',
   });
-  const [images, setImages] = useState<File[]>([]);
+  const [images, setImages] = [];
+  const [logoFile, setLogoFile] = useState<File | null>(null);
 
   const updateForm = (key: string, value: any) => setForm((prev) => ({ ...prev, [key]: value }));
 
