@@ -704,6 +704,7 @@ export type Database = {
       }
       staff: {
         Row: {
+          address: string | null
           created_at: string | null
           id: string
           library_id: string
@@ -713,6 +714,7 @@ export type Database = {
           status: string | null
         }
         Insert: {
+          address?: string | null
           created_at?: string | null
           id?: string
           library_id: string
@@ -722,6 +724,7 @@ export type Database = {
           status?: string | null
         }
         Update: {
+          address?: string | null
           created_at?: string | null
           id?: string
           library_id?: string
