@@ -78,6 +78,17 @@ const Onboarding = () => {
         }
       }
 
+      let logoUrl: string | null = null;
+      if (logoFile) {
+        const ext = logoFile.name.split('.').pop();
+        const logoPath = `logos/${user.id}/${Date.now()}.${ext}`;
+        const { error: logoErr } = await supabase.storage.from('library-images').upload(logoPath, logoFile);
+        if (!logoErr) {
+          const { data: logoData } = supabase.storage.from('library-images').getPublicUrl(logoPath);
+          logoUrl = logoData.publicUrl;
+        }
+      }
+
       const descParts = [form.description];
       if (form.has_ac) descParts.push('AC Available');
       if (form.has_wifi) descParts.push('Free WiFi');
@@ -99,6 +110,7 @@ const Onboarding = () => {
         discount_info: form.discount_info.type ? form.discount_info : {},
         business_type: selectedType,
         google_maps_link: form.google_maps_link || null,
+        logo_url: logoUrl,
       } as any).select('*').single();
       if (error) throw error;
 
