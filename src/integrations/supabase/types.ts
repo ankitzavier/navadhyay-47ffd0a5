@@ -278,10 +278,12 @@ export type Database = {
           id: string
           images: string[] | null
           is_verified: boolean | null
+          logo_url: string | null
           monthly_rate: number | null
           name: string
           opening_time: string | null
           pricing_model: string
+          shifts: Json | null
           total_seats: number
           updated_at: string
         }
@@ -297,10 +299,12 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_verified?: boolean | null
+          logo_url?: string | null
           monthly_rate?: number | null
           name: string
           opening_time?: string | null
           pricing_model?: string
+          shifts?: Json | null
           total_seats?: number
           updated_at?: string
         }
@@ -316,10 +320,12 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_verified?: boolean | null
+          logo_url?: string | null
           monthly_rate?: number | null
           name?: string
           opening_time?: string | null
           pricing_model?: string
+          shifts?: Json | null
           total_seats?: number
           updated_at?: string
         }

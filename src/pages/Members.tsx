@@ -24,7 +24,7 @@ const Members = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrMember, setQrMember] = useState<any>(null);
   const [editMember, setEditMember] = useState<any>(null);
-  const [viewMode, setViewMode] = useState<'library' | 'coaching'>(() => 
+  const [viewMode] = useState<'library' | 'coaching'>(() => 
     (library?.business_type === 'coaching' ? 'coaching' : 'library')
   );
   const [form, setForm] = useState({
@@ -259,21 +259,10 @@ const Members = () => {
           </Dialog>
         </div>
 
-        {/* Library / Coaching Toggle */}
-        <div className="flex gap-2 mb-4">
-          <button onClick={() => setViewMode('library')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${viewMode === 'library' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-            <BookOpen className="w-4 h-4" /> Library
-          </button>
-          <button onClick={() => setViewMode('coaching')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${viewMode === 'coaching' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-            <GraduationCap className="w-4 h-4" /> Coaching
-          </button>
-        </div>
-
+        {/* Find by User ID or Phone */}
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search by name, phone, or ID..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 h-11" />
+          <Input placeholder="Find by User ID, phone, or name..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 h-11" />
         </div>
 
         {isLoading ? (

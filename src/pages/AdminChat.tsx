@@ -249,6 +249,9 @@ const AdminChat = () => {
           {/* Marketplace / Discover Tab */}
           <TabsContent value="marketplace">
             <div className="space-y-3">
+              <Button variant="outline" className="w-full gap-2 mb-2" onClick={() => window.location.href = '/student/search'}>
+                <Globe className="w-4 h-4" /> Browse All Libraries & Listings
+              </Button>
               <p className="text-sm text-muted-foreground">{listings?.length || 0} listings nearby</p>
               {listings?.map((l: any) => (
                 <Card key={l.id} className="border-0 shadow-sm">

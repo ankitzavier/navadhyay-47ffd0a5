@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car } from 'lucide-react';
+import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -50,6 +50,7 @@ const Onboarding = () => {
     google_maps_link: '',
   });
   const [images, setImages] = useState<File[]>([]);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
 
   const updateForm = (key: string, value: any) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -77,6 +78,17 @@ const Onboarding = () => {
         }
       }
 
+      let logoUrl: string | null = null;
+      if (logoFile) {
+        const ext = logoFile.name.split('.').pop();
+        const logoPath = `logos/${user.id}/${Date.now()}.${ext}`;
+        const { error: logoErr } = await supabase.storage.from('library-images').upload(logoPath, logoFile);
+        if (!logoErr) {
+          const { data: logoData } = supabase.storage.from('library-images').getPublicUrl(logoPath);
+          logoUrl = logoData.publicUrl;
+        }
+      }
+
       const descParts = [form.description];
       if (form.has_ac) descParts.push('AC Available');
       if (form.has_wifi) descParts.push('Free WiFi');
@@ -98,6 +110,7 @@ const Onboarding = () => {
         discount_info: form.discount_info.type ? form.discount_info : {},
         business_type: selectedType,
         google_maps_link: form.google_maps_link || null,
+        logo_url: logoUrl,
       } as any).select('*').single();
       if (error) throw error;
 
@@ -173,6 +186,21 @@ const Onboarding = () => {
             <Card className="border-0 shadow-lg">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><Sparkles className="w-4 h-4 text-accent" /> {typeLabel} Identity</CardTitle></CardHeader>
               <CardContent className="space-y-4">
+                {/* Logo Upload */}
+                <div>
+                  <Label>Logo (optional)</Label>
+                  <div className="flex items-center gap-3 mt-1">
+                    <label className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center cursor-pointer hover:bg-muted/80 transition-colors overflow-hidden border-2 border-dashed border-border shrink-0">
+                      {logoFile ? (
+                        <img src={URL.createObjectURL(logoFile)} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <Camera className="w-5 h-5 text-muted-foreground" />
+                      )}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => setLogoFile(e.target.files?.[0] || null)} />
+                    </label>
+                    <p className="text-xs text-muted-foreground">Upload your {typeLabel.toLowerCase()}'s logo</p>
+                  </div>
+                </div>
                 <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Description</Label><Textarea placeholder={`Tell students what makes your ${typeLabel.toLowerCase()} special...`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="mt-1 min-h-[80px]" /></div>
