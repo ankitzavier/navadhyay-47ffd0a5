@@ -1,80 +1,100 @@
 
 
-# Fix Plan: Admin Redirect, Desktop UI, and Smoothness
+# Plan: Admin Panel Major UI/UX Upgrade
 
-## Problems Found
-
-1. **Admin page not loading after onboarding** — `AdminRoute` (line 95) does `if (!libLoading && isFetched && !library) return Navigate to /onboarding`. After fresh onboarding, the library query cache can still be empty on reload, causing an infinite redirect loop back to onboarding. The `useLibrary` hook uses `maybeSingle()` which errors if multiple rows exist.
-
-2. **Student Home has no desktop layout** — The entire `StudentHome.tsx` uses `max-w-lg mx-auto` (max 512px) and mobile-only bottom nav (`md:hidden`). On a 1256px desktop, it looks like a narrow phone column in the center with huge empty sides.
-
-3. **Landing page missing hamburger menu items** — Mobile menu has About/Features/Contact but no "About Us" dedicated section or proper scroll anchors for desktop. The dark mode toggle and navigation work but the hamburger (3-line) menu is already present.
-
-4. **Auth page has no role selection before login** — Users land on Auth.tsx with just email/password form, no Student vs Admin choice. After login they see `RoleSelection` but the flow is confusing.
-
-5. **App feels laggy** — `AuthContext` has an 8-second safety timeout. The `onAuthStateChange` + `getSession` double-fires `fetchRoleAndProfile`, causing duplicate API calls. Multiple refetch intervals (30s each) across components add up.
+## Summary
+Comprehensive upgrade of the admin panel covering navigation, members, seats, attendance, chat, staff, library board, and listings.
 
 ---
 
 ## Changes
 
-### 1. Fix Admin Dashboard Access (Core Bug)
-**`src/App.tsx`** — Change `AdminRoute`:
-- After `isFetched && !library`, check `profile?.onboarding_complete === true`. If true, refetch library once instead of redirecting. Only redirect to `/onboarding` if onboarding is genuinely incomplete.
-- Add `retry: 2` to the library query inside AdminRoute.
+### 1. Admin Bottom Nav — Rename & Reorder
+**File: `src/components/BottomNav.tsx`**
+- Change nav to: `Home | Students | Scanner | My Hub | More`
+- "Members" → renamed to **"Students"** (same path `/members`, `Users` icon)
+- "Students" → replaced with **"My Hub"** (`BookOpen` icon, path `/attendance-history`)
 
-**`src/hooks/useLibrary.ts`** — Change `maybeSingle()` to `.limit(1).single()` with error handling. This prevents the "multiple rows" edge case from crashing.
+### 2. Admin Sidebar — Rename Members to Students
+**File: `src/components/AdminSidebar.tsx`**
+- Change `{ title: 'Members', url: '/members' }` → `{ title: 'Students', url: '/members' }`
 
-**`src/contexts/AuthContext.tsx`** — Fix the double-fire:
-- Track whether `fetchRoleAndProfile` is already in progress with a ref. Skip duplicate calls.
-- Reduce safety timeout from 8s to 5s.
+### 3. Members/Students Page — Major Form Upgrade
+**File: `src/pages/Members.tsx`**
+- Add **subscription "yearly"** option alongside daily/monthly
+- Add **"Batch"** option for coaching mode
+- Add **"Payment Now"** and **"Dues"** amount fields in the add form
+- Add **Photo upload** field for student photo
+- Add **Generate ID** button that shows the auto-generated unique code prominently
+- Library/Coaching toggle defaults to `library.business_type`
+- Student detail page link from each card
 
-### 2. Desktop Layout for Student Home
-**`src/pages/student/StudentHome.tsx`**:
-- Change `max-w-lg` to `max-w-6xl` on desktop with a responsive grid.
-- Desktop layout: 2-column grid — left column (search, browse categories, sell & earn, nearby libraries) + right column (streak, level, study tools, earning apps).
-- Keep the sticky header but make it full-width on desktop.
-- Add a desktop sidebar or top nav for student pages (reuse StudentBottomNav items as horizontal nav on `md:` screens).
+### 4. Seat Management — Bulk Add/Delete & Horizontal View
+**File: `src/pages/Seats.tsx`**
+- Add **"Manage Seats"** section at top: horizontal scrollable row of seat numbers
+- **Add seats** (input count → bulk create) and **delete seats** (select & remove)
+- Edit seat number capability
+- Keep existing color-coded grid below
 
-**`src/components/StudentBottomNav.tsx`**:
-- Keep `md:hidden` for bottom nav.
-- Add a companion `StudentDesktopNav` component or convert the header to include nav links on desktop.
+### 5. Attendance History — Mobile Redesign
+**File: `src/pages/AttendanceHistory.tsx`**
+- Top: member selector dropdown (default "All Students")
+- 30-day horizontal scrollable calendar (already exists, keep it)
+- Below calendar: **horizontal scrollable table** with columns: Student Name | Entry Time (green text) | Exit Time (red text)
+- Entry shown with green background/text, Exit with red background/text
+- Responsive: same layout on mobile and desktop
 
-### 3. Desktop Layout for Admin Pages
-**`src/components/AdminLayout.tsx`** — Already has sidebar for desktop. Verify all admin pages render correctly inside it by checking that `AdminLayout` wraps content properly. No change needed here.
+### 6. Admin Chat — Student Chat Hub Style
+**File: `src/pages/AdminChat.tsx`**
+- Add **tab navigation**: Library Chat | Marketplace | Broadcast | Community
+- Library Chat: existing conversation list
+- Broadcast: existing broadcast feature (admin-only, create announcements)
+- Community: link to community messages
+- Marketplace: discover listings
+- Add **quick Discover** button to browse libraries/listings
 
-### 4. Auth Page: Add Role Cards Before Form
-**`src/pages/Auth.tsx`**:
-- Add two large cards at the top: "I'm a Student" and "I'm an Admin/Owner".
-- Store selected role in `localStorage` as `navadhyay_pending_role`.
-- Show the login/signup form only after role is selected.
-- After successful auth, `AuthContext` picks up `pending_role` and assigns it automatically.
+### 7. Staff Management — Full Details
+**File: `src/pages/StaffManagement.tsx`**
+- Add **address** field to staff add form
+- Show full details (name, number, address) on staff cards
+- Need DB migration to add `address` column to `staff` table
 
-### 5. Performance / Smoothness
-**`src/contexts/AuthContext.tsx`**:
-- Deduplicate `fetchRoleAndProfile` calls using a `useRef` lock.
-- Remove the `setTimeout(() => { fetchRoleAndProfile... }, 0)` wrapper — it adds unnecessary delay.
+### 8. Library Board — Professional Info Display
+**File: `src/pages/More.tsx` (or new section in Dashboard)**
+- At top of More page, expand library card into a **4-section board**:
+  1. Library name, owner name, short description
+  2. Features/Facilities list
+  3. Full address (Amazon/Flipkart style: pin code, area, location)
+  4. Special discount section (if any)
 
-**`src/pages/student/StudentHome.tsx`**:
-- Wrap heavy sections in `useMemo` where data hasn't changed.
-- Reduce animation delays (currently `0.05s * N` adds up for many items).
+### 9. Admin Listings — Toggle Switch
+**File: `src/pages/admin/AdminListings.tsx`**
+- Add **switch/toggle** at top: "My Listings" vs "Inquiries & Requests"
+- Inquiries tab shows listing contact requests from students
 
-### 6. Landing Page Polish
-**`src/pages/Landing.tsx`**:
-- Already has About, Features, Contact sections with scroll anchors.
-- Already has mobile hamburger menu with 3-line icon and dark mode toggle.
-- No changes needed — these features are already implemented.
+### 10. Membership Requests — Inquiry Style
+**File: `src/pages/MembershipRequests.tsx`**
+- Show as **"Student Inquiries"** with full profile details
+- Add easy **contact option** (open chat with student directly)
+- Show student name, class, course, college, city prominently
 
 ---
 
-## Technical Summary
+## Database Migration
+- Add `address` column (text, nullable) to `staff` table
 
+## Files Modified
 | File | Change |
 |------|--------|
-| `src/App.tsx` | Fix AdminRoute to not redirect when onboarding is complete but cache is stale |
-| `src/hooks/useLibrary.ts` | Replace `maybeSingle()` with safer query pattern |
-| `src/contexts/AuthContext.tsx` | Deduplicate fetch calls, reduce timeout, remove setTimeout wrapper |
-| `src/pages/Auth.tsx` | Add role selection cards (Student/Admin) before login form |
-| `src/pages/student/StudentHome.tsx` | Add responsive 2-column desktop layout |
-| `src/components/StudentBottomNav.tsx` | No change (already md:hidden) |
+| `src/components/BottomNav.tsx` | Nav rename & reorder |
+| `src/components/AdminSidebar.tsx` | Members → Students |
+| `src/pages/Members.tsx` | Yearly sub, batch, payment fields, photo upload, generate ID |
+| `src/pages/Seats.tsx` | Bulk add/delete seats, horizontal management |
+| `src/pages/AttendanceHistory.tsx` | Horizontal entry/exit table with green/red colors |
+| `src/pages/AdminChat.tsx` | Tab-based layout like student chat hub |
+| `src/pages/StaffManagement.tsx` | Add address field, full detail cards |
+| `src/pages/More.tsx` | Professional library board with 4 sections |
+| `src/pages/admin/AdminListings.tsx` | Listings/Inquiries toggle |
+| `src/pages/MembershipRequests.tsx` | Inquiry-style with contact option |
+| DB migration | Add `address` to `staff` table |
 
