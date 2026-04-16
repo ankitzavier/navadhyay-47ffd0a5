@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -5,8 +6,12 @@ import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
-import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft, MapPin, GraduationCap, MessageCircle, BookOpen } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft, MapPin, GraduationCap, MessageCircle, BookOpen, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -14,6 +19,10 @@ const MembershipRequests = () => {
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [addStudentDialog, setAddStudentDialog] = useState(false);
+  const [selectedReq, setSelectedReq] = useState<any>(null);
+  const [addForm, setAddForm] = useState({ name: '', phone: '', subscription_type: 'monthly', batch: '', payment_now: '', dues: '' });
+  const [addLoading, setAddLoading] = useState(false);
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['membership-requests', library?.id],
@@ -30,41 +39,89 @@ const MembershipRequests = () => {
     enabled: !!library,
   });
 
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, status, studentUserId, libraryName, uniqueCode }: { id: string; status: string; studentUserId: string; libraryName: string; uniqueCode: string }) => {
-      const updates: any = { status };
-      if (status === 'approved') {
-        updates.start_date = new Date().toISOString().split('T')[0];
-        updates.end_date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      }
-      const { error } = await supabase.from('student_memberships').update(updates).eq('id', id);
+  const rejectMutation = useMutation({
+    mutationFn: async ({ id, studentUserId, libraryName }: { id: string; studentUserId: string; libraryName: string }) => {
+      const { error } = await supabase.from('student_memberships').update({ status: 'rejected' }).eq('id', id);
       if (error) throw error;
-
-      if (status === 'approved' && library) {
-        const { data: profile } = await supabase.from('profiles').select('display_name').eq('user_id', studentUserId).maybeSingle();
-        const memberName = profile?.display_name || 'Student';
-        const { data: existingMember } = await supabase.from('members').select('id').eq('unique_code', uniqueCode).eq('library_id', library.id).maybeSingle();
-        if (!existingMember) {
-          await supabase.from('members').insert({ library_id: library.id, name: memberName, phone: 'N/A', unique_code: uniqueCode, subscription_type: 'monthly' });
-        }
-      }
-
       await supabase.from('notifications').insert({
         user_id: studentUserId,
-        title: status === 'approved' ? 'Membership Approved! 🎉' : 'Membership Rejected',
-        message: status === 'approved'
-          ? `Your membership at ${libraryName} has been approved. You can now check in using your QR code.`
-          : `Your membership request at ${libraryName} was not approved.`,
-        type: status === 'approved' ? 'membership_approved' : 'membership_rejected',
+        title: 'Membership Rejected',
+        message: `Your membership request at ${libraryName} was not approved.`,
+        type: 'membership_rejected',
       });
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['membership-requests'] });
-      queryClient.invalidateQueries({ queryKey: ['members'] });
-      toast.success(status === 'approved' ? 'Approved!' : 'Rejected');
+      toast.success('Rejected');
     },
     onError: (err: any) => toast.error(err.message),
   });
+
+  const handleApproveClick = (req: any) => {
+    setSelectedReq(req);
+    setAddForm({
+      name: req.profile?.display_name || '',
+      phone: 'N/A',
+      subscription_type: req.subscription_type || 'monthly',
+      batch: '',
+      payment_now: '',
+      dues: '',
+    });
+    setAddStudentDialog(true);
+  };
+
+  const handleAddAndApprove = async () => {
+    if (!library || !selectedReq || !addForm.name) return;
+    setAddLoading(true);
+    try {
+      // Approve membership
+      const updates: any = {
+        status: 'approved',
+        start_date: new Date().toISOString().split('T')[0],
+        end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      };
+      await supabase.from('student_memberships').update(updates).eq('id', selectedReq.id);
+
+      // Add as member
+      const { data: existingMember } = await supabase.from('members').select('id').eq('unique_code', selectedReq.unique_code).eq('library_id', library.id).maybeSingle();
+      if (!existingMember) {
+        await supabase.from('members').insert({
+          library_id: library.id,
+          name: addForm.name,
+          phone: addForm.phone || 'N/A',
+          unique_code: selectedReq.unique_code,
+          subscription_type: addForm.subscription_type,
+        });
+      }
+
+      // Also create student record with details
+      await supabase.from('students').insert({
+        library_id: library.id,
+        name: addForm.name,
+        mobile: addForm.phone || null,
+        college_name: selectedReq.profile?.college_name || null,
+        course: selectedReq.profile?.course || null,
+        class_name: selectedReq.profile?.class_name || null,
+      });
+
+      // Notify student
+      await supabase.from('notifications').insert({
+        user_id: selectedReq.student_user_id,
+        title: 'Membership Approved! 🎉',
+        message: `Your membership at ${library.name} has been approved. You can now check in using your QR code.`,
+        type: 'membership_approved',
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['membership-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      toast.success('Student approved and added!');
+      setAddStudentDialog(false);
+      setSelectedReq(null);
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+    setAddLoading(false);
+  };
 
   const pending = requests?.filter((r: any) => r.status === 'pending') || [];
   const processed = requests?.filter((r: any) => r.status !== 'pending') || [];
@@ -128,12 +185,12 @@ const MembershipRequests = () => {
                               <MessageCircle className="w-4 h-4" /> Contact
                             </Button>
                             <Button size="sm" variant="outline" className="text-destructive border-destructive/20 hover:bg-destructive/5 h-9"
-                              onClick={() => updateMutation.mutate({ id: req.id, status: 'rejected', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
+                              onClick={() => rejectMutation.mutate({ id: req.id, studentUserId: req.student_user_id, libraryName: library?.name || 'Library' })} disabled={rejectMutation.isPending}>
                               <XCircle className="w-4 h-4" />
                             </Button>
                             <Button size="sm" className="h-9 gap-1"
-                              onClick={() => updateMutation.mutate({ id: req.id, status: 'approved', studentUserId: req.student_user_id, libraryName: library?.name || 'Library', uniqueCode: req.unique_code })} disabled={updateMutation.isPending}>
-                              <CheckCircle className="w-4 h-4" /> Approve
+                              onClick={() => handleApproveClick(req)}>
+                              <UserPlus className="w-4 h-4" /> Approve & Add
                             </Button>
                           </div>
                         </CardContent>
@@ -171,6 +228,46 @@ const MembershipRequests = () => {
             )}
           </>
         )}
+
+        {/* Add Student Dialog (pre-filled from inquiry) */}
+        <Dialog open={addStudentDialog} onOpenChange={setAddStudentDialog}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader><DialogTitle>Approve & Add Student</DialogTitle></DialogHeader>
+            <div className="space-y-3 mt-2">
+              <div><Label>Name *</Label><Input value={addForm.name} onChange={(e) => setAddForm({ ...addForm, name: e.target.value })} className="mt-1" /></div>
+              <div><Label>Phone</Label><Input value={addForm.phone} onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })} className="mt-1" /></div>
+              <div>
+                <Label>Subscription</Label>
+                <Select value={addForm.subscription_type} onValueChange={(v) => setAddForm({ ...addForm, subscription_type: v })}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                    <SelectItem value="yearly">Yearly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Batch (optional)</Label><Input value={addForm.batch} onChange={(e) => setAddForm({ ...addForm, batch: e.target.value })} className="mt-1" placeholder="e.g., Morning" /></div>
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label className="text-green-600">Paid (₹)</Label><Input type="number" value={addForm.payment_now} onChange={(e) => setAddForm({ ...addForm, payment_now: e.target.value })} className="mt-1" /></div>
+                <div><Label className="text-destructive">Dues (₹)</Label><Input type="number" value={addForm.dues} onChange={(e) => setAddForm({ ...addForm, dues: e.target.value })} className="mt-1" /></div>
+              </div>
+              {selectedReq?.profile && (
+                <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
+                  <p className="font-semibold text-foreground">Student Profile</p>
+                  {selectedReq.profile.college_name && <p>College: {selectedReq.profile.college_name}</p>}
+                  {selectedReq.profile.course && <p>Course: {selectedReq.profile.course}</p>}
+                  {selectedReq.profile.class_name && <p>Class: {selectedReq.profile.class_name}</p>}
+                  {selectedReq.profile.city && <p>City: {selectedReq.profile.city}</p>}
+                </div>
+              )}
+              <Button className="w-full" onClick={handleAddAndApprove} disabled={addLoading || !addForm.name}>
+                {addLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+                Approve & Add Student
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );

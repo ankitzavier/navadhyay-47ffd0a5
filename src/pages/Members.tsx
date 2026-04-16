@@ -24,7 +24,7 @@ const Members = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrMember, setQrMember] = useState<any>(null);
   const [editMember, setEditMember] = useState<any>(null);
-  const [viewMode, setViewMode] = useState<'library' | 'coaching'>(() => 
+  const [viewMode] = useState<'library' | 'coaching'>(() => 
     (library?.business_type === 'coaching' ? 'coaching' : 'library')
   );
   const [form, setForm] = useState({
