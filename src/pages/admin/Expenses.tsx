@@ -41,7 +41,7 @@ const Expenses = () => {
       if (!library) throw new Error('No library');
       const { error } = await supabase.from('expenses' as any).insert({
         library_id: library.id, title: form.title, amount: parseFloat(form.amount) || 0,
-        category: form.category, expense_date: form.expense_date,
+        category: form.category, description: form.description || null, expense_date: form.expense_date,
       });
       if (error) throw error;
     },
@@ -49,7 +49,7 @@ const Expenses = () => {
       qc.invalidateQueries({ queryKey: ['expenses'] });
       toast.success('Expense added');
       setOpen(false);
-      setForm({ title: '', amount: '', category: 'general', expense_date: new Date().toISOString().split('T')[0] });
+      setForm({ title: '', amount: '', category: 'general', description: '', expense_date: new Date().toISOString().split('T')[0] });
     },
     onError: (e: any) => toast.error(e.message),
   });
