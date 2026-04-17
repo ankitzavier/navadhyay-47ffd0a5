@@ -102,7 +102,6 @@ const CreateListing = () => {
                 </SelectContent>
               </Select>
               <p className="text-[10px] text-muted-foreground mt-1">Hostels, PGs & Coaching are listed by admins only.</p>
-              </Select>
             </div>
             <div><Label>Title *</Label><Input placeholder="e.g., 1BHK near campus" value={form.title} onChange={(e) => update('title', e.target.value)} className="h-11 mt-1" /></div>
             <div><Label>Description</Label><Textarea placeholder="Details about your listing..." value={form.description} onChange={(e) => update('description', e.target.value)} className="mt-1" rows={3} /></div>
