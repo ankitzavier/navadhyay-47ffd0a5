@@ -113,6 +113,20 @@ const StudentProfile = () => {
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
                 <h2 className="text-base font-semibold text-foreground">👋 Personal Info</h2>
                 <div><Label>Display Name</Label><Input value={editForm.display_name} onChange={e => setEditForm({ ...editForm, display_name: e.target.value })} className="mt-1" /></div>
+                <div>
+                  <Label>Username (your @handle)</Label>
+                  <div className="relative mt-1">
+                    <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="yourname"
+                      value={editForm.username}
+                      onChange={e => setEditForm({ ...editForm, username: e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })}
+                      className="pl-9"
+                      maxLength={20}
+                    />
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">Public profile: navadhyay.app/u/{editForm.username || 'yourname'}</p>
+                </div>
               </CardContent></Card>
             </motion.div>
           )}
@@ -167,12 +181,18 @@ const StudentProfile = () => {
                 ) : (
                   <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-7 h-7 text-accent" /></div>
                 )}
-                <div className="flex-1">
-                  <h2 className="text-lg font-semibold text-foreground">{profile?.display_name || 'Student'}</h2>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <Shield className="w-3 h-3 text-muted-foreground" />
-                    <p className="text-xs text-muted-foreground">Email hidden for privacy</p>
-                  </div>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-lg font-semibold text-foreground truncate">{profile?.display_name || 'Student'}</h2>
+                  {(profile as any)?.username ? (
+                    <button onClick={copyProfileLink} className="flex items-center gap-1 mt-0.5 text-xs text-accent font-medium hover:underline">
+                      <AtSign className="w-3 h-3" />{(profile as any).username}
+                      <Copy className="w-3 h-3 ml-1 opacity-60" />
+                    </button>
+                  ) : (
+                    <button onClick={() => setEditMode(true)} className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground hover:text-accent">
+                      <AtSign className="w-3 h-3" /> Set username
+                    </button>
+                  )}
                 </div>
                 <Button variant="outline" size="icon" onClick={() => setEditMode(true)}><Edit2 className="w-4 h-4" /></Button>
               </div>
