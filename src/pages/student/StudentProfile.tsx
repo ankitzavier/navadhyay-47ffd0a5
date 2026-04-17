@@ -45,6 +45,38 @@ const StudentProfile = () => {
     });
   }, [profile]);
 
+  // Live username uniqueness check
+  useEffect(() => {
+    const handle = editForm.username.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('profiles').select('user_id').ilike('username', handle).maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 400);
+    return () => clearTimeout(t);
+  }, [editForm.username, profile, user]);
+
+  const uploadAvatar = async (file: File) => {
+    if (!user) return;
+    setUploadingAvatar(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+      const { error: updErr } = await supabase.from('profiles').update({ avatar_url: urlData.publicUrl }).eq('user_id', user.id);
+      if (updErr) throw updErr;
+      await refreshProfile();
+      toast.success('Photo updated!');
+    } catch (e: any) { toast.error(e.message); }
+    setUploadingAvatar(false);
+  };
+
   const saveProfile = async () => {
     if (!user) return;
     const cleanUsername = editForm.username.replace(/^@/, '').trim().toLowerCase();
