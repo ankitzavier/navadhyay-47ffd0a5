@@ -95,11 +95,31 @@ const Members = () => {
         });
       }
 
+      // Auto-create initial billing records (paid + dues), so Bills always stays in sync.
+      const paidAmt = parseFloat(data.payment_now) || 0;
+      const duesAmt = parseFloat(data.dues) || 0;
+      const billingInserts: any[] = [];
+      if (paidAmt > 0) billingInserts.push({
+        library_id: library.id, member_id: newMember.id, amount: paidAmt,
+        status: 'paid', billing_type: 'subscription', description: 'Initial payment on join',
+      });
+      // If no payment captured at all, still create a pending subscription record
+      // using the library's monthly_rate so bills stay synced.
+      const fallbackDue = duesAmt > 0 ? duesAmt : (paidAmt === 0 ? Number(library.monthly_rate || 0) : 0);
+      if (fallbackDue > 0) billingInserts.push({
+        library_id: library.id, member_id: newMember.id, amount: fallbackDue,
+        status: 'pending', billing_type: 'subscription', description: 'Subscription dues',
+      });
+      if (billingInserts.length > 0) {
+        await supabase.from('billing_records').insert(billingInserts);
+      }
+
       return newMember;
     },
-    onSuccess: (newMember) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['members'] });
-      toast.success('Student added successfully!');
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
+      toast.success('Student added — billing synced!');
     },
     onError: (err: any) => toast.error(err.message),
     onSettled: () => setUploading(false),
