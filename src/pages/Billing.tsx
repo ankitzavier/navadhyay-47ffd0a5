@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { CheckCircle, Clock, AlertCircle, Loader2, ArrowLeft, Plus } from 'lucide-react';
+import { CheckCircle, Clock, AlertCircle, Loader2, ArrowLeft, Plus, ListChecks, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -125,6 +125,18 @@ const Billing = () => {
             </DialogContent>
           </Dialog>
         </div>
+
+        {/* Fee List entry card */}
+        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition bg-accent/5" onClick={() => navigate('/admin/fee-list')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-accent/10 flex items-center justify-center"><ListChecks className="w-5 h-5 text-accent" /></div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-foreground">View Full Fee List</p>
+              <p className="text-xs text-muted-foreground">Month-wise student summary & inline edit</p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          </CardContent>
+        </Card>
 
         <div className="grid grid-cols-3 gap-3 mb-6">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
