@@ -6,11 +6,27 @@ import AdminLayout from '@/components/AdminLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Search, Trash2, Eye, Copy, Loader2, MessageCircle } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Search, Trash2, Eye, Copy, Loader2, MessageCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+
+const CATEGORIES = [
+  { value: 'staff', label: '👨‍🏫 Staff / Teacher' },
+  { value: 'notes_books', label: '📝 Notes & Books' },
+  { value: 'service', label: '🛎️ Service' },
+  { value: 'equipment', label: '🪑 Equipment' },
+  { value: 'coaching', label: '📚 Coaching' },
+  { value: 'library', label: '📖 Library' },
+  { value: 'pg', label: '🏠 PG' },
+  { value: 'hostel', label: '🏨 Hostel' },
+  { value: 'room_rent', label: '🏡 Room Rent' },
+  { value: 'home_tuition', label: '🎓 Home Tuition' },
+];
 
 interface Listing {
   id: string;
@@ -34,6 +50,21 @@ const AdminListings = () => {
   const [selected, setSelected] = useState<Listing | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showInquiries, setShowInquiries] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [addOpen, setAddOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    type: 'staff',
+    title: '',
+    description: '',
+    price: '',
+    contact: '',
+    city: '',
+    area: '',
+    tags: '', // comma-separated extras
+  });
+
+  const resetForm = () => setForm({ type: 'staff', title: '', description: '', price: '', contact: '', city: '', area: '', tags: '' });
 
   const { data: listings, isLoading } = useQuery({
     queryKey: ['admin-listings', user?.id],
