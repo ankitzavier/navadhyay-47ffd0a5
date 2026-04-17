@@ -223,6 +223,36 @@ export type Database = {
         }
         Relationships: []
       }
+      expenses: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string
+          expense_date: string | null
+          id: string
+          library_id: string
+          title: string
+        }
+        Insert: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          expense_date?: string | null
+          id?: string
+          library_id: string
+          title: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          expense_date?: string | null
+          id?: string
+          library_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       hostels: {
         Row: {
           address: string | null
