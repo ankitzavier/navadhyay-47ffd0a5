@@ -33,9 +33,10 @@ const navItems = [
 export function AdminSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
-  const { signOut } = useAuth();
+  const { signOut, profile } = useAuth();
   const { data: library } = useLibrary();
   const { theme, toggleTheme } = useTheme();
+  const username = (profile as any)?.username;
 
   return (
     <Sidebar collapsible="icon">
@@ -49,7 +50,7 @@ export function AdminSidebar() {
               {!collapsed && (
                 <div className="overflow-hidden flex-1">
                   <p className="text-sm font-bold text-foreground truncate">{library?.name || 'Navadhyay'}</p>
-                  <p className="text-[10px] text-muted-foreground">Admin Panel</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{username ? `@${username}` : 'Admin Panel'}</p>
                 </div>
               )}
               {!collapsed && <NotificationBell />}
