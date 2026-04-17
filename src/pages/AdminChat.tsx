@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Send, User, MessageCircle, Megaphone, Users, Loader2, Store, Globe, Search } from 'lucide-react';
+import { Send, User, MessageCircle, Megaphone, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 const AdminChat = () => {
@@ -23,9 +23,21 @@ const AdminChat = () => {
   const [sending, setSending] = useState(false);
   const [broadcastMsg, setBroadcastMsg] = useState('');
   const [broadcasting, setBroadcasting] = useState(false);
-  const [communityMsg, setCommunityMsg] = useState('');
-  const [sendingCommunity, setSendingCommunity] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Search users by @username or display name to start a new conversation
+  const { data: searchResults } = useQuery({
+    queryKey: ['user-search', userSearch],
+    queryFn: async () => {
+      if (!userSearch.trim() || userSearch.trim().length < 2) return [];
+      const q = userSearch.trim().replace(/^@/, '');
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username')
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10);
+      return (data || []).filter((p) => p.user_id !== user?.id);
+    },
+    enabled: !!userSearch && userSearch.length >= 2,
+  });
 
   const { data: enrolledStudents } = useQuery({
     queryKey: ['enrolled-students', library?.id],
@@ -71,26 +83,7 @@ const AdminChat = () => {
     enabled: !!user && !!selectedStudent,
   });
 
-  const { data: communityMessages } = useQuery({
-    queryKey: ['community-messages'],
-    queryFn: async () => {
-      const { data } = await supabase.from('community_messages').select('*').order('created_at', { ascending: false }).limit(50);
-      if (!data) return [];
-      const userIds = [...new Set(data.map(d => d.user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name').in('user_id', userIds);
-      const profileMap = new Map((profiles || []).map(p => [p.user_id, p.display_name]));
-      return data.map(d => ({ ...d, sender_name: profileMap.get(d.user_id) || 'User' }));
-    },
-  });
-
-  const { data: listings } = useQuery({
-    queryKey: ['discover-listings'],
-    queryFn: async () => {
-      const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false }).limit(20);
-      return data || [];
-    },
-  });
-
+  // (Marketplace and community tabs removed in cleaner UI)
   useEffect(() => {
     if (!user) return;
     const channel = supabase.channel(`admin-chat-${user.id}`)
@@ -129,15 +122,6 @@ const AdminChat = () => {
       setBroadcastMsg('');
     } catch (err: any) { toast.error(err.message); }
     setBroadcasting(false);
-  };
-
-  const sendCommunityMessage = async () => {
-    if (!communityMsg.trim() || !user) return;
-    setSendingCommunity(true);
-    await supabase.from('community_messages').insert({ user_id: user.id, content: communityMsg.trim() });
-    setCommunityMsg('');
-    queryClient.invalidateQueries({ queryKey: ['community-messages'] });
-    setSendingCommunity(false);
   };
 
   const selectedConv = conversations?.find(c => c.studentId === selectedStudent);
