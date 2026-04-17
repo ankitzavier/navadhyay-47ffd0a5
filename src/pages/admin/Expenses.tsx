@@ -107,6 +107,7 @@ const Expenses = () => {
                   </div>
                 </div>
                 <div><Label>Date</Label><Input type="date" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} className="mt-1" /></div>
+                <div><Label>Description (optional)</Label><Textarea placeholder="Notes about this expense..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 min-h-[70px]" /></div>
                 <Button className="w-full" onClick={() => addMutation.mutate()} disabled={!form.title || !form.amount || addMutation.isPending}>
                   {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Expense'}
                 </Button>
