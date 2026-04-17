@@ -1,93 +1,88 @@
 
+User wants:
+1. Remove + icon for hostel/PG/coaching from student-side (admin-only adds these)
+2. Admin "+" click should directly open Add Student dialog (real-time)
+3. More section: add 2 buttons - "Expense" and "Shift In Time" (library shift selection with custom names like "Special Batch")
+4. Seat numbers shown at corner/middle for easy student identification
+5. Bills page: + button to add student payment in real-time, showing name/payment/dues, syncing new students with bills
 
-# Plan: Admin Panel Improvements — Round 2
-
-## Summary
-Multiple UI/UX improvements across admin panel: chat discover browse, bottom nav change, seats legend, attendance calendar, More page cleanup, membership approval flow, onboarding logo, student search from Members, and shifts/timing management.
-
----
+# Plan: Admin Quick Actions, Bills Sync & Shift Naming
 
 ## Changes
 
-### 1. Admin Chat — Add "Browse" option under Discover tab
-**File: `src/pages/AdminChat.tsx`**
-- In the Discover/Marketplace tab, add a **"Browse All"** button that navigates to the student Discover page (`/student/search`) so admin can find libraries, listings, services, notes, etc.
-- Show listings with type labels (coaching, library, hostel, PG, notes, services)
+### 1. Restrict listing creation to admins only
+**File: `src/pages/student/CreateListing.tsx`** (and entry points)
+- Remove/hide "+" Create Listing button for `hostel`, `pg`, `coaching` types from student side
+- Restrict student listings to only `room_rent`, `notes`, `services` (peer-to-peer)
+- Admin side keeps full create access via `/admin/listings`
 
-### 2. Admin Bottom Nav — Replace "My Hub" with "Bills"
-**File: `src/components/BottomNav.tsx`**
-- Change "My Hub" → **"Bills"** with `IndianRupee` icon, path `/billing`
-- Final nav: `Home | Students | Scanner | Bills | More`
+### 2. Admin "+" → Opens Add Student dialog directly
+**File: `src/pages/Dashboard.tsx` / `src/components/FloatingChatButton.tsx` (admin context)**
+- Replace any admin-context "+" FAB with one that opens the Add Student dialog from `Members.tsx`
+- Lift Add Student dialog to be reusable (extract to `src/components/AddStudentDialog.tsx`)
+- Real-time: on submit, invalidate `members` and `billing` queries
 
-### 3. Seats Page — Clickable Legend with Counts + Real Colors
-**File: `src/pages/Seats.tsx`**
-- After the color legend, show counts: `Available (12) | Occupied (5) | Reserved (3)`
-- Make legend items clickable to filter/highlight seats of that type
-- Ensure green/red/yellow colors are vivid and clearly visible
-
-### 4. Student Seat Selection — Easy seat pick in library
-**File: `src/pages/student/StudentScanner.tsx` or related student attendance page**
-- When student checks in, show available seats from their library for easy selection (grid view like admin seats)
-
-### 5. Attendance History — Vertical Calendar (not horizontal)
-**File: `src/pages/AttendanceHistory.tsx`**
-- Replace horizontal scrollable calendar with a **vertical grid calendar** (standard month view, 7 columns for days)
-- Mobile-friendly: compact cells, tap to select date
-- Below calendar: student list with Entry (green), Exit (red), Seat columns
-- Keep member selector at top
-
-### 6. More Page — Remove Location & Special Offers sections
+### 3. More page: Add "Expense" & "Shift In Time" buttons
 **File: `src/pages/More.tsx`**
-- Remove Section 3 (Location/Address) and Section 4 (Special Offers/Discount) from the library board card
-- Keep only: Section 1 (Identity) and Section 2 (Features)
+- Add 2 quick-action buttons in the admin More page:
+  - **Expense** → navigates to new `/admin/expenses` page (track library expenses)
+  - **Shift In Time** → opens shift management dialog (uses `libraries.shifts` jsonb)
+- Each shift has: custom name (e.g. "Special Batch", "Morning"), start_time, end_time
 
-### 7. Settings — Add Shifts & Timing Management
+### 4. Shift naming in Settings
 **File: `src/pages/Settings.tsx`**
-- Add a **"Shifts & Timing"** section:
-  - For Library: manage multiple shifts (Shift 1: 6AM-2PM, Shift 2: 2PM-10PM, etc.) — stored as JSON in library table
-  - For Coaching: manage batch timings (Morning: 10AM-12PM, Evening: 4PM-6PM)
-  - Select business type (Library / Coaching / PG) at top of settings
-- Add **logo upload** option in settings (upload to `library-images` bucket)
-- These shifts will be available for student onboarding selection
+- Update Shifts & Timing section to allow **custom name field** per shift (already jsonb, just add `name` key)
+- Format: `{ name: "Special Batch", start: "06:00", end: "10:00" }`
 
-### 8. Onboarding — Logo Upload Option
-**File: `src/pages/Onboarding.tsx`**
-- Add **upload logo** field in the onboarding form (Step 1 or 2) — upload to `library-images` bucket
+### 5. Seat number display position
+**File: `src/pages/Seats.tsx`**
+- Move seat number badge to **center** of each seat tile (currently corner)
+- Larger font, bold, easy to read for students
 
-### 9. Membership Requests — Approval Opens Add Student Form
-**File: `src/pages/MembershipRequests.tsx`**
-- When admin clicks "Approve", instead of auto-adding, **open the Add Student dialog** (same as Members page) pre-filled with student's profile data (name, class, course, college, city)
-- Admin fills remaining details (payment, batch, etc.) and submits to create member + approve membership
-- This makes inquiries act as a funnel → proper student registration
+### 6. Bills real-time sync with students
+**File: `src/pages/Billing.tsx`**
+- Add **"+" button** at top → opens "Add Payment" dialog
+- Dialog: select student (dropdown from members), enter amount paid, dues amount, description
+- Inserts into `billing_records` (status `paid` for paid amount, `pending` for dues)
+- Show columns: Student Name | Paid | Dues | Status
+- When new student added via Members, auto-create initial billing record (subscription fee)
+- Realtime: subscribe to `billing_records` channel for live updates
 
-### 10. Members Page — Find by User ID / Phone at Top
-**File: `src/pages/Members.tsx`**
-- Add a prominent search at top: **"Find by User ID or Phone"**
-- If student already exists (by phone match), show their info and allow quick add to this library
-- Remove Library/Coaching toggle (default from `library.business_type` automatically)
-
-### 11. Admin Listings — Switch for "My Listings" / "Inquiries"
-**File: `src/pages/admin/AdminListings.tsx`**
-- Already has toggle from last update — verify it works correctly
-- Inquiries tab shows listing contact requests with student info
+### 7. New Expense tracking (optional minimal)
+**File: `src/pages/admin/Expenses.tsx`** (new)
+- Simple list + add form: title, amount, date, category
+- Requires new `expenses` table
 
 ---
 
 ## Database Migration
-- Add `logo_url` column (text, nullable) to `libraries` table
-- Add `shifts` column (jsonb, nullable, default '[]') to `libraries` table for shift/batch timing data
+```sql
+CREATE TABLE public.expenses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  library_id uuid NOT NULL,
+  title text NOT NULL,
+  amount numeric NOT NULL DEFAULT 0,
+  category text DEFAULT 'general',
+  expense_date date DEFAULT CURRENT_DATE,
+  created_at timestamptz DEFAULT now()
+);
+ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admins manage own expenses" ON public.expenses
+  FOR ALL USING (library_id IN (SELECT get_admin_library_ids(auth.uid())))
+  WITH CHECK (library_id IN (SELECT get_admin_library_ids(auth.uid())));
+```
 
 ## Files Modified
 | File | Change |
 |------|--------|
-| `src/pages/AdminChat.tsx` | Browse All button in Discover tab |
-| `src/components/BottomNav.tsx` | My Hub → Bills |
-| `src/pages/Seats.tsx` | Clickable legend with counts + colors |
-| `src/pages/AttendanceHistory.tsx` | Vertical calendar grid |
-| `src/pages/More.tsx` | Remove Location & Special Offers |
-| `src/pages/Settings.tsx` | Shifts/timing management + logo upload |
-| `src/pages/Onboarding.tsx` | Logo upload field |
-| `src/pages/MembershipRequests.tsx` | Approve → opens add student form |
-| `src/pages/Members.tsx` | Find by ID/phone, auto business type |
-| DB migration | Add `logo_url` and `shifts` to `libraries` |
-
+| `src/pages/student/CreateListing.tsx` | Restrict types to peer-to-peer only |
+| `src/components/AddStudentDialog.tsx` (new) | Extracted reusable dialog |
+| `src/pages/Members.tsx` | Use extracted dialog |
+| `src/pages/Dashboard.tsx` | Admin "+" FAB → opens Add Student |
+| `src/pages/More.tsx` | Add Expense & Shift In Time buttons |
+| `src/pages/Settings.tsx` | Shift name field |
+| `src/pages/Seats.tsx` | Seat number centered, larger |
+| `src/pages/Billing.tsx` | + Add Payment dialog, realtime sync, dues column |
+| `src/pages/admin/Expenses.tsx` (new) | Expense tracking page |
+| `src/App.tsx` | Add `/admin/expenses` route |
+| DB migration | Create `expenses` table |
