@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -23,6 +23,7 @@ const StudentProfile = () => {
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
+    username: (profile as any)?.username || '',
     class_name: (profile as any)?.class_name || '',
     course: (profile as any)?.course || '',
     college_name: (profile as any)?.college_name || '',
@@ -33,6 +34,7 @@ const StudentProfile = () => {
   useEffect(() => {
     setEditForm({
       display_name: profile?.display_name || '',
+      username: (profile as any)?.username || '',
       class_name: (profile as any)?.class_name || '',
       course: (profile as any)?.course || '',
       college_name: (profile as any)?.college_name || '',
@@ -43,9 +45,25 @@ const StudentProfile = () => {
 
   const saveProfile = async () => {
     if (!user) return;
+    const cleanUsername = editForm.username.replace(/^@/, '').trim().toLowerCase();
+    if (cleanUsername && !/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
+      toast.error('Username: 3-20 chars, letters/numbers/underscore only');
+      return;
+    }
     setSaving(true);
+    // Check uniqueness if changed
+    const currentUsername = ((profile as any)?.username || '').toLowerCase();
+    if (cleanUsername && cleanUsername !== currentUsername) {
+      const { data: existing } = await supabase.from('profiles').select('user_id').ilike('username', cleanUsername).maybeSingle();
+      if (existing && existing.user_id !== user.id) {
+        setSaving(false);
+        toast.error('Username already taken');
+        return;
+      }
+    }
     const { error } = await supabase.from('profiles').update({
       display_name: editForm.display_name || null,
+      username: cleanUsername || null,
       class_name: editForm.class_name || null,
       course: editForm.course || null,
       college_name: editForm.college_name || null,
@@ -58,6 +76,14 @@ const StudentProfile = () => {
     toast.success('Profile updated!');
     setEditMode(false);
     setEditStep(1);
+  };
+
+  const copyProfileLink = () => {
+    const u = (profile as any)?.username;
+    if (!u) return toast.error('Set a username first');
+    const url = `${window.location.origin}/u/${u}`;
+    navigator.clipboard.writeText(url);
+    toast.success('Link copied!');
   };
 
   const profileDetails = [
