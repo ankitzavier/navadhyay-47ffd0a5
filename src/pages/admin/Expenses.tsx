@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ArrowLeft, Plus, Loader2, Receipt, Trash2, IndianRupee, Filter } from 'lucide-react';
@@ -19,7 +20,7 @@ const Expenses = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: '', amount: '', category: 'general', expense_date: new Date().toISOString().split('T')[0] });
+  const [form, setForm] = useState({ title: '', amount: '', category: 'general', description: '', expense_date: new Date().toISOString().split('T')[0] });
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
