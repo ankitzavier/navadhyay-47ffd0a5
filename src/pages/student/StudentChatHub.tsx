@@ -267,10 +267,11 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
   const endRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+  const navigate = useNavigate();
   const { data: partnerProfile } = useQuery({
     queryKey: ['dm-partner', partnerId],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('display_name, avatar_url').eq('user_id', partnerId).maybeSingle();
+      const { data } = await supabase.from('profiles').select('display_name, avatar_url, username').eq('user_id', partnerId).maybeSingle();
       return data;
     },
   });
@@ -352,10 +353,13 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
     <div className="flex flex-col h-[calc(100vh-114px)]">
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
         <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
-        <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
+        <button onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }} className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden">
           {partnerProfile?.avatar_url ? <img src={partnerProfile.avatar_url} className="w-8 h-8 rounded-full object-cover" alt="" /> : <User className="w-4 h-4 text-accent" />}
-        </div>
-        <p className="text-sm font-semibold text-foreground">{partnerProfile?.display_name || 'User'}</p>
+        </button>
+        <button onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }} className="text-left">
+          <p className="text-sm font-semibold text-foreground">{partnerProfile?.display_name || 'User'}</p>
+          {(partnerProfile as any)?.username && <p className="text-[10px] text-accent">@{(partnerProfile as any).username}</p>}
+        </button>
       </div>
 
       <div ref={scrollAreaRef} className="flex-1 overflow-y-auto px-4 py-3 relative">
