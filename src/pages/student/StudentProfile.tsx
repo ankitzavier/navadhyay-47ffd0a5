@@ -146,6 +146,24 @@ const StudentProfile = () => {
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
                 <h2 className="text-base font-semibold text-foreground">👋 Personal Info</h2>
+                {/* Avatar upload */}
+                <div>
+                  <Label>Profile Photo</Label>
+                  <div className="flex items-center gap-3 mt-1">
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt="" className="w-16 h-16 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center"><User className="w-7 h-7 text-muted-foreground" /></div>
+                    )}
+                    <label className="cursor-pointer">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent/10 text-accent text-xs font-medium hover:bg-accent/15 transition">
+                        {uploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                        {uploadingAvatar ? 'Uploading...' : 'Change photo'}
+                      </span>
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAvatar(e.target.files[0])} />
+                    </label>
+                  </div>
+                </div>
                 <div><Label>Display Name</Label><Input value={editForm.display_name} onChange={e => setEditForm({ ...editForm, display_name: e.target.value })} className="mt-1" /></div>
                 <div>
                   <Label>Username (your @handle)</Label>
@@ -159,7 +177,13 @@ const StudentProfile = () => {
                       maxLength={20}
                     />
                   </div>
-                  <p className="text-[10px] text-muted-foreground mt-1">Public profile: navadhyay.app/u/{editForm.username || 'yourname'}</p>
+                  <p className="text-[10px] mt-1">
+                    {usernameStatus === 'checking' && <span className="text-muted-foreground">Checking…</span>}
+                    {usernameStatus === 'available' && <span className="text-green-600">✓ Available — navadhyay.app/u/{editForm.username}</span>}
+                    {usernameStatus === 'taken' && <span className="text-destructive">✗ Already taken</span>}
+                    {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
+                    {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
+                  </p>
                 </div>
               </CardContent></Card>
             </motion.div>
