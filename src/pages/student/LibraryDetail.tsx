@@ -86,7 +86,8 @@ const LibraryDetail = () => {
     mutationFn: async () => {
       const { error } = await supabase.from('student_memberships').insert({
         student_user_id: user!.id, library_id: id!,
-      });
+        shift_name: inquiryForm.shift || null,
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -96,6 +97,11 @@ const LibraryDetail = () => {
     },
     onError: (err: any) => toast.error(err.message),
   });
+
+  // Library-defined shifts (jsonb). Falls back to generic options.
+  const libShifts: { name: string; start?: string; end?: string }[] = Array.isArray((library as any)?.shifts)
+    ? (library as any).shifts
+    : [];
 
   const submitReview = async () => {
     if (!user || !id) return;
@@ -301,16 +307,29 @@ const LibraryDetail = () => {
               <div><Label className="text-xs">Phone Number</Label><Input value={inquiryForm.phone} onChange={e => setInquiryForm({ ...inquiryForm, phone: e.target.value })} placeholder="Phone number" className="mt-1" type="tel" /></div>
               <div><Label className="text-xs">Address</Label><Input value={inquiryForm.address} onChange={e => setInquiryForm({ ...inquiryForm, address: e.target.value })} placeholder="Your address" className="mt-1" /></div>
               <div>
-                <Label className="text-xs">Preferred Shift</Label>
+                <Label className="text-xs">Preferred Shift / Batch</Label>
                 <Select value={inquiryForm.shift} onValueChange={v => setInquiryForm({ ...inquiryForm, shift: v })}>
-                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Choose a shift" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="morning">Morning (6AM - 12PM)</SelectItem>
-                    <SelectItem value="afternoon">Afternoon (12PM - 6PM)</SelectItem>
-                    <SelectItem value="evening">Evening (6PM - 10PM)</SelectItem>
-                    <SelectItem value="full_day">Full Day</SelectItem>
+                    {libShifts.length > 0 ? (
+                      libShifts.map((s, i) => (
+                        <SelectItem key={i} value={s.name}>
+                          {s.name}{s.start && s.end ? ` (${s.start} - ${s.end})` : ''}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <>
+                        <SelectItem value="morning">Morning (6AM - 12PM)</SelectItem>
+                        <SelectItem value="afternoon">Afternoon (12PM - 6PM)</SelectItem>
+                        <SelectItem value="evening">Evening (6PM - 10PM)</SelectItem>
+                        <SelectItem value="full_day">Full Day</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
+                {libShifts.length === 0 && (
+                  <p className="text-[10px] text-muted-foreground mt-1">This library hasn't configured custom shifts yet.</p>
+                )}
               </div>
               <div><Label className="text-xs">Message (optional)</Label><Textarea value={inquiryForm.message} onChange={e => setInquiryForm({ ...inquiryForm, message: e.target.value })} placeholder="Any questions or notes..." className="mt-1" rows={2} /></div>
               <Button className="w-full h-11" onClick={() => registerMutation.mutate()} disabled={registerMutation.isPending}>

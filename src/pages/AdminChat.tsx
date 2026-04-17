@@ -7,11 +7,9 @@ import AdminLayout from '@/components/AdminLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Send, User, MessageCircle, Megaphone, Users, Loader2, Store, Globe, Search } from 'lucide-react';
+import { Send, User, MessageCircle, Megaphone, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 const AdminChat = () => {
@@ -23,9 +21,21 @@ const AdminChat = () => {
   const [sending, setSending] = useState(false);
   const [broadcastMsg, setBroadcastMsg] = useState('');
   const [broadcasting, setBroadcasting] = useState(false);
-  const [communityMsg, setCommunityMsg] = useState('');
-  const [sendingCommunity, setSendingCommunity] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Search users by @username or display name to start a new conversation
+  const { data: searchResults } = useQuery({
+    queryKey: ['user-search', userSearch],
+    queryFn: async () => {
+      if (!userSearch.trim() || userSearch.trim().length < 2) return [];
+      const q = userSearch.trim().replace(/^@/, '');
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username')
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10);
+      return (data || []).filter((p) => p.user_id !== user?.id);
+    },
+    enabled: !!userSearch && userSearch.length >= 2,
+  });
 
   const { data: enrolledStudents } = useQuery({
     queryKey: ['enrolled-students', library?.id],
@@ -71,26 +81,7 @@ const AdminChat = () => {
     enabled: !!user && !!selectedStudent,
   });
 
-  const { data: communityMessages } = useQuery({
-    queryKey: ['community-messages'],
-    queryFn: async () => {
-      const { data } = await supabase.from('community_messages').select('*').order('created_at', { ascending: false }).limit(50);
-      if (!data) return [];
-      const userIds = [...new Set(data.map(d => d.user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name').in('user_id', userIds);
-      const profileMap = new Map((profiles || []).map(p => [p.user_id, p.display_name]));
-      return data.map(d => ({ ...d, sender_name: profileMap.get(d.user_id) || 'User' }));
-    },
-  });
-
-  const { data: listings } = useQuery({
-    queryKey: ['discover-listings'],
-    queryFn: async () => {
-      const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false }).limit(20);
-      return data || [];
-    },
-  });
-
+  // (Marketplace and community tabs removed in cleaner UI)
   useEffect(() => {
     if (!user) return;
     const channel = supabase.channel(`admin-chat-${user.id}`)
@@ -131,15 +122,6 @@ const AdminChat = () => {
     setBroadcasting(false);
   };
 
-  const sendCommunityMessage = async () => {
-    if (!communityMsg.trim() || !user) return;
-    setSendingCommunity(true);
-    await supabase.from('community_messages').insert({ user_id: user.id, content: communityMsg.trim() });
-    setCommunityMsg('');
-    queryClient.invalidateQueries({ queryKey: ['community-messages'] });
-    setSendingCommunity(false);
-  };
-
   const selectedConv = conversations?.find(c => c.studentId === selectedStudent);
 
   const typeLabel = (t: string) => {
@@ -151,17 +133,36 @@ const AdminChat = () => {
     <AdminLayout title="Messages">
       <div className="max-w-5xl mx-auto px-4 py-6">
         <Tabs defaultValue="library" className="w-full">
-          <TabsList className="w-full grid grid-cols-4 mb-4">
-            <TabsTrigger value="library" className="text-xs">Library</TabsTrigger>
+          <TabsList className="w-full grid grid-cols-2 mb-4">
+            <TabsTrigger value="library" className="text-xs">General Chat</TabsTrigger>
             <TabsTrigger value="broadcast" className="text-xs">Broadcast</TabsTrigger>
-            <TabsTrigger value="marketplace" className="text-xs">Discover</TabsTrigger>
-            <TabsTrigger value="community" className="text-xs">Community</TabsTrigger>
           </TabsList>
 
-          {/* Library Chat Tab */}
+          {/* General Chat Tab — talk to anyone (search by @username or name) */}
           <TabsContent value="library">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[calc(100vh-16rem)]">
               <div className="md:col-span-1 overflow-y-auto space-y-2">
+                {/* User search */}
+                <div className="relative mb-3">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search @username or name..." className="pl-10 h-10 rounded-xl" />
+                </div>
+                {userSearch.length >= 2 && (
+                  <div className="space-y-1 mb-3">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider px-1">Search results</p>
+                    {searchResults?.length === 0 && <p className="text-xs text-muted-foreground px-1">No users found</p>}
+                    {searchResults?.map((p: any) => (
+                      <button key={p.user_id} onClick={() => { setSelectedStudent(p.user_id); setUserSearch(''); }}
+                        className="w-full p-2 rounded-lg hover:bg-muted flex items-center gap-2 text-left">
+                        {p.avatar_url ? <img src={p.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" /> : <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-3.5 h-3.5 text-accent" /></div>}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{p.display_name || 'User'}</p>
+                          {p.username && <p className="text-[10px] text-muted-foreground truncate">@{p.username}</p>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground mb-2">{conversations?.length || 0} conversations</p>
                 {!conversations || conversations.length === 0 ? (
                   <div className="text-center py-12">
@@ -187,14 +188,14 @@ const AdminChat = () => {
                   <div className="flex-1 flex items-center justify-center">
                     <div className="text-center">
                       <MessageCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                      <p className="text-muted-foreground">Select a conversation</p>
+                      <p className="text-muted-foreground">Select a conversation or search a user above</p>
                     </div>
                   </div>
                 ) : (
                   <>
                     <div className="p-4 border-b border-border flex items-center gap-3">
                       {selectedConv?.avatar ? <img src={selectedConv.avatar} alt="" className="w-8 h-8 rounded-full object-cover" /> : <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-4 h-4 text-accent" /></div>}
-                      <p className="font-semibold text-foreground">{selectedConv?.name || 'Student'}</p>
+                      <p className="font-semibold text-foreground">{selectedConv?.name || 'User'}</p>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
                       {chatMessages?.map((msg: any) => (
@@ -210,7 +211,7 @@ const AdminChat = () => {
                       <div ref={messagesEndRef} />
                     </div>
                     <div className="p-3 border-t border-border flex gap-2">
-                      <Input value={message} onChange={e => setMessage(e.target.value)} placeholder="Type a reply..." className="flex-1 h-11 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
+                      <Input value={message} onChange={e => setMessage(e.target.value)} placeholder="Type a message..." className="flex-1 h-11 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
                       <Button size="icon" className="h-11 w-11 rounded-xl" onClick={sendMessage} disabled={sending || !message.trim()}>
                         <Send className="w-4 h-4" />
                       </Button>
@@ -244,57 +245,6 @@ const AdminChat = () => {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
-
-          {/* Marketplace / Discover Tab */}
-          <TabsContent value="marketplace">
-            <div className="space-y-3">
-              <Button variant="outline" className="w-full gap-2 mb-2" onClick={() => window.location.href = '/student/search'}>
-                <Globe className="w-4 h-4" /> Browse All Libraries & Listings
-              </Button>
-              <p className="text-sm text-muted-foreground">{listings?.length || 0} listings nearby</p>
-              {listings?.map((l: any) => (
-                <Card key={l.id} className="border-0 shadow-sm">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-semibold text-foreground text-sm">{l.title}</h3>
-                        <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          <Badge variant="secondary" className="text-[10px]">{typeLabel(l.type)}</Badge>
-                          {l.price && <span className="text-xs text-muted-foreground">₹{l.price}</span>}
-                          {l.city && <span className="text-xs text-muted-foreground">{l.city}</span>}
-                        </div>
-                        {l.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{l.description}</p>}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </TabsContent>
-
-          {/* Community Tab */}
-          <TabsContent value="community">
-            <div className="space-y-3">
-              <div className="flex gap-2">
-                <Input value={communityMsg} onChange={e => setCommunityMsg(e.target.value)} placeholder="Share with community..." className="flex-1 h-11 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendCommunityMessage()} />
-                <Button size="icon" className="h-11 w-11 rounded-xl" onClick={sendCommunityMessage} disabled={sendingCommunity || !communityMsg.trim()}>
-                  <Send className="w-4 h-4" />
-                </Button>
-              </div>
-              <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-                {communityMessages?.map((msg: any) => (
-                  <div key={msg.id} className="p-3 rounded-xl bg-card border border-border">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-6 h-6 rounded-full bg-accent/10 flex items-center justify-center text-[10px] font-bold text-accent">{(msg.sender_name || 'U')[0]}</div>
-                      <span className="text-xs font-medium text-foreground">{msg.sender_name}</span>
-                      <span className="text-[10px] text-muted-foreground ml-auto">{msg.created_at ? new Date(msg.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : ''}</span>
-                    </div>
-                    <p className="text-sm text-foreground pl-8">{msg.content}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </TabsContent>
         </Tabs>
       </div>

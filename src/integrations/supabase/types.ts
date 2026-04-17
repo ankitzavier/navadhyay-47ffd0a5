@@ -426,6 +426,7 @@ export type Database = {
           library_id: string
           name: string
           phone: string
+          shift_name: string | null
           status: string
           subscription_end: string | null
           subscription_type: string
@@ -439,6 +440,7 @@ export type Database = {
           library_id: string
           name: string
           phone: string
+          shift_name?: string | null
           status?: string
           subscription_end?: string | null
           subscription_type?: string
@@ -452,6 +454,7 @@ export type Database = {
           library_id?: string
           name?: string
           phone?: string
+          shift_name?: string | null
           status?: string
           subscription_end?: string | null
           subscription_type?: string
@@ -624,6 +627,7 @@ export type Database = {
           referred_by: string | null
           updated_at: string
           user_id: string
+          username: string | null
           weekly_study_goal: number | null
         }
         Insert: {
@@ -643,6 +647,7 @@ export type Database = {
           referred_by?: string | null
           updated_at?: string
           user_id: string
+          username?: string | null
           weekly_study_goal?: number | null
         }
         Update: {
@@ -662,6 +667,7 @@ export type Database = {
           referred_by?: string | null
           updated_at?: string
           user_id?: string
+          username?: string | null
           weekly_study_goal?: number | null
         }
         Relationships: []
@@ -690,6 +696,33 @@ export type Database = {
           rating?: number
           text?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      seat_assignments: {
+        Row: {
+          created_at: string
+          id: string
+          library_id: string
+          member_id: string
+          seat_id: string
+          shift_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          library_id: string
+          member_id: string
+          seat_id: string
+          shift_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          library_id?: string
+          member_id?: string
+          seat_id?: string
+          shift_name?: string | null
         }
         Relationships: []
       }
@@ -777,6 +810,7 @@ export type Database = {
           end_date: string | null
           id: string
           library_id: string
+          shift_name: string | null
           start_date: string | null
           status: string
           student_user_id: string
@@ -789,6 +823,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           library_id: string
+          shift_name?: string | null
           start_date?: string | null
           status?: string
           student_user_id: string
@@ -801,6 +836,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           library_id?: string
+          shift_name?: string | null
           start_date?: string | null
           status?: string
           student_user_id?: string

@@ -227,16 +227,26 @@ const More = () => {
           </CardContent>
         </Card>
 
-        {/* Feedback */}
-        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Feedback</h2>
+        {/* Feedback & FAQ */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Feedback & Help</h2>
         <Card className="border-0 shadow-sm mb-6">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-3">
+          <CardContent className="p-0 divide-y divide-border">
+            <Link to="/admin/feedback" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><HelpCircle className="w-4 h-4 text-green-600" /></div>
-              <p className="text-sm font-medium text-foreground">Send Feedback</p>
-            </div>
-            <Textarea placeholder="Tell us how we can improve..." className="mb-2" rows={2} id="admin-feedback" />
-            <Button size="sm" variant="outline" onClick={() => { toast.success('Thanks for your feedback!'); const el = document.getElementById('admin-feedback') as HTMLTextAreaElement; if (el) el.value = ''; }}>Submit</Button>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">Send Feedback</p>
+                <p className="text-xs text-muted-foreground">Suggest improvements & see fixed bugs</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </Link>
+            <Link to="/student/faq" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
+              <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Info className="w-4 h-4 text-accent" /></div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">FAQ</p>
+                <p className="text-xs text-muted-foreground">Frequently asked questions</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </Link>
           </CardContent>
         </Card>
 
