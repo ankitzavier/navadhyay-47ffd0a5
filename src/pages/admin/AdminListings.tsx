@@ -115,16 +115,115 @@ const AdminListings = () => {
   };
 
   const typeLabel = (t: string) => {
-    const map: Record<string, string> = { coaching: '📚 Coaching', library: '📖 Library', pg: '🏠 PG', hostel: '🏨 Hostel', room_rent: '🏡 Room', notes_books: '📝 Notes', home_tuition: '🎓 Tuition', find_partner: '🤝 Partner' };
-    return map[t] || t;
+    const found = CATEGORIES.find(c => c.value === t);
+    return found?.label || t;
+  };
+
+  const handleSave = async () => {
+    if (!user) return;
+    if (!form.title.trim()) return toast.error('Title required');
+    setSaving(true);
+    const tagsArr = form.tags.split(',').map(s => s.trim()).filter(Boolean);
+    const { error } = await supabase.from('listings').insert({
+      user_id: user.id,
+      type: form.type,
+      title: form.title.trim(),
+      description: form.description || null,
+      price: form.price ? parseFloat(form.price) : null,
+      contact: form.contact || null,
+      city: form.city || null,
+      area: form.area || null,
+      tags: tagsArr.length ? tagsArr : null,
+    });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success('Listing added');
+    resetForm();
+    setAddOpen(false);
+    queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
+  };
+
+  const filteredByCategory = filtered.filter(l => categoryFilter === 'all' || l.type === categoryFilter);
+
+  // Category-specific helper labels
+  const titlePlaceholder: Record<string, string> = {
+    staff: 'e.g., Mr. Sharma (Math Teacher)',
+    notes_books: 'e.g., Class 12 Physics Notes',
+    service: 'e.g., Printing & Photocopy',
+    equipment: 'e.g., Study Desk + Lamp',
+    coaching: 'Coaching name',
+    library: 'Library name',
+    pg: 'PG name',
+    hostel: 'Hostel name',
+    room_rent: 'Room title',
+    home_tuition: 'Tuition title',
   };
 
   return (
     <AdminLayout title="My Listings">
       <div className="max-w-5xl mx-auto px-4 py-6">
         {/* Toggle: Listings vs Inquiries */}
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold text-foreground">{showInquiries ? 'Inquiries' : 'My Listings'}</h1>
+        <div className="flex items-center justify-between mb-4 gap-2">
+          <h1 className="text-xl font-bold text-foreground flex-1">{showInquiries ? 'Inquiries' : 'My Listings'}</h1>
+          {!showInquiries && (
+            <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetForm(); }}>
+              <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add</Button></DialogTrigger>
+              <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
+                <DialogHeader><DialogTitle>Add Listing</DialogTitle></DialogHeader>
+                <div className="space-y-3 mt-2">
+                  <div>
+                    <Label>Category *</Label>
+                    <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
+                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Title *</Label>
+                    <Input placeholder={titlePlaceholder[form.type]} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="mt-1" />
+                  </div>
+                  <div>
+                    <Label>Description</Label>
+                    <Textarea
+                      placeholder={
+                        form.type === 'staff' ? 'Subject, experience, timings...' :
+                        form.type === 'notes_books' ? 'Author, condition, edition...' :
+                        form.type === 'service' ? 'What you offer, hours...' :
+                        form.type === 'equipment' ? 'Type, condition, rent/sell...' :
+                        'Details about this listing'
+                      }
+                      value={form.description}
+                      onChange={e => setForm({ ...form, description: e.target.value })}
+                      className="mt-1 min-h-[70px]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label>Price (₹)</Label>
+                      <Input type="number" placeholder="0" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="mt-1" />
+                    </div>
+                    <div>
+                      <Label>Contact</Label>
+                      <Input placeholder="Phone" value={form.contact} onChange={e => setForm({ ...form, contact: e.target.value })} className="mt-1" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><Label>City</Label><Input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="mt-1" /></div>
+                    <div><Label>Area</Label><Input value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} className="mt-1" /></div>
+                  </div>
+                  <div>
+                    <Label>Tags (comma-separated)</Label>
+                    <Input placeholder="e.g., Math, JEE, Hindi" value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} className="mt-1" />
+                  </div>
+                  <Button className="w-full" onClick={handleSave} disabled={saving}>
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Listing'}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Inquiries</span>
             <Switch checked={showInquiries} onCheckedChange={setShowInquiries} />
