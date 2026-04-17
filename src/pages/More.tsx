@@ -37,8 +37,30 @@ const More = () => {
     { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
+    { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
   ];
+
+  const [shiftDialog, setShiftDialog] = useState(false);
+  const [shifts, setShifts] = useState<any[]>(() => Array.isArray((library as any)?.shifts) ? (library as any).shifts : []);
+  const [savingShifts, setSavingShifts] = useState(false);
+
+  // Sync shifts when library loads
+  useState(() => {
+    const libShifts = (library as any)?.shifts;
+    if (Array.isArray(libShifts)) setShifts(libShifts);
+  });
+
+  const saveShifts = async () => {
+    if (!library) return;
+    setSavingShifts(true);
+    const { error } = await supabase.from('libraries').update({ shifts: shifts as any } as any).eq('id', library.id);
+    setSavingShifts(false);
+    if (error) { toast.error(error.message); return; }
+    await queryClient.invalidateQueries({ queryKey: ['library'] });
+    toast.success('Shifts saved');
+    setShiftDialog(false);
+  };
 
   const { data: notices } = useQuery({
     queryKey: ['admin-notices', library?.id],
