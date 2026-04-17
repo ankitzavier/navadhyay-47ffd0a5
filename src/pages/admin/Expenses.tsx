@@ -157,15 +157,20 @@ const Expenses = () => {
           <div className="space-y-2">
             {filtered.map((e) => (
               <Card key={e.id} className="border-0 shadow-sm">
-                <CardContent className="p-3 flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground text-sm">{e.title}</p>
-                    <p className="text-[10px] text-muted-foreground">{e.category} · {format(new Date(e.expense_date), 'dd MMM yyyy')}</p>
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground text-sm">{e.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{e.category} · {format(new Date(e.expense_date), 'dd MMM yyyy')}</p>
+                    </div>
+                    <p className="text-base font-bold text-destructive shrink-0 mr-2">₹{e.amount}</p>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id); }}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
-                  <p className="text-base font-bold text-destructive shrink-0 mr-2">₹{e.amount}</p>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id); }}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  {e.description && (
+                    <p className="text-xs text-muted-foreground mt-1.5 pl-0.5">{e.description}</p>
+                  )}
                 </CardContent>
               </Card>
             ))}
