@@ -64,6 +64,34 @@ const AboutNavadhyay = () => {
           ))}
         </div>
 
+        {/* Quick links */}
+        <div className="space-y-2 mt-6">
+          <Link to="/student/faq">
+            <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+              <CardContent className="p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><HelpCircle className="w-5 h-5 text-accent" /></div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-foreground">FAQ</p>
+                  <p className="text-xs text-muted-foreground">Common questions answered</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+          <Link to="/student/privacy">
+            <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+              <CardContent className="p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center"><Shield className="w-5 h-5 text-purple-600" /></div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-foreground">Privacy & Terms</p>
+                  <p className="text-xs text-muted-foreground">How we protect your data</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+        </div>
+
         <p className="text-xs text-muted-foreground text-center mt-6">Version 1.0 • Made with ❤️ in India</p>
       </div>
       <StudentBottomNav />
