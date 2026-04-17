@@ -228,6 +228,7 @@ export type Database = {
           amount: number
           category: string | null
           created_at: string
+          description: string | null
           expense_date: string | null
           id: string
           library_id: string
@@ -237,6 +238,7 @@ export type Database = {
           amount?: number
           category?: string | null
           created_at?: string
+          description?: string | null
           expense_date?: string | null
           id?: string
           library_id: string
@@ -246,6 +248,7 @@ export type Database = {
           amount?: number
           category?: string | null
           created_at?: string
+          description?: string | null
           expense_date?: string | null
           id?: string
           library_id?: string
@@ -299,9 +302,12 @@ export type Database = {
         Row: {
           address: string | null
           admin_id: string
+          area: string | null
           business_type: string
+          city: string | null
           closing_time: string | null
           created_at: string
+          description: string | null
           discount_info: Json | null
           google_maps_link: string | null
           hourly_rate: number | null
@@ -312,6 +318,7 @@ export type Database = {
           monthly_rate: number | null
           name: string
           opening_time: string | null
+          pin_code: string | null
           pricing_model: string
           shifts: Json | null
           total_seats: number
@@ -320,9 +327,12 @@ export type Database = {
         Insert: {
           address?: string | null
           admin_id: string
+          area?: string | null
           business_type?: string
+          city?: string | null
           closing_time?: string | null
           created_at?: string
+          description?: string | null
           discount_info?: Json | null
           google_maps_link?: string | null
           hourly_rate?: number | null
@@ -333,6 +343,7 @@ export type Database = {
           monthly_rate?: number | null
           name: string
           opening_time?: string | null
+          pin_code?: string | null
           pricing_model?: string
           shifts?: Json | null
           total_seats?: number
@@ -341,9 +352,12 @@ export type Database = {
         Update: {
           address?: string | null
           admin_id?: string
+          area?: string | null
           business_type?: string
+          city?: string | null
           closing_time?: string | null
           created_at?: string
+          description?: string | null
           discount_info?: Json | null
           google_maps_link?: string | null
           hourly_rate?: number | null
@@ -354,6 +368,7 @@ export type Database = {
           monthly_rate?: number | null
           name?: string
           opening_time?: string | null
+          pin_code?: string | null
           pricing_model?: string
           shifts?: Json | null
           total_seats?: number

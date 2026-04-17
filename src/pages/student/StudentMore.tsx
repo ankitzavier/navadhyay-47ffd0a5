@@ -23,7 +23,7 @@ const StudentMore = () => {
           <h1 className="text-xl font-bold text-foreground">More</h1>
         </div>
 
-        {/* Profile Card */}
+        {/* Library card (if student is a member of one) — placeholder shows profile */}
         <Link to="/student/profile">
           <Card className="border-0 shadow-sm mb-4">
             <CardContent className="p-4 flex items-center gap-3">
@@ -34,7 +34,7 @@ const StudentMore = () => {
               )}
               <div className="flex-1">
                 <p className="font-semibold text-foreground">{profile?.display_name || 'Student'}</p>
-                <p className="text-xs text-muted-foreground">View & edit your profile</p>
+                <p className="text-xs text-muted-foreground">{(profile as any)?.username ? `@${(profile as any).username}` : 'View & edit your profile'}</p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </CardContent>

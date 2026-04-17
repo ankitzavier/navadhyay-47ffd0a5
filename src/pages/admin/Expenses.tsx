@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ArrowLeft, Plus, Loader2, Receipt, Trash2, IndianRupee, Filter } from 'lucide-react';
@@ -19,7 +20,7 @@ const Expenses = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: '', amount: '', category: 'general', expense_date: new Date().toISOString().split('T')[0] });
+  const [form, setForm] = useState({ title: '', amount: '', category: 'general', description: '', expense_date: new Date().toISOString().split('T')[0] });
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
@@ -40,7 +41,7 @@ const Expenses = () => {
       if (!library) throw new Error('No library');
       const { error } = await supabase.from('expenses' as any).insert({
         library_id: library.id, title: form.title, amount: parseFloat(form.amount) || 0,
-        category: form.category, expense_date: form.expense_date,
+        category: form.category, description: form.description || null, expense_date: form.expense_date,
       });
       if (error) throw error;
     },
@@ -48,7 +49,7 @@ const Expenses = () => {
       qc.invalidateQueries({ queryKey: ['expenses'] });
       toast.success('Expense added');
       setOpen(false);
-      setForm({ title: '', amount: '', category: 'general', expense_date: new Date().toISOString().split('T')[0] });
+      setForm({ title: '', amount: '', category: 'general', description: '', expense_date: new Date().toISOString().split('T')[0] });
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -106,6 +107,7 @@ const Expenses = () => {
                   </div>
                 </div>
                 <div><Label>Date</Label><Input type="date" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} className="mt-1" /></div>
+                <div><Label>Description (optional)</Label><Textarea placeholder="Notes about this expense..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 min-h-[70px]" /></div>
                 <Button className="w-full" onClick={() => addMutation.mutate()} disabled={!form.title || !form.amount || addMutation.isPending}>
                   {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Expense'}
                 </Button>
@@ -155,15 +157,20 @@ const Expenses = () => {
           <div className="space-y-2">
             {filtered.map((e) => (
               <Card key={e.id} className="border-0 shadow-sm">
-                <CardContent className="p-3 flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground text-sm">{e.title}</p>
-                    <p className="text-[10px] text-muted-foreground">{e.category} · {format(new Date(e.expense_date), 'dd MMM yyyy')}</p>
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground text-sm">{e.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{e.category} · {format(new Date(e.expense_date), 'dd MMM yyyy')}</p>
+                    </div>
+                    <p className="text-base font-bold text-destructive shrink-0 mr-2">₹{e.amount}</p>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id); }}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
-                  <p className="text-base font-bold text-destructive shrink-0 mr-2">₹{e.amount}</p>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id); }}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  {e.description && (
+                    <p className="text-xs text-muted-foreground mt-1.5 pl-0.5">{e.description}</p>
+                  )}
                 </CardContent>
               </Card>
             ))}

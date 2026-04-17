@@ -38,39 +38,8 @@ const More = () => {
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
-    { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
+    { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
   ];
-
-  const [shiftDialog, setShiftDialog] = useState(false);
-  const [shifts, setShifts] = useState<any[]>([]);
-  const [savingShifts, setSavingShifts] = useState(false);
-
-  useEffect(() => {
-    const libShifts = (library as any)?.shifts;
-    if (Array.isArray(libShifts)) setShifts(libShifts);
-  }, [library]);
-
-  const addShiftRow = () => {
-    const label = library?.business_type === 'coaching' ? `Batch ${shifts.length + 1}` : `Shift ${shifts.length + 1}`;
-    setShifts([...shifts, { name: label, start: '06:00', end: '14:00' }]);
-  };
-  const updateShiftRow = (i: number, key: string, value: string) => {
-    const next = [...shifts];
-    next[i] = { ...next[i], [key]: value };
-    setShifts(next);
-  };
-  const removeShiftRow = (i: number) => setShifts(shifts.filter((_, idx) => idx !== i));
-
-  const saveShifts = async () => {
-    if (!library) return;
-    setSavingShifts(true);
-    const { error } = await supabase.from('libraries').update({ shifts: shifts as any } as any).eq('id', library.id);
-    setSavingShifts(false);
-    if (error) { toast.error(error.message); return; }
-    await queryClient.invalidateQueries({ queryKey: ['library'] });
-    toast.success('Shifts saved');
-    setShiftDialog(false);
-  };
 
   const { data: notices } = useQuery({
     queryKey: ['admin-notices', library?.id],
@@ -115,48 +84,43 @@ const More = () => {
   return (
     <AdminLayout title="More">
       <div className="max-w-5xl mx-auto px-4 py-6">
-        {/* Library Board - 4 Sections */}
-        <Card className="border-0 shadow-sm mb-6 overflow-hidden">
-          <CardContent className="p-0">
-            {/* Section 1: Identity */}
-            <div className="p-4 flex items-center gap-4 border-b border-border">
-              <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shrink-0">
-                <BookOpen className="w-7 h-7 text-primary-foreground" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="font-bold text-foreground">{library?.name ?? 'My Library'}</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {library?.business_type === 'coaching' ? 'Coaching Center' : 'Library'} · {library?.total_seats} seats
-                </p>
-              </div>
-            </div>
-            {/* Section 2: Features */}
-            <div className="p-4 border-b border-border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Features</p>
-              <div className="flex flex-wrap gap-2">
-                <span className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{library?.pricing_model || 'Monthly'} Pricing</span>
-                {library?.hourly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.hourly_rate}/hr</span> : null}
-                {library?.monthly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.monthly_rate}/mo</span> : null}
-                {library?.opening_time && (
-                  <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {library.opening_time} - {library.closing_time}
-                  </span>
+        {/* Library Identity Card — tappable, opens Settings */}
+        <Link to="/settings" className="block mb-6">
+          <Card className="border-0 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <CardContent className="p-0">
+              <div className="p-4 flex items-center gap-4 border-b border-border">
+                {(library as any)?.logo_url ? (
+                  <img src={(library as any).logo_url} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0" />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shrink-0">
+                    <BookOpen className="w-7 h-7 text-primary-foreground" />
+                  </div>
                 )}
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-bold text-foreground truncate">{library?.name ?? 'My Library'}</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {library?.business_type === 'coaching' ? 'Coaching Center' : (library?.business_type || 'Library')} · {library?.total_seats} seats
+                  </p>
+                  <p className="text-[10px] text-accent mt-0.5">Tap to edit</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Dark Mode Toggle */}
-        <Card className="border-0 shadow-sm mb-4">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center"><Moon className="w-5 h-5 text-foreground" /></div>
-              <span className="font-medium text-foreground text-sm">Dark Mode</span>
-            </div>
-            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
-          </CardContent>
-        </Card>
+              <div className="p-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Features</p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{library?.pricing_model || 'Monthly'} Pricing</span>
+                  {library?.hourly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.hourly_rate}/hr</span> : null}
+                  {library?.monthly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.monthly_rate}/mo</span> : null}
+                  {library?.opening_time && (
+                    <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> {library.opening_time} - {library.closing_time}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Notice Board */}
         <Card className="border-0 shadow-sm mb-4">
@@ -192,6 +156,18 @@ const More = () => {
             </Link>
           ))}
         </div>
+
+        {/* General Tools — dark mode lives here, right above About */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">General Tools</h2>
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center"><Moon className="w-5 h-5 text-foreground" /></div>
+              <span className="font-medium text-foreground text-sm">Dark Mode</span>
+            </div>
+            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
+          </CardContent>
+        </Card>
 
         {/* About */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">About</h2>
@@ -254,51 +230,7 @@ const More = () => {
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
 
-        {/* Floating actions: Shift In Time */}
-        <button onClick={() => setShiftDialog(true)}
-          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20"
-          aria-label="Shift In Time">
-          <Clock className="w-6 h-6" />
-        </button>
 
-        {/* Shift In Time Dialog */}
-        <Dialog open={shiftDialog} onOpenChange={setShiftDialog}>
-          <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Shift In Time</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3 mt-2">
-              <p className="text-xs text-muted-foreground">
-                {library?.business_type === 'coaching' ? 'Configure batches with custom names like "Special Batch"' : 'Configure shifts with custom names like "Morning Shift"'}
-              </p>
-              {shifts.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-4">No shifts yet. Add one below.</p>
-              ) : (
-                <div className="space-y-2">
-                  {shifts.map((s: any, i: number) => (
-                    <div key={i} className="p-3 rounded-xl bg-muted/40 space-y-2">
-                      <Input value={s.name || ''} onChange={(e) => updateShiftRow(i, 'name', e.target.value)} placeholder="Shift name (e.g., Special Batch)" className="h-9 text-sm" />
-                      <div className="flex items-center gap-2">
-                        <Input type="time" value={s.start || '06:00'} onChange={(e) => updateShiftRow(i, 'start', e.target.value)} className="h-9 flex-1" />
-                        <span className="text-xs text-muted-foreground">to</span>
-                        <Input type="time" value={s.end || '14:00'} onChange={(e) => updateShiftRow(i, 'end', e.target.value)} className="h-9 flex-1" />
-                        <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive shrink-0" onClick={() => removeShiftRow(i)}>
-                          <Plus className="w-4 h-4 rotate-45" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <Button variant="outline" size="sm" className="w-full gap-1" onClick={addShiftRow}>
-                <Plus className="w-3 h-3" /> Add {library?.business_type === 'coaching' ? 'Batch' : 'Shift'}
-              </Button>
-              <Button className="w-full" onClick={saveShifts} disabled={savingShifts}>
-                {savingShifts ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Shifts'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
 
         {/* Dialogs */}
         <Dialog open={noticeDialog} onOpenChange={setNoticeDialog}>

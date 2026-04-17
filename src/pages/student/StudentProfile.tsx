@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -21,6 +21,8 @@ const StudentProfile = () => {
   const [editMode, setEditMode] = useState(false);
   const [editStep, setEditStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
     username: (profile as any)?.username || '',
@@ -42,6 +44,38 @@ const StudentProfile = () => {
       pin_code: (profile as any)?.pin_code || '',
     });
   }, [profile]);
+
+  // Live username uniqueness check
+  useEffect(() => {
+    const handle = editForm.username.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('profiles').select('user_id').ilike('username', handle).maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 400);
+    return () => clearTimeout(t);
+  }, [editForm.username, profile, user]);
+
+  const uploadAvatar = async (file: File) => {
+    if (!user) return;
+    setUploadingAvatar(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+      const { error: updErr } = await supabase.from('profiles').update({ avatar_url: urlData.publicUrl }).eq('user_id', user.id);
+      if (updErr) throw updErr;
+      await refreshProfile();
+      toast.success('Photo updated!');
+    } catch (e: any) { toast.error(e.message); }
+    setUploadingAvatar(false);
+  };
 
   const saveProfile = async () => {
     if (!user) return;
@@ -112,6 +146,24 @@ const StudentProfile = () => {
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
                 <h2 className="text-base font-semibold text-foreground">👋 Personal Info</h2>
+                {/* Avatar upload */}
+                <div>
+                  <Label>Profile Photo</Label>
+                  <div className="flex items-center gap-3 mt-1">
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt="" className="w-16 h-16 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center"><User className="w-7 h-7 text-muted-foreground" /></div>
+                    )}
+                    <label className="cursor-pointer">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent/10 text-accent text-xs font-medium hover:bg-accent/15 transition">
+                        {uploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                        {uploadingAvatar ? 'Uploading...' : 'Change photo'}
+                      </span>
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadAvatar(e.target.files[0])} />
+                    </label>
+                  </div>
+                </div>
                 <div><Label>Display Name</Label><Input value={editForm.display_name} onChange={e => setEditForm({ ...editForm, display_name: e.target.value })} className="mt-1" /></div>
                 <div>
                   <Label>Username (your @handle)</Label>
@@ -125,7 +177,13 @@ const StudentProfile = () => {
                       maxLength={20}
                     />
                   </div>
-                  <p className="text-[10px] text-muted-foreground mt-1">Public profile: navadhyay.app/u/{editForm.username || 'yourname'}</p>
+                  <p className="text-[10px] mt-1">
+                    {usernameStatus === 'checking' && <span className="text-muted-foreground">Checking…</span>}
+                    {usernameStatus === 'available' && <span className="text-green-600">✓ Available — navadhyay.app/u/{editForm.username}</span>}
+                    {usernameStatus === 'taken' && <span className="text-destructive">✗ Already taken</span>}
+                    {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
+                    {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
+                  </p>
                 </div>
               </CardContent></Card>
             </motion.div>
