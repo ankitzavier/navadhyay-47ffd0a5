@@ -52,6 +52,8 @@ const InviteFriends = React.lazy(() => import("./pages/student/InviteFriends"));
 const AboutNavadhyay = React.lazy(() => import("./pages/student/AboutNavadhyay"));
 const StudyTracker = React.lazy(() => import("./pages/student/StudyTracker"));
 const StudentChatHub = React.lazy(() => import("./pages/student/StudentChatHub"));
+const SendFeedback = React.lazy(() => import("./pages/admin/SendFeedback"));
+const FAQ = React.lazy(() => import("./pages/student/FAQ"));
 
 import { Loader2 } from "lucide-react";
 
@@ -177,6 +179,7 @@ const AppRoutes = () => {
       <Route path="/admin/earn-apps" element={<AdminRoute><ManageEarnApps /></AdminRoute>} />
       <Route path="/admin/listings" element={<AdminRoute><AdminListings /></AdminRoute>} />
       <Route path="/admin/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
+      <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
       <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
       <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
@@ -201,6 +204,7 @@ const AppRoutes = () => {
       <Route path="/student/about" element={<StudentRoute><AboutNavadhyay /></StudentRoute>} />
       <Route path="/student/study-tracker" element={<StudentRoute><StudyTracker /></StudentRoute>} />
       <Route path="/student/chat-hub" element={<StudentRoute><StudentChatHub /></StudentRoute>} />
+      <Route path="/student/faq" element={<StudentRoute><FAQ /></StudentRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
