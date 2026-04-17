@@ -14,6 +14,7 @@ import { Send, User, MessageCircle, Megaphone, Loader2, Search } from 'lucide-re
 import { toast } from 'sonner';
 
 const AdminChat = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
@@ -61,11 +62,12 @@ const AdminChat = () => {
       }
       const studentIds = Array.from(studentMap.keys());
       if (studentIds.length === 0) return [];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', studentIds);
+      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', studentIds);
       return studentIds.map(id => ({
         studentId: id,
         name: profiles?.find(p => p.user_id === id)?.display_name || 'Student',
         avatar: profiles?.find(p => p.user_id === id)?.avatar_url,
+        username: profiles?.find(p => p.user_id === id)?.username,
         ...studentMap.get(id)!,
       }));
     },
@@ -153,14 +155,15 @@ const AdminChat = () => {
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider px-1">Search results</p>
                     {searchResults?.length === 0 && <p className="text-xs text-muted-foreground px-1">No users found</p>}
                     {searchResults?.map((p: any) => (
-                      <button key={p.user_id} onClick={() => { setSelectedStudent(p.user_id); setUserSearch(''); }}
-                        className="w-full p-2 rounded-lg hover:bg-muted flex items-center gap-2 text-left">
-                        {p.avatar_url ? <img src={p.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" /> : <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-3.5 h-3.5 text-accent" /></div>}
-                        <div className="flex-1 min-w-0">
+                      <div key={p.user_id} className="w-full p-2 rounded-lg hover:bg-muted flex items-center gap-2">
+                        <button onClick={(e) => { e.stopPropagation(); if (p.username) navigate(`/u/${p.username}`); }} className="shrink-0">
+                          {p.avatar_url ? <img src={p.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" /> : <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-3.5 h-3.5 text-accent" /></div>}
+                        </button>
+                        <button onClick={() => { setSelectedStudent(p.user_id); setUserSearch(''); }} className="flex-1 min-w-0 text-left">
                           <p className="text-sm font-medium text-foreground truncate">{p.display_name || 'User'}</p>
-                          {p.username && <p className="text-[10px] text-muted-foreground truncate">@{p.username}</p>}
-                        </div>
-                      </button>
+                          {p.username && <button onClick={(e) => { e.stopPropagation(); navigate(`/u/${p.username}`); }} className="text-[10px] text-accent hover:underline truncate">@{p.username}</button>}
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -170,16 +173,18 @@ const AdminChat = () => {
                     <MessageCircle className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                     <p className="text-sm text-muted-foreground">No messages yet</p>
                   </div>
-                ) : conversations.map(conv => (
+                ) : conversations.map((conv: any) => (
                   <Card key={conv.studentId}
-                    className={`border-0 shadow-sm cursor-pointer transition-all ${selectedStudent === conv.studentId ? 'ring-2 ring-accent' : 'hover:shadow-md'}`}
-                    onClick={() => setSelectedStudent(conv.studentId)}>
+                    className={`border-0 shadow-sm transition-all ${selectedStudent === conv.studentId ? 'ring-2 ring-accent' : 'hover:shadow-md'}`}>
                     <CardContent className="p-3 flex items-center gap-3">
-                      {conv.avatar ? <img src={conv.avatar} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-4 h-4 text-accent" /></div>}
-                      <div className="flex-1 min-w-0">
+                      <button onClick={(e) => { e.stopPropagation(); if (conv.username) navigate(`/u/${conv.username}`); }} className="shrink-0">
+                        {conv.avatar ? <img src={conv.avatar} alt="" className="w-10 h-10 rounded-full object-cover" /> : <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-4 h-4 text-accent" /></div>}
+                      </button>
+                      <button onClick={() => setSelectedStudent(conv.studentId)} className="flex-1 min-w-0 text-left cursor-pointer">
                         <p className="text-sm font-medium text-foreground truncate">{conv.name}</p>
+                        {conv.username && <p className="text-[10px] text-accent truncate">@{conv.username}</p>}
                         <p className="text-xs text-muted-foreground truncate">{conv.lastMessage}</p>
-                      </div>
+                      </button>
                     </CardContent>
                   </Card>
                 ))}
@@ -195,8 +200,13 @@ const AdminChat = () => {
                 ) : (
                   <>
                     <div className="p-4 border-b border-border flex items-center gap-3">
-                      {selectedConv?.avatar ? <img src={selectedConv.avatar} alt="" className="w-8 h-8 rounded-full object-cover" /> : <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-4 h-4 text-accent" /></div>}
-                      <p className="font-semibold text-foreground">{selectedConv?.name || 'User'}</p>
+                      <button onClick={() => { if ((selectedConv as any)?.username) navigate(`/u/${(selectedConv as any).username}`); }}>
+                        {selectedConv?.avatar ? <img src={selectedConv.avatar} alt="" className="w-8 h-8 rounded-full object-cover" /> : <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-4 h-4 text-accent" /></div>}
+                      </button>
+                      <button onClick={() => { if ((selectedConv as any)?.username) navigate(`/u/${(selectedConv as any).username}`); }} className="text-left">
+                        <p className="font-semibold text-foreground">{selectedConv?.name || 'User'}</p>
+                        {(selectedConv as any)?.username && <p className="text-[10px] text-accent">@{(selectedConv as any).username}</p>}
+                      </button>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
                       {chatMessages?.map((msg: any) => (
