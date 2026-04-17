@@ -157,6 +157,18 @@ const More = () => {
           ))}
         </div>
 
+        {/* General Tools — dark mode lives here, right above About */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">General Tools</h2>
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center"><Moon className="w-5 h-5 text-foreground" /></div>
+              <span className="font-medium text-foreground text-sm">Dark Mode</span>
+            </div>
+            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
+          </CardContent>
+        </Card>
+
         {/* About */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">About</h2>
         <Card className="border-0 shadow-sm mb-4">
