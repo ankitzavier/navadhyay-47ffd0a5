@@ -15,7 +15,7 @@ const Analytics = () => {
   const { data: library } = useLibrary();
   const navigate = useNavigate();
   const [range, setRange] = useState<7 | 30 | 90>(7);
-  const [activeTab, setActiveTab] = useState<'overview' | 'occupancy' | 'growth' | 'revenue'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'occupancy' | 'growth' | 'revenue' | 'pnl'>('overview');
 
   const { data: analytics, isLoading } = useQuery({
     queryKey: ['analytics-pro', library?.id, range],
@@ -64,6 +64,21 @@ const Analytics = () => {
       allBilling?.forEach(b => { revByType[b.billing_type] = (revByType[b.billing_type] || 0) + Number(b.amount); });
       const revenueBreakdown = Object.entries(revByType).map(([name, value]) => ({ name, value }));
 
+      // ===== Profit & Loss (last 6 months: revenue vs expenses) =====
+      const pnl: { month: string; revenue: number; expenses: number; profit: number }[] = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(); d.setMonth(d.getMonth() - i);
+        const mStart = new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+        const mEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59).toISOString();
+        const [{ data: rev }, { data: exp }] = await Promise.all([
+          supabase.from('billing_records').select('amount').eq('library_id', library.id).eq('status', 'paid').gte('created_at', mStart).lte('created_at', mEnd),
+          (supabase.from as any)('expenses').select('amount').eq('library_id', library.id).gte('expense_date', mStart.split('T')[0]).lte('expense_date', mEnd.split('T')[0]),
+        ]);
+        const monthRev = rev?.reduce((s: number, r: any) => s + Number(r.amount), 0) ?? 0;
+        const monthExp = (exp || []).reduce((s: number, r: any) => s + Number(r.amount), 0);
+        pnl.push({ month: d.toLocaleDateString('en-IN', { month: 'short' }), revenue: monthRev, expenses: monthExp, profit: monthRev - monthExp });
+      }
+
       // Today's summary
       const todayStr = new Date().toISOString().split('T')[0];
       const { count: todayEntries } = await supabase.from('attendance_logs').select('id', { count: 'exact', head: true }).eq('library_id', library.id).gte('entry_time', `${todayStr}T00:00:00`);
@@ -88,7 +103,7 @@ const Analytics = () => {
       const avgOccupancy = occupancy.length > 0 ? Math.round(occupancy.reduce((s, o) => s + o.rate, 0) / occupancy.length) : 0;
       const totalMembers = growth.reduce((s, g) => s + g.members, 0);
 
-      return { days, revenue, occupancy, peakHours, growth, revenueBreakdown, totalUsers, totalRevenue, avgOccupancy, totalMembers, todayEntries: todayEntries ?? 0, todayExits: todayExits ?? 0, currentlyInside: currentlyInside ?? 0, avgDuration, retentionRate };
+      return { days, revenue, occupancy, peakHours, growth, revenueBreakdown, pnl, totalUsers, totalRevenue, avgOccupancy, totalMembers, todayEntries: todayEntries ?? 0, todayExits: todayExits ?? 0, currentlyInside: currentlyInside ?? 0, avgDuration, retentionRate };
     },
     enabled: !!library,
   });
@@ -100,6 +115,7 @@ const Analytics = () => {
     { key: 'occupancy', label: 'Occupancy' },
     { key: 'growth', label: 'Growth' },
     { key: 'revenue', label: 'Revenue' },
+    { key: 'pnl', label: 'P & L' },
   ] as const;
 
   return (
@@ -238,6 +254,35 @@ const Analytics = () => {
               </ResponsiveContainer></div>
             </CardContent></Card>
           </div>
+        )}
+
+        {activeTab === 'pnl' && (
+          <Card className="border-0 shadow-sm"><CardContent className="p-4">
+            <h3 className="text-sm font-semibold mb-1">Profit & Loss (6 Months)</h3>
+            <p className="text-[10px] text-muted-foreground mb-3">Revenue from paid bills vs tracked expenses</p>
+            <div className="h-64"><ResponsiveContainer width="100%" height="100%">
+              <BarChart data={analytics?.pnl ?? []}>
+                <XAxis dataKey="month" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} />
+                <Tooltip formatter={(v: number) => `₹${v}`} />
+                <Bar dataKey="revenue" fill="hsl(var(--success, var(--accent)))" radius={[4, 4, 0, 0]} name="Revenue" />
+                <Bar dataKey="expenses" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} name="Expenses" />
+                <Bar dataKey="profit" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} name="Profit" />
+              </BarChart>
+            </ResponsiveContainer></div>
+            <div className="grid grid-cols-3 gap-2 mt-3 text-center">
+              {(() => {
+                const totals = (analytics?.pnl ?? []).reduce((acc, m) => ({ rev: acc.rev + m.revenue, exp: acc.exp + m.expenses, profit: acc.profit + m.profit }), { rev: 0, exp: 0, profit: 0 });
+                return (
+                  <>
+                    <div className="p-2 rounded-lg bg-green-500/10"><p className="text-[10px] text-muted-foreground">Revenue</p><p className="text-sm font-bold text-green-600">₹{totals.rev}</p></div>
+                    <div className="p-2 rounded-lg bg-destructive/10"><p className="text-[10px] text-muted-foreground">Expenses</p><p className="text-sm font-bold text-destructive">₹{totals.exp}</p></div>
+                    <div className={`p-2 rounded-lg ${totals.profit >= 0 ? 'bg-accent/10' : 'bg-destructive/20'}`}><p className="text-[10px] text-muted-foreground">Net</p><p className={`text-sm font-bold ${totals.profit >= 0 ? 'text-accent' : 'text-destructive'}`}>₹{totals.profit}</p></div>
+                  </>
+                );
+              })()}
+            </div>
+          </CardContent></Card>
         )}
       </div>
     </AdminLayout>
