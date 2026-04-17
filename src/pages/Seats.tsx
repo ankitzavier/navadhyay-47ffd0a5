@@ -239,13 +239,12 @@ const Seats = () => {
                 <TooltipTrigger asChild>
                   <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.01 }}
                     onClick={() => !manageMode && setSelectedSeat(seat)}
-                    className={`aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-medium transition-all hover:scale-105 cursor-pointer ${seatColor(seat)}`}>
-                    <Armchair className="w-4 h-4 mb-0.5" />
-                    <span>{seat.seat_number}</span>
+                    className={`aspect-square rounded-xl flex items-center justify-center text-xl md:text-2xl font-extrabold transition-all hover:scale-105 cursor-pointer shadow-sm ${seatColor(seat)}`}>
+                    {seat.seat_number}
                   </motion.button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{seat.is_occupied && seat.members ? `${(seat.members as any).name}` : seatStatus(seat)}</p>
+                  <p>Seat #{seat.seat_number} — {seat.is_occupied && seat.members ? `${(seat.members as any).name}` : seatStatus(seat)}</p>
                 </TooltipContent>
               </Tooltip>
             ))}
