@@ -267,8 +267,8 @@ const AdminListings = () => {
               </div>
             </div>
 
-            {/* Category filter chips */}
-            <div className="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1">
+            {/* Category filter chips — horizontal scroll on mobile, wrap on desktop */}
+            <div className="flex gap-2 overflow-x-auto md:overflow-visible md:flex-wrap pb-2 mb-3 -mx-1 px-1 scrollbar-hide">
               <Button size="sm" variant={categoryFilter === 'all' ? 'default' : 'outline'} className="shrink-0 h-7 text-xs" onClick={() => setCategoryFilter('all')}>All</Button>
               {CATEGORIES.map(c => (
                 <Button key={c.value} size="sm" variant={categoryFilter === c.value ? 'default' : 'outline'} className="shrink-0 h-7 text-xs" onClick={() => setCategoryFilter(c.value)}>{c.label}</Button>
