@@ -84,48 +84,43 @@ const More = () => {
   return (
     <AdminLayout title="More">
       <div className="max-w-5xl mx-auto px-4 py-6">
-        {/* Library Board - 4 Sections */}
-        <Card className="border-0 shadow-sm mb-6 overflow-hidden">
-          <CardContent className="p-0">
-            {/* Section 1: Identity */}
-            <div className="p-4 flex items-center gap-4 border-b border-border">
-              <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shrink-0">
-                <BookOpen className="w-7 h-7 text-primary-foreground" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="font-bold text-foreground">{library?.name ?? 'My Library'}</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {library?.business_type === 'coaching' ? 'Coaching Center' : 'Library'} · {library?.total_seats} seats
-                </p>
-              </div>
-            </div>
-            {/* Section 2: Features */}
-            <div className="p-4 border-b border-border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Features</p>
-              <div className="flex flex-wrap gap-2">
-                <span className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{library?.pricing_model || 'Monthly'} Pricing</span>
-                {library?.hourly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.hourly_rate}/hr</span> : null}
-                {library?.monthly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.monthly_rate}/mo</span> : null}
-                {library?.opening_time && (
-                  <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {library.opening_time} - {library.closing_time}
-                  </span>
+        {/* Library Identity Card — tappable, opens Settings */}
+        <Link to="/settings" className="block mb-6">
+          <Card className="border-0 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <CardContent className="p-0">
+              <div className="p-4 flex items-center gap-4 border-b border-border">
+                {(library as any)?.logo_url ? (
+                  <img src={(library as any).logo_url} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0" />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shrink-0">
+                    <BookOpen className="w-7 h-7 text-primary-foreground" />
+                  </div>
                 )}
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-bold text-foreground truncate">{library?.name ?? 'My Library'}</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {library?.business_type === 'coaching' ? 'Coaching Center' : (library?.business_type || 'Library')} · {library?.total_seats} seats
+                  </p>
+                  <p className="text-[10px] text-accent mt-0.5">Tap to edit</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Dark Mode Toggle */}
-        <Card className="border-0 shadow-sm mb-4">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center"><Moon className="w-5 h-5 text-foreground" /></div>
-              <span className="font-medium text-foreground text-sm">Dark Mode</span>
-            </div>
-            <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
-          </CardContent>
-        </Card>
+              <div className="p-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Features</p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{library?.pricing_model || 'Monthly'} Pricing</span>
+                  {library?.hourly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.hourly_rate}/hr</span> : null}
+                  {library?.monthly_rate ? <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full">₹{library.monthly_rate}/mo</span> : null}
+                  {library?.opening_time && (
+                    <span className="text-xs bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> {library.opening_time} - {library.closing_time}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Notice Board */}
         <Card className="border-0 shadow-sm mb-4">
