@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowLeft, BookOpen, Users, MapPin, Coins, Heart } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Users, MapPin, Coins, Heart, HelpCircle, ChevronRight, Shield } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
 
