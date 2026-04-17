@@ -1,64 +1,88 @@
 
 
-User wants 3 things:
-1. **My Listings expansion** — admin-side `/admin/listings` add categories: Staff/Teacher, Books, Notes, Services, Equipment with category-specific add dialog
-2. **Public @username profile** at `/u/:username` + username editing in Student Profile
-3. **Bill Manage page** — clickable "View Fee List" full page, month selector, horizontal student list, click student → inline summary with payment edit
+User wants a large batch of admin/student polish. Let me parse:
 
-# Plan: Listings Categories, @Username Profiles & Fee List Manager
+1. **Welcome screen post-signup** — show auto-generated @username with "Customize your handle" CTA
+2. **Profile section** — photo upload + username edit (with uniqueness validation, no duplicates)
+3. **Admin Settings disarranged** — needs reorganization
+4. **FAQ page broken** — not opening, fix route/import
+5. **More section top** — show library icon + name (tappable to view/edit library profile)
+6. **Admin should also have a username**
+7. **Dark mode placement** — move dark mode toggle above "About" under "General Tools" section
+8. **Library Settings reorder** — match onboarding flow: Name → Facilities → Details → About → Address (last) → Save
+9. **Remove floating "+" Add Shift FAB** — instead put Shift/Batch timing inside Library section
+10. **Expense chart needs description option** — add description field to expenses
+11. **Settings → remove "Shift Time" option** (now in Library section)
+12. **Address in admin onboarding** — full details: Flat/House → Area → Pin Code (Flipkart/e-com style)
 
-## 1. My Listings — Category Support (`src/pages/admin/AdminListings.tsx`)
-- Add **"+ Add Listing"** button at top-right
-- Dialog with category selector: **Staff/Teacher | Books | Notes | Services | Equipment | Coaching | Library | Hostel | PG**
-- Category-specific fields:
-  - Staff/Teacher: name, role (teacher/librarian/cleaner), phone, subject
-  - Books: title, author, price, condition
-  - Notes: subject, class, price, file/link
-  - Services: title, type (printing/wifi/snacks), price
-  - Equipment: name, type, price/rent, condition
-- Saves into `listings` table using `type` column + tags/description for extra fields
-- Filter chips at top to view by category
+Let me check a few files to confirm structure.
 
-## 2. Public @Username Profile
+# Plan: Profile, Settings & Onboarding Polish
 
-**DB**: `username` column already exists in `profiles`. Add unique partial index.
+## 1. Welcome screen with @username CTA
+**File**: `src/pages/Onboarding.tsx` (or new step) — after signup completes, show a welcome card displaying:
+- "Welcome, @{username}! 🎉"
+- "Your public profile is live at navadhyay.app/u/{username}"
+- Buttons: **"Customize handle"** → opens username editor, **"Continue"** → proceeds
 
-**New page**: `src/pages/UserProfile.tsx` at `/u/:username`
-- Loads profile by `username`, shows: avatar, display name, @username, city, college, course, referral count
-- If user is library admin → show their library card with link to `/student/library/:id`
-- If user has listings → show recent listings
-- "Message" button → opens chat with this user
+Apply for both Student and Admin onboarding flows (admin also gets a username).
 
-**Student Profile edit** (`src/pages/student/StudentProfile.tsx`):
-- Add username input field (with @ prefix), validates uniqueness on save
-- Show share link `navadhyay.app/u/{username}`
+## 2. Profile photo upload + username edit (no duplicates)
+**Files**: `src/pages/student/StudentProfile.tsx`, `src/pages/UserProfile.tsx` (admin profile equivalent)
+- Add **avatar upload** (uses existing `library-images` bucket or new `avatars` bucket) → stores URL in `profiles.avatar_url`
+- Username field: live debounced uniqueness check via `select count from profiles where lower(username)=lower(input) and user_id<>me`
+- Show inline ✓ Available / ✗ Taken indicator
+- Save only when unique
 
-**Routing** (`src/App.tsx`): add `/u/:username` route
+**DB**: Add `avatars` storage bucket (public).
 
-**Tap-to-open**: update chat avatars/names in `StudentChatHub.tsx` and `AdminChat.tsx` to navigate to `/u/:username` when tapped
+## 3. Fix FAQ page not opening
+**File**: `src/App.tsx` — verify `/student/faq` route imports `FAQ` correctly. Likely missing lazy import or route. Add link from About page → FAQ.
 
-## 3. Bill Manage — Fee List Full Page
+## 4. More page redesign
+**File**: `src/pages/More.tsx` (admin) and `src/pages/student/StudentMore.tsx`
+- **Top header card**: Library logo + name + "Tap to edit" → navigates to Settings
+- **Section: General Tools**: Dark mode toggle, Notifications, Language
+- **Section: About**: About Navadhyay, FAQ, Privacy, Send Feedback
+- Remove the floating "+" Add Shift button (FAB)
 
-**New page**: `src/pages/admin/FeeList.tsx` at `/admin/fee-list`
-- Header: month selector (dropdown of last 12 months)
-- **Horizontal scrollable list** of all students for selected month — each card: avatar, name, member code, status badge (Paid/Pending/Overdue)
-- Click card → expands inline **summary box**: amount due, amount paid, dues, payment date, edit button
-- Edit button → inline form to update paid amount, mark paid/pending, add note
-- Saves to `billing_records` table with realtime sync
-- "Send Reminder" quick action sends notification to student
+## 5. Admin gets username
+Already covered by trigger; ensure admin's `StudentProfile`-equivalent page exists. Add username display in admin sidebar header.
 
-**Billing page link** (`src/pages/Billing.tsx`):
-- Add prominent **"View Full Fee List →"** card at top that navigates to `/admin/fee-list`
+## 6. Library Settings reorder (`Settings.tsx`)
+New order matching onboarding:
+1. **Library Name & Type** (business_type, name)
+2. **Facilities & Capacity** (total_seats, pricing, rates, opening/closing)
+3. **Shifts & Batches** (custom names + timings — moved here from FAB)
+4. **About / Description** (new field — description text)
+5. **Address** (flat/house, area, city, pin code — split fields, Flipkart-style)
+6. **Save** button at bottom
 
-## Files Modified/Created
+Remove `/admin/shifts` FAB route from More page.
+
+## 7. Expense description field
+**File**: `src/pages/admin/Expenses.tsx`
+- Add **description** textarea to add-expense dialog
+- Show description under each expense card
+- **DB migration**: `ALTER TABLE expenses ADD COLUMN description text;`
+
+## 8. Admin onboarding address — split address fields
+**File**: `src/pages/Onboarding.tsx`
+- Replace single `address` input with: **Flat/House No.**, **Area/Locality**, **City**, **State**, **Pin Code** (6-digit)
+- Concatenated into `address` string on save; pin_code stored separately in `libraries` (need to add column)
+- **DB migration**: `ALTER TABLE libraries ADD COLUMN pin_code text, area text, city text;` (if missing)
+
+## Files Modified / Created
 | File | Change |
 |------|--------|
-| `src/pages/admin/AdminListings.tsx` | + Add Listing dialog with category fields |
-| `src/pages/UserProfile.tsx` (new) | Public @username profile page |
-| `src/pages/student/StudentProfile.tsx` | Username edit field |
-| `src/pages/StudentChatHub.tsx`, `AdminChat.tsx` | Tap-to-open profile |
-| `src/pages/admin/FeeList.tsx` (new) | Full fee list with month + edit |
-| `src/pages/Billing.tsx` | Link to fee list |
-| `src/App.tsx` | `/u/:username` and `/admin/fee-list` routes |
-| DB migration | Unique index on `profiles.username` |
+| `src/pages/Onboarding.tsx` | Welcome step + split address fields |
+| `src/pages/student/StudentProfile.tsx` | Avatar upload + username uniqueness check |
+| `src/pages/UserProfile.tsx` | Same controls for owner/admin self-view |
+| `src/App.tsx` | Verify/fix FAQ route |
+| `src/pages/More.tsx` | Library header card, General Tools section, remove FAB |
+| `src/pages/student/StudentMore.tsx` | Same restructure for student side |
+| `src/pages/Settings.tsx` | Reorder sections, add description, split address |
+| `src/pages/admin/Expenses.tsx` | Add description field + show on cards |
+| `src/components/AdminSidebar.tsx` | Show admin @username |
+| DB migration | `expenses.description`, `libraries.pin_code/area/city`, `avatars` bucket |
 
