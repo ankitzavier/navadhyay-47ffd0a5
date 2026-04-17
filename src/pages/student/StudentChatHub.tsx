@@ -101,7 +101,7 @@ const LibraryChatTab = () => {
     queryKey: ['conv-profiles', partnerIds.join(',')],
     queryFn: async () => {
       if (!partnerIds.length) return [];
-      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', partnerIds);
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', partnerIds);
       return data || [];
     },
     enabled: partnerIds.length > 0,
@@ -179,7 +179,7 @@ const MarketplaceChatTab = () => {
     queryKey: ['mkt-profiles', partnerIds.join(',')],
     queryFn: async () => {
       if (!partnerIds.length) return [];
-      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', partnerIds);
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', partnerIds);
       return data || [];
     },
     enabled: partnerIds.length > 0,
@@ -222,10 +222,11 @@ const MarketplaceChatTab = () => {
 /* ====== SHARED CONVERSATION LIST ====== */
 const ConversationList = ({ conversations, profiles, onSelect, userId }: {
   conversations: { partnerId: string; lastMsg: string; lastTime: string; unread: number }[];
-  profiles: { user_id: string; display_name: string | null; avatar_url: string | null }[];
+  profiles: { user_id: string; display_name: string | null; avatar_url: string | null; username?: string | null }[];
   onSelect: (id: string) => void;
   userId: string;
 }) => {
+  const navigate = useNavigate();
   const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
 
   return (
@@ -234,18 +235,18 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
         const p = getProfile(conv.partnerId);
         return (
           <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-            className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 cursor-pointer transition-colors"
-            onClick={() => onSelect(conv.partnerId)}>
-            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+            className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); if (p?.username) navigate(`/u/${p.username}`); }} className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
               {p?.avatar_url ? <img src={p.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <User className="w-5 h-5 text-accent" />}
-            </div>
-            <div className="flex-1 min-w-0">
+            </button>
+            <button onClick={() => onSelect(conv.partnerId)} className="flex-1 min-w-0 text-left cursor-pointer">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-foreground truncate">{p?.display_name || 'User'}</p>
                 <span className="text-[10px] text-muted-foreground">{conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}</span>
               </div>
+              {p?.username && <p className="text-[10px] text-accent truncate">@{p.username}</p>}
               <p className="text-xs text-muted-foreground truncate">{conv.lastMsg}</p>
-            </div>
+            </button>
             {conv.unread > 0 && (
               <Badge className="bg-accent text-accent-foreground text-[10px] h-5 min-w-[20px] flex items-center justify-center rounded-full">{conv.unread}</Badge>
             )}
