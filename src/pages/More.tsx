@@ -38,39 +38,8 @@ const More = () => {
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
-    { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
+    { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
   ];
-
-  const [shiftDialog, setShiftDialog] = useState(false);
-  const [shifts, setShifts] = useState<any[]>([]);
-  const [savingShifts, setSavingShifts] = useState(false);
-
-  useEffect(() => {
-    const libShifts = (library as any)?.shifts;
-    if (Array.isArray(libShifts)) setShifts(libShifts);
-  }, [library]);
-
-  const addShiftRow = () => {
-    const label = library?.business_type === 'coaching' ? `Batch ${shifts.length + 1}` : `Shift ${shifts.length + 1}`;
-    setShifts([...shifts, { name: label, start: '06:00', end: '14:00' }]);
-  };
-  const updateShiftRow = (i: number, key: string, value: string) => {
-    const next = [...shifts];
-    next[i] = { ...next[i], [key]: value };
-    setShifts(next);
-  };
-  const removeShiftRow = (i: number) => setShifts(shifts.filter((_, idx) => idx !== i));
-
-  const saveShifts = async () => {
-    if (!library) return;
-    setSavingShifts(true);
-    const { error } = await supabase.from('libraries').update({ shifts: shifts as any } as any).eq('id', library.id);
-    setSavingShifts(false);
-    if (error) { toast.error(error.message); return; }
-    await queryClient.invalidateQueries({ queryKey: ['library'] });
-    toast.success('Shifts saved');
-    setShiftDialog(false);
-  };
 
   const { data: notices } = useQuery({
     queryKey: ['admin-notices', library?.id],
