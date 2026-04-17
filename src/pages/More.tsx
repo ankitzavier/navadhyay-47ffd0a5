@@ -244,10 +244,51 @@ const More = () => {
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
 
-        <button onClick={() => setShowListingDialog(true)}
-          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20">
-          <Plus className="w-6 h-6" />
+        {/* Floating actions: Shift In Time */}
+        <button onClick={() => setShiftDialog(true)}
+          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20"
+          aria-label="Shift In Time">
+          <Clock className="w-6 h-6" />
         </button>
+
+        {/* Shift In Time Dialog */}
+        <Dialog open={shiftDialog} onOpenChange={setShiftDialog}>
+          <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Shift In Time</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 mt-2">
+              <p className="text-xs text-muted-foreground">
+                {library?.business_type === 'coaching' ? 'Configure batches with custom names like "Special Batch"' : 'Configure shifts with custom names like "Morning Shift"'}
+              </p>
+              {shifts.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-4">No shifts yet. Add one below.</p>
+              ) : (
+                <div className="space-y-2">
+                  {shifts.map((s: any, i: number) => (
+                    <div key={i} className="p-3 rounded-xl bg-muted/40 space-y-2">
+                      <Input value={s.name || ''} onChange={(e) => updateShiftRow(i, 'name', e.target.value)} placeholder="Shift name (e.g., Special Batch)" className="h-9 text-sm" />
+                      <div className="flex items-center gap-2">
+                        <Input type="time" value={s.start || '06:00'} onChange={(e) => updateShiftRow(i, 'start', e.target.value)} className="h-9 flex-1" />
+                        <span className="text-xs text-muted-foreground">to</span>
+                        <Input type="time" value={s.end || '14:00'} onChange={(e) => updateShiftRow(i, 'end', e.target.value)} className="h-9 flex-1" />
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive shrink-0" onClick={() => removeShiftRow(i)}>
+                          <Plus className="w-4 h-4 rotate-45" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Button variant="outline" size="sm" className="w-full gap-1" onClick={addShiftRow}>
+                <Plus className="w-3 h-3" /> Add {library?.business_type === 'coaching' ? 'Batch' : 'Shift'}
+              </Button>
+              <Button className="w-full" onClick={saveShifts} disabled={savingShifts}>
+                {savingShifts ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Shifts'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Dialogs */}
         <Dialog open={noticeDialog} onOpenChange={setNoticeDialog}>
