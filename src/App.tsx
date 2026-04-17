@@ -45,6 +45,7 @@ const PrivacyTerms = React.lazy(() => import("./pages/student/PrivacyTerms"));
 const EarnMoney = React.lazy(() => import("./pages/student/EarnMoney"));
 const ManageEarnApps = React.lazy(() => import("./pages/admin/ManageEarnApps"));
 const AdminListings = React.lazy(() => import("./pages/admin/AdminListings"));
+const Expenses = React.lazy(() => import("./pages/admin/Expenses"));
 const MasterAdmin = React.lazy(() => import("./pages/admin/MasterAdmin"));
 const StudentNotes = React.lazy(() => import("./pages/student/StudentNotes"));
 const InviteFriends = React.lazy(() => import("./pages/student/InviteFriends"));
@@ -175,6 +176,7 @@ const AppRoutes = () => {
       <Route path="/admin/chat" element={<AdminRoute><AdminChat /></AdminRoute>} />
       <Route path="/admin/earn-apps" element={<AdminRoute><ManageEarnApps /></AdminRoute>} />
       <Route path="/admin/listings" element={<AdminRoute><AdminListings /></AdminRoute>} />
+      <Route path="/admin/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
       <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
       <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />

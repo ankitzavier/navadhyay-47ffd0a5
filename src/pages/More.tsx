@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLibrary } from '@/hooks/useLibrary';
@@ -37,8 +37,40 @@ const More = () => {
     { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
+    { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details' },
   ];
+
+  const [shiftDialog, setShiftDialog] = useState(false);
+  const [shifts, setShifts] = useState<any[]>([]);
+  const [savingShifts, setSavingShifts] = useState(false);
+
+  useEffect(() => {
+    const libShifts = (library as any)?.shifts;
+    if (Array.isArray(libShifts)) setShifts(libShifts);
+  }, [library]);
+
+  const addShiftRow = () => {
+    const label = library?.business_type === 'coaching' ? `Batch ${shifts.length + 1}` : `Shift ${shifts.length + 1}`;
+    setShifts([...shifts, { name: label, start: '06:00', end: '14:00' }]);
+  };
+  const updateShiftRow = (i: number, key: string, value: string) => {
+    const next = [...shifts];
+    next[i] = { ...next[i], [key]: value };
+    setShifts(next);
+  };
+  const removeShiftRow = (i: number) => setShifts(shifts.filter((_, idx) => idx !== i));
+
+  const saveShifts = async () => {
+    if (!library) return;
+    setSavingShifts(true);
+    const { error } = await supabase.from('libraries').update({ shifts: shifts as any } as any).eq('id', library.id);
+    setSavingShifts(false);
+    if (error) { toast.error(error.message); return; }
+    await queryClient.invalidateQueries({ queryKey: ['library'] });
+    toast.success('Shifts saved');
+    setShiftDialog(false);
+  };
 
   const { data: notices } = useQuery({
     queryKey: ['admin-notices', library?.id],
@@ -212,10 +244,51 @@ const More = () => {
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
 
-        <button onClick={() => setShowListingDialog(true)}
-          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20">
-          <Plus className="w-6 h-6" />
+        {/* Floating actions: Shift In Time */}
+        <button onClick={() => setShiftDialog(true)}
+          className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform active:scale-95 z-20"
+          aria-label="Shift In Time">
+          <Clock className="w-6 h-6" />
         </button>
+
+        {/* Shift In Time Dialog */}
+        <Dialog open={shiftDialog} onOpenChange={setShiftDialog}>
+          <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Shift In Time</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 mt-2">
+              <p className="text-xs text-muted-foreground">
+                {library?.business_type === 'coaching' ? 'Configure batches with custom names like "Special Batch"' : 'Configure shifts with custom names like "Morning Shift"'}
+              </p>
+              {shifts.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-4">No shifts yet. Add one below.</p>
+              ) : (
+                <div className="space-y-2">
+                  {shifts.map((s: any, i: number) => (
+                    <div key={i} className="p-3 rounded-xl bg-muted/40 space-y-2">
+                      <Input value={s.name || ''} onChange={(e) => updateShiftRow(i, 'name', e.target.value)} placeholder="Shift name (e.g., Special Batch)" className="h-9 text-sm" />
+                      <div className="flex items-center gap-2">
+                        <Input type="time" value={s.start || '06:00'} onChange={(e) => updateShiftRow(i, 'start', e.target.value)} className="h-9 flex-1" />
+                        <span className="text-xs text-muted-foreground">to</span>
+                        <Input type="time" value={s.end || '14:00'} onChange={(e) => updateShiftRow(i, 'end', e.target.value)} className="h-9 flex-1" />
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive shrink-0" onClick={() => removeShiftRow(i)}>
+                          <Plus className="w-4 h-4 rotate-45" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Button variant="outline" size="sm" className="w-full gap-1" onClick={addShiftRow}>
+                <Plus className="w-3 h-3" /> Add {library?.business_type === 'coaching' ? 'Batch' : 'Shift'}
+              </Button>
+              <Button className="w-full" onClick={saveShifts} disabled={savingShifts}>
+                {savingShifts ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Shifts'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Dialogs */}
         <Dialog open={noticeDialog} onOpenChange={setNoticeDialog}>
