@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,6 +44,7 @@ interface Listing {
 }
 
 const AdminListings = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -84,7 +86,7 @@ const AdminListings = () => {
       const { data } = await supabase.from('messages').select('*').eq('receiver_id', user.id).order('created_at', { ascending: false }).limit(50);
       if (!data) return [];
       const senderIds = [...new Set(data.map(d => d.sender_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', senderIds);
+      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', senderIds);
       const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
       return data.map(d => ({ ...d, sender: profileMap.get(d.sender_id) }));
     },
@@ -237,11 +239,14 @@ const AdminListings = () => {
               <Card key={inq.id} className="border-0 shadow-sm">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0">
-                      {(inq.sender?.display_name || 'U')[0]}
-                    </div>
+                    <button onClick={() => { if (inq.sender?.username) navigate(`/u/${inq.sender.username}`); }} className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0 overflow-hidden">
+                      {inq.sender?.avatar_url ? <img src={inq.sender.avatar_url} alt="" className="w-9 h-9 object-cover" /> : (inq.sender?.display_name || 'U')[0]}
+                    </button>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground">{inq.sender?.display_name || 'Student'}</p>
+                      <button onClick={() => { if (inq.sender?.username) navigate(`/u/${inq.sender.username}`); }} className="text-left">
+                        <p className="text-sm font-medium text-foreground hover:text-accent">{inq.sender?.display_name || 'Student'}</p>
+                        {inq.sender?.username && <p className="text-[10px] text-accent">@{inq.sender.username}</p>}
+                      </button>
                       <p className="text-xs text-muted-foreground mt-0.5">{inq.text}</p>
                       <p className="text-[10px] text-muted-foreground mt-1">{inq.created_at ? new Date(inq.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</p>
                     </div>
