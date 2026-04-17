@@ -267,15 +267,23 @@ const AdminListings = () => {
               </div>
             </div>
 
-            <p className="text-sm text-muted-foreground mb-4">{filtered.length} listing(s)</p>
+            {/* Category filter chips */}
+            <div className="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-1 px-1">
+              <Button size="sm" variant={categoryFilter === 'all' ? 'default' : 'outline'} className="shrink-0 h-7 text-xs" onClick={() => setCategoryFilter('all')}>All</Button>
+              {CATEGORIES.map(c => (
+                <Button key={c.value} size="sm" variant={categoryFilter === c.value ? 'default' : 'outline'} className="shrink-0 h-7 text-xs" onClick={() => setCategoryFilter(c.value)}>{c.label}</Button>
+              ))}
+            </div>
+
+            <p className="text-sm text-muted-foreground mb-4">{filteredByCategory.length} listing(s)</p>
 
             {isLoading ? (
               <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
-            ) : filtered.length === 0 ? (
+            ) : filteredByCategory.length === 0 ? (
               <div className="text-center py-16"><p className="text-muted-foreground">No listings found</p></div>
             ) : (
               <div className="space-y-3">
-                {filtered.map(l => (
+                {filteredByCategory.map(l => (
                   <Card key={l.id} className="border-0 shadow-sm">
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-3">
