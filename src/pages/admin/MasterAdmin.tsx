@@ -640,7 +640,8 @@ const AdminsList = memo(({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+AdminsList.displayName = 'AdminsList';
 
 const Loader2_Icon = () => <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />;
 
@@ -756,7 +757,8 @@ const ListingsList = memo(({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+ListingsList.displayName = 'ListingsList';
 
 /* ── Earn Apps List with inline CRUD ── */
 const EarnAppsList = memo(({ search }: { search: string }) => {
@@ -905,7 +907,8 @@ const EarnAppsList = memo(({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+EarnAppsList.displayName = 'EarnAppsList';
 
 /* ── Reviews List ── */
 const ReviewsList = memo(({ search }: { search: string }) => {
@@ -964,7 +967,8 @@ const ReviewsList = memo(({ search }: { search: string }) => {
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No reviews found</p>}
     </div>
   );
-};
+});
+ReviewsList.displayName = 'ReviewsList';
 
 /* ── Coaching Centers Management ── */
 const CoachingList = memo(({ search, userId }: { search: string; userId: string }) => {
@@ -1115,7 +1119,8 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
       </Dialog>
     </div>
   );
-};
+});
+CoachingList.displayName = 'CoachingList';
 
 /* ── Skeleton ── */
 const SkeletonList = memo(() => (
