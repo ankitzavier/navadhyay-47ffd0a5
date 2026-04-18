@@ -323,7 +323,53 @@ const StudentSearch = () => {
           </motion.div>
         )}
 
-        {loading ? (
+        {type === 'people' ? (
+          /* ===== PEOPLE DISCOVERY ===== */
+          <div>
+            <p className="text-xs text-muted-foreground mb-3 px-1">
+              {debouncedQuery ? `Results for "${debouncedQuery}"` : 'Suggested people on Navadhyay'}
+            </p>
+            {peopleLoading ? (
+              <div className="space-y-2">
+                {[1,2,3,4].map(i => (
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
+                    <div className="w-12 h-12 rounded-full bg-muted" />
+                    <div className="flex-1 space-y-2"><div className="h-3 bg-muted rounded w-1/3" /><div className="h-2.5 bg-muted rounded w-1/2" /></div>
+                  </div>
+                ))}
+              </div>
+            ) : people.length === 0 ? (
+              <div className="text-center py-16">
+                <span className="text-4xl block mb-3">👥</span>
+                <p className="text-muted-foreground text-sm">No people found. Try a different name or @handle.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {people.map((p: any) => (
+                  <motion.button
+                    key={p.user_id}
+                    initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+                    onClick={() => navigate(`/u/${p.username}`)}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:shadow-md hover:border-accent/50 transition-all text-left"
+                  >
+                    {p.avatar_url ? (
+                      <img src={p.avatar_url} alt="" className="w-12 h-12 rounded-full object-cover shrink-0" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                        <User className="w-5 h-5 text-accent" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{p.display_name || 'User'}</p>
+                      <p className="text-[11px] text-accent truncate">@{p.username}</p>
+                      {p.city && <p className="text-[10px] text-muted-foreground truncate">📍 {p.city}</p>}
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : loading ? (
           <div className="space-y-3">
             {[1,2,3].map(i => (
               <div key={i} className="rounded-2xl bg-card border border-border animate-pulse overflow-hidden">
