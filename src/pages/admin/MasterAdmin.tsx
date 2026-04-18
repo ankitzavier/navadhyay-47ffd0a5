@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, memo } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -1117,12 +1117,13 @@ const CoachingList = ({ search, userId }: { search: string; userId: string }) =>
 };
 
 /* ── Skeleton ── */
-const SkeletonList = () => (
+const SkeletonList = memo(() => (
   <div className="space-y-3">
     {Array.from({ length: 3 }).map((_, i) => (
       <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
     ))}
   </div>
-);
+));
+SkeletonList.displayName = 'SkeletonList';
 
 export default MasterAdmin;
