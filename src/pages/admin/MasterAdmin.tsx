@@ -425,7 +425,8 @@ const StudentsList = memo(({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+StudentsList.displayName = 'StudentsList';
 
 /* ── Admins List with Verified Toggle + Filters ── */
 const AdminsList = memo(({ search }: { search: string }) => {
