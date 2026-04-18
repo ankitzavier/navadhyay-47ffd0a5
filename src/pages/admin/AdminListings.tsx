@@ -204,7 +204,7 @@ const AdminListings = () => {
             <p className="text-sm text-muted-foreground mb-4">{filteredByCategory.length} listing(s)</p>
 
             {isLoading ? (
-              <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
+              <FeedSkeletonList count={3} />
             ) : filteredByCategory.length === 0 ? (
               <div className="text-center py-16"><p className="text-muted-foreground">No listings found</p></div>
             ) : (
