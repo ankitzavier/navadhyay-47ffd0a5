@@ -652,6 +652,9 @@ const ListingsList = memo(({ search }: { search: string }) => {
   const [cityFilter, setCityFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [formType, setFormType] = useState<ListingPickerType | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ['master-listings'],
