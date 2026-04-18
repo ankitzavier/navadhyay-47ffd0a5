@@ -516,7 +516,6 @@ const StudentSearch = () => {
                     {selectedListing.tags.map(tag => <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>)}
                   </div>
                 )}
-                {selectedListing.google_review_link && <a href={selectedListing.google_review_link} target="_blank" rel="noopener noreferrer" className="block text-sm text-accent underline">View on Google →</a>}
                 <div className="text-xs text-muted-foreground font-mono">Code: {selectedListing.access_code}</div>
                 <Button variant="outline" className="w-full gap-2 text-green-600 border-green-200 hover:bg-green-50" onClick={() => {
                   const text = encodeURIComponent(`Check out "${selectedListing.title}" on Navadhyay!\n${selectedListing.description ? selectedListing.description + '\n' : ''}${selectedListing.price ? '💰 ₹' + selectedListing.price + '\n' : ''}${selectedListing.city ? '📍 ' + selectedListing.city + '\n' : ''}Code: ${selectedListing.access_code}`);

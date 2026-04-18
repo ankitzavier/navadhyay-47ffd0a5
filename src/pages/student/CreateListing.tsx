@@ -22,7 +22,7 @@ const CreateListing = () => {
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({
     type: searchParams.get('type') || 'room_rent',
-    title: '', description: '', price: '', contact: '', city: '', area: '', address: '', google_review_link: '', image_url: '', pin_code: '',
+    title: '', description: '', price: '', contact: '', city: '', area: '', address: '', image_url: '', pin_code: '',
     tags: [] as string[],
   });
 
@@ -66,7 +66,6 @@ const CreateListing = () => {
         address: form.address || null,
         image_url: form.image_url || null,
         tags: form.tags.length > 0 ? form.tags : [],
-        google_review_link: form.google_review_link || null,
         pin_code: form.pin_code || null,
       } as any);
       if (error) throw error;
@@ -150,9 +149,6 @@ const CreateListing = () => {
                 )}
               </div>
             </div>
-
-            {/* Google Review Link */}
-            <div><Label>Google Review Link (optional)</Label><Input placeholder="https://g.co/..." value={form.google_review_link} onChange={(e) => update('google_review_link', e.target.value)} className="h-11 mt-1" /></div>
 
             <Button className="w-full h-12" onClick={handleSubmit} disabled={loading}>
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Listing'}
