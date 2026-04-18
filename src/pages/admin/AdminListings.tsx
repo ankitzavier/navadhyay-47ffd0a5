@@ -169,7 +169,7 @@ const AdminListings = () => {
           <h1 className="text-xl font-bold text-foreground flex-1">{showInquiries ? 'Inquiries' : 'My Listings'}</h1>
           {!showInquiries && (
             <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetForm(); }}>
-              <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add</Button></DialogTrigger>
+              <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add Listing</Button></DialogTrigger>
               <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Add Listing</DialogTitle></DialogHeader>
                 <div className="space-y-3 mt-2">
