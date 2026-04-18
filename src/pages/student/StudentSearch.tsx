@@ -26,7 +26,7 @@ const typeOptions = [
   { key: 'library', label: '📖 Libraries' },
   { key: 'hostel', label: '🏨 Hostels' },
   { key: 'pg', label: '🏠 PG' },
-  { key: 'coaching', label: '📚 Coaching' },
+  { key: 'school', label: '🏫 School' },
   { key: 'listings', label: '🔧 Services' },
   { key: 'notes', label: '📝 Notes' },
   { key: 'find_partner', label: '🤝 Partner' },
@@ -193,18 +193,17 @@ const StudentSearch = () => {
     const fetchData = async () => {
       setLoading(true);
       
-      const shouldFetchLibraries = type === 'all' || type === 'library' || type === 'coaching';
+      const shouldFetchLibraries = type === 'all' || type === 'library';
       const shouldFetchHostels = type === 'all' || type === 'hostel';
       const shouldFetchPgs = type === 'all' || type === 'pg';
-      const shouldFetchListings = type === 'all' || type === 'listings' || type === 'notes' || type === 'find_partner';
+      const shouldFetchListings = type === 'all' || type === 'listings' || type === 'notes' || type === 'find_partner' || type === 'school';
 
       const promises: Promise<void>[] = [];
 
       if (shouldFetchLibraries) {
         promises.push((async () => {
           let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model, images, is_verified') as any;
-          if (type === 'coaching') q = q.eq('business_type', 'coaching');
-          else if (type === 'library') q = q.eq('business_type', 'library');
+          q = q.eq('business_type', 'library');
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
@@ -239,6 +238,7 @@ const StudentSearch = () => {
           let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code');
           if (type === 'notes') q = q.eq('type', 'notes_books');
           else if (type === 'find_partner') q = q.eq('type', 'find_partner');
+          else if (type === 'school') q = q.eq('type', 'school');
           if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);

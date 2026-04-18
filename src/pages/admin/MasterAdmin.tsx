@@ -20,6 +20,8 @@ import {
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
+import { ListingFormDialog } from '@/components/ListingFormDialog';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
@@ -652,6 +654,9 @@ const ListingsList = memo(({ search }: { search: string }) => {
   const [cityFilter, setCityFilter] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [formType, setFormType] = useState<ListingPickerType | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ['master-listings'],
@@ -689,12 +694,15 @@ const ListingsList = memo(({ search }: { search: string }) => {
 
   return (
     <div className="space-y-3">
-      {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
+      {/* Filters + Add */}
+      <div className="flex gap-2 flex-wrap items-center">
         <Input placeholder="City..." value={cityFilter} onChange={e => setCityFilter(e.target.value)} className="h-8 text-xs w-32" />
         <Input placeholder="Area..." value={areaFilter} onChange={e => setAreaFilter(e.target.value)} className="h-8 text-xs w-32" />
         <Input placeholder="Pin code..." value={pinFilter} onChange={e => setPinFilter(e.target.value)} className="h-8 text-xs w-28" maxLength={6} />
         {(cityFilter || areaFilter || pinFilter) && <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setCityFilter(''); setAreaFilter(''); setPinFilter(''); }}>Clear</Button>}
+        <Button size="sm" className="h-8 text-xs ml-auto gap-1" onClick={() => setPickerOpen(true)}>
+          <Plus className="w-3.5 h-3.5" /> Add Listing
+        </Button>
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} listings found — search by code, title, or city</p>
       {filtered.map(l => (
@@ -755,6 +763,11 @@ const ListingsList = memo(({ search }: { search: string }) => {
           )}
         </DialogContent>
       </Dialog>
+
+      <ListingTypePicker open={pickerOpen} onOpenChange={setPickerOpen}
+        onPick={(t) => { setFormType(t); setFormOpen(true); }} />
+      <ListingFormDialog open={formOpen} onOpenChange={setFormOpen} type={formType}
+        onCreated={() => queryClient.invalidateQueries({ queryKey: ['master-listings'] })} />
     </div>
   );
 });
