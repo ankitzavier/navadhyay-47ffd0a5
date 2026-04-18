@@ -32,7 +32,12 @@ const Onboarding = () => {
   const [form, setForm] = useState({
     name: '',
     description: '',
+    about: '',
     address: '',
+    pin_code: '',
+    area: '',
+    city: '',
+    contact_phone: '',
     total_seats: 20,
     pricing_model: 'monthly' as 'hourly' | 'monthly' | 'both',
     hourly_rate: 0,
@@ -48,6 +53,8 @@ const Onboarding = () => {
     special_features: '',
     unique_point: '',
     google_maps_link: '',
+    subjects: '', // comma-separated for coaching
+    batches: '', // comma-separated for coaching
   });
   const [images, setImages] = useState<File[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
