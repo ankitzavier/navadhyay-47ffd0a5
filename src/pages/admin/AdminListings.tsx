@@ -128,63 +128,9 @@ const AdminListings = () => {
         <div className="flex items-center justify-between mb-4 gap-2">
           <h1 className="text-xl font-bold text-foreground flex-1">{showInquiries ? 'Inquiries' : 'My Listings'}</h1>
           {!showInquiries && (
-            <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetForm(); }}>
-              <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add Listing</Button></DialogTrigger>
-              <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
-                <DialogHeader><DialogTitle>Add Listing</DialogTitle></DialogHeader>
-                <div className="space-y-3 mt-2">
-                  <div>
-                    <Label>Category *</Label>
-                    <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Title *</Label>
-                    <Input placeholder={titlePlaceholder[form.type]} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="mt-1" />
-                  </div>
-                  <div>
-                    <Label>Description</Label>
-                    <Textarea
-                      placeholder={
-                        form.type === 'staff' ? 'Subject, experience, timings...' :
-                        form.type === 'notes_books' ? 'Author, condition, edition...' :
-                        form.type === 'service' ? 'What you offer, hours...' :
-                        form.type === 'equipment' ? 'Type, condition, rent/sell...' :
-                        'Details about this listing'
-                      }
-                      value={form.description}
-                      onChange={e => setForm({ ...form, description: e.target.value })}
-                      className="mt-1 min-h-[70px]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <Label>Price (₹)</Label>
-                      <Input type="number" placeholder="0" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="mt-1" />
-                    </div>
-                    <div>
-                      <Label>Contact</Label>
-                      <Input placeholder="Phone" value={form.contact} onChange={e => setForm({ ...form, contact: e.target.value })} className="mt-1" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div><Label>City</Label><Input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className="mt-1" /></div>
-                    <div><Label>Area</Label><Input value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} className="mt-1" /></div>
-                  </div>
-                  <div>
-                    <Label>Tags (comma-separated)</Label>
-                    <Input placeholder="e.g., Math, JEE, Hindi" value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} className="mt-1" />
-                  </div>
-                  <Button className="w-full" onClick={handleSave} disabled={saving}>
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Listing'}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button size="sm" className="gap-1" onClick={() => openPickerOrForm()}>
+              <Plus className="w-4 h-4" /> Add Listing
+            </Button>
           )}
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Inquiries</span>
