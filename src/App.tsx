@@ -77,8 +77,20 @@ const LoadingScreen = () => (
   </div>
 );
 
+const RouteSkeleton = () => (
+  <div className="min-h-screen bg-background">
+    <div className="h-14 border-b border-border bg-card" />
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-3">
+      <div className="h-8 w-48 rounded-md bg-muted animate-pulse" />
+      <div className="h-24 rounded-xl bg-muted animate-pulse" />
+      <div className="h-24 rounded-xl bg-muted animate-pulse" />
+      <div className="h-24 rounded-xl bg-muted animate-pulse" />
+    </div>
+  </div>
+);
+
 const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
-  <Suspense fallback={<LoadingScreen />}>{children}</Suspense>
+  <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
 );
 
 const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
@@ -93,13 +105,13 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, profile, loading: authLoading } = useAuth();
   const { data: library, isLoading: libLoading, isFetched } = useLibrary();
 
-  if (authLoading) return <LoadingScreen />;
+  if (authLoading) return <RouteSkeleton />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!role) return <RoleSelection />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
 
-  // Still loading library data — show spinner
-  if (libLoading && !isFetched) return <LoadingScreen />;
+  // If we have any cached library, render immediately and let it refresh in background
+  if (!library && libLoading && !isFetched) return <RouteSkeleton />;
 
   // Library fetched but not found
   if (isFetched && !library) {
