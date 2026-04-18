@@ -193,18 +193,17 @@ const StudentSearch = () => {
     const fetchData = async () => {
       setLoading(true);
       
-      const shouldFetchLibraries = type === 'all' || type === 'library' || type === 'coaching';
+      const shouldFetchLibraries = type === 'all' || type === 'library';
       const shouldFetchHostels = type === 'all' || type === 'hostel';
       const shouldFetchPgs = type === 'all' || type === 'pg';
-      const shouldFetchListings = type === 'all' || type === 'listings' || type === 'notes' || type === 'find_partner';
+      const shouldFetchListings = type === 'all' || type === 'listings' || type === 'notes' || type === 'find_partner' || type === 'school';
 
       const promises: Promise<void>[] = [];
 
       if (shouldFetchLibraries) {
         promises.push((async () => {
           let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model, images, is_verified') as any;
-          if (type === 'coaching') q = q.eq('business_type', 'coaching');
-          else if (type === 'library') q = q.eq('business_type', 'library');
+          q = q.eq('business_type', 'library');
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
