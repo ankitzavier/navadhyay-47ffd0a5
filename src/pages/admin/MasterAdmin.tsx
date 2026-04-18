@@ -430,10 +430,14 @@ const StudentsList = ({ search }: { search: string }) => {
 /* ── Admins List with Verified Toggle + Filters ── */
 const AdminsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [cityFilter, setCityFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
+  const [msgTarget, setMsgTarget] = useState<{ userId: string; name: string; libId?: string } | null>(null);
+  const [msgText, setMsgText] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
 
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
