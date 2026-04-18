@@ -56,6 +56,7 @@ const SendFeedback = React.lazy(() => import("./pages/admin/SendFeedback"));
 const FAQ = React.lazy(() => import("./pages/student/FAQ"));
 const FeeList = React.lazy(() => import("./pages/admin/FeeList"));
 const UserProfile = React.lazy(() => import("./pages/UserProfile"));
+const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
 
 import { Loader2 } from "lucide-react";
 
@@ -182,6 +183,7 @@ const AppRoutes = () => {
       <Route path="/admin/listings" element={<AdminRoute><AdminListings /></AdminRoute>} />
       <Route path="/admin/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
       <Route path="/admin/fee-list" element={<AdminRoute><FeeList /></AdminRoute>} />
+      <Route path="/workspace" element={<AdminRoute><Workspace /></AdminRoute>} />
       <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
       <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
