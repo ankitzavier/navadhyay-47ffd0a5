@@ -56,20 +56,9 @@ const AdminListings = () => {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showInquiries, setShowInquiries] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [addOpen, setAddOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    type: 'staff',
-    title: '',
-    description: '',
-    price: '',
-    contact: '',
-    city: '',
-    area: '',
-    tags: '', // comma-separated extras
-  });
-
-  const resetForm = () => setForm({ type: 'staff', title: '', description: '', price: '', contact: '', city: '', area: '', tags: '' });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [formType, setFormType] = useState<ListingPickerType | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const { data: listings, isLoading } = useQuery({
     queryKey: ['admin-listings', user?.id],
