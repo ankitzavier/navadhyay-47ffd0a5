@@ -278,12 +278,17 @@ const AdminListings = () => {
           <Button
             size="icon"
             className="md:hidden fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-40"
-            onClick={() => setAddOpen(true)}
+            onClick={() => openPickerOrForm()}
             aria-label="Add listing"
           >
             <Plus className="w-6 h-6" />
           </Button>
         )}
+
+        <ListingTypePicker open={pickerOpen} onOpenChange={setPickerOpen}
+          onPick={(t) => { setFormType(t); setFormOpen(true); }} />
+        <ListingFormDialog open={formOpen} onOpenChange={setFormOpen} type={formType}
+          onCreated={() => queryClient.invalidateQueries({ queryKey: ['admin-listings'] })} />
       </div>
     </AdminLayout>
   );
