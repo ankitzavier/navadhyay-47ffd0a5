@@ -15,16 +15,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Search, Trash2, Eye, Copy, Loader2, MessageCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
+import { ListingFormDialog } from '@/components/ListingFormDialog';
+import { FeedSkeletonList } from '@/components/ContentSkeleton';
 
 const CATEGORIES = [
+  { value: 'library', label: '📖 Library' },
+  { value: 'pg', label: '🏠 PG' },
+  { value: 'hostel', label: '🏨 Hostel' },
+  { value: 'school', label: '🏫 School' },
   { value: 'staff', label: '👨‍🏫 Staff / Teacher' },
   { value: 'notes_books', label: '📝 Notes & Books' },
   { value: 'service', label: '🛎️ Service' },
   { value: 'equipment', label: '🪑 Equipment' },
-  { value: 'coaching', label: '📚 Coaching' },
-  { value: 'library', label: '📖 Library' },
-  { value: 'pg', label: '🏠 PG' },
-  { value: 'hostel', label: '🏨 Hostel' },
   { value: 'room_rent', label: '🏡 Room Rent' },
   { value: 'home_tuition', label: '🎓 Home Tuition' },
 ];
