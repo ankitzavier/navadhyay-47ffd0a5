@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import UsernameLabel from '@/components/UsernameLabel';
 import { motion } from 'framer-motion';
 
 interface LeaderEntry {
   member_id: string;
   name: string;
+  username: string | null;
   streak: number;
   totalDays: number;
 }
@@ -65,15 +67,33 @@ const Leaderboard = () => {
       entries.sort((a, b) => b.streak - a.streak || b.totalDays - a.totalDays);
       const top20 = entries.slice(0, 20);
 
-      // Get member names
+      // Get member names + usernames (member -> student_memberships.unique_code -> profile)
       const memberIds = top20.map(e => e.member_id);
-      const { data: members } = await supabase.from('members').select('id, name').in('id', memberIds);
-      const nameMap: Record<string, string> = {};
-      members?.forEach(m => { nameMap[m.id] = m.name; });
+      const { data: members } = await supabase.from('members').select('id, name, library_id, unique_code').in('id', memberIds);
+      const codeKeys = (members || []).map(m => `${m.library_id}:${m.unique_code}`);
+      const { data: smRows } = members?.length
+        ? await supabase.from('student_memberships').select('library_id, unique_code, student_user_id')
+            .in('unique_code', members.map(m => m.unique_code))
+        : { data: [] as any[] };
+      const userByKey: Record<string, string> = {};
+      (smRows || []).forEach((s: any) => { userByKey[`${s.library_id}:${s.unique_code}`] = s.student_user_id; });
+      const userIds = [...new Set(Object.values(userByKey))];
+      const { data: profiles } = userIds.length
+        ? await supabase.from('profiles').select('user_id, username').in('user_id', userIds)
+        : { data: [] as any[] };
+      const usernameByUser: Record<string, string> = {};
+      (profiles || []).forEach((p: any) => { if (p.username) usernameByUser[p.user_id] = p.username; });
+
+      const memberMap: Record<string, { name: string; username: string | null }> = {};
+      members?.forEach(m => {
+        const userId = userByKey[`${m.library_id}:${m.unique_code}`];
+        memberMap[m.id] = { name: m.name, username: userId ? usernameByUser[userId] || null : null };
+      });
 
       return top20.map(e => ({
         ...e,
-        name: nameMap[e.member_id] || 'Student',
+        name: memberMap[e.member_id]?.name || 'Student',
+        username: memberMap[e.member_id]?.username || null,
       })) as LeaderEntry[];
     },
   });
@@ -137,8 +157,11 @@ const Leaderboard = () => {
                 <Card className={`border shadow-sm ${getRankBg(i)}`}>
                   <CardContent className="p-4 flex items-center gap-3">
                     <div className="shrink-0">{getRankIcon(i)}</div>
-                    <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
-                      <span className="text-sm font-bold text-accent">{entry.name.charAt(0).toUpperCase()}</span>
+                    <div className="flex flex-col items-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+                        <span className="text-sm font-bold text-accent">{entry.name.charAt(0).toUpperCase()}</span>
+                      </div>
+                      <UsernameLabel username={entry.username} className="max-w-[60px] mt-0.5" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm text-foreground truncate">{entry.name}</p>
