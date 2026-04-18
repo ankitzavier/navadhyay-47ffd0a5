@@ -763,6 +763,11 @@ const ListingsList = memo(({ search }: { search: string }) => {
           )}
         </DialogContent>
       </Dialog>
+
+      <ListingTypePicker open={pickerOpen} onOpenChange={setPickerOpen}
+        onPick={(t) => { setFormType(t); setFormOpen(true); }} />
+      <ListingFormDialog open={formOpen} onOpenChange={setFormOpen} type={formType}
+        onCreated={() => queryClient.invalidateQueries({ queryKey: ['master-listings'] })} />
     </div>
   );
 });
