@@ -238,6 +238,7 @@ const StudentSearch = () => {
           let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code');
           if (type === 'notes') q = q.eq('type', 'notes_books');
           else if (type === 'find_partner') q = q.eq('type', 'find_partner');
+          else if (type === 'school') q = q.eq('type', 'school');
           if (debouncedQuery) q = q.or(`title.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%,area.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('area', `%${areaFilter}%`);
