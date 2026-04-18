@@ -365,6 +365,18 @@ const AdminListings = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Sticky FAB on mobile */}
+        {!showInquiries && (
+          <Button
+            size="icon"
+            className="md:hidden fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-40"
+            onClick={() => setAddOpen(true)}
+            aria-label="Add listing"
+          >
+            <Plus className="w-6 h-6" />
+          </Button>
+        )}
       </div>
     </AdminLayout>
   );
