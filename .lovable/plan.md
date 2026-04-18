@@ -1,52 +1,71 @@
 
+## Plan
 
-**What's wrong right now**
-1. Console error: `Function components cannot be given refs. Check render method of ListingsList.` It's caused by `<DialogTrigger asChild>` wrapping a non-forwardRef component path inside `MasterAdmin → ListingsList` — but the real culprit pattern is that I render `<SkeletonList />` from inside places where React is mounting siblings into a Dialog. This warning re-renders constantly and contributes to the "lag".
-2. Every nav click flashes a full-screen `<Loader2>` because every lazy route uses `LoadingScreen` as the Suspense fallback. With the slow Supabase hop on top, each click feels like a hard reload.
-3. `useLibrary` has `refetchOnMount: 'always'` and `staleTime: 15s` → every admin page re-fetches the library every visit, blocking `AdminRoute` until it resolves (extra spinner).
-4. `AdminChat` and `MasterAdmin` are 1000+ lines each → big chunks loaded on first click.
-5. Workspace lives only at `/workspace` from More menu; no sidebar entry.
-6. Admin "Add listing" is buried inside My Listings → users can't find a way to add a coaching/library/teacher/property post quickly.
-7. FAQ button works but the Accordion feels broken because items are deeply nested inside `Card → CardContent p-2`. It's a styling issue, not a logic issue (verified — opens fine in code).
+User wants:
+1. **Real email invites** via Resend when admin invites teammate from /workspace + a dedicated accept page with one-click flow
+2. **Better workspace UI** matching Lovable's polished framework
+3. **Remove "Coaching" listing option** from the listing-type chooser
+4. **Improve listings**: replace simple "+" with a "Choose what to list" picker (Library / PG / Hostel / School — no Coaching) → after pick, show form with name, title, description, facilities, about, full address, pin code, city
+5. **Master Admin listings**: same improved "+" flow there too
+6. **Better discover/search**: search by category, city, pin code, name on a dedicated discover page
+7. **Loading/skeleton polish**: YouTube / LinkedIn / Instagram-style content skeletons (not spinners)
 
-**Plan — single focused pass**
+### Approach
 
-A. **Stability fixes (kills the warning + the laggy feel)**
-- In `MasterAdmin.tsx`: replace `<DialogTrigger asChild><Button>…` patterns and any place where a forwardRef-less component is passed via `asChild`. Move `SkeletonList` to a top-level component (it already is, but it's recreated on every parent render — wrap in `React.memo`).
-- Wrap each tab's list (`StudentsList`, `AdminsList`, `CoachingList`, `ListingsList`, `EarnAppsList`, `ReviewsList`) in `React.memo` so changing `search` doesn't re-mount everything.
+**A. Resend email invites + accept page**
+- Use Resend (connector or `RESEND_API_KEY` secret). I'll request the secret if connector isn't connected.
+- New edge function `send-workspace-invite`: takes `{member_id}`, generates a signed accept token, stores it on `workspace_members.accept_token` (new column + expiry), emails the invited user a link to `/workspace/accept?token=...`.
+- New page `src/pages/WorkspaceAccept.tsx`: validates token, shows library + role + inviter name, "Accept invite" button → marks member `status='active'`, sets `invited_user_id = auth.uid()`. If not logged in, redirect to `/auth?redirect=/workspace/accept?token=...`.
+- DB migration: add `accept_token text`, `token_expires_at timestamptz`, `accepted_at timestamptz` to `workspace_members`. Add RLS policy allowing invitee to update their own row (status only) when token matches.
+- Update `Workspace.tsx` to call the edge function after insert, show "Invite sent" toast and "Resend invite" button per pending member.
 
-B. **Faster perceived loading**
-- Replace the global `LoadingScreen` Suspense fallback with a lightweight skeleton (header bar + 3 muted cards) so navigation feels instant.
-- `useLibrary`: drop `refetchOnMount: 'always'`, raise `staleTime` to 5 min. The library row barely changes.
-- In `AdminRoute`, render children immediately if we already have a cached library (use `placeholderData` / cached `data`) and let it refresh in the background.
-- Pre-warm: on login, prefetch `library`, `members count`, and `notifications` once.
+**B. Workspace UI polish**
+- Rebuild `Workspace.tsx` with: header card (library name, total members), role legend, member rows with avatar initials, status pills (Pending/Active), inline role select, "Resend invite" + "Remove" actions, empty state with illustration. Match `MasterAdmin` card density and spacing.
 
-C. **Workspace easier to reach**
-- Add `Workspace` (Users icon) to `AdminSidebar` nav list (desktop).
-- Keep the existing card in `More.tsx` for mobile.
+**C. Remove "Coaching" listing preset**
+- In `AdminListings.tsx`: remove the Coaching preset chip + dialog entry. Keep Library / Teacher-Staff / PG-Hostel / School.
+- Same in `MasterAdmin.tsx` listings tab if it exposes presets.
 
-D. **Admin "Quick Add Listing" everywhere**
-- In `AdminListings.tsx`, surface the existing **+ Add** dialog as a sticky FAB on mobile and as a primary button at the top on desktop.
-- Pre-fill category presets so admin can pick: 📚 Coaching post, 📖 Library offer, 👨‍🏫 Teacher/Staff, 🏠 PG/Hostel/Room. Each preset auto-selects `type` + shows relevant placeholder text.
-- Add a shortcut "Add Listing" tile on `Dashboard` so it's reachable in one tap.
+**D. "Choose what to list" picker**
+- Replace single + button with a small dialog: 4 cards (Library offer, PG/Hostel, School, Teacher/Staff). Tapping a card opens the existing add-listing form, pre-filled with that `type` and a tailored field set:
+  - Name / Title
+  - Description
+  - Facilities (chip multi-select; e.g., WiFi, AC, Parking, Mess for PG/Hostel; Library tags for Library)
+  - About (longer text)
+  - Full address
+  - Pin code, City
+- Save into `listings` (or `pgs`/`hostels` tables already in schema where appropriate — for now keep in `listings` and store extras in `tags` + `description`/`address` to avoid heavy schema churn). Add `facilities text[]` column to `listings` for clean storage.
+- Apply same picker on `MasterAdmin` listings tab "+" button.
 
-E. **FAQ visibility fix**
-- `Accordion` inside `CardContent p-2` works but trigger area is tight. Increase padding (`p-4`), add hover state, and ensure first item is open by default so users see it works.
+**E. Dedicated Discover page improvements**
+- Enhance `StudentSearch.tsx` (or add a `Discover.tsx` if cleaner): top search bar searches across `name`/`title`, `city`, `pin_code`, `area`. Below it, horizontal category chips: All / Library / PG / Hostel / School / People. Results render as content cards.
+- Debounced search (250ms), URL-synced query for sharing.
 
-F. **Misc polish observed in scan**
-- `MasterAdmin` mobile bottom nav: no sign-out icon visible when scrolled — already covered by header logout, OK.
-- Move sign-out also into the desktop sidebar footer (already there) — confirm it stays visible on collapse.
+**F. Skeleton loading like YouTube/LinkedIn/Instagram**
+- Add `src/components/ContentSkeleton.tsx` with variants: `feed-card` (LinkedIn-ish title+lines+image block), `media-tile` (YouTube thumbnail+title+meta), `avatar-row` (Instagram people row).
+- Replace spinners on: Discover results, Workspace member list, AdminListings list, MasterAdmin lists, LibraryDetail, StudentChatHub conversation list.
 
-**Files touched**
+### Files
+
 | File | Change |
 |---|---|
-| `src/pages/admin/MasterAdmin.tsx` | Memoize list components, fix asChild ref warning, lazy-mount tabs |
-| `src/App.tsx` | New `RouteSkeleton` Suspense fallback (replaces `LoadingScreen` for routes) |
-| `src/hooks/useLibrary.ts` | `staleTime: 5 min`, drop forced refetch |
-| `src/components/AdminSidebar.tsx` | Add `Workspace` nav item |
-| `src/pages/admin/AdminListings.tsx` | Quick-add presets + sticky FAB on mobile |
-| `src/pages/Dashboard.tsx` | Add "Add Listing" quick-action tile |
-| `src/pages/student/FAQ.tsx` | Bigger trigger padding, default-open first item |
+| `supabase/functions/send-workspace-invite/index.ts` | New — Resend send + token generation |
+| `supabase/migrations/<new>.sql` | Add `accept_token`, `token_expires_at`, `accepted_at` to `workspace_members`; add `facilities text[]` to `listings`; new RLS for invitee accept |
+| `src/pages/Workspace.tsx` | UI rebuild + call edge function + resend button |
+| `src/pages/WorkspaceAccept.tsx` | New — token validation + accept UI |
+| `src/App.tsx` | Add `/workspace/accept` route |
+| `src/pages/admin/AdminListings.tsx` | Remove Coaching preset, add "What to list?" picker, expanded form fields |
+| `src/pages/admin/MasterAdmin.tsx` | Same picker on listings tab "+" |
+| `src/pages/student/StudentSearch.tsx` | Search by name/city/pin/category, chips, debounce |
+| `src/components/ContentSkeleton.tsx` | New skeletons (feed, media, avatar-row) |
+| Various pages | Swap spinners for skeletons |
 
-**Out of scope this round** (already shipped earlier or needs separate cycle): full ErrorBoundary rollout, splitting MasterAdmin into per-tab files, real email invites for workspace.
+### Secrets / Setup
+- Need `RESEND_API_KEY` secret. I will request it via `add_secret` once we move to default mode (it's not in the current secrets list).
+- Sender domain: I'll send from `onboarding@resend.dev` until the user verifies a domain — change later by editing the function.
+
+### Out of scope this round
+- Verified custom email domain (use Resend test sender for now)
+- Hostel/PG separate tables wiring (keep using `listings` for unified flow)
+- Real-time invite acceptance notification to owner
 
