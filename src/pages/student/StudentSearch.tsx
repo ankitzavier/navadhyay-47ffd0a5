@@ -51,6 +51,21 @@ const StarRating = ({ libraryId }: { libraryId: string }) => {
   );
 };
 
+// Tiny @handle shown on each listing card
+const ListingPoster = ({ userId }: { userId: string }) => {
+  const { data } = useQuery({
+    queryKey: ['listing-poster', userId],
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('username').eq('user_id', userId).maybeSingle();
+      return data;
+    },
+    staleTime: 5 * 60_000,
+    enabled: !!userId,
+  });
+  if (!data?.username) return null;
+  return <UsernameLabel username={data.username} className="mt-0.5" />;
+};
+
 // Horizontal scroll card for marketplace feel
 const HScrollSection = ({ title, onViewAll, children }: { title: string; onViewAll: () => void; children: React.ReactNode }) => (
   <div className="mb-6">
