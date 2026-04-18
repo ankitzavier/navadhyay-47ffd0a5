@@ -34,7 +34,7 @@ const More = () => {
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Usage & revenue insights' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
-    { icon: Users, label: 'Staff Management', path: '/staff', desc: 'Manage your team' },
+    { icon: Users, label: 'Manage Workspace', path: '/workspace', desc: 'Invite team members & assign roles' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },

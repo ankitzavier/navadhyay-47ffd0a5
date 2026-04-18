@@ -32,7 +32,12 @@ const Onboarding = () => {
   const [form, setForm] = useState({
     name: '',
     description: '',
+    about: '',
     address: '',
+    pin_code: '',
+    area: '',
+    city: '',
+    contact_phone: '',
     total_seats: 20,
     pricing_model: 'monthly' as 'hourly' | 'monthly' | 'both',
     hourly_rate: 0,
@@ -48,6 +53,8 @@ const Onboarding = () => {
     special_features: '',
     unique_point: '',
     google_maps_link: '',
+    subjects: '', // comma-separated for coaching
+    batches: '', // comma-separated for coaching
   });
   const [images, setImages] = useState<File[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -99,7 +106,13 @@ const Onboarding = () => {
       const { data: createdLibrary, error } = await supabase.from('libraries').insert({
         admin_id: user.id,
         name: form.name,
+        about: form.about || null,
+        description: form.description || null,
         address: form.address,
+        pin_code: form.pin_code || null,
+        area: form.area || null,
+        city: form.city || null,
+        contact_phone: form.contact_phone || null,
         total_seats: needsSeats ? form.total_seats : 0,
         pricing_model: form.pricing_model,
         hourly_rate: form.hourly_rate,
@@ -111,6 +124,12 @@ const Onboarding = () => {
         business_type: selectedType,
         google_maps_link: form.google_maps_link || null,
         logo_url: logoUrl,
+        subjects: selectedType === 'coaching' && form.subjects
+          ? form.subjects.split(',').map(s => s.trim()).filter(Boolean)
+          : [],
+        batches: selectedType === 'coaching' && form.batches
+          ? form.batches.split(',').map(s => ({ name: s.trim() })).filter(b => b.name)
+          : [],
       } as any).select('*').single();
       if (error) throw error;
 
@@ -203,7 +222,15 @@ const Onboarding = () => {
                 </div>
                 <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
-                <div><Label>Description</Label><Textarea placeholder={`Tell students what makes your ${typeLabel.toLowerCase()} special...`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="mt-1 min-h-[80px]" /></div>
+                <div><Label>Contact Phone</Label><Input type="tel" placeholder="+91 98765 43210" value={form.contact_phone} onChange={(e) => updateForm('contact_phone', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>Short Tagline</Label><Input placeholder={`Brief tagline about your ${typeLabel.toLowerCase()}`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>About — Full Description</Label><Textarea placeholder={`Tell students everything about your ${typeLabel.toLowerCase()}: history, vision, what's special...`} value={form.about} onChange={(e) => updateForm('about', e.target.value)} className="mt-1 min-h-[100px]" /></div>
+                {selectedType === 'coaching' && (
+                  <>
+                    <div><Label>Subjects (comma-separated)</Label><Input placeholder="Math, Physics, Chemistry" value={form.subjects} onChange={(e) => updateForm('subjects', e.target.value)} className="h-11 mt-1" /></div>
+                    <div><Label>Batches (comma-separated)</Label><Input placeholder="Morning, Evening, Weekend" value={form.batches} onChange={(e) => updateForm('batches', e.target.value)} className="h-11 mt-1" /></div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </motion.div>
@@ -270,7 +297,12 @@ const Onboarding = () => {
             <Card className="border-0 shadow-lg">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><MapPin className="w-4 h-4 text-accent" /> Location, Photos & Offers</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <div><Label>Full Address *</Label><Textarea placeholder="Street, Area, City, Pin Code" value={form.address} onChange={(e) => updateForm('address', e.target.value)} className="mt-1" /></div>
+                <div><Label>Full Address *</Label><Textarea placeholder="House/Building, Street" value={form.address} onChange={(e) => updateForm('address', e.target.value)} className="mt-1" /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>Pin Code *</Label><Input placeholder="110001" maxLength={6} value={form.pin_code} onChange={(e) => updateForm('pin_code', e.target.value)} className="h-11 mt-1" /></div>
+                  <div><Label>Area / Locality</Label><Input placeholder="Connaught Place" value={form.area} onChange={(e) => updateForm('area', e.target.value)} className="h-11 mt-1" /></div>
+                </div>
+                <div><Label>City *</Label><Input placeholder="New Delhi" value={form.city} onChange={(e) => updateForm('city', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Google Maps Link</Label><Input placeholder="https://maps.google.com/..." value={form.google_maps_link} onChange={(e) => updateForm('google_maps_link', e.target.value)} className="h-11 mt-1" /></div>
 
                 {!form.is_24_hours && (

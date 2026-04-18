@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,7 +17,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
-  MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail,
+  MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -48,6 +48,13 @@ const MasterAdmin = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
   const isMobile = useIsMobile();
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return localStorage.getItem('master_sidebar_open') !== 'false';
+  });
+  useEffect(() => {
+    localStorage.setItem('master_sidebar_open', String(sidebarOpen));
+  }, [sidebarOpen]);
 
   if (!user || user.email !== MASTER_EMAIL) {
     return (
@@ -95,25 +102,29 @@ const MasterAdmin = () => {
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
-  // Desktop layout with sidebar
+  // Desktop layout with FIXED ChatGPT-style sidebar
   if (!isMobile) {
     return (
-      <div className="min-h-screen flex bg-background">
-        {/* Sidebar */}
-        <div className="w-64 border-r border-border bg-card flex flex-col shrink-0">
-          <div className="p-4 border-b border-border">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
+      <div className="min-h-screen bg-background">
+        {/* Fixed Sidebar — does NOT scroll with content */}
+        <aside
+          className={`fixed top-0 left-0 h-screen border-r border-border bg-card flex flex-col z-30 transition-all duration-300 ${
+            sidebarOpen ? 'w-64' : 'w-0 -translate-x-full'
+          }`}
+        >
+          <div className="p-4 border-b border-border flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
                 <Shield className="w-5 h-5 text-primary-foreground" />
               </div>
-              <div>
-                <p className="text-sm font-bold text-foreground">Master Admin</p>
-                <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-foreground truncate">Master Admin</p>
+                <p className="text-[10px] text-muted-foreground truncate">{MASTER_EMAIL}</p>
               </div>
             </div>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1">
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
             {sidebarItems.map(item => (
               <button key={item.key} onClick={() => setActiveTab(item.key)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
@@ -137,11 +148,21 @@ const MasterAdmin = () => {
               <LogOut className="w-3.5 h-3.5 mr-2" /> Sign Out
             </Button>
           </div>
-        </div>
+        </aside>
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center border-b border-border px-6 bg-card gap-4">
+        {/* Main content area shifts when sidebar opens */}
+        <div className={`flex flex-col min-h-screen transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-0'}`}>
+          <header className="sticky top-0 z-20 h-14 flex items-center border-b border-border px-6 bg-card/95 backdrop-blur gap-4">
+            {/* Top-right toggle — but actually placed left for ChatGPT-style hide/unhide */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 -ml-2"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+            >
+              {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+            </Button>
             <h1 className="text-lg font-semibold text-foreground capitalize">{activeTab.replace('-', ' ')}</h1>
             <div className="flex-1" />
             <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={copyInviteLink}>
@@ -153,12 +174,11 @@ const MasterAdmin = () => {
             </div>
           </header>
 
-          <main className="flex-1 overflow-auto p-6">
+          <main className="flex-1 p-6">
             <StatsCards />
             <div className="mt-6">{renderContent()}</div>
           </main>
         </div>
-
       </div>
     );
   }
@@ -410,10 +430,14 @@ const StudentsList = ({ search }: { search: string }) => {
 /* ── Admins List with Verified Toggle + Filters ── */
 const AdminsList = ({ search }: { search: string }) => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [cityFilter, setCityFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
+  const [msgTarget, setMsgTarget] = useState<{ userId: string; name: string; libId?: string } | null>(null);
+  const [msgText, setMsgText] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
 
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
@@ -509,9 +533,9 @@ const AdminsList = ({ search }: { search: string }) => {
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" title="Send help email"
-                    onClick={() => window.open(`mailto:?subject=Help from Navadhyay Admin&body=Dear ${encodeURIComponent(a.display_name || 'Admin')},`, '_blank')}>
-                    <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                  <Button variant="secondary" size="icon" className="h-7 w-7" title="Send in-app message"
+                    onClick={() => setMsgTarget({ userId: a.user_id, name: a.display_name || 'Admin', libId: a.libraries[0]?.id })}>
+                    <MessageSquare className="w-3.5 h-3.5" />
                   </Button>
                   <Button variant={isBlocked ? 'outline' : 'secondary'} size="icon" className="h-7 w-7"
                     onClick={() => blockMutation.mutate({ userId: a.user_id, block: !isBlocked })}>
@@ -576,9 +600,48 @@ const AdminsList = ({ search }: { search: string }) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Master → Admin direct in-app message */}
+      <Dialog open={!!msgTarget} onOpenChange={(o) => { if (!o) { setMsgTarget(null); setMsgText(''); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Message {msgTarget?.name}</DialogTitle></DialogHeader>
+          <div className="space-y-3 mt-2">
+            <Textarea placeholder="Type your message..." value={msgText} onChange={e => setMsgText(e.target.value)} rows={4} />
+            <Button className="w-full gap-2" disabled={!msgText.trim() || sendingMsg}
+              onClick={async () => {
+                if (!msgTarget || !user) return;
+                setSendingMsg(true);
+                const { error } = await supabase.from('messages').insert({
+                  sender_id: user.id,
+                  receiver_id: msgTarget.userId,
+                  text: msgText.trim(),
+                  library_id: msgTarget.libId || msgTarget.userId,
+                } as any);
+                if (!error) {
+                  await supabase.from('notifications').insert({
+                    user_id: msgTarget.userId,
+                    title: '📩 Message from Master Admin',
+                    message: msgText.trim().slice(0, 100),
+                    type: 'message',
+                  } as any);
+                  toast.success('Message sent');
+                  setMsgTarget(null);
+                  setMsgText('');
+                } else {
+                  toast.error(error.message);
+                }
+                setSendingMsg(false);
+              }}>
+              {sendingMsg ? <Loader2_Icon /> : <><Send className="w-4 h-4" /> Send</>}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
+
+const Loader2_Icon = () => <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />;
 
 /* ── Listings Management with Filters ── */
 const ListingsList = ({ search }: { search: string }) => {
