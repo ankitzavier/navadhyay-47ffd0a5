@@ -309,7 +309,7 @@ const StatsCards = () => {
 };
 
 /* ── Students List ── */
-const StudentsList = ({ search }: { search: string }) => {
+const StudentsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
@@ -428,7 +428,7 @@ const StudentsList = ({ search }: { search: string }) => {
 };
 
 /* ── Admins List with Verified Toggle + Filters ── */
-const AdminsList = ({ search }: { search: string }) => {
+const AdminsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [cityFilter, setCityFilter] = useState('');
@@ -644,7 +644,7 @@ const AdminsList = ({ search }: { search: string }) => {
 const Loader2_Icon = () => <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />;
 
 /* ── Listings Management with Filters ── */
-const ListingsList = ({ search }: { search: string }) => {
+const ListingsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [selectedListing, setSelectedListing] = useState<any>(null);
   const [cityFilter, setCityFilter] = useState('');
@@ -758,7 +758,7 @@ const ListingsList = ({ search }: { search: string }) => {
 };
 
 /* ── Earn Apps List with inline CRUD ── */
-const EarnAppsList = ({ search }: { search: string }) => {
+const EarnAppsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -907,7 +907,7 @@ const EarnAppsList = ({ search }: { search: string }) => {
 };
 
 /* ── Reviews List ── */
-const ReviewsList = ({ search }: { search: string }) => {
+const ReviewsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['master-reviews'],
@@ -966,7 +966,7 @@ const ReviewsList = ({ search }: { search: string }) => {
 };
 
 /* ── Coaching Centers Management ── */
-const CoachingList = ({ search, userId }: { search: string; userId: string }) => {
+const CoachingList = memo(({ search, userId }: { search: string; userId: string }) => {
   const queryClient = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
   const [editItem, setEditItem] = useState<any>(null);
