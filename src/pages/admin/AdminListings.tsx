@@ -261,6 +261,20 @@ const AdminListings = () => {
           </div>
         ) : (
           <>
+            {/* Quick-add preset chips */}
+            <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+              {[
+                { type: 'coaching', label: '📚 Coaching post' },
+                { type: 'library', label: '📖 Library offer' },
+                { type: 'staff', label: '👨‍🏫 Teacher / Staff' },
+                { type: 'pg', label: '🏠 PG / Hostel / Room' },
+              ].map(p => (
+                <Button key={p.type} size="sm" variant="outline" className="shrink-0 h-8 text-xs"
+                  onClick={() => { setForm({ ...form, type: p.type }); setAddOpen(true); }}>
+                  <Plus className="w-3 h-3 mr-1" /> {p.label}
+                </Button>
+              ))}
+            </div>
             <div className="flex flex-col sm:flex-row gap-3 mb-6">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
