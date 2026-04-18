@@ -169,7 +169,7 @@ const AdminListings = () => {
           <h1 className="text-xl font-bold text-foreground flex-1">{showInquiries ? 'Inquiries' : 'My Listings'}</h1>
           {!showInquiries && (
             <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetForm(); }}>
-              <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add</Button></DialogTrigger>
+              <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add Listing</Button></DialogTrigger>
               <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Add Listing</DialogTitle></DialogHeader>
                 <div className="space-y-3 mt-2">
@@ -261,6 +261,20 @@ const AdminListings = () => {
           </div>
         ) : (
           <>
+            {/* Quick-add preset chips */}
+            <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
+              {[
+                { type: 'coaching', label: '📚 Coaching post' },
+                { type: 'library', label: '📖 Library offer' },
+                { type: 'staff', label: '👨‍🏫 Teacher / Staff' },
+                { type: 'pg', label: '🏠 PG / Hostel / Room' },
+              ].map(p => (
+                <Button key={p.type} size="sm" variant="outline" className="shrink-0 h-8 text-xs"
+                  onClick={() => { setForm({ ...form, type: p.type }); setAddOpen(true); }}>
+                  <Plus className="w-3 h-3 mr-1" /> {p.label}
+                </Button>
+              ))}
+            </div>
             <div className="flex flex-col sm:flex-row gap-3 mb-6">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -351,6 +365,18 @@ const AdminListings = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Sticky FAB on mobile */}
+        {!showInquiries && (
+          <Button
+            size="icon"
+            className="md:hidden fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-40"
+            onClick={() => setAddOpen(true)}
+            aria-label="Add listing"
+          >
+            <Plus className="w-6 h-6" />
+          </Button>
+        )}
       </div>
     </AdminLayout>
   );

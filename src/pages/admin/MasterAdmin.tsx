@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, memo } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -309,7 +309,7 @@ const StatsCards = () => {
 };
 
 /* ── Students List ── */
-const StudentsList = ({ search }: { search: string }) => {
+const StudentsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
@@ -425,10 +425,11 @@ const StudentsList = ({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+StudentsList.displayName = 'StudentsList';
 
 /* ── Admins List with Verified Toggle + Filters ── */
-const AdminsList = ({ search }: { search: string }) => {
+const AdminsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [cityFilter, setCityFilter] = useState('');
@@ -639,12 +640,13 @@ const AdminsList = ({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+AdminsList.displayName = 'AdminsList';
 
 const Loader2_Icon = () => <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />;
 
 /* ── Listings Management with Filters ── */
-const ListingsList = ({ search }: { search: string }) => {
+const ListingsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [selectedListing, setSelectedListing] = useState<any>(null);
   const [cityFilter, setCityFilter] = useState('');
@@ -755,10 +757,11 @@ const ListingsList = ({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+ListingsList.displayName = 'ListingsList';
 
 /* ── Earn Apps List with inline CRUD ── */
-const EarnAppsList = ({ search }: { search: string }) => {
+const EarnAppsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -904,10 +907,11 @@ const EarnAppsList = ({ search }: { search: string }) => {
       </Dialog>
     </div>
   );
-};
+});
+EarnAppsList.displayName = 'EarnAppsList';
 
 /* ── Reviews List ── */
-const ReviewsList = ({ search }: { search: string }) => {
+const ReviewsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['master-reviews'],
@@ -963,10 +967,11 @@ const ReviewsList = ({ search }: { search: string }) => {
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No reviews found</p>}
     </div>
   );
-};
+});
+ReviewsList.displayName = 'ReviewsList';
 
 /* ── Coaching Centers Management ── */
-const CoachingList = ({ search, userId }: { search: string; userId: string }) => {
+const CoachingList = memo(({ search, userId }: { search: string; userId: string }) => {
   const queryClient = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
   const [editItem, setEditItem] = useState<any>(null);
@@ -1114,15 +1119,17 @@ const CoachingList = ({ search, userId }: { search: string; userId: string }) =>
       </Dialog>
     </div>
   );
-};
+});
+CoachingList.displayName = 'CoachingList';
 
 /* ── Skeleton ── */
-const SkeletonList = () => (
+const SkeletonList = memo(() => (
   <div className="space-y-3">
     {Array.from({ length: 3 }).map((_, i) => (
       <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
     ))}
   </div>
-);
+));
+SkeletonList.displayName = 'SkeletonList';
 
 export default MasterAdmin;

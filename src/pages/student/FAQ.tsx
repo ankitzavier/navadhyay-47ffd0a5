@@ -41,12 +41,12 @@ const FAQ = () => {
         </Card>
 
         <Card className="border-0 shadow-sm">
-          <CardContent className="p-2">
-            <Accordion type="single" collapsible className="w-full">
+          <CardContent className="p-4">
+            <Accordion type="single" collapsible defaultValue="item-0" className="w-full">
               {FAQS.map((f, i) => (
                 <AccordionItem key={i} value={`item-${i}`}>
-                  <AccordionTrigger className="text-sm font-medium text-left">{f.q}</AccordionTrigger>
-                  <AccordionContent className="text-sm text-muted-foreground">{f.a}</AccordionContent>
+                  <AccordionTrigger className="text-sm font-medium text-left py-4 px-2 hover:bg-muted/40 rounded-md">{f.q}</AccordionTrigger>
+                  <AccordionContent className="text-sm text-muted-foreground px-2 pb-3">{f.a}</AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
