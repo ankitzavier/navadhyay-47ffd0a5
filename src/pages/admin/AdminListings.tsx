@@ -113,45 +113,13 @@ const AdminListings = () => {
     return found?.label || t;
   };
 
-  const handleSave = async () => {
-    if (!user) return;
-    if (!form.title.trim()) return toast.error('Title required');
-    setSaving(true);
-    const tagsArr = form.tags.split(',').map(s => s.trim()).filter(Boolean);
-    const { error } = await supabase.from('listings').insert({
-      user_id: user.id,
-      type: form.type,
-      title: form.title.trim(),
-      description: form.description || null,
-      price: form.price ? parseFloat(form.price) : null,
-      contact: form.contact || null,
-      city: form.city || null,
-      area: form.area || null,
-      tags: tagsArr.length ? tagsArr : null,
-    });
-    setSaving(false);
-    if (error) return toast.error(error.message);
-    toast.success('Listing added');
-    resetForm();
-    setAddOpen(false);
-    queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
-  };
-
   const filteredByCategory = filtered.filter(l => categoryFilter === 'all' || l.type === categoryFilter);
 
-  // Category-specific helper labels
-  const titlePlaceholder: Record<string, string> = {
-    staff: 'e.g., Mr. Sharma (Math Teacher)',
-    notes_books: 'e.g., Class 12 Physics Notes',
-    service: 'e.g., Printing & Photocopy',
-    equipment: 'e.g., Study Desk + Lamp',
-    coaching: 'Coaching name',
-    library: 'Library name',
-    pg: 'PG name',
-    hostel: 'Hostel name',
-    room_rent: 'Room title',
-    home_tuition: 'Tuition title',
+  const openPickerOrForm = (preset?: ListingPickerType) => {
+    if (preset) { setFormType(preset); setFormOpen(true); }
+    else setPickerOpen(true);
   };
+
 
   return (
     <AdminLayout title="My Listings">
