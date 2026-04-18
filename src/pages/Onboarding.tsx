@@ -106,7 +106,13 @@ const Onboarding = () => {
       const { data: createdLibrary, error } = await supabase.from('libraries').insert({
         admin_id: user.id,
         name: form.name,
+        about: form.about || null,
+        description: form.description || null,
         address: form.address,
+        pin_code: form.pin_code || null,
+        area: form.area || null,
+        city: form.city || null,
+        contact_phone: form.contact_phone || null,
         total_seats: needsSeats ? form.total_seats : 0,
         pricing_model: form.pricing_model,
         hourly_rate: form.hourly_rate,
@@ -118,6 +124,12 @@ const Onboarding = () => {
         business_type: selectedType,
         google_maps_link: form.google_maps_link || null,
         logo_url: logoUrl,
+        subjects: selectedType === 'coaching' && form.subjects
+          ? form.subjects.split(',').map(s => s.trim()).filter(Boolean)
+          : [],
+        batches: selectedType === 'coaching' && form.batches
+          ? form.batches.split(',').map(s => ({ name: s.trim() })).filter(b => b.name)
+          : [],
       } as any).select('*').single();
       if (error) throw error;
 
