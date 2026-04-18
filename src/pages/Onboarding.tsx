@@ -222,7 +222,15 @@ const Onboarding = () => {
                 </div>
                 <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
-                <div><Label>Description</Label><Textarea placeholder={`Tell students what makes your ${typeLabel.toLowerCase()} special...`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="mt-1 min-h-[80px]" /></div>
+                <div><Label>Contact Phone</Label><Input type="tel" placeholder="+91 98765 43210" value={form.contact_phone} onChange={(e) => updateForm('contact_phone', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>Short Tagline</Label><Input placeholder={`Brief tagline about your ${typeLabel.toLowerCase()}`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="h-11 mt-1" /></div>
+                <div><Label>About — Full Description</Label><Textarea placeholder={`Tell students everything about your ${typeLabel.toLowerCase()}: history, vision, what's special...`} value={form.about} onChange={(e) => updateForm('about', e.target.value)} className="mt-1 min-h-[100px]" /></div>
+                {selectedType === 'coaching' && (
+                  <>
+                    <div><Label>Subjects (comma-separated)</Label><Input placeholder="Math, Physics, Chemistry" value={form.subjects} onChange={(e) => updateForm('subjects', e.target.value)} className="h-11 mt-1" /></div>
+                    <div><Label>Batches (comma-separated)</Label><Input placeholder="Morning, Evening, Weekend" value={form.batches} onChange={(e) => updateForm('batches', e.target.value)} className="h-11 mt-1" /></div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </motion.div>
