@@ -403,6 +403,7 @@ export type Database = {
           contact: string | null
           created_at: string | null
           description: string | null
+          facilities: string[] | null
           google_review_link: string | null
           id: string
           image_url: string | null
@@ -421,6 +422,7 @@ export type Database = {
           contact?: string | null
           created_at?: string | null
           description?: string | null
+          facilities?: string[] | null
           google_review_link?: string | null
           id?: string
           image_url?: string | null
@@ -439,6 +441,7 @@ export type Database = {
           contact?: string | null
           created_at?: string | null
           description?: string | null
+          facilities?: string[] | null
           google_review_link?: string | null
           id?: string
           image_url?: string | null
@@ -994,6 +997,8 @@ export type Database = {
       }
       workspace_members: {
         Row: {
+          accept_token: string | null
+          accepted_at: string | null
           created_at: string
           id: string
           invited_email: string
@@ -1002,9 +1007,12 @@ export type Database = {
           owner_id: string
           role: string
           status: string
+          token_expires_at: string | null
           updated_at: string
         }
         Insert: {
+          accept_token?: string | null
+          accepted_at?: string | null
           created_at?: string
           id?: string
           invited_email: string
@@ -1013,9 +1021,12 @@ export type Database = {
           owner_id: string
           role?: string
           status?: string
+          token_expires_at?: string | null
           updated_at?: string
         }
         Update: {
+          accept_token?: string | null
+          accepted_at?: string | null
           created_at?: string
           id?: string
           invited_email?: string
@@ -1024,6 +1035,7 @@ export type Database = {
           owner_id?: string
           role?: string
           status?: string
+          token_expires_at?: string | null
           updated_at?: string
         }
         Relationships: []
