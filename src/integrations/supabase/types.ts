@@ -300,12 +300,16 @@ export type Database = {
       }
       libraries: {
         Row: {
+          about: string | null
           address: string | null
           admin_id: string
+          amenities: string[] | null
           area: string | null
+          batches: Json | null
           business_type: string
           city: string | null
           closing_time: string | null
+          contact_phone: string | null
           created_at: string
           description: string | null
           discount_info: Json | null
@@ -321,16 +325,22 @@ export type Database = {
           pin_code: string | null
           pricing_model: string
           shifts: Json | null
+          subjects: string[] | null
           total_seats: number
           updated_at: string
+          website: string | null
         }
         Insert: {
+          about?: string | null
           address?: string | null
           admin_id: string
+          amenities?: string[] | null
           area?: string | null
+          batches?: Json | null
           business_type?: string
           city?: string | null
           closing_time?: string | null
+          contact_phone?: string | null
           created_at?: string
           description?: string | null
           discount_info?: Json | null
@@ -346,16 +356,22 @@ export type Database = {
           pin_code?: string | null
           pricing_model?: string
           shifts?: Json | null
+          subjects?: string[] | null
           total_seats?: number
           updated_at?: string
+          website?: string | null
         }
         Update: {
+          about?: string | null
           address?: string | null
           admin_id?: string
+          amenities?: string[] | null
           area?: string | null
+          batches?: Json | null
           business_type?: string
           city?: string | null
           closing_time?: string | null
+          contact_phone?: string | null
           created_at?: string
           description?: string | null
           discount_info?: Json | null
@@ -371,8 +387,10 @@ export type Database = {
           pin_code?: string | null
           pricing_model?: string
           shifts?: Json | null
+          subjects?: string[] | null
           total_seats?: number
           updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }
@@ -971,6 +989,42 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      workspace_members: {
+        Row: {
+          created_at: string
+          id: string
+          invited_email: string
+          invited_user_id: string | null
+          library_id: string
+          owner_id: string
+          role: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_email: string
+          invited_user_id?: string | null
+          library_id: string
+          owner_id: string
+          role?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_email?: string
+          invited_user_id?: string | null
+          library_id?: string
+          owner_id?: string
+          role?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
