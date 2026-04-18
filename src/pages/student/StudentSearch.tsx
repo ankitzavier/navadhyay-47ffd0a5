@@ -10,8 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import UsernameLabel from '@/components/UsernameLabel';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
+import { User } from 'lucide-react';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; is_verified?: boolean; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
@@ -20,6 +22,7 @@ interface Listing { id: string; title: string; type: string; description: string
 
 const typeOptions = [
   { key: 'all', label: '🏪 All' },
+  { key: 'people', label: '👥 People' },
   { key: 'library', label: '📖 Libraries' },
   { key: 'hostel', label: '🏨 Hostels' },
   { key: 'pg', label: '🏠 PG' },
