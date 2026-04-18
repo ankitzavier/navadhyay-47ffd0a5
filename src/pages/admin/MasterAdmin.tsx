@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,7 +17,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
-  MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail,
+  MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
