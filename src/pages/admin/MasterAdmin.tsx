@@ -533,9 +533,9 @@ const AdminsList = ({ search }: { search: string }) => {
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" title="Send help email"
-                    onClick={() => window.open(`mailto:?subject=Help from Navadhyay Admin&body=Dear ${encodeURIComponent(a.display_name || 'Admin')},`, '_blank')}>
-                    <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                  <Button variant="secondary" size="icon" className="h-7 w-7" title="Send in-app message"
+                    onClick={() => setMsgTarget({ userId: a.user_id, name: a.display_name || 'Admin', libId: a.libraries[0]?.id })}>
+                    <MessageSquare className="w-3.5 h-3.5" />
                   </Button>
                   <Button variant={isBlocked ? 'outline' : 'secondary'} size="icon" className="h-7 w-7"
                     onClick={() => blockMutation.mutate({ userId: a.user_id, block: !isBlocked })}>
