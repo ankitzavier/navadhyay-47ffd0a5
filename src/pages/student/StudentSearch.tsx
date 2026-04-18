@@ -26,7 +26,7 @@ const typeOptions = [
   { key: 'library', label: '📖 Libraries' },
   { key: 'hostel', label: '🏨 Hostels' },
   { key: 'pg', label: '🏠 PG' },
-  { key: 'coaching', label: '📚 Coaching' },
+  { key: 'school', label: '🏫 School' },
   { key: 'listings', label: '🔧 Services' },
   { key: 'notes', label: '📝 Notes' },
   { key: 'find_partner', label: '🤝 Partner' },
