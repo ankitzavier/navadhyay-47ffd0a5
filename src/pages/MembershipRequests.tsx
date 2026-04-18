@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft, MapPin, GraduationCap, MessageCircle, BookOpen, UserPlus } from 'lucide-react';
+import UsernameLabel from '@/components/UsernameLabel';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -31,7 +32,7 @@ const MembershipRequests = () => {
       const { data, error } = await supabase.from('student_memberships').select('*').eq('library_id', library.id).order('created_at', { ascending: false });
       if (error) return [];
       const userIds = [...new Set(data.map((r: any) => r.student_user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, city, class_name, course, college_name').in('user_id', userIds);
+      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username, city, class_name, course, college_name').in('user_id', userIds);
       const profileMap: Record<string, any> = {};
       profiles?.forEach((p: any) => { profileMap[p.user_id] = p; });
       return data.map((r: any) => ({ ...r, profile: profileMap[r.student_user_id] || {} }));
@@ -155,8 +156,13 @@ const MembershipRequests = () => {
                       <Card className="border-0 shadow-sm border-l-4 border-l-yellow-500">
                         <CardContent className="p-4">
                           <div className="flex items-start gap-3">
-                            <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center text-sm font-bold text-accent shrink-0">
-                              {(req.profile?.display_name || 'S')[0].toUpperCase()}
+                            <div className="flex flex-col items-center gap-1 shrink-0 max-w-[64px]">
+                              <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center text-sm font-bold text-accent overflow-hidden">
+                                {req.profile?.avatar_url
+                                  ? <img src={req.profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                                  : (req.profile?.display_name || 'S')[0].toUpperCase()}
+                              </div>
+                              <UsernameLabel username={req.profile?.username} className="max-w-[64px]" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-foreground text-base">{req.profile?.display_name || 'Student'}</p>
@@ -210,11 +216,14 @@ const MembershipRequests = () => {
                       <CardContent className="p-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
-                              {(req.profile?.display_name || 'S')[0].toUpperCase()}
+                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground overflow-hidden">
+                              {req.profile?.avatar_url
+                                ? <img src={req.profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                                : (req.profile?.display_name || 'S')[0].toUpperCase()}
                             </div>
-                            <div>
-                              <p className="text-sm font-medium text-foreground">{req.profile?.display_name || 'Student'}</p>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-foreground truncate">{req.profile?.display_name || 'Student'}</p>
+                              <UsernameLabel username={req.profile?.username} />
                               {req.profile?.class_name && <p className="text-[10px] text-muted-foreground">{req.profile.class_name} {req.profile.course ? `· ${req.profile.course}` : ''}</p>}
                             </div>
                           </div>
