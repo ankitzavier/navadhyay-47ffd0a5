@@ -297,7 +297,12 @@ const Onboarding = () => {
             <Card className="border-0 shadow-lg">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><MapPin className="w-4 h-4 text-accent" /> Location, Photos & Offers</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <div><Label>Full Address *</Label><Textarea placeholder="Street, Area, City, Pin Code" value={form.address} onChange={(e) => updateForm('address', e.target.value)} className="mt-1" /></div>
+                <div><Label>Full Address *</Label><Textarea placeholder="House/Building, Street" value={form.address} onChange={(e) => updateForm('address', e.target.value)} className="mt-1" /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>Pin Code *</Label><Input placeholder="110001" maxLength={6} value={form.pin_code} onChange={(e) => updateForm('pin_code', e.target.value)} className="h-11 mt-1" /></div>
+                  <div><Label>Area / Locality</Label><Input placeholder="Connaught Place" value={form.area} onChange={(e) => updateForm('area', e.target.value)} className="h-11 mt-1" /></div>
+                </div>
+                <div><Label>City *</Label><Input placeholder="New Delhi" value={form.city} onChange={(e) => updateForm('city', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Google Maps Link</Label><Input placeholder="https://maps.google.com/..." value={form.google_maps_link} onChange={(e) => updateForm('google_maps_link', e.target.value)} className="h-11 mt-1" /></div>
 
                 {!form.is_24_hours && (
