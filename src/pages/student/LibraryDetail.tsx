@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import UsernameLabel from '@/components/UsernameLabel';
 import { ArrowLeft, MapPin, Clock, IndianRupee, Armchair, Loader2, CheckCircle, Navigation, Star, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -65,13 +66,13 @@ const LibraryDetail = () => {
       let q = supabase.from('reviews').select('*').eq('library_id', id!).order('created_at', { ascending: false });
       if (ratingFilter) q = q.eq('rating', ratingFilter);
       const { data } = await q;
-      // Fetch profile names
+      // Fetch profile names + usernames
       if (data && data.length > 0) {
         const userIds = [...new Set(data.map((r: any) => r.user_id))];
-        const { data: profiles } = await supabase.from('profiles').select('user_id, display_name').in('user_id', userIds);
-        const profileMap: Record<string, string> = {};
-        profiles?.forEach((p: any) => { profileMap[p.user_id] = p.display_name || 'Student'; });
-        return data.map((r: any) => ({ ...r, display_name: profileMap[r.user_id] || 'Student' }));
+        const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, username').in('user_id', userIds);
+        const profileMap: Record<string, { name: string; username: string | null }> = {};
+        profiles?.forEach((p: any) => { profileMap[p.user_id] = { name: p.display_name || 'Student', username: p.username || null }; });
+        return data.map((r: any) => ({ ...r, display_name: profileMap[r.user_id]?.name || 'Student', username: profileMap[r.user_id]?.username || null }));
       }
       return data || [];
     },
@@ -261,8 +262,11 @@ const LibraryDetail = () => {
                     <Card key={r.id} className="border-0 shadow-sm">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-medium text-foreground">{r.display_name}</span>
-                          <span className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground truncate">{r.display_name}</p>
+                            <UsernameLabel username={r.username} />
+                          </div>
+                          <span className="text-[10px] text-muted-foreground shrink-0 ml-2">{new Date(r.created_at).toLocaleDateString('en-IN')}</span>
                         </div>
                         <div className="flex gap-0.5 mb-2">
                           {[1, 2, 3, 4, 5].map(s => (
