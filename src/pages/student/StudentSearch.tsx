@@ -405,6 +405,7 @@ const StudentSearch = () => {
                       </div>
                       <div className="p-2.5">
                         <h3 className="font-semibold text-foreground text-xs truncate">{l.title}</h3>
+                        <ListingPoster userId={l.user_id} />
                         {l.price && <p className="text-xs font-semibold text-accent mt-0.5">₹{l.price}</p>}
                       </div>
                     </motion.div>
@@ -508,6 +509,7 @@ const StudentSearch = () => {
                         )}
                       </div>
                       <div className="p-2.5">
+                        <ListingPoster userId={l.user_id} />
                         <h3 className="font-semibold text-foreground text-xs truncate">{l.title}</h3>
                         <span className="text-[10px] font-mono text-muted-foreground">{l.access_code}</span>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
