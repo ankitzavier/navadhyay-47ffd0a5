@@ -48,6 +48,13 @@ const MasterAdmin = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
   const isMobile = useIsMobile();
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return localStorage.getItem('master_sidebar_open') !== 'false';
+  });
+  useEffect(() => {
+    localStorage.setItem('master_sidebar_open', String(sidebarOpen));
+  }, [sidebarOpen]);
 
   if (!user || user.email !== MASTER_EMAIL) {
     return (
