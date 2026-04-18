@@ -169,14 +169,15 @@ const AdminListings = () => {
           <>
             {/* Quick-add preset chips */}
             <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
-              {[
-                { type: 'coaching', label: '📚 Coaching post' },
-                { type: 'library', label: '📖 Library offer' },
-                { type: 'staff', label: '👨‍🏫 Teacher / Staff' },
-                { type: 'pg', label: '🏠 PG / Hostel / Room' },
-              ].map(p => (
+              {([
+                { type: 'library' as ListingPickerType, label: '📖 Library' },
+                { type: 'pg' as ListingPickerType, label: '🏠 PG' },
+                { type: 'hostel' as ListingPickerType, label: '🏨 Hostel' },
+                { type: 'school' as ListingPickerType, label: '🏫 School' },
+                { type: 'staff' as ListingPickerType, label: '👨‍🏫 Teacher / Staff' },
+              ]).map(p => (
                 <Button key={p.type} size="sm" variant="outline" className="shrink-0 h-8 text-xs"
-                  onClick={() => { setForm({ ...form, type: p.type }); setAddOpen(true); }}>
+                  onClick={() => openPickerOrForm(p.type)}>
                   <Plus className="w-3 h-3 mr-1" /> {p.label}
                 </Button>
               ))}
