@@ -10,8 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import UsernameLabel from '@/components/UsernameLabel';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
+import { User } from 'lucide-react';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; is_verified?: boolean; }
 interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
@@ -20,6 +22,7 @@ interface Listing { id: string; title: string; type: string; description: string
 
 const typeOptions = [
   { key: 'all', label: '🏪 All' },
+  { key: 'people', label: '👥 People' },
   { key: 'library', label: '📖 Libraries' },
   { key: 'hostel', label: '🏨 Hostels' },
   { key: 'pg', label: '🏠 PG' },
@@ -46,6 +49,21 @@ const StarRating = ({ libraryId }: { libraryId: string }) => {
       <span className="font-medium">{avg}</span>
     </div>
   );
+};
+
+// Tiny @handle shown on each listing card
+const ListingPoster = ({ userId }: { userId: string }) => {
+  const { data } = useQuery({
+    queryKey: ['listing-poster', userId],
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('username').eq('user_id', userId).maybeSingle();
+      return data;
+    },
+    staleTime: 5 * 60_000,
+    enabled: !!userId,
+  });
+  if (!data?.username) return null;
+  return <UsernameLabel username={data.username} className="mt-0.5" />;
 };
 
 // Horizontal scroll card for marketplace feel
@@ -145,6 +163,22 @@ const StudentSearch = () => {
   const [postFilter, setPostFilter] = useState<string>('both');
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
+
+  // People search — Instagram-style discovery
+  const { data: people = [], isLoading: peopleLoading } = useQuery({
+    queryKey: ['people-search', debouncedQuery],
+    queryFn: async () => {
+      const q = debouncedQuery.trim().replace(/^@/, '');
+      let req = supabase.from('profiles').select('user_id, display_name, avatar_url, username, city').not('username', 'is', null).limit(40);
+      if (q.length >= 2) {
+        req = req.or(`username.ilike.%${q}%,display_name.ilike.%${q}%,city.ilike.%${q}%`);
+      }
+      const { data } = await req;
+      return data || [];
+    },
+    enabled: type === 'people',
+    staleTime: 60_000,
+  });
 
   useEffect(() => {
     supabase.from('user_roles').select('user_id').eq('role', 'admin').then(({ data }) => {
@@ -289,7 +323,53 @@ const StudentSearch = () => {
           </motion.div>
         )}
 
-        {loading ? (
+        {type === 'people' ? (
+          /* ===== PEOPLE DISCOVERY ===== */
+          <div>
+            <p className="text-xs text-muted-foreground mb-3 px-1">
+              {debouncedQuery ? `Results for "${debouncedQuery}"` : 'Suggested people on Navadhyay'}
+            </p>
+            {peopleLoading ? (
+              <div className="space-y-2">
+                {[1,2,3,4].map(i => (
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
+                    <div className="w-12 h-12 rounded-full bg-muted" />
+                    <div className="flex-1 space-y-2"><div className="h-3 bg-muted rounded w-1/3" /><div className="h-2.5 bg-muted rounded w-1/2" /></div>
+                  </div>
+                ))}
+              </div>
+            ) : people.length === 0 ? (
+              <div className="text-center py-16">
+                <span className="text-4xl block mb-3">👥</span>
+                <p className="text-muted-foreground text-sm">No people found. Try a different name or @handle.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {people.map((p: any) => (
+                  <motion.button
+                    key={p.user_id}
+                    initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+                    onClick={() => navigate(`/u/${p.username}`)}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:shadow-md hover:border-accent/50 transition-all text-left"
+                  >
+                    {p.avatar_url ? (
+                      <img src={p.avatar_url} alt="" className="w-12 h-12 rounded-full object-cover shrink-0" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                        <User className="w-5 h-5 text-accent" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{p.display_name || 'User'}</p>
+                      <p className="text-[11px] text-accent truncate">@{p.username}</p>
+                      {p.city && <p className="text-[10px] text-muted-foreground truncate">📍 {p.city}</p>}
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : loading ? (
           <div className="space-y-3">
             {[1,2,3].map(i => (
               <div key={i} className="rounded-2xl bg-card border border-border animate-pulse overflow-hidden">
@@ -371,6 +451,7 @@ const StudentSearch = () => {
                       </div>
                       <div className="p-2.5">
                         <h3 className="font-semibold text-foreground text-xs truncate">{l.title}</h3>
+                        <ListingPoster userId={l.user_id} />
                         {l.price && <p className="text-xs font-semibold text-accent mt-0.5">₹{l.price}</p>}
                       </div>
                     </motion.div>
@@ -474,6 +555,7 @@ const StudentSearch = () => {
                         )}
                       </div>
                       <div className="p-2.5">
+                        <ListingPoster userId={l.user_id} />
                         <h3 className="font-semibold text-foreground text-xs truncate">{l.title}</h3>
                         <span className="text-[10px] font-mono text-muted-foreground">{l.access_code}</span>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
