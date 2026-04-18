@@ -164,6 +164,22 @@ const StudentSearch = () => {
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
+  // People search — Instagram-style discovery
+  const { data: people = [], isLoading: peopleLoading } = useQuery({
+    queryKey: ['people-search', debouncedQuery],
+    queryFn: async () => {
+      const q = debouncedQuery.trim().replace(/^@/, '');
+      let req = supabase.from('profiles').select('user_id, display_name, avatar_url, username, city').not('username', 'is', null).limit(40);
+      if (q.length >= 2) {
+        req = req.or(`username.ilike.%${q}%,display_name.ilike.%${q}%,city.ilike.%${q}%`);
+      }
+      const { data } = await req;
+      return data || [];
+    },
+    enabled: type === 'people',
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
     supabase.from('user_roles').select('user_id').eq('role', 'admin').then(({ data }) => {
       setAdminUserIds((data || []).map((r: any) => r.user_id));
