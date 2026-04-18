@@ -600,9 +600,48 @@ const AdminsList = ({ search }: { search: string }) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Master → Admin direct in-app message */}
+      <Dialog open={!!msgTarget} onOpenChange={(o) => { if (!o) { setMsgTarget(null); setMsgText(''); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Message {msgTarget?.name}</DialogTitle></DialogHeader>
+          <div className="space-y-3 mt-2">
+            <Textarea placeholder="Type your message..." value={msgText} onChange={e => setMsgText(e.target.value)} rows={4} />
+            <Button className="w-full gap-2" disabled={!msgText.trim() || sendingMsg}
+              onClick={async () => {
+                if (!msgTarget || !user) return;
+                setSendingMsg(true);
+                const { error } = await supabase.from('messages').insert({
+                  sender_id: user.id,
+                  receiver_id: msgTarget.userId,
+                  text: msgText.trim(),
+                  library_id: msgTarget.libId || msgTarget.userId,
+                } as any);
+                if (!error) {
+                  await supabase.from('notifications').insert({
+                    user_id: msgTarget.userId,
+                    title: '📩 Message from Master Admin',
+                    message: msgText.trim().slice(0, 100),
+                    type: 'message',
+                  } as any);
+                  toast.success('Message sent');
+                  setMsgTarget(null);
+                  setMsgText('');
+                } else {
+                  toast.error(error.message);
+                }
+                setSendingMsg(false);
+              }}>
+              {sendingMsg ? <Loader2_Icon /> : <><Send className="w-4 h-4" /> Send</>}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
+
+const Loader2_Icon = () => <span className="inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />;
 
 /* ── Listings Management with Filters ── */
 const ListingsList = ({ search }: { search: string }) => {
