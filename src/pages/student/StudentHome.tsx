@@ -291,7 +291,21 @@ const StudentHome = () => {
         <div className="flex items-center justify-between max-w-5xl mx-auto">
           <div>
             <p className="text-xs text-muted-foreground">{greeting.text} {greeting.emoji}</p>
-            <h1 className="text-base font-bold text-foreground">{profile?.display_name || 'Student'} 👋</h1>
+            <h1 className="text-base font-bold text-foreground">
+              {(() => {
+                const goals = ((profile as any)?.goals || []) as string[];
+                const name = profile?.display_name || 'Student';
+                if (goals.length > 0) {
+                  const goalLabel: Record<string, string> = {
+                    jee: 'JEE', neet: 'NEET', upsc: 'UPSC',
+                    bank: 'Bank/SSC', boards: 'Board', study: 'study',
+                  };
+                  const g = goalLabel[goals[0]] || 'study';
+                  return <>Ready for your {g} grind, {name}? 🎯</>;
+                }
+                return <>{name} 👋</>;
+              })()}
+            </h1>
           </div>
           <div className="flex items-center gap-1">
             <div className="hidden md:flex items-center gap-1 mr-4">
