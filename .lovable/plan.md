@@ -1,71 +1,92 @@
 
-## Plan
 
-User wants:
-1. **Real email invites** via Resend when admin invites teammate from /workspace + a dedicated accept page with one-click flow
-2. **Better workspace UI** matching Lovable's polished framework
-3. **Remove "Coaching" listing option** from the listing-type chooser
-4. **Improve listings**: replace simple "+" with a "Choose what to list" picker (Library / PG / Hostel / School — no Coaching) → after pick, show form with name, title, description, facilities, about, full address, pin code, city
-5. **Master Admin listings**: same improved "+" flow there too
-6. **Better discover/search**: search by category, city, pin code, name on a dedicated discover page
-7. **Loading/skeleton polish**: YouTube / LinkedIn / Instagram-style content skeletons (not spinners)
+## Onboarding v2 — Final Plan
 
-### Approach
+Adds an **Address step** for students and expands Admin to **6 fun screens** with founder notes and growth offers. Heavy on emoji + Framer Motion micro-animations so it never feels boring.
 
-**A. Resend email invites + accept page**
-- Use Resend (connector or `RESEND_API_KEY` secret). I'll request the secret if connector isn't connected.
-- New edge function `send-workspace-invite`: takes `{member_id}`, generates a signed accept token, stores it on `workspace_members.accept_token` (new column + expiry), emails the invited user a link to `/workspace/accept?token=...`.
-- New page `src/pages/WorkspaceAccept.tsx`: validates token, shows library + role + inviter name, "Accept invite" button → marks member `status='active'`, sets `invited_user_id = auth.uid()`. If not logged in, redirect to `/auth?redirect=/workspace/accept?token=...`.
-- DB migration: add `accept_token text`, `token_expires_at timestamptz`, `accepted_at timestamptz` to `workspace_members`. Add RLS policy allowing invitee to update their own row (status only) when token matches.
-- Update `Workspace.tsx` to call the edge function after insert, show "Invite sent" toast and "Resend invite" button per pending member.
+---
 
-**B. Workspace UI polish**
-- Rebuild `Workspace.tsx` with: header card (library name, total members), role legend, member rows with avatar initials, status pills (Pending/Active), inline role select, "Resend invite" + "Remove" actions, empty state with illustration. Match `MasterAdmin` card density and spacing.
+### Student onboarding — 5 screens
 
-**C. Remove "Coaching" listing preset**
-- In `AdminListings.tsx`: remove the Coaching preset chip + dialog entry. Keep Library / Teacher-Staff / PG-Hostel / School.
-- Same in `MasterAdmin.tsx` listings tab if it exposes presets.
+```text
+1. Welcome 👋        2. You are? 🎓        3. Your goal 🎯
+   "Padhai ka          Class 10 / 12         JEE / NEET / UPSC
+    ek ghar."          College / Job         Bank / Just study
+   [Start →]           prep                  (pick 1–3)
 
-**D. "Choose what to list" picker**
-- Replace single + button with a small dialog: 4 cards (Library offer, PG/Hostel, School, Teacher/Staff). Tapping a card opens the existing add-listing form, pre-filled with that `type` and a tailored field set:
-  - Name / Title
-  - Description
-  - Facilities (chip multi-select; e.g., WiFi, AC, Parking, Mess for PG/Hostel; Library tags for Library)
-  - About (longer text)
-  - Full address
-  - Pin code, City
-- Save into `listings` (or `pgs`/`hostels` tables already in schema where appropriate — for now keep in `listings` and store extras in `tags` + `description`/`address` to avoid heavy schema churn). Add `facilities text[]` column to `listings` for clean storage.
-- Apply same picker on `MasterAdmin` listings tab "+" button.
+4. Where are you? 📍                  5. Founder note 💙
+   City • Pin code                       "Hi, I'm Ankit.
+   Local area / village                   Made this for you."
+   (helps find seats near you)           [Let's go →]
+```
 
-**E. Dedicated Discover page improvements**
-- Enhance `StudentSearch.tsx` (or add a `Discover.tsx` if cleaner): top search bar searches across `name`/`title`, `city`, `pin_code`, `area`. Below it, horizontal category chips: All / Library / PG / Hostel / School / People. Results render as content cards.
-- Debounced search (250ms), URL-synced query for sharing.
+- **Screen 4 (NEW)**: City, pin code, local area / mohalla / village. Copy: *"Hum tumhe tumhare ilaake ki best library dikhayenge."* Pin → auto-suggests city.
+- Saves to `profile.city`, `profile.pin_code`, `profile.area`.
+- Skip allowed but with a soft nudge ("Without this we can't show nearby seats").
 
-**F. Skeleton loading like YouTube/LinkedIn/Instagram**
-- Add `src/components/ContentSkeleton.tsx` with variants: `feed-card` (LinkedIn-ish title+lines+image block), `media-tile` (YouTube thumbnail+title+meta), `avatar-row` (Instagram people row).
-- Replace spinners on: Discover results, Workspace member list, AdminListings list, MasterAdmin lists, LibraryDetail, StudentChatHub conversation list.
+---
+
+### Admin onboarding — 6 screens
+
+```text
+1. Welcome 🚀          2. What will you grow? 🏛️     3. Your place 📝
+   "Apni library/PG       Library / PG / Hostel /        Name + 1-line about
+    ko digital banao."    Coaching / School              ("Quiet AC hall, 50 seats")
+   [Start →]              (big tappable cards)
+
+4. Where is it? 📍     5. What do you offer? ✨       6. Founder note 💙
+   Pin → city auto       Facilities chips:               "Welcome to Navadhyay.
+   Area / locality       WiFi · AC · Mess ·              Need help growing?
+   Full address          Parking · Lockers …             We're 1 message away."
+                                                         [Open dashboard →]
+```
+
+- Each header sells the *why* (e.g., "Students search by pin code — let's get yours").
+- Screen 6 founder card has avatar + signed note + "Chat with founder" button (opens existing AdminChat with master).
+- Optional toggle on screen 6: *"Yes, help me grow — show me promo tools"* → flag `profile.wants_growth_help = true` (used later to surface tips on dashboard).
+
+---
+
+### Fun & engagement details
+- Framer Motion slide+fade between screens.
+- Big emoji per screen, confetti burst on screen 6 finish.
+- Progress dots at top (●●●○○ style), step label below.
+- Skip on every screen except 1 and final.
+- Micro-copy in Hinglish where it fits ("Chalo shuru karte hain ✨").
+
+---
+
+### Just-in-time hints (unchanged from earlier)
+- First Members visit: "Tap + to add your first student"
+- First Scanner visit: "Show this QR for 1-tap check-in"
+- First Discover visit: "Type your pin code to find seats near you"
+- Stored per-key in `localStorage` (`hint_<id>_seen`).
+
+---
+
+### Personalization payoff
+- Home greeting uses goal: *"Ready for your UPSC grind, Ankit?"*
+- Home library list filters by `profile.pin_code` first, then `goals[]` tags.
+- Earn section reorders to put goal-relevant apps on top.
+
+---
 
 ### Files
 
 | File | Change |
 |---|---|
-| `supabase/functions/send-workspace-invite/index.ts` | New — Resend send + token generation |
-| `supabase/migrations/<new>.sql` | Add `accept_token`, `token_expires_at`, `accepted_at` to `workspace_members`; add `facilities text[]` to `listings`; new RLS for invitee accept |
-| `src/pages/Workspace.tsx` | UI rebuild + call edge function + resend button |
-| `src/pages/WorkspaceAccept.tsx` | New — token validation + accept UI |
-| `src/App.tsx` | Add `/workspace/accept` route |
-| `src/pages/admin/AdminListings.tsx` | Remove Coaching preset, add "What to list?" picker, expanded form fields |
-| `src/pages/admin/MasterAdmin.tsx` | Same picker on listings tab "+" |
-| `src/pages/student/StudentSearch.tsx` | Search by name/city/pin/category, chips, debounce |
-| `src/components/ContentSkeleton.tsx` | New skeletons (feed, media, avatar-row) |
-| Various pages | Swap spinners for skeletons |
+| `src/components/student/StudentOnboarding.tsx` (new) | 5-screen flow with new Address step |
+| `src/pages/Onboarding.tsx` | Restructure into 6 outcome-first screens, founder note + growth toggle |
+| `src/pages/student/StudentHome.tsx` | Trigger StudentOnboarding when `onboarding_complete` is false; personalized greeting |
+| `src/components/CoachMark.tsx` (new) | Reusable just-in-time tooltip with localStorage gating |
+| `src/pages/Members.tsx`, `src/pages/Scanner.tsx`, `src/pages/student/StudentSearch.tsx` | Drop in `<CoachMark>` |
+| Migration | Add `profiles.education_level text`, `profiles.goals text[]`, `profiles.area text`, `profiles.wants_growth_help boolean default false` (city, pin_code already exist) |
+| `src/contexts/AuthContext.tsx` | Add new fields to Profile type |
 
-### Secrets / Setup
-- Need `RESEND_API_KEY` secret. I will request it via `add_secret` once we move to default mode (it's not in the current secrets list).
-- Sender domain: I'll send from `onboarding@resend.dev` until the user verifies a domain — change later by editing the function.
+---
 
-### Out of scope this round
-- Verified custom email domain (use Resend test sender for now)
-- Hostel/PG separate tables wiring (keep using `listings` for unified flow)
-- Real-time invite acceptance notification to owner
+### Out of scope
+- Video founder note (text + avatar only)
+- A/B testing / analytics on onboarding funnel
+- Auto-detect city from GPS (manual entry only this round)
 
