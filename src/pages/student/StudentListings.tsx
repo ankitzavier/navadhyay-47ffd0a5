@@ -8,7 +8,7 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star, MessageCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -96,10 +96,17 @@ const StudentListings = () => {
                         </button>
                       </div>
                       {item.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{item.description}</p>}
+                      {/* Owner sees full info; toggles only affect public view */}
+                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground mb-2 flex-wrap">
+                        {item.hide_address && <span className="inline-flex items-center gap-1 bg-accent/10 text-accent px-1.5 py-0.5 rounded"><Lock className="w-3 h-3" /> Address hidden</span>}
+                        {item.hide_contact && <span className="inline-flex items-center gap-1 bg-accent/10 text-accent px-1.5 py-0.5 rounded"><Lock className="w-3 h-3" /> Phone hidden</span>}
+                      </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                          {item.price && <span>₹{item.price}</span>}
-                          {item.city && <span>{item.city}</span>}
+                          {(item.price !== null && item.price !== undefined) && <span>{Number(item.price) === 0 ? 'Free 🎁' : `₹${item.price}`}</span>}
+                          {[item.area, item.city, item.pin_code].filter(Boolean).length > 0 && (
+                            <span>{[item.area, item.city, item.pin_code].filter(Boolean).join(' · ')}</span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1">
                           <Button size="sm" variant="outline" className="gap-1 text-xs h-7" onClick={(e) => {
