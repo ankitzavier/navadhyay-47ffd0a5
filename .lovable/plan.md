@@ -1,80 +1,79 @@
 
 
-## Plan — Master Admin v2: Safety, Moderation, Listings & Admin Signup Control
+## Plan — Listing detail page + AI photo magic + Plant timer polish
 
-Four problems we're fixing in one round:
+Three things in this round:
 
-1. **Safety / Content Moderation** — block illegal, 18+, alcohol, drug, porn listings with one-tap Approve / Decline.
-2. **Sidebar slide left/right** broken on Master Admin — fix smooth toggle.
-3. **Listings UX** — universal "+" button on Master Admin (Library / PG / Hostel / School / Coaching / Tuition) with the same picker students use.
-4. **Admin signup gate** — new admins can't go live until **you** approve them. Email + phone OTP + your access-code login.
+1. **Real product detail page** for every student listing (click card → full page with title, description, gallery, contact CTA).
+2. **AI-powered photo upload** in the Create Listing wizard — auto-generate title + description from the photo, allow up to 3 images.
+3. **Study timer growing-plant flow** — fix multiple plant stages with a 2-hour achievement milestone, smoother red-rose final bloom.
 
----
-
-### A. Content moderation (the safety problem) 🛡️
-
-**New approval workflow on every listing & coaching center**:
-- Add `approval_status` column to `listings` and `libraries` (`pending` | `approved` | `rejected`), default `pending`.
-- Add `rejection_reason` text + `flagged` boolean + `flag_reason` text.
-- Public/student queries filter `approval_status = 'approved'` only — pending/rejected never show to students.
-- New **"Moderation Queue"** tab in Master Admin (red badge with pending count):
-  - Card per pending item: title, image, owner, full text.
-  - Big **✅ Approve** / **❌ Decline** buttons.
-  - Decline opens a small dialog with preset reasons: *Illegal / 18+ / Alcohol / Drugs / Pornography / Spam / Other* — saves to `rejection_reason` and notifies owner via `notifications` table.
-- **Auto-flag heuristic** on insert (DB function): scans title+description for a banned-keyword list (porn, escort, alcohol, drug, weed, ganja, daru, etc.) → sets `flagged=true` and bumps it to top of moderation queue.
-- "Flagged" filter chip in the moderation tab.
+Also fixes the current build error (missing `ModerationQueue`, `AdminApprovalsList`, `SettingsPanel`) so the app compiles.
 
 ---
 
-### B. Master Admin sidebar — slide fix 🎚️
+### A. Fix build error first 🛠️
 
-Current bug: sidebar uses both `w-0` and `-translate-x-full` together → content jumps and panel gets stuck.
+`MasterAdmin.tsx` references 3 components that don't exist yet. Add them inline in the same file (keeps scope tight):
 
-Fix:
-- Always render sidebar at `w-64`, only translate (`translate-x-0` ↔ `-translate-x-full`) for animation.
-- Main content uses `ml-64` ↔ `ml-0` only via the same boolean.
-- Add backdrop-click-to-close on mobile, `Esc` key to close on desktop.
-- Toggle button stays in a fixed top-left position so it's always reachable (even when sidebar is closed).
+- **`ModerationQueue`** — fetches `listings` + `libraries` where `approval_status='pending'` OR `flagged=true`. Each card: image, title, owner, full text, ✅ Approve / ❌ Decline buttons. Decline opens a small dialog with preset reasons → writes `rejection_reason`, sets `approval_status='rejected'`, drops a row in `notifications` for the owner. Flagged-only filter chip.
+- **`AdminApprovalsList`** — fetches `profiles` where `role='admin'` AND `admin_status='pending'`. Approve → `admin_status='approved'` + notification. Decline → `admin_status='rejected'` + reason.
+- **`SettingsPanel`** — single input bound to `app_settings.admin_access_code` with Save + Rotate (random 6-digit) + Clear buttons.
 
 ---
 
-### C. Listings UX on Master Admin ➕
+### B. Listing detail page 📄
 
-Replace the "Add Coaching Center" quick-action with a **universal "+ Add Listing"** button (header + sidebar + mobile FAB):
+Currently tapping a student listing card does nothing meaningful. Add:
 
-- Opens existing `<ListingTypePicker>` with options:
-  - 📚 Library
-  - 🏠 PG
-  - 🏨 Hostel
-  - 🏫 School
-  - 🎓 **Coaching Center** *(new addition — was missing from picker)*
-  - 👨‍🏫 Teacher / Tuition
-- After pick → opens existing `<ListingFormDialog>` pre-filled with the chosen type.
-- Master admin's own listings auto-approve (skip moderation queue).
-- Student-side `CreateListingWizard.tsx` gets the same Coaching option added to step 1.
+- **New route** `/student/listings/:id` → new page `src/pages/student/ListingDetail.tsx`.
+- **Layout**:
+  - Top: back button + share + report (3-dot menu).
+  - Image gallery (swipeable, up to 3 photos via embla-carousel that's already in deps).
+  - Title (big), category badge, price.
+  - Full description (no clamp).
+  - Location chip: `area · city · pin code` (respects `hide_address`).
+  - Posted by → username + avatar (tap → seller profile).
+  - **Sticky bottom bar**: "Message in chat" (always) + "Call" button (only if `hide_contact=false`).
+- Wire `StudentListings.tsx` cards: clicking opens this detail page.
+- RLS: only show if `approval_status='approved'` OR `user_id = auth.uid()`.
 
 ---
 
-### D. Admin signup gate — your approval required 🔐
+### C. AI photo magic in Create Listing ✨
 
-**Problem**: anyone can sign up as Admin/Owner today and start posting.
+In `CreateListingWizard.tsx` step 3:
 
-**New flow**:
-1. New admin signs up (email+password OR Google OR phone OTP — phone OTP is **new**).
-2. They land on a **"Waiting for approval"** screen — can browse but cannot create listings, libraries, or accept students.
-3. You see them in a new Master Admin tab **"Admin Approvals"**:
-   - Name, email, phone, signup date, IP-area, intended business type.
-   - **Approve** → grants full admin powers + sends notification + welcome email.
-   - **Decline** → soft-blocks the account with reason.
-4. **Access code (your gate)**: optional 6-digit code you set in Master Admin → Settings. New admins must enter it during signup. If no code is set, fallback to manual approval. Code can be rotated anytime.
+- **Up to 3 photos** (replace single image with array `image_urls text[]`):
+  - Migration: add `image_urls text[]` to `listings`. Keep old `image_url` as fallback for existing rows.
+  - Show 3 upload slots in a row; tap to add, X to remove.
+- **"✨ Auto-fill from photo" button** below the first uploaded photo:
+  - New edge function `ai-listing-helper` calls Lovable AI Gateway (`google/gemini-2.5-flash`, multimodal) with the image URL.
+  - Returns `{ title, description, suggested_category }` via tool calling.
+  - On click → loads → pre-fills step 2 fields (user can still edit).
+  - Friendly toast: "AI ne dekha — ye details theek hain?"
+- Camera mode: existing `<input type="file" accept="image/*" capture="environment">` stays, just supports multiple now.
 
-**Phone OTP login**: Add phone+OTP option on `Auth.tsx` (Lovable Cloud supports phone auth natively) so admins can log in with email *or* Google *or* phone.
+Edge function: `supabase/functions/ai-listing-helper/index.ts`. `verify_jwt = true`. Returns `{title, description, category}`.
 
-**Tech**:
-- `profiles.admin_status` (`pending` | `approved` | `rejected`), default `pending` for users with `admin` role.
-- `app_settings` table (singleton row) with `admin_access_code text nullable`.
-- Route guard `AdminRoute` checks `admin_status === 'approved'` before letting them into `/dashboard`, `/scanner`, `/billing`, `/admin/listings`.
-- Pending admins see a friendly **"⏳ Aapka account review me hai"** screen with a "Chat with founder" button.
+---
+
+### D. Study timer plant flow 🌱
+
+Current timer: 45/5 Pomodoro with single growing plant. Upgrade:
+
+- **Fixed 2-hour total session** = 4 cycles of 25 min focus + 5 min break (configurable later).
+- **Plant stages** (CSS/SVG, no extra deps):
+  - 0–25%: 🌱 sprout
+  - 25–50%: 🌿 small plant with 2 leaves
+  - 50–75%: 🌳 bigger plant with branches
+  - 75–99%: 🌹 rosebud forming
+  - 100%: 🌹 **red rose blooms** with confetti burst + haptic + "2 hour achievement unlocked!" badge
+- Smooth Framer Motion transitions between stages.
+- Each completed 2-hour session adds 1 to `study_sessions` count → milestone badges (5, 10, 25, 50 sessions).
+- Pause/resume with persistent state in `localStorage` so refresh doesn't reset.
+
+File: edit `src/pages/student/StudyTracker.tsx` (timer lives here).
 
 ---
 
@@ -82,21 +81,21 @@ Replace the "Add Coaching Center" quick-action with a **universal "+ Add Listing
 
 | File | Change |
 |---|---|
-| Migration | Add `approval_status`, `rejection_reason`, `flagged`, `flag_reason` to `listings` & `libraries`. Add `admin_status` to `profiles`. New `app_settings` table. DB function for auto-flag keyword scan + trigger. |
-| `src/pages/admin/MasterAdmin.tsx` | Fix sidebar slide animation, add Moderation Queue tab, Admin Approvals tab, universal + Add Listing button + access-code settings card |
-| `src/components/ListingTypePicker.tsx` | Add Coaching option |
-| `src/pages/student/CreateListingWizard.tsx` | Add Coaching to step 1 categories |
-| `src/pages/Auth.tsx` | Add Phone OTP tab + access-code field for admin signup |
-| `src/contexts/AuthContext.tsx` | Expose `admin_status` |
-| `src/components/AdminRoute` (new) or update existing guard | Block non-approved admins from admin pages, route them to `/admin/pending` |
-| `src/pages/AdminPending.tsx` (new) | Friendly waiting screen with chat-with-founder CTA |
-| `src/pages/student/StudentSearch.tsx`, `StudentHome.tsx`, `LibraryDetail.tsx` | Filter by `approval_status='approved'` |
+| `src/pages/admin/MasterAdmin.tsx` | Add inline `ModerationQueue`, `AdminApprovalsList`, `SettingsPanel` → fixes build |
+| `src/pages/student/ListingDetail.tsx` (new) | Full detail page with gallery + sticky CTA bar |
+| `src/pages/student/StudentListings.tsx` | Cards become `<Link to={`/student/listings/${id}`}>` |
+| `src/App.tsx` | Add `/student/listings/:id` route |
+| `src/pages/student/CreateListingWizard.tsx` | 3-photo grid, ✨ AI auto-fill button, save `image_urls[]` |
+| `supabase/functions/ai-listing-helper/index.ts` (new) | Vision call to Lovable AI, returns title/desc/category |
+| `supabase/config.toml` | Register `ai-listing-helper` function with `verify_jwt = true` |
+| Migration | Add `image_urls text[]` to `listings` |
+| `src/pages/student/StudyTracker.tsx` | New 2-hour flow, 5-stage plant, rose bloom finale |
 
 ---
 
-### Out of scope (next round if needed)
-- Image-AI moderation (auto-detect 18+ images via vision model).
-- Email *sending* of approval/decline notices via Resend (in-app notification only this round).
-- Per-tenant access codes (one global code only this round).
-- Bulk approve/decline.
+### Out of scope (next round if you want)
+- Editing existing listings via wizard
+- AI image enhancement / background removal
+- Social share preview cards (OG tags) for listing detail
+- Custom session length picker (1 hr / 2 hr / 4 hr)
 
