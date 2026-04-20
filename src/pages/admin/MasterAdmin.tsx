@@ -86,14 +86,21 @@ const MasterAdmin = () => {
     }
   };
 
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [formType, setFormType] = useState<ListingPickerType | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+
   const renderContent = () => {
     switch (activeTab) {
       case 'students': return <StudentsList search={search} />;
       case 'admins': return <AdminsList search={search} />;
+      case 'moderation': return <ModerationQueue search={search} />;
+      case 'admin-approvals': return <AdminApprovalsList search={search} />;
       case 'coaching': return <CoachingList search={search} userId={user.id} />;
       case 'listings': return <ListingsList search={search} />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'reviews': return <ReviewsList search={search} />;
+      case 'settings': return <SettingsPanel />;
       default: return <StudentsList search={search} />;
     }
   };
@@ -112,10 +119,10 @@ const MasterAdmin = () => {
   if (!isMobile) {
     return (
       <div className="min-h-screen bg-background">
-        {/* Fixed Sidebar — does NOT scroll with content */}
+        {/* Fixed Sidebar — width stays constant; only translate moves it offscreen */}
         <aside
-          className={`fixed top-0 left-0 h-screen border-r border-border bg-card flex flex-col z-30 transition-all duration-300 ${
-            sidebarOpen ? 'w-64' : 'w-0 -translate-x-full'
+          className={`fixed top-0 left-0 h-screen w-64 border-r border-border bg-card flex flex-col z-30 transition-transform duration-300 ${
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
           <div className="p-4 border-b border-border flex items-center justify-between">
@@ -144,8 +151,8 @@ const MasterAdmin = () => {
 
           {/* Quick actions */}
           <div className="p-3 space-y-1 border-t border-border">
-            <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setActiveTab('coaching')}>
-              <Plus className="w-3.5 h-3.5" /> Add Coaching Center
+            <Button variant="default" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setPickerOpen(true)}>
+              <Plus className="w-3.5 h-3.5" /> Add Listing
             </Button>
             <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={shareInvite}>
               <Share2 className="w-3.5 h-3.5" /> Invite People
