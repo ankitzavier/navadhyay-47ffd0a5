@@ -22,6 +22,7 @@ interface Profile {
   referral_code?: string | null;
   referred_by?: string | null;
   referral_count?: number | null;
+  admin_status?: 'pending' | 'approved' | 'rejected' | null;
 }
 
 interface AuthContextType {
@@ -82,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const [rolesRes, profileRes] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', userId),
-        supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, area, education_level, goals, wants_growth_help, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
+        supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, area, education_level, goals, wants_growth_help, referral_code, referred_by, referral_count, is_blocked, onboarding_complete, admin_status').eq('user_id', userId).maybeSingle(),
       ]);
 
       const nextAvailableRoles = (rolesRes.data || [])
@@ -111,7 +112,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem('navadhyay_active_role');
       }
 
-      setProfile(profileRes.data || null);
+      setProfile((profileRes.data as any) || null);
 
       // Process referral code if present
       const referralCode = localStorage.getItem('navadhyay_referral');

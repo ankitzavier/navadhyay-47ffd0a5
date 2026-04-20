@@ -57,6 +57,7 @@ const FAQ = React.lazy(() => import("./pages/student/FAQ"));
 const FeeList = React.lazy(() => import("./pages/admin/FeeList"));
 const UserProfile = React.lazy(() => import("./pages/UserProfile"));
 const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
+const AdminPending = React.lazy(() => import("./pages/AdminPending"));
 
 import { Loader2 } from "lucide-react";
 
@@ -110,13 +111,21 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   if (!role) return <RoleSelection />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
 
+  // Master admin bypasses approval gate
+  const MASTER_EMAIL = 'ankitzavier@gmail.com';
+  const isMaster = user.email === MASTER_EMAIL;
+
+  // Block admins whose account is not approved
+  const adminStatus = (profile as any)?.admin_status;
+  if (!isMaster && adminStatus && adminStatus !== 'approved') {
+    return <Navigate to="/admin/pending" replace />;
+  }
+
   // If we have any cached library, render immediately and let it refresh in background
   if (!library && libLoading && !isFetched) return <RouteSkeleton />;
 
   // Library fetched but not found
   if (isFetched && !library) {
-    // If profile says onboarding is complete, the cache is just stale — show content anyway
-    // The dashboard will handle the missing library gracefully
     if (profile?.onboarding_complete) {
       return <SuspenseWrapper>{children}</SuspenseWrapper>;
     }
@@ -199,6 +208,7 @@ const AppRoutes = () => {
       <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
       <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
+      <Route path="/admin/pending" element={user ? <SuspenseWrapper><AdminPending /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
       <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
 
       {/* Student */}

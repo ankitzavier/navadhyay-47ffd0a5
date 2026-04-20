@@ -204,7 +204,7 @@ const StudentSearch = () => {
       if (shouldFetchLibraries) {
         promises.push((async () => {
           let q = supabase.from('libraries').select('id, name, address, total_seats, monthly_rate, hourly_rate, opening_time, closing_time, pricing_model, images, is_verified') as any;
-          q = q.eq('business_type', 'library');
+          q = q.eq('business_type', 'library').eq('approval_status', 'approved');
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('address', `%${cityFilter}%`);
           if (areaFilter) q = q.ilike('address', `%${areaFilter}%`);
@@ -236,7 +236,7 @@ const StudentSearch = () => {
 
       if (shouldFetchListings) {
         promises.push((async () => {
-          let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code');
+          let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code').eq('approval_status', 'approved') as any;
           if (type === 'notes') q = q.eq('type', 'notes_books');
           else if (type === 'find_partner') q = q.eq('type', 'find_partner');
           else if (type === 'school') q = q.eq('type', 'school');

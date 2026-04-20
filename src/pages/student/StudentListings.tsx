@@ -30,7 +30,7 @@ const StudentListings = () => {
   const { data: businessListings = [], isLoading: bizLoading } = useQuery({
     queryKey: ['business-listings'],
     queryFn: async () => {
-      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate, business_type').order('created_at', { ascending: false }).limit(20);
+      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate, business_type').eq('approval_status', 'approved').order('created_at', { ascending: false }).limit(20);
       return data || [];
     },
     enabled: view === 'business',

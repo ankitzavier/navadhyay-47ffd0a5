@@ -1,14 +1,15 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { BookOpen, Home, School, GraduationCap, Hotel } from 'lucide-react';
+import { BookOpen, Home, School, GraduationCap, Hotel, Sparkles } from 'lucide-react';
 
-export type ListingPickerType = 'library' | 'pg' | 'hostel' | 'school' | 'staff';
+export type ListingPickerType = 'library' | 'pg' | 'hostel' | 'school' | 'staff' | 'coaching';
 
 const OPTIONS: { type: ListingPickerType; icon: any; title: string; desc: string; color: string }[] = [
-  { type: 'library', icon: BookOpen, title: 'Library offer', desc: 'Promote a library, seat plan or membership', color: 'bg-accent/10 text-accent' },
+  { type: 'library', icon: BookOpen, title: 'Library', desc: 'Promote a library, seat plan or membership', color: 'bg-accent/10 text-accent' },
   { type: 'pg', icon: Home, title: 'PG', desc: 'Paying guest accommodation', color: 'bg-blue-500/10 text-blue-600' },
   { type: 'hostel', icon: Hotel, title: 'Hostel', desc: 'Hostel rooms for students', color: 'bg-purple-500/10 text-purple-600' },
   { type: 'school', icon: School, title: 'School', desc: 'List a school or institution', color: 'bg-orange-500/10 text-orange-600' },
-  { type: 'staff', icon: GraduationCap, title: 'Teacher / Staff', desc: 'Tutors, staff or coaching faculty', color: 'bg-emerald-500/10 text-emerald-600' },
+  { type: 'coaching', icon: Sparkles, title: 'Coaching Center', desc: 'JEE / NEET / UPSC / SSC coaching', color: 'bg-pink-500/10 text-pink-600' },
+  { type: 'staff', icon: GraduationCap, title: 'Teacher / Tuition', desc: 'Tutors, staff or coaching faculty', color: 'bg-emerald-500/10 text-emerald-600' },
 ];
 
 interface Props {
