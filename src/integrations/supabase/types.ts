@@ -445,6 +445,7 @@ export type Database = {
           hide_contact: boolean
           id: string
           image_url: string | null
+          image_urls: string[] | null
           pin_code: string | null
           price: number | null
           rejection_reason: string | null
@@ -470,6 +471,7 @@ export type Database = {
           hide_contact?: boolean
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           pin_code?: string | null
           price?: number | null
           rejection_reason?: string | null
@@ -495,6 +497,7 @@ export type Database = {
           hide_contact?: boolean
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           pin_code?: string | null
           price?: number | null
           rejection_reason?: string | null
