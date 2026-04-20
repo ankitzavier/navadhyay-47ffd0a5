@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          admin_access_code: string | null
+          id: string
+          singleton: boolean
+          updated_at: string
+        }
+        Insert: {
+          admin_access_code?: string | null
+          id?: string
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          admin_access_code?: string | null
+          id?: string
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       attendance_logs: {
         Row: {
           created_at: string
@@ -304,6 +325,7 @@ export type Database = {
           address: string | null
           admin_id: string
           amenities: string[] | null
+          approval_status: string
           area: string | null
           batches: Json | null
           business_type: string
@@ -313,6 +335,8 @@ export type Database = {
           created_at: string
           description: string | null
           discount_info: Json | null
+          flag_reason: string | null
+          flagged: boolean
           google_maps_link: string | null
           hourly_rate: number | null
           id: string
@@ -324,6 +348,7 @@ export type Database = {
           opening_time: string | null
           pin_code: string | null
           pricing_model: string
+          rejection_reason: string | null
           shifts: Json | null
           subjects: string[] | null
           total_seats: number
@@ -335,6 +360,7 @@ export type Database = {
           address?: string | null
           admin_id: string
           amenities?: string[] | null
+          approval_status?: string
           area?: string | null
           batches?: Json | null
           business_type?: string
@@ -344,6 +370,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           discount_info?: Json | null
+          flag_reason?: string | null
+          flagged?: boolean
           google_maps_link?: string | null
           hourly_rate?: number | null
           id?: string
@@ -355,6 +383,7 @@ export type Database = {
           opening_time?: string | null
           pin_code?: string | null
           pricing_model?: string
+          rejection_reason?: string | null
           shifts?: Json | null
           subjects?: string[] | null
           total_seats?: number
@@ -366,6 +395,7 @@ export type Database = {
           address?: string | null
           admin_id?: string
           amenities?: string[] | null
+          approval_status?: string
           area?: string | null
           batches?: Json | null
           business_type?: string
@@ -375,6 +405,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           discount_info?: Json | null
+          flag_reason?: string | null
+          flagged?: boolean
           google_maps_link?: string | null
           hourly_rate?: number | null
           id?: string
@@ -386,6 +418,7 @@ export type Database = {
           opening_time?: string | null
           pin_code?: string | null
           pricing_model?: string
+          rejection_reason?: string | null
           shifts?: Json | null
           subjects?: string[] | null
           total_seats?: number
@@ -398,12 +431,15 @@ export type Database = {
         Row: {
           access_code: string | null
           address: string | null
+          approval_status: string
           area: string | null
           city: string | null
           contact: string | null
           created_at: string | null
           description: string | null
           facilities: string[] | null
+          flag_reason: string | null
+          flagged: boolean
           google_review_link: string | null
           hide_address: boolean
           hide_contact: boolean
@@ -411,6 +447,7 @@ export type Database = {
           image_url: string | null
           pin_code: string | null
           price: number | null
+          rejection_reason: string | null
           tags: string[] | null
           title: string
           type: string
@@ -419,12 +456,15 @@ export type Database = {
         Insert: {
           access_code?: string | null
           address?: string | null
+          approval_status?: string
           area?: string | null
           city?: string | null
           contact?: string | null
           created_at?: string | null
           description?: string | null
           facilities?: string[] | null
+          flag_reason?: string | null
+          flagged?: boolean
           google_review_link?: string | null
           hide_address?: boolean
           hide_contact?: boolean
@@ -432,6 +472,7 @@ export type Database = {
           image_url?: string | null
           pin_code?: string | null
           price?: number | null
+          rejection_reason?: string | null
           tags?: string[] | null
           title: string
           type?: string
@@ -440,12 +481,15 @@ export type Database = {
         Update: {
           access_code?: string | null
           address?: string | null
+          approval_status?: string
           area?: string | null
           city?: string | null
           contact?: string | null
           created_at?: string | null
           description?: string | null
           facilities?: string[] | null
+          flag_reason?: string | null
+          flagged?: boolean
           google_review_link?: string | null
           hide_address?: boolean
           hide_contact?: boolean
@@ -453,6 +497,7 @@ export type Database = {
           image_url?: string | null
           pin_code?: string | null
           price?: number | null
+          rejection_reason?: string | null
           tags?: string[] | null
           title?: string
           type?: string
@@ -653,6 +698,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          admin_status: string
           area: string | null
           avatar_url: string | null
           city: string | null
@@ -677,6 +723,7 @@ export type Database = {
           weekly_study_goal: number | null
         }
         Insert: {
+          admin_status?: string
           area?: string | null
           avatar_url?: string | null
           city?: string | null
@@ -701,6 +748,7 @@ export type Database = {
           weekly_study_goal?: number | null
         }
         Update: {
+          admin_status?: string
           area?: string | null
           avatar_url?: string | null
           city?: string | null
