@@ -84,19 +84,18 @@ const StudentListings = () => {
             <div className="space-y-3">
               {listings.map((item: any, i: number) => (
                 <motion.div key={item.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm">
+                  <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/listings/${item.id}`)}>
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-2">
                         <div>
                           <Badge variant="secondary" className="text-[10px] mb-1">{typeLabels[item.type] || item.type}</Badge>
                           <h3 className="font-semibold text-foreground">{item.title}</h3>
                         </div>
-                        <button onClick={() => deleteMutation.mutate(item.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive">
+                        <button onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(item.id); }} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                       {item.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{item.description}</p>}
-                      {/* Owner sees full info; toggles only affect public view */}
                       <div className="flex items-center gap-2 text-[11px] text-muted-foreground mb-2 flex-wrap">
                         {item.hide_address && <span className="inline-flex items-center gap-1 bg-accent/10 text-accent px-1.5 py-0.5 rounded"><Lock className="w-3 h-3" /> Address hidden</span>}
                         {item.hide_contact && <span className="inline-flex items-center gap-1 bg-accent/10 text-accent px-1.5 py-0.5 rounded"><Lock className="w-3 h-3" /> Phone hidden</span>}
@@ -109,14 +108,11 @@ const StudentListings = () => {
                           )}
                         </div>
                         <div className="flex items-center gap-1">
-                          <Button size="sm" variant="outline" className="gap-1 text-xs h-7" onClick={(e) => {
-                            e.stopPropagation();
-                            navigate('/student/chat-hub');
-                            toast.info('Contact seller privately via Chat Hub');
-                          }}>
-                            <MessageCircle className="w-3 h-3" /> Chat
+                          <Button size="sm" variant="outline" className="gap-1 text-xs h-7" onClick={(e) => { e.stopPropagation(); navigate(`/student/listings/${item.id}`); }}>
+                            <MessageCircle className="w-3 h-3" /> View
                           </Button>
-                          <button onClick={() => {
+                          <button onClick={(e) => {
+                            e.stopPropagation();
                             const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
                             window.open(`https://wa.me/?text=${text}`, '_blank');
                           }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg">

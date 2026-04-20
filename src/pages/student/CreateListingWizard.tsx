@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowRight, Loader2, Upload, X, Lock, MessageCircle, MapPin, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Upload, X, Lock, MessageCircle, MapPin, CheckCircle2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
 
@@ -38,13 +38,14 @@ const CreateListingWizard = () => {
   const [posting, setPosting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [isFree, setIsFree] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
 
   const [form, setForm] = useState({
     type: '',
     title: '',
     price: '',
     description: '',
-    image_url: '',
+    image_urls: [] as string[],
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
     area: (profile as any)?.area || '',
@@ -62,17 +63,53 @@ const CreateListingWizard = () => {
   const cat = CATEGORIES.find((c) => c.value === form.type);
 
   const handleImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !user) return;
+    if (form.image_urls.length >= 3) { toast.error('Max 3 photos'); return; }
     setUploading(true);
-    const ext = file.name.split('.').pop();
-    const path = `listings/${user.id}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('library-images').upload(path, file);
-    if (error) { toast.error('Upload failed'); setUploading(false); return; }
-    const { data } = supabase.storage.from('library-images').getPublicUrl(path);
-    update('image_url', data.publicUrl);
+    try {
+      const remaining = 3 - form.image_urls.length;
+      const slice = files.slice(0, remaining);
+      const uploaded: string[] = [];
+      for (const file of slice) {
+        const ext = file.name.split('.').pop();
+        const path = `listings/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error } = await supabase.storage.from('library-images').upload(path, file);
+        if (error) throw error;
+        const { data } = supabase.storage.from('library-images').getPublicUrl(path);
+        uploaded.push(data.publicUrl);
+      }
+      setForm((f) => ({ ...f, image_urls: [...f.image_urls, ...uploaded] }));
+      toast.success(`${uploaded.length} photo${uploaded.length > 1 ? 's' : ''} added ✨`);
+    } catch {
+      toast.error('Upload failed');
+    }
     setUploading(false);
-    toast.success('Photo added ✨');
+    e.target.value = '';
+  };
+
+  const removePhoto = (idx: number) => {
+    setForm((f) => ({ ...f, image_urls: f.image_urls.filter((_, i) => i !== idx) }));
+  };
+
+  const aiAutofill = async () => {
+    if (!form.image_urls[0]) { toast.error('Add a photo first'); return; }
+    setAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-listing-helper', {
+        body: { image_url: form.image_urls[0] },
+      });
+      if (error) throw error;
+      if (data?.title) update('title', data.title);
+      if (data?.description) update('description', data.description);
+      if (data?.suggested_category && CATEGORIES.find(c => c.value === data.suggested_category)) {
+        update('type', data.suggested_category);
+      }
+      toast.success('AI ne dekha — ye details theek hain? ✨');
+    } catch (err: any) {
+      toast.error(err.message || 'AI helper failed');
+    }
+    setAiLoading(false);
   };
 
   const submit = async () => {
@@ -90,7 +127,8 @@ const CreateListingWizard = () => {
         area: form.area.trim() || null,
         pin_code: form.pin_code.trim() || null,
         address: form.address.trim() || null,
-        image_url: form.image_url || null,
+        image_url: form.image_urls[0] || null,
+        image_urls: form.image_urls,
         hide_address: form.hide_address,
         hide_contact: form.hide_contact,
       } as any);
@@ -190,21 +228,30 @@ const CreateListingWizard = () => {
       <h2 className="text-xl font-bold text-foreground">Photo & location</h2>
       <p className="text-xs text-muted-foreground mb-4">Photo helps you sell 3× faster. Skip if you want.</p>
 
-      {/* Photo */}
-      <div className="mb-4">
-        {form.image_url ? (
-          <div className="relative">
-            <img src={form.image_url} alt="" className="w-full h-36 object-cover rounded-xl" />
-            <button onClick={() => update('image_url', '')} className="absolute top-2 right-2 p-1.5 bg-background/80 rounded-full">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <label className="flex flex-col items-center gap-1 p-5 border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-muted/50">
-            {uploading ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : <Upload className="w-5 h-5 text-muted-foreground" />}
-            <span className="text-xs text-muted-foreground">{uploading ? 'Uploading...' : 'Tap to add a photo (optional)'}</span>
-            <input type="file" accept="image/*" className="hidden" onChange={handleImage} disabled={uploading} />
-          </label>
+      {/* Photos — up to 3 */}
+      <div className="mb-3">
+        <div className="grid grid-cols-3 gap-2">
+          {form.image_urls.map((url, idx) => (
+            <div key={idx} className="relative aspect-square">
+              <img src={url} alt="" className="w-full h-full object-cover rounded-xl" />
+              <button onClick={() => removePhoto(idx)} className="absolute top-1 right-1 p-1 bg-background/90 rounded-full shadow">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          {form.image_urls.length < 3 && (
+            <label className="aspect-square flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-muted/50">
+              {uploading ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : <Upload className="w-5 h-5 text-muted-foreground" />}
+              <span className="text-[10px] text-muted-foreground text-center px-1">{uploading ? '...' : 'Add photo'}</span>
+              <input type="file" accept="image/*" multiple className="hidden" onChange={handleImage} disabled={uploading} />
+            </label>
+          )}
+        </div>
+        {form.image_urls[0] && (
+          <Button type="button" variant="outline" size="sm" className="w-full mt-2 gap-2 text-xs" onClick={aiAutofill} disabled={aiLoading}>
+            {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-accent" />}
+            {aiLoading ? 'AI dekh raha hai...' : 'Auto-fill title & description from photo'}
+          </Button>
         )}
       </div>
 
@@ -292,8 +339,8 @@ const CreateListingWizard = () => {
 
       <Card className="border shadow-sm flex-1">
         <CardContent className="p-4">
-          {form.image_url && (
-            <img src={form.image_url} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />
+          {form.image_urls[0] && (
+            <img src={form.image_urls[0]} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />
           )}
           <Badge variant="secondary" className="text-[10px] mb-1">{cat?.emoji} {cat?.label}</Badge>
           <h3 className="font-semibold text-foreground">{form.title || 'Untitled'}</h3>

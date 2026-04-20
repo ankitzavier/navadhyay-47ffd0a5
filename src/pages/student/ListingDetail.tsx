@@ -1,0 +1,230 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Flag, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+
+const typeLabels: Record<string, string> = {
+  notes_books: '📚 Book / Notes',
+  room_rent: '🪑 Room',
+  home_tuition: '🎓 Tuition',
+  coaching: '🏫 Coaching',
+  find_partner: '🤝 Study partner',
+  service: '🔧 Service',
+};
+
+const ListingDetail = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [reporting, setReporting] = useState(false);
+
+  const { data: listing, isLoading } = useQuery({
+    queryKey: ['listing-detail', id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('listings').select('*').eq('id', id!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const { data: owner } = useQuery({
+    queryKey: ['listing-owner', listing?.user_id],
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('display_name, username, avatar_url').eq('user_id', listing!.user_id).maybeSingle();
+      return data;
+    },
+    enabled: !!listing?.user_id,
+  });
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>;
+  }
+  if (!listing) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6">
+        <p className="text-muted-foreground">Listing not found.</p>
+        <Button onClick={() => navigate(-1)}>Go back</Button>
+      </div>
+    );
+  }
+
+  const isOwner = user?.id === listing.user_id;
+  const isApproved = (listing as any).approval_status === 'approved';
+
+  if (!isOwner && !isApproved) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-muted-foreground">This listing isn't available right now.</p>
+        <Button onClick={() => navigate(-1)}>Go back</Button>
+      </div>
+    );
+  }
+
+  const photos: string[] = [
+    ...(((listing as any).image_urls as string[]) || []),
+    ...(listing.image_url && !(((listing as any).image_urls as string[])?.includes(listing.image_url)) ? [listing.image_url] : []),
+  ].filter(Boolean);
+
+  const hideAddr = (listing as any).hide_address;
+  const hideContact = (listing as any).hide_contact;
+
+  const share = () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: listing.title, url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(url);
+      toast.success('Link copied');
+    }
+  };
+
+  const report = async () => {
+    if (reporting) return;
+    setReporting(true);
+    const { error } = await supabase.from('listings').update({ flagged: true, flag_reason: 'User reported' } as any).eq('id', listing.id);
+    if (error) toast.error('Could not report');
+    else toast.success('Reported. Our team will review.');
+    setReporting(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      {/* Top bar */}
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
+        <h1 className="text-sm font-semibold text-foreground flex-1 truncate">Listing</h1>
+        <Button variant="ghost" size="icon" onClick={share}><Share2 className="w-4 h-4" /></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={report} className="text-destructive"><Flag className="w-4 h-4 mr-2" /> Report listing</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div className="max-w-lg mx-auto">
+        {/* Gallery */}
+        {photos.length > 0 ? (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            {photos.length === 1 ? (
+              <img src={photos[0]} alt={listing.title} className="w-full aspect-square object-cover" />
+            ) : (
+              <Carousel>
+                <CarouselContent>
+                  {photos.map((p, i) => (
+                    <CarouselItem key={i}><img src={p} alt={`${listing.title} ${i + 1}`} className="w-full aspect-square object-cover" /></CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious className="left-2" />
+                <CarouselNext className="right-2" />
+              </Carousel>
+            )}
+          </motion.div>
+        ) : (
+          <div className="w-full aspect-square bg-muted flex items-center justify-center">
+            <span className="text-6xl">{(typeLabels[listing.type] || '📦').split(' ')[0]}</span>
+          </div>
+        )}
+
+        <div className="px-4 py-4 space-y-4">
+          {/* Status banner for owner */}
+          {isOwner && !isApproved && (
+            <div className="rounded-xl bg-yellow-500/10 border border-yellow-500/30 p-3 text-xs text-yellow-700 dark:text-yellow-400">
+              ⏳ Pending review. Only you can see this until approved.
+            </div>
+          )}
+
+          {/* Title block */}
+          <div>
+            <Badge variant="secondary" className="text-[10px] mb-2">{typeLabels[listing.type] || listing.type}</Badge>
+            <h2 className="text-2xl font-bold text-foreground leading-tight">{listing.title}</h2>
+            {(listing.price !== null && listing.price !== undefined) && (
+              <p className="text-2xl font-bold text-accent mt-2">
+                {Number(listing.price) === 0 ? 'Free 🎁' : `₹${listing.price}`}
+              </p>
+            )}
+          </div>
+
+          {/* Description */}
+          {listing.description && (
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Description</p>
+                <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{listing.description}</p>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Location */}
+          {(listing.area || listing.city || listing.pin_code || listing.address) && (
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <MapPin className="w-3 h-3" /> Location
+                </p>
+                <p className="text-sm text-foreground">
+                  {[listing.area, listing.city, listing.pin_code].filter(Boolean).join(' · ') || '—'}
+                </p>
+                {!hideAddr && listing.address && (
+                  <p className="text-sm text-muted-foreground mt-1">{listing.address}</p>
+                )}
+                {hideAddr && !isOwner && (
+                  <p className="text-[11px] text-muted-foreground mt-1 inline-flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Exact address hidden — message seller for details.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Seller */}
+          {owner && (
+            <Card className="border-0 shadow-sm cursor-pointer" onClick={() => owner.username && navigate(`/u/${owner.username}`)}>
+              <CardContent className="p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden">
+                  {owner.avatar_url ? (
+                    <img src={owner.avatar_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-sm font-bold text-accent">{(owner.display_name || '?').charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Posted by</p>
+                  <p className="text-sm font-semibold text-foreground truncate">{owner.display_name || owner.username || 'Anonymous'}</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {/* Sticky bottom CTA */}
+      {!isOwner && (
+        <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border p-3 z-20">
+          <div className="max-w-lg mx-auto flex gap-2">
+            <Button className="flex-1 gap-2 h-12" onClick={() => { navigate('/student/chat-hub'); toast.info('Open Marketplace tab to message seller'); }}>
+              <MessageCircle className="w-4 h-4" /> Message in chat
+            </Button>
+            {!hideContact && listing.contact && (
+              <Button variant="outline" className="gap-2 h-12" onClick={() => window.open(`tel:${listing.contact}`)}>
+                <Phone className="w-4 h-4" /> Call
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ListingDetail;
