@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3, Megaphone } from 'lucide-react';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import OnboardingTour from '@/components/OnboardingTour';
+import StudentOnboarding from '@/components/student/StudentOnboarding';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -290,7 +291,21 @@ const StudentHome = () => {
         <div className="flex items-center justify-between max-w-5xl mx-auto">
           <div>
             <p className="text-xs text-muted-foreground">{greeting.text} {greeting.emoji}</p>
-            <h1 className="text-base font-bold text-foreground">{profile?.display_name || 'Student'} 👋</h1>
+            <h1 className="text-base font-bold text-foreground">
+              {(() => {
+                const goals = ((profile as any)?.goals || []) as string[];
+                const name = profile?.display_name || 'Student';
+                if (goals.length > 0) {
+                  const goalLabel: Record<string, string> = {
+                    jee: 'JEE', neet: 'NEET', upsc: 'UPSC',
+                    bank: 'Bank/SSC', boards: 'Board', study: 'study',
+                  };
+                  const g = goalLabel[goals[0]] || 'study';
+                  return <>Ready for your {g} grind, {name}? 🎯</>;
+                }
+                return <>{name} 👋</>;
+              })()}
+            </h1>
           </div>
           <div className="flex items-center gap-1">
             <div className="hidden md:flex items-center gap-1 mr-4">
@@ -627,61 +642,24 @@ const StudentHome = () => {
       <div className="h-4" />
       <StudyTimerDialog open={showTimer} onOpenChange={setShowTimer} />
 
-      {/* Multi-step Onboarding Dialog */}
-      <Dialog open={showOnboarding} onOpenChange={setShowOnboarding}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>
-              {onboardingStep === 1 ? '👋 Welcome! Tell us about yourself' : onboardingStep === 2 ? '🎓 Your Education' : '📍 Your Location'}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex gap-1 mb-2">
-            {[1, 2, 3].map(s => (
-              <div key={s} className={`h-1.5 flex-1 rounded-full transition-all ${s <= onboardingStep ? 'bg-accent' : 'bg-muted'}`} />
-            ))}
-          </div>
-          <p className="text-[10px] text-muted-foreground mb-2">Step {onboardingStep} of 3</p>
-
-          {onboardingStep === 1 && (
-            <div className="space-y-3">
-              <div><Label>Display Name</Label><Input placeholder="Your name" value={onboardingForm.display_name} onChange={e => setOnboardingForm({ ...onboardingForm, display_name: e.target.value })} className="mt-1" /></div>
-              <Button className="w-full" onClick={() => setOnboardingStep(2)}>Next →</Button>
-            </div>
-          )}
-          {onboardingStep === 2 && (
-            <div className="space-y-3">
-              <div><Label>Class / Category</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={onboardingForm.class_name} onChange={e => setOnboardingForm({ ...onboardingForm, class_name: e.target.value })} className="mt-1" /></div>
-              <div><Label>Course</Label><Input placeholder="e.g., Science, CSE, UPSC" value={onboardingForm.course} onChange={e => setOnboardingForm({ ...onboardingForm, course: e.target.value })} className="mt-1" /></div>
-              <div><Label>College / School</Label><Input placeholder="Your institution" value={onboardingForm.college_name} onChange={e => setOnboardingForm({ ...onboardingForm, college_name: e.target.value })} className="mt-1" /></div>
-              <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => setOnboardingStep(1)}>← Back</Button>
-                <Button className="flex-1" onClick={() => setOnboardingStep(3)}>Next →</Button>
-              </div>
-            </div>
-          )}
-          {onboardingStep === 3 && (
-            <div className="space-y-3">
-              <div><Label>City</Label><Input placeholder="Your city" value={onboardingForm.city} onChange={e => setOnboardingForm({ ...onboardingForm, city: e.target.value })} className="mt-1" /></div>
-              <div><Label>Pin Code</Label><Input placeholder="e.g., 110001" value={onboardingForm.pin_code} onChange={e => setOnboardingForm({ ...onboardingForm, pin_code: e.target.value })} className="mt-1" /></div>
-              <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => setOnboardingStep(2)}>← Back</Button>
-                <Button className="flex-1" onClick={saveOnboarding} disabled={saving}>{saving ? 'Saving...' : 'Complete ✓'}</Button>
-              </div>
-            </div>
-          )}
-          <button onClick={switchRole} className="text-[10px] text-muted-foreground hover:text-accent transition-colors text-center w-full mt-1">
-            Wrong account type? Switch to Admin
-          </button>
-        </DialogContent>
-      </Dialog>
+      {/* New 5-screen Student Onboarding */}
+      <StudentOnboarding
+        open={showOnboarding}
+        onComplete={() => {
+          setShowOnboarding(false);
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 1800);
+        }}
+        onSwitchRole={switchRole}
+      />
 
       {/* Success */}
       <Dialog open={showSuccess} onOpenChange={setShowSuccess}>
         <DialogContent className="max-w-xs text-center">
           <div className="flex flex-col items-center gap-3 py-4">
             <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center"><CheckCircle2 className="w-8 h-8 text-success" /></div>
-            <h2 className="text-lg font-bold text-foreground">Profile Completed!</h2>
-            <p className="text-sm text-muted-foreground">Your profile has been set up successfully</p>
+            <h2 className="text-lg font-bold text-foreground">You're all set! 🎉</h2>
+            <p className="text-sm text-muted-foreground">Let's find you a great study spot.</p>
           </div>
         </DialogContent>
       </Dialog>

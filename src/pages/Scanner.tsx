@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import AdminLayout from '@/components/AdminLayout';
+import CoachMark from '@/components/CoachMark';
 import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -196,6 +197,12 @@ const Scanner = () => {
           </Card>
         )}
       </div>
+      <CoachMark
+        id="scanner_intro"
+        title="Show this QR for 1-tap check-in"
+        text="Tap the Library Master QR card. Display it at your entrance — students scan it to mark attendance instantly."
+        position="bottom-right"
+      />
     </AdminLayout>
   );
 };

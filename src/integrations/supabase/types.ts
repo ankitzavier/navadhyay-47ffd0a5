@@ -647,6 +647,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          area: string | null
           avatar_url: string | null
           city: string | null
           class_name: string | null
@@ -654,6 +655,8 @@ export type Database = {
           course: string | null
           created_at: string
           display_name: string | null
+          education_level: string | null
+          goals: string[] | null
           id: string
           is_blocked: boolean | null
           onboarding_complete: boolean
@@ -664,9 +667,11 @@ export type Database = {
           updated_at: string
           user_id: string
           username: string | null
+          wants_growth_help: boolean
           weekly_study_goal: number | null
         }
         Insert: {
+          area?: string | null
           avatar_url?: string | null
           city?: string | null
           class_name?: string | null
@@ -674,6 +679,8 @@ export type Database = {
           course?: string | null
           created_at?: string
           display_name?: string | null
+          education_level?: string | null
+          goals?: string[] | null
           id?: string
           is_blocked?: boolean | null
           onboarding_complete?: boolean
@@ -684,9 +691,11 @@ export type Database = {
           updated_at?: string
           user_id: string
           username?: string | null
+          wants_growth_help?: boolean
           weekly_study_goal?: number | null
         }
         Update: {
+          area?: string | null
           avatar_url?: string | null
           city?: string | null
           class_name?: string | null
@@ -694,6 +703,8 @@ export type Database = {
           course?: string | null
           created_at?: string
           display_name?: string | null
+          education_level?: string | null
+          goals?: string[] | null
           id?: string
           is_blocked?: boolean | null
           onboarding_complete?: boolean
@@ -704,6 +715,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           username?: string | null
+          wants_growth_help?: boolean
           weekly_study_goal?: number | null
         }
         Relationships: []
