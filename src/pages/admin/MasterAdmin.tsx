@@ -18,6 +18,7 @@ import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
+  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
@@ -25,21 +26,24 @@ import { ListingFormDialog } from '@/components/ListingFormDialog';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'students' | 'admins' | 'coaching' | 'listings' | 'earn-apps' | 'reviews' | 'more';
+type TabKey = 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'earn-apps' | 'reviews' | 'settings' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'moderation', label: 'Moderation Queue', icon: ShieldAlert },
+  { key: 'admin-approvals', label: 'Admin Approvals', icon: UserCheck },
   { key: 'coaching', label: 'Coaching Centers', icon: Settings },
   { key: 'listings', label: 'Listings', icon: ClipboardList },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
   { key: 'reviews', label: 'Reviews', icon: MessageSquare },
+  { key: 'settings', label: 'Settings', icon: KeyRound },
 ];
 
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
-  { key: 'admins', label: 'Admins', icon: BookOpen },
-  { key: 'coaching', label: 'Coaching', icon: Settings },
+  { key: 'moderation', label: 'Mod', icon: ShieldAlert },
+  { key: 'admin-approvals', label: 'Approve', icon: UserCheck },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
 
