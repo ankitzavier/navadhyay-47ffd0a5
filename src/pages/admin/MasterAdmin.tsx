@@ -1153,6 +1153,253 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
 });
 CoachingList.displayName = 'CoachingList';
 
+/* ── Moderation Queue ── */
+const ModerationQueue = memo(({ search }: { search: string }) => {
+  const queryClient = useQueryClient();
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [declineFor, setDeclineFor] = useState<{ table: 'listings' | 'libraries'; id: string; ownerId: string; title: string } | null>(null);
+  const [reason, setReason] = useState('');
+
+  const { data: listings = [], isLoading: l1 } = useQuery({
+    queryKey: ['mod-listings', flaggedOnly],
+    queryFn: async () => {
+      let q = supabase.from('listings').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
+      const { data } = await q;
+      return (data || []).filter((x: any) => !flaggedOnly || x.flagged);
+    },
+  });
+  const { data: libraries = [], isLoading: l2 } = useQuery({
+    queryKey: ['mod-libraries', flaggedOnly],
+    queryFn: async () => {
+      const { data } = await supabase.from('libraries').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
+      return (data || []).filter((x: any) => !flaggedOnly || x.flagged);
+    },
+  });
+
+  const approve = useMutation({
+    mutationFn: async ({ table, id, ownerId, title }: { table: 'listings' | 'libraries'; id: string; ownerId: string; title: string }) => {
+      const { error } = await (supabase.from(table) as any).update({ approval_status: 'approved', flagged: false, rejection_reason: null }).eq('id', id);
+      if (error) throw error;
+      await supabase.from('notifications').insert({ user_id: ownerId, title: 'Listing approved ✅', message: `"${title}" is now live.`, type: 'success' });
+    },
+    onSuccess: () => {
+      toast.success('Approved');
+      queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+    },
+    onError: () => toast.error('Failed'),
+  });
+
+  const decline = useMutation({
+    mutationFn: async () => {
+      if (!declineFor || !reason.trim()) throw new Error('Pick a reason');
+      const { error } = await (supabase.from(declineFor.table) as any).update({ approval_status: 'rejected', rejection_reason: reason }).eq('id', declineFor.id);
+      if (error) throw error;
+      await supabase.from('notifications').insert({ user_id: declineFor.ownerId, title: 'Listing declined ❌', message: `"${declineFor.title}" was declined: ${reason}`, type: 'error' });
+    },
+    onSuccess: () => {
+      toast.success('Declined');
+      setDeclineFor(null); setReason('');
+      queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+    },
+    onError: (e: any) => toast.error(e.message || 'Failed'),
+  });
+
+  const items = [
+    ...listings.map((x: any) => ({ ...x, _table: 'listings' as const, _title: x.title, _owner: x.user_id, _img: x.image_url || x.image_urls?.[0] })),
+    ...libraries.map((x: any) => ({ ...x, _table: 'libraries' as const, _title: x.name, _owner: x.admin_id, _img: x.logo_url || x.images?.[0] })),
+  ].filter((x: any) => !search || x._title?.toLowerCase().includes(search.toLowerCase()));
+
+  if (l1 || l2) return <SkeletonList />;
+
+  const reasons = ['Illegal', '18+ / Adult', 'Alcohol', 'Drugs', 'Pornography', 'Spam', 'Other'];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant={flaggedOnly ? 'default' : 'outline'} className="h-7 text-xs gap-1" onClick={() => setFlaggedOnly(v => !v)}>
+          <Flag className="w-3 h-3" /> Flagged only
+        </Button>
+        <p className="text-xs text-muted-foreground">{items.length} pending</p>
+      </div>
+      {items.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">All clear ✨</p>}
+      {items.map((x: any) => (
+        <Card key={`${x._table}-${x.id}`} className={x.flagged ? 'border-destructive/40' : ''}>
+          <CardContent className="p-3 flex gap-3">
+            {x._img && <img src={x._img} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <Badge variant="outline" className="text-[10px]">{x._table === 'listings' ? x.type : x.business_type}</Badge>
+                {x.flagged && <Badge variant="destructive" className="text-[10px] gap-1"><Flag className="w-2.5 h-2.5" /> Flagged</Badge>}
+              </div>
+              <p className="font-semibold text-sm text-foreground truncate">{x._title}</p>
+              <p className="text-xs text-muted-foreground line-clamp-2">{x.description || x.about || '—'}</p>
+              {x.flag_reason && <p className="text-[10px] text-destructive mt-1">⚠️ {x.flag_reason}</p>}
+              <div className="flex gap-2 mt-2">
+                <Button size="sm" className="h-7 text-xs gap-1 bg-green-600 hover:bg-green-700" onClick={() => approve.mutate({ table: x._table, id: x.id, ownerId: x._owner, title: x._title })}>
+                  <CheckCircle className="w-3 h-3" /> Approve
+                </Button>
+                <Button size="sm" variant="destructive" className="h-7 text-xs gap-1" onClick={() => setDeclineFor({ table: x._table, id: x.id, ownerId: x._owner, title: x._title })}>
+                  <XIcon className="w-3 h-3" /> Decline
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+
+      <Dialog open={!!declineFor} onOpenChange={(o) => { if (!o) { setDeclineFor(null); setReason(''); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Decline listing</DialogTitle></DialogHeader>
+          <DialogDescription>Pick a reason — owner will be notified.</DialogDescription>
+          <div className="space-y-2">
+            {reasons.map(r => (
+              <button key={r} onClick={() => setReason(r)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${reason === r ? 'bg-accent/10 text-accent border border-accent' : 'bg-muted'}`}>
+                {r}
+              </button>
+            ))}
+            {reason === 'Other' && <Input placeholder="Type reason" value={reason === 'Other' ? '' : reason} onChange={(e) => setReason(e.target.value)} />}
+            <Button className="w-full" variant="destructive" onClick={() => decline.mutate()} disabled={!reason || decline.isPending}>
+              {decline.isPending ? 'Declining...' : 'Confirm decline'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+});
+ModerationQueue.displayName = 'ModerationQueue';
+
+/* ── Admin Approvals ── */
+const AdminApprovalsList = memo(({ search }: { search: string }) => {
+  const queryClient = useQueryClient();
+
+  const { data: pending = [], isLoading } = useQuery({
+    queryKey: ['admin-approvals'],
+    queryFn: async () => {
+      const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'admin');
+      if (!roles?.length) return [];
+      const ids = roles.map(r => r.user_id);
+      const { data: profiles } = await supabase.from('profiles').select('*').in('user_id', ids).eq('admin_status', 'pending');
+      return profiles || [];
+    },
+  });
+
+  const decide = useMutation({
+    mutationFn: async ({ userId, status, name }: { userId: string; status: 'approved' | 'rejected'; name: string }) => {
+      const { error } = await supabase.from('profiles').update({ admin_status: status } as any).eq('user_id', userId);
+      if (error) throw error;
+      await supabase.from('notifications').insert({
+        user_id: userId,
+        title: status === 'approved' ? 'Welcome aboard! 🎉' : 'Account declined',
+        message: status === 'approved' ? 'Your admin account is approved. You can now create listings.' : 'Your admin account was not approved. Contact support.',
+        type: status === 'approved' ? 'success' : 'error',
+      });
+    },
+    onSuccess: () => {
+      toast.success('Done');
+      queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+    },
+    onError: () => toast.error('Failed'),
+  });
+
+  const filtered = pending.filter((p: any) =>
+    !search || (p.display_name || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  if (isLoading) return <SkeletonList />;
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">{filtered.length} admin(s) waiting for approval</p>
+      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No pending admins ✨</p>}
+      {filtered.map((p: any) => (
+        <Card key={p.id}>
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
+              {(p.display_name || '?').charAt(0).toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-sm text-foreground truncate">{p.display_name || 'Unnamed'}</p>
+              <p className="text-xs text-muted-foreground truncate">@{p.username || '—'} · {p.city || 'No city'}</p>
+            </div>
+            <Button size="sm" className="h-8 text-xs gap-1 bg-green-600 hover:bg-green-700" onClick={() => decide.mutate({ userId: p.user_id, status: 'approved', name: p.display_name })}>
+              <CheckCircle className="w-3 h-3" /> Approve
+            </Button>
+            <Button size="sm" variant="destructive" className="h-8 text-xs gap-1" onClick={() => decide.mutate({ userId: p.user_id, status: 'rejected', name: p.display_name })}>
+              <XIcon className="w-3 h-3" />
+            </Button>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+});
+AdminApprovalsList.displayName = 'AdminApprovalsList';
+
+/* ── Settings Panel (access code) ── */
+const SettingsPanel = memo(() => {
+  const queryClient = useQueryClient();
+  const [code, setCode] = useState('');
+
+  const { data } = useQuery({
+    queryKey: ['app-settings'],
+    queryFn: async () => {
+      const { data } = await supabase.from('app_settings').select('*').limit(1).maybeSingle();
+      return data;
+    },
+  });
+
+  useEffect(() => { if (data?.admin_access_code) setCode(data.admin_access_code); }, [data]);
+
+  const save = useMutation({
+    mutationFn: async (newCode: string | null) => {
+      if (data?.id) {
+        const { error } = await supabase.from('app_settings').update({ admin_access_code: newCode } as any).eq('id', data.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('app_settings').insert({ admin_access_code: newCode } as any);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success('Saved');
+      queryClient.invalidateQueries({ queryKey: ['app-settings'] });
+    },
+    onError: () => toast.error('Failed to save'),
+  });
+
+  const rotate = () => {
+    const fresh = String(Math.floor(100000 + Math.random() * 900000));
+    setCode(fresh);
+    save.mutate(fresh);
+  };
+
+  return (
+    <div className="max-w-md space-y-4">
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-accent" />
+            <h3 className="text-sm font-semibold text-foreground">Admin Access Code</h3>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            New admins must enter this 6-digit code during signup to be auto-approved. Leave blank for manual approval only.
+          </p>
+          <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" className="font-mono tracking-widest text-center text-lg" />
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={() => save.mutate(code || null)} disabled={save.isPending}>Save</Button>
+            <Button variant="outline" onClick={rotate} disabled={save.isPending}>Rotate 🔄</Button>
+            <Button variant="ghost" className="text-destructive" onClick={() => { setCode(''); save.mutate(null); }} disabled={save.isPending}>Clear</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+});
+SettingsPanel.displayName = 'SettingsPanel';
+
 /* ── Skeleton ── */
 const SkeletonList = memo(() => (
   <div className="space-y-3">
