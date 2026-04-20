@@ -1,92 +1,91 @@
 
 
-## Onboarding v2 — Final Plan
+## Plan — Confetti finale + Student listing flow rebuild (privacy-first)
 
-Adds an **Address step** for students and expands Admin to **6 fun screens** with founder notes and growth offers. Heavy on emoji + Framer Motion micro-animations so it never feels boring.
-
----
-
-### Student onboarding — 5 screens
-
-```text
-1. Welcome 👋        2. You are? 🎓        3. Your goal 🎯
-   "Padhai ka          Class 10 / 12         JEE / NEET / UPSC
-    ek ghar."          College / Job         Bank / Just study
-   [Start →]           prep                  (pick 1–3)
-
-4. Where are you? 📍                  5. Founder note 💙
-   City • Pin code                       "Hi, I'm Ankit.
-   Local area / village                   Made this for you."
-   (helps find seats near you)           [Let's go →]
-```
-
-- **Screen 4 (NEW)**: City, pin code, local area / mohalla / village. Copy: *"Hum tumhe tumhare ilaake ki best library dikhayenge."* Pin → auto-suggests city.
-- Saves to `profile.city`, `profile.pin_code`, `profile.area`.
-- Skip allowed but with a soft nudge ("Without this we can't show nearby seats").
+Two things in this round:
+1. **Confetti burst** on the final "Let's go" button of student onboarding.
+2. **Rebuild the student "Create listing" flow** — make it short, fun, step-by-step (Amazon/Flipkart style), and add a **privacy toggle** so girls (and anyone) can hide their address/phone from public view.
 
 ---
 
-### Admin onboarding — 6 screens
-
-```text
-1. Welcome 🚀          2. What will you grow? 🏛️     3. Your place 📝
-   "Apni library/PG       Library / PG / Hostel /        Name + 1-line about
-    ko digital banao."    Coaching / School              ("Quiet AC hall, 50 seats")
-   [Start →]              (big tappable cards)
-
-4. Where is it? 📍     5. What do you offer? ✨       6. Founder note 💙
-   Pin → city auto       Facilities chips:               "Welcome to Navadhyay.
-   Area / locality       WiFi · AC · Mess ·              Need help growing?
-   Full address          Parking · Lockers …             We're 1 message away."
-                                                         [Open dashboard →]
-```
-
-- Each header sells the *why* (e.g., "Students search by pin code — let's get yours").
-- Screen 6 founder card has avatar + signed note + "Chat with founder" button (opens existing AdminChat with master).
-- Optional toggle on screen 6: *"Yes, help me grow — show me promo tools"* → flag `profile.wants_growth_help = true` (used later to surface tips on dashboard).
+### A. Confetti on onboarding finale 🎉
+- Install `canvas-confetti`.
+- In `src/components/student/StudentOnboarding.tsx`, when the user taps "Let's go →" on screen 5:
+  - Fire a 2-burst confetti (center + sides), 120 particles, brand colors (navy, gold, white).
+  - Then run the existing save + redirect flow.
+- Respect `prefers-reduced-motion` — skip confetti if user has it on.
 
 ---
 
-### Fun & engagement details
-- Framer Motion slide+fade between screens.
-- Big emoji per screen, confetti burst on screen 6 finish.
-- Progress dots at top (●●●○○ style), step label below.
-- Skip on every screen except 1 and final.
-- Micro-copy in Hinglish where it fits ("Chalo shuru karte hain ✨").
+### B. Student "Create Listing" — new step-by-step flow
+
+**Why change**: current single long form (`CreateListing.tsx`) scares students off. We'll break it into 4 short "wizard" steps with a progress bar, big tappable choices, and inline guidance — like Flipkart/OLX listing flow.
+
+**New file**: `src/pages/student/CreateListingWizard.tsx` (replaces current `CreateListing.tsx` route).
+
+**Step 1 — What are you listing? 🛍️** (no typing)
+Big icon cards, single tap:
+- 📚 Book / Notes
+- 🪑 Room / Roommate
+- 🎓 Tuition / Service
+- 🤝 Find study partner
+
+**Step 2 — Quick details ✍️**
+Just 3 fields visible at once:
+- Title (placeholder examples per category)
+- Price (₹) — optional, with "Free" toggle
+- Short description (1 line)
+
+**Step 3 — Photo & location 📍**
+- Optional photo upload (skippable)
+- City + Pin code + Area
+- **Privacy toggle (NEW, on by default for safety)**:
+  - 🔒 "Hide my exact address — only show area & pin code publicly"
+  - 🔒 "Hide my phone number — buyers must message me in chat first"
+  - Friendly note: *"Tumhari safety first. Interested log tumhe app ke andar message karenge — phir tum decide karo kya share karna hai."*
+
+**Step 4 — Review & post ✅**
+- Preview card exactly as it will appear publicly (with masked address/phone if toggles on).
+- Big "Post listing 🚀" button → confetti burst → redirect to `/student/listings`.
+
+**Wizard polish**:
+- Progress dots at top (●●●○).
+- Back arrow on every step.
+- Framer Motion slide between steps.
+- "Save & exit" available after step 2 (saves as draft).
 
 ---
 
-### Just-in-time hints (unchanged from earlier)
-- First Members visit: "Tap + to add your first student"
-- First Scanner visit: "Show this QR for 1-tap check-in"
-- First Discover visit: "Type your pin code to find seats near you"
-- Stored per-key in `localStorage` (`hint_<id>_seen`).
+### C. Privacy in the data layer
+
+- Add 2 columns to `listings`:
+  - `hide_address boolean default true`
+  - `hide_contact boolean default true`
+- Update student-facing listing card components (`StudentListings.tsx`, `LibraryDetail.tsx` if it shows peer listings) to:
+  - If `hide_address` → show only `city · area · pin_code`, hide full street address.
+  - If `hide_contact` → hide phone, show "Message in chat" button instead (uses existing chat hub).
+- Owner of the listing always sees full data.
+- Admins (via MasterAdmin) always see full data for moderation — explain in helper text on toggle.
 
 ---
 
-### Personalization payoff
-- Home greeting uses goal: *"Ready for your UPSC grind, Ankit?"*
-- Home library list filters by `profile.pin_code` first, then `goals[]` tags.
-- Earn section reorders to put goal-relevant apps on top.
-
----
-
-### Files
+### D. Files
 
 | File | Change |
 |---|---|
-| `src/components/student/StudentOnboarding.tsx` (new) | 5-screen flow with new Address step |
-| `src/pages/Onboarding.tsx` | Restructure into 6 outcome-first screens, founder note + growth toggle |
-| `src/pages/student/StudentHome.tsx` | Trigger StudentOnboarding when `onboarding_complete` is false; personalized greeting |
-| `src/components/CoachMark.tsx` (new) | Reusable just-in-time tooltip with localStorage gating |
-| `src/pages/Members.tsx`, `src/pages/Scanner.tsx`, `src/pages/student/StudentSearch.tsx` | Drop in `<CoachMark>` |
-| Migration | Add `profiles.education_level text`, `profiles.goals text[]`, `profiles.area text`, `profiles.wants_growth_help boolean default false` (city, pin_code already exist) |
-| `src/contexts/AuthContext.tsx` | Add new fields to Profile type |
+| `package.json` | Add `canvas-confetti` + types |
+| `src/components/student/StudentOnboarding.tsx` | Fire confetti before final save |
+| `src/pages/student/CreateListingWizard.tsx` (new) | 4-step wizard with privacy toggles |
+| `src/App.tsx` | Point `/student/create-listing` route to new wizard, remove old import |
+| `src/pages/student/CreateListing.tsx` | Delete (replaced) |
+| `src/pages/student/StudentListings.tsx` | Respect `hide_address` / `hide_contact` when rendering cards |
+| Migration | Add `hide_address`, `hide_contact` boolean columns to `listings`, default true |
 
 ---
 
-### Out of scope
-- Video founder note (text + avatar only)
-- A/B testing / analytics on onboarding funnel
-- Auto-detect city from GPS (manual entry only this round)
+### Out of scope (next round if you want)
+- Edit-listing wizard (this round = create only; edit still uses old form).
+- In-app "report listing" button for safety.
+- Auto-blur faces in uploaded photos.
+- Saved drafts list page.
 
