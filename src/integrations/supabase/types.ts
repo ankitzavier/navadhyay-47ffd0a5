@@ -405,6 +405,8 @@ export type Database = {
           description: string | null
           facilities: string[] | null
           google_review_link: string | null
+          hide_address: boolean
+          hide_contact: boolean
           id: string
           image_url: string | null
           pin_code: string | null
@@ -424,6 +426,8 @@ export type Database = {
           description?: string | null
           facilities?: string[] | null
           google_review_link?: string | null
+          hide_address?: boolean
+          hide_contact?: boolean
           id?: string
           image_url?: string | null
           pin_code?: string | null
@@ -443,6 +447,8 @@ export type Database = {
           description?: string | null
           facilities?: string[] | null
           google_review_link?: string | null
+          hide_address?: boolean
+          hide_contact?: boolean
           id?: string
           image_url?: string | null
           pin_code?: string | null
