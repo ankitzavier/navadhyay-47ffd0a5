@@ -62,6 +62,17 @@ const MasterAdmin = () => {
     localStorage.setItem('master_sidebar_open', String(sidebarOpen));
   }, [sidebarOpen]);
 
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [formType, setFormType] = useState<ListingPickerType | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+
+  // Esc closes sidebar on desktop
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && sidebarOpen && !isMobile) setSidebarOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen, isMobile]);
+
   if (!user || user.email !== MASTER_EMAIL) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -85,10 +96,6 @@ const MasterAdmin = () => {
       setMoreOpen(false);
     }
   };
-
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [formType, setFormType] = useState<ListingPickerType | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
 
   const renderContent = () => {
     switch (activeTab) {
