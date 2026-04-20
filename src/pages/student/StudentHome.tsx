@@ -141,7 +141,7 @@ const StudentHome = () => {
   const { data: nearbyLibraries } = useQuery({
     queryKey: ['nearby-libraries', userCity],
     queryFn: async () => {
-      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate').ilike('address', `%${userCity}%`).limit(3);
+      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate').eq('approval_status', 'approved').ilike('address', `%${userCity}%`).limit(3);
       return data || [];
     },
     enabled: !!userCity,

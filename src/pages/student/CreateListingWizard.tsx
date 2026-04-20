@@ -20,6 +20,7 @@ const CATEGORIES: Category[] = [
   { value: 'notes_books', label: 'Book / Notes', emoji: '📚', placeholder: 'e.g. Class 12 Physics NCERT (good condition)' },
   { value: 'room_rent', label: 'Room / Roommate', emoji: '🪑', placeholder: 'e.g. 1 seat in 2BHK near campus' },
   { value: 'home_tuition', label: 'Tuition / Service', emoji: '🎓', placeholder: 'e.g. Maths home tuition (10th–12th)' },
+  { value: 'coaching', label: 'Coaching Center', emoji: '🏫', placeholder: 'e.g. JEE coaching — small batch, weekend tests' },
   { value: 'find_partner', label: 'Find study partner', emoji: '🤝', placeholder: 'e.g. UPSC partner — daily 6 hr at library' },
 ];
 
@@ -109,7 +110,7 @@ const CreateListingWizard = () => {
       <div className="text-5xl mb-2">🛍️</div>
       <h2 className="text-xl font-bold text-foreground">What are you listing?</h2>
       <p className="text-xs text-muted-foreground mb-4">Tap one — we'll keep it short.</p>
-      <div className="grid grid-cols-2 gap-3 flex-1">
+      <div className="grid grid-cols-2 gap-3">
         {CATEGORIES.map((c) => {
           const active = form.type === c.value;
           return (
