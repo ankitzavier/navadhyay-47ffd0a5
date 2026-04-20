@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
+import CoachMark from '@/components/CoachMark';
 import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft, BookOpen, GraduationCap, FileText, CreditCard, Copy, Camera, IndianRupee, IdCard } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
@@ -326,6 +327,13 @@ const Members = () => {
           className="fixed bottom-20 right-4 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center md:hidden z-40 hover:shadow-xl transition-shadow">
           <UserPlus className="w-6 h-6" />
         </button>
+
+        <CoachMark
+          id="members_add_first"
+          title="Add your first student"
+          text="Tap the + button to register a new student. They'll get a unique code and QR for check-in."
+          position="bottom-right"
+        />
 
         <Dialog open={!!qrMember} onOpenChange={() => setQrMember(null)}>
           <DialogContent className="max-w-xs">

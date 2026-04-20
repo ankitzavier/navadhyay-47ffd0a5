@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import CoachMark from '@/components/CoachMark';
 import UsernameLabel from '@/components/UsernameLabel';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
