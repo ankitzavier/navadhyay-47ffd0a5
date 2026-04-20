@@ -13,6 +13,10 @@ interface Profile {
   college_name?: string | null;
   city?: string | null;
   pin_code?: string | null;
+  area?: string | null;
+  education_level?: string | null;
+  goals?: string[] | null;
+  wants_growth_help?: boolean | null;
   is_blocked?: boolean;
   onboarding_complete?: boolean;
   referral_code?: string | null;
@@ -78,7 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const [rolesRes, profileRes] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', userId),
-        supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
+        supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, area, education_level, goals, wants_growth_help, referral_code, referred_by, referral_count, is_blocked, onboarding_complete').eq('user_id', userId).maybeSingle(),
       ]);
 
       const nextAvailableRoles = (rolesRes.data || [])
