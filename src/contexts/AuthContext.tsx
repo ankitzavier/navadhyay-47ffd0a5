@@ -112,7 +112,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem('navadhyay_active_role');
       }
 
-      setProfile(profileRes.data || null);
+      setProfile((profileRes.data as any) || null);
 
       // Process referral code if present
       const referralCode = localStorage.getItem('navadhyay_referral');
