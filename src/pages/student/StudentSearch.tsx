@@ -615,6 +615,12 @@ const StudentSearch = () => {
 
       <FloatingChatButton />
       <StudentBottomNav />
+      <CoachMark
+        id="discover_pin_intro"
+        title="Find seats near you"
+        text="Type your pin code or area to discover libraries, PGs and hostels in your locality."
+        position="bottom-right"
+      />
     </div>
   );
 };
