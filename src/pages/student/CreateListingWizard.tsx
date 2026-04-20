@@ -228,21 +228,30 @@ const CreateListingWizard = () => {
       <h2 className="text-xl font-bold text-foreground">Photo & location</h2>
       <p className="text-xs text-muted-foreground mb-4">Photo helps you sell 3× faster. Skip if you want.</p>
 
-      {/* Photo */}
-      <div className="mb-4">
-        {form.image_url ? (
-          <div className="relative">
-            <img src={form.image_url} alt="" className="w-full h-36 object-cover rounded-xl" />
-            <button onClick={() => update('image_url', '')} className="absolute top-2 right-2 p-1.5 bg-background/80 rounded-full">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <label className="flex flex-col items-center gap-1 p-5 border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-muted/50">
-            {uploading ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : <Upload className="w-5 h-5 text-muted-foreground" />}
-            <span className="text-xs text-muted-foreground">{uploading ? 'Uploading...' : 'Tap to add a photo (optional)'}</span>
-            <input type="file" accept="image/*" className="hidden" onChange={handleImage} disabled={uploading} />
-          </label>
+      {/* Photos — up to 3 */}
+      <div className="mb-3">
+        <div className="grid grid-cols-3 gap-2">
+          {form.image_urls.map((url, idx) => (
+            <div key={idx} className="relative aspect-square">
+              <img src={url} alt="" className="w-full h-full object-cover rounded-xl" />
+              <button onClick={() => removePhoto(idx)} className="absolute top-1 right-1 p-1 bg-background/90 rounded-full shadow">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          {form.image_urls.length < 3 && (
+            <label className="aspect-square flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-muted/50">
+              {uploading ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : <Upload className="w-5 h-5 text-muted-foreground" />}
+              <span className="text-[10px] text-muted-foreground text-center px-1">{uploading ? '...' : 'Add photo'}</span>
+              <input type="file" accept="image/*" multiple className="hidden" onChange={handleImage} disabled={uploading} />
+            </label>
+          )}
+        </div>
+        {form.image_urls[0] && (
+          <Button type="button" variant="outline" size="sm" className="w-full mt-2 gap-2 text-xs" onClick={aiAutofill} disabled={aiLoading}>
+            {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-accent" />}
+            {aiLoading ? 'AI dekh raha hai...' : 'Auto-fill title & description from photo'}
+          </Button>
         )}
       </div>
 
@@ -330,8 +339,8 @@ const CreateListingWizard = () => {
 
       <Card className="border shadow-sm flex-1">
         <CardContent className="p-4">
-          {form.image_url && (
-            <img src={form.image_url} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />
+          {form.image_urls[0] && (
+            <img src={form.image_urls[0]} alt="" className="w-full h-32 object-cover rounded-xl mb-3" />
           )}
           <Badge variant="secondary" className="text-[10px] mb-1">{cat?.emoji} {cat?.label}</Badge>
           <h3 className="font-semibold text-foreground">{form.title || 'Untitled'}</h3>
