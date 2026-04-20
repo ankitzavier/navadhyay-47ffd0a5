@@ -35,7 +35,7 @@ const StudentMore = React.lazy(() => import("./pages/student/StudentMore"));
 const LibraryDetail = React.lazy(() => import("./pages/student/LibraryDetail"));
 const StudentScanner = React.lazy(() => import("./pages/student/StudentScanner"));
 const StudentListings = React.lazy(() => import("./pages/student/StudentListings"));
-const CreateListing = React.lazy(() => import("./pages/student/CreateListing"));
+const CreateListing = React.lazy(() => import("./pages/student/CreateListingWizard"));
 const StudentChat = React.lazy(() => import("./pages/student/StudentChat"));
 const Leaderboard = React.lazy(() => import("./pages/student/Leaderboard"));
 const StaffManagement = React.lazy(() => import("./pages/StaffManagement"));

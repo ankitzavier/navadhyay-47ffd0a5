@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowRight, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { burstConfetti } from '@/lib/confetti';
 
 interface Props {
   open: boolean;
@@ -71,6 +72,7 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
 
   const finish = async () => {
     if (!user) return;
+    burstConfetti();
     setSaving(true);
     const { error } = await supabase
       .from('profiles')
