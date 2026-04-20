@@ -36,7 +36,7 @@ const screenAnim = {
   initial: { opacity: 0, x: 24 },
   animate: { opacity: 1, x: 0 },
   exit: { opacity: 0, x: -24 },
-  transition: { type: 'spring', stiffness: 260, damping: 26 },
+  transition: { type: 'spring' as const, stiffness: 260, damping: 26 },
 };
 
 const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
