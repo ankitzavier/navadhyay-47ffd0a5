@@ -17,6 +17,7 @@ import { format, subDays, isToday, parseISO } from 'date-fns';
 // Full-page layout, no bottom nav
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { motion } from 'framer-motion';
+import PlantTimer from '@/components/student/PlantTimer';
 
 const StudyTracker = () => {
   const { user, profile } = useAuth();
