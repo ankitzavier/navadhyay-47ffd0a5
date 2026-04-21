@@ -719,6 +719,7 @@ export type Database = {
           referral_code: string | null
           referral_count: number | null
           referred_by: string | null
+          study_sessions: number
           updated_at: string
           user_id: string
           username: string | null
@@ -744,6 +745,7 @@ export type Database = {
           referral_code?: string | null
           referral_count?: number | null
           referred_by?: string | null
+          study_sessions?: number
           updated_at?: string
           user_id: string
           username?: string | null
@@ -769,6 +771,7 @@ export type Database = {
           referral_code?: string | null
           referral_count?: number | null
           referred_by?: string | null
+          study_sessions?: number
           updated_at?: string
           user_id?: string
           username?: string | null
