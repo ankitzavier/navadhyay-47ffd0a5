@@ -668,6 +668,7 @@ const StudentHome = () => {
 
       <StudentBottomNav />
     </div>
+    </StudentDesktopShell>
   );
 };
 
