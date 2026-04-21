@@ -1,4 +1,4 @@
-// AI helper that generates a listing title + description + suggested category from a photo URL.
+// AI helper that generates a listing title + description + suggested category + price hint + tags + safety check from a photo URL.
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -26,12 +26,12 @@ Deno.serve(async (req) => {
         messages: [
           {
             role: 'system',
-            content: 'You help Indian students list items for sale on a peer-to-peer marketplace. Look at the photo and produce a short, honest, friendly listing in plain English (no hype). Categories: notes_books, room_rent, home_tuition, coaching, find_partner.',
+            content: 'You help Indian students list items for sale on a peer-to-peer marketplace. Look at the photo and produce a short, honest, friendly listing in plain English (no hype). Categories: notes_books, room_rent, home_tuition, coaching, find_partner. Also flag the photo as unsafe if it shows: weapons/guns, drugs/syringes, alcohol/cigarettes, nudity/adult content, gore, or anything illegal in India.',
           },
           {
             role: 'user',
             content: [
-              { type: 'text', text: 'Generate a listing for this item. Keep title under 60 chars. Description 1-2 short sentences (under 160 chars).' },
+              { type: 'text', text: 'Generate a listing for this item. Title under 60 chars. Description 1-2 short sentences (under 160 chars). Suggest a fair INR price if it is a clearly priced object (book, calculator, gadget) — otherwise null. 2-3 short tags. And mark is_unsafe true with reason if the photo violates safety rules.' },
               { type: 'image_url', image_url: { url: image_url } },
             ],
           },
@@ -51,8 +51,12 @@ Deno.serve(async (req) => {
                     type: 'string',
                     enum: ['notes_books', 'room_rent', 'home_tuition', 'coaching', 'find_partner'],
                   },
+                  price_hint: { type: ['number', 'null'], description: 'Rough fair price in INR, or null if not applicable' },
+                  tags: { type: 'array', items: { type: 'string' }, description: '2-3 short tags' },
+                  is_unsafe: { type: 'boolean', description: 'True if photo shows weapons, drugs, alcohol, adult content, or anything illegal' },
+                  unsafe_reason: { type: ['string', 'null'], description: 'Short reason if unsafe, else null' },
                 },
-                required: ['title', 'description', 'suggested_category'],
+                required: ['title', 'description', 'suggested_category', 'is_unsafe'],
                 additionalProperties: false,
               },
             },
@@ -75,13 +79,13 @@ Deno.serve(async (req) => {
 
     const data = await resp.json();
     const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
-    let parsed: { title?: string; description?: string; suggested_category?: string } = {};
+    let parsed: { title?: string; description?: string; suggested_category?: string; price_hint?: number | null; tags?: string[]; is_unsafe?: boolean; unsafe_reason?: string | null } = {};
     if (toolCall?.function?.arguments) {
       try { parsed = JSON.parse(toolCall.function.arguments); } catch { /* ignore */ }
     }
     if (!parsed.title) {
       const fallback = data?.choices?.[0]?.message?.content || '';
-      parsed = { title: fallback.slice(0, 60), description: fallback.slice(0, 160), suggested_category: 'notes_books' };
+      parsed = { title: fallback.slice(0, 60), description: fallback.slice(0, 160), suggested_category: 'notes_books', is_unsafe: false };
     }
 
     return new Response(JSON.stringify(parsed), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
