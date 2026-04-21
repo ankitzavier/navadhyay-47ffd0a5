@@ -50,6 +50,7 @@ const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
 const MasterAdmin = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
@@ -65,6 +66,35 @@ const MasterAdmin = () => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [formType, setFormType] = useState<ListingPickerType | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+
+  // Live pending admin requests count — drives the red badge on the sidebar
+  const { data: pendingAdminCount = 0 } = useQuery({
+    queryKey: ['pending-admin-count'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('admin_status', 'pending');
+      return count || 0;
+    },
+  });
+
+  // Realtime: any profile change on admin_status invalidates the badge + the list
+  useEffect(() => {
+    const channel = supabase
+      .channel('master-admin-requests')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   // Esc closes sidebar on desktop
   useEffect(() => {
