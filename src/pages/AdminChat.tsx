@@ -64,7 +64,7 @@ const AdminChat = () => {
 
   return (
     <AdminLayout title="Messages">
-      <ChatTabBar tabs={tabs} active={activeTab} onChange={setActiveTab} />
+      <ChatTabBar<Tab> tabs={tabs} active={activeTab} onChange={setActiveTab} />
       <div className="max-w-2xl mx-auto w-full px-4 py-4">
         {activeTab === 'library' && <LibraryChat />}
         {activeTab === 'hub' && <BroadcastHub />}
