@@ -46,7 +46,7 @@ const StudentProfile = () => {
     });
   }, [profile]);
 
-  // Live username uniqueness check
+  // Live username uniqueness check (exact match, debounced)
   useEffect(() => {
     const handle = editForm.username.replace(/^@/, '').trim().toLowerCase();
     const current = ((profile as any)?.username || '').toLowerCase();
@@ -55,9 +55,14 @@ const StudentProfile = () => {
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
     setUsernameStatus('checking');
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('profiles').select('user_id').ilike('username', handle).maybeSingle();
+      // Exact-match lookup — column is stored lowercased on save
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', handle)
+        .maybeSingle();
       setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
-    }, 400);
+    }, 300);
     return () => clearTimeout(t);
   }, [editForm.username, profile, user]);
 
@@ -105,10 +110,14 @@ const StudentProfile = () => {
       return;
     }
     setSaving(true);
-    // Check uniqueness if changed
+    // Check uniqueness if changed (exact match)
     const currentUsername = ((profile as any)?.username || '').toLowerCase();
     if (cleanUsername && cleanUsername !== currentUsername) {
-      const { data: existing } = await supabase.from('profiles').select('user_id').ilike('username', cleanUsername).maybeSingle();
+      const { data: existing } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', cleanUsername)
+        .maybeSingle();
       if (existing && existing.user_id !== user.id) {
         setSaving(false);
         toast.error('Username already taken');
@@ -230,9 +239,21 @@ const StudentProfile = () => {
           <div className="flex gap-3 mt-6">
             {editStep > 1 && <Button variant="outline" className="flex-1 h-12" onClick={() => setEditStep(editStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>}
             {editStep < 3 ? (
-              <Button className="flex-1 h-12" onClick={() => setEditStep(editStep + 1)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              <Button
+                className="flex-1 h-12"
+                onClick={() => setEditStep(editStep + 1)}
+                disabled={editStep === 1 && (usernameStatus === 'checking' || usernameStatus === 'taken' || usernameStatus === 'invalid')}
+              >
+                Next <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
             ) : (
-              <Button className="flex-1 h-12" onClick={saveProfile} disabled={saving}>{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}</Button>
+              <Button
+                className="flex-1 h-12"
+                onClick={saveProfile}
+                disabled={saving || usernameStatus === 'checking' || usernameStatus === 'taken' || usernameStatus === 'invalid'}
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
+              </Button>
             )}
           </div>
         </div>
