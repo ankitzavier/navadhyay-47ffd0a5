@@ -176,6 +176,9 @@ const StudyTracker = () => {
           </CardContent>
         </Card>
 
+        {/* 2-Hour Plant Timer */}
+        <PlantTimer />
+
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Card className="border-accent/20">
