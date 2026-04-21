@@ -41,10 +41,10 @@ const StudentDesktopShell = ({ children, hideLeftRail }: Props) => {
 
   return (
     <>
-      {/* Mobile: pass children straight through, no shell */}
-      <div className="lg:hidden">{children}</div>
+      {/* Mobile: pass children straight through, no shell — page keeps own header + bottom nav */}
+      <div className="lg:hidden contents">{children}</div>
 
-      {/* Desktop: 3-column shell */}
+      {/* Desktop: 3-column shell — children render once here, page's own bottom nav is hidden via `lg:hidden` inside StudentBottomNav */}
       <div className="hidden lg:block min-h-screen bg-background">
         <div className="max-w-[1400px] mx-auto grid grid-cols-[240px_minmax(0,1fr)_300px] gap-6 px-6 py-6">
           {/* LEFT RAIL */}
