@@ -647,6 +647,7 @@ const StudentSearch = () => {
         position="bottom-right"
       />
     </div>
+    </StudentDesktopShell>
   );
 };
 
