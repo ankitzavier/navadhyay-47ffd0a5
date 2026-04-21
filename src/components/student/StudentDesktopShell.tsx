@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Home, Search, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/student/home" },
@@ -33,20 +34,19 @@ const StudentDesktopShell = ({ children, hideLeftRail }: Props) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile } = useAuth();
+  const isMobile = useIsMobile();
   const tip = TIPS[new Date().getDate() % TIPS.length];
 
   const isActive = (path: string) =>
     location.pathname === path ||
     (path !== "/student/home" && location.pathname.startsWith(path));
 
-  return (
-    <>
-      {/* Mobile: pass children straight through, no shell — page keeps own header + bottom nav */}
-      <div className="lg:hidden contents">{children}</div>
+  // Mobile: render children once directly — page keeps its own header + bottom nav. No double-wrap.
+  if (isMobile) return <>{children}</>;
 
-      {/* Desktop: 3-column shell — children render once here, page's own bottom nav is hidden via `lg:hidden` inside StudentBottomNav */}
-      <div className="hidden lg:block min-h-screen bg-background">
-        <div className="max-w-[1400px] mx-auto grid grid-cols-[240px_minmax(0,1fr)_300px] gap-6 px-6 py-6">
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-[1400px] mx-auto grid grid-cols-[240px_minmax(0,1fr)_300px] gap-6 px-6 py-6">
           {/* LEFT RAIL */}
           {!hideLeftRail && (
             <aside className="sticky top-6 self-start space-y-1">
