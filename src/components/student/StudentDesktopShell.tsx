@@ -162,7 +162,6 @@ const StudentDesktopShell = ({ children, hideLeftRail }: Props) => {
           </aside>
         </div>
       </div>
-    </>
   );
 };
 
