@@ -65,9 +65,7 @@ const MasterAdmin = () => {
     localStorage.setItem('master_sidebar_open', String(sidebarOpen));
   }, [sidebarOpen]);
 
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [formType, setFormType] = useState<ListingPickerType | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   // Live pending admin requests count — drives the red badge on the sidebar
   const { data: pendingAdminCount = 0 } = useQuery({
@@ -198,7 +196,7 @@ const MasterAdmin = () => {
 
           {/* Quick actions */}
           <div className="p-3 space-y-1 border-t border-border">
-            <Button variant="default" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setPickerOpen(true)}>
+            <Button variant="default" size="sm" className="w-full justify-start gap-2 text-xs" onClick={() => setWizardOpen(true)}>
               <Plus className="w-3.5 h-3.5" /> Add Listing
             </Button>
             <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-xs" onClick={shareInvite}>
