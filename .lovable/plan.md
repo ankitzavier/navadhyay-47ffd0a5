@@ -1,115 +1,80 @@
 
 
-## Plan — Performance, desktop polish, admin UX overhaul & privacy guards
+## Plan — Bug fixes + Feedback + Profile/Onboarding parity + Admin Chat parity
 
-Five fixes this round. All driven by what you flagged: app feels slow on open, role switching feels heavy, desktop looks confusing, admin "Add Student" form is boring & too tall on mobile, and listings need stronger privacy + master-only categories.
-
----
-
-### A. Speed up app open (offline-first feel) ⚡
-
-Right now every page hits the network before showing anything → feels laggy.
-
-- **React Query everywhere** with `staleTime: 5min` + `gcTime: 30min` so revisiting a page shows instant cached data.
-- **Service worker (PWA)**: precache the app shell + all `/student/*` and `/admin/*` JS chunks. Already a manifest.json exists — add a `vite-plugin-pwa` setup so once installed/visited, the app opens **without network**, then revalidates in background.
-- **Local-first cache for lists**: persist React Query cache to `localStorage` (via `@tanstack/query-sync-storage-persister`) for: listings, libraries, students list, members list, notifications. User sees old data immediately → fresh data swaps in when network returns.
-- **One-time role pick is sticky**: already stored in `navadhyay_active_role` localStorage. Add a check in `App.tsx` so on app open, if role is set + session is valid → skip the role picker screen entirely and go straight to home.
-- **Lazy-load heavy routes**: `MasterAdmin`, `Analytics`, `StudyTracker`, `CreateListingWizard` → `React.lazy()` with skeleton fallback. Cuts initial bundle.
+Six concrete fixes from your message:
 
 ---
 
-### B. Desktop UI revamp (3-column layout) 🖥️
-
-Current student desktop view is just the mobile UI stretched — confusing. New layout when `width >= 1024px`:
-
-```text
-┌──────────────────────────────────────────────────────────┐
-│  Header: logo · global search · 🔔 · avatar              │
-├───────────┬──────────────────────────┬────────────────────┤
-│ LEFT 240px│ MIDDLE  (max 720px)      │ RIGHT 280px        │
-│           │                          │                    │
-│ • Home    │  Active page content     │ "Quick links"      │
-│ • Discover│  (Home / Discover / etc.)│  • Earn money      │
-│ • Scanner │                          │  • Leaderboard     │
-│ • My Hub  │                          │  • Invite friends  │
-│ • More    │                          │  • Reddit / blog   │
-│ • Profile │                          │  • Tips of the day │
-│           │                          │                    │
-│ + Create  │                          │                    │
-│   listing │                          │                    │
-└───────────┴──────────────────────────┴────────────────────┘
-```
-
-- Reuses existing `BottomNav` items as left rail (icons + labels, active state highlighted).
-- Right rail = static "extras" panel (motivational tip, top earner app, leaderboard top 3, invite link, link to community/Reddit).
-- Mobile (`<1024px`) **unchanged** — bottom nav + single column stays.
-- Same shell wraps every student page → consistent.
-
-New file: `src/components/student/StudentDesktopShell.tsx`. Wrap `StudentHome`, `StudentSearch`, `Explore`, `More`, `StudentProfile`, `StudentChatHub` with it.
+### 1. FAQ page builds & loads cleanly 📖
+- The duplicate FAQ exists in two places (`student/FAQ.tsx` + `student/HelpSupport.tsx`) with different links from More menu — one path lands on a stale page. Consolidate:
+  - `HelpSupport.tsx` becomes the single FAQ + Contact page. `FAQ.tsx` re-exports it (so any old `/student/faq` link still works).
+  - Verify route is wired in `App.tsx` and the link in `StudentMore.tsx` works.
 
 ---
 
-### C. Admin "Add Student" form — Swiggy-smooth 📝
+### 2. Add a Feedback section in More 💬
+- New page `src/pages/student/Feedback.tsx`:
+  - Single screen: 1-5 star rating + "What can we do better?" textarea + optional category dropdown (Bug / Idea / Praise / Other).
+  - Submits as a row into `community_messages` with `type='feedback'` (table & RLS already allow user inserts) + a notification to master admin (`ankitzavier@gmail.com`'s user_id) so they see it instantly.
+- New route `/student/feedback` in `App.tsx`.
+- Add a **"Feedback"** card in `StudentMore.tsx` Support section (above Help & Support).
+- Same feedback link surfaced on `StudentProfile.tsx` Support area (right under Help & Support row).
 
-`Students.tsx` add-student form is one big boring scroll. Refactor into a **3-step bottom-sheet wizard** (mobile) / **modal stepper** (desktop) inside the existing dialog:
+---
 
-| Step | Fields |
+### 3. Real-time username availability + parity with onboarding 🔁
+- `StudentProfile.tsx` already has live username check (`usernameStatus`), but it sometimes feels stale because the lookup uses `.ilike(handle)` without escaping wildcards. Fix:
+  - Use `.eq('username', handle)` (column already lowercased on save) for an exact match, debounce 300ms, and disable the **Save** button while `usernameStatus === 'taken' | 'invalid' | 'checking'`.
+  - Show the live status chip (✓ / ✗ / Checking…) right under the input — already partly there, polish copy.
+- **Edit-profile structure now mirrors student onboarding** (3 steps: Personal → Education → Address). Same field labels, same icons, same step copy as `Onboarding.tsx`'s student flow so users feel "déjà vu" instead of "different form".
+- The profile **read-only view** already shows Class / Course / College / City / Pin — confirmed correct order. We'll just make sure the Edit dialog only shows those exact fields (no extras), and after save the cards refresh immediately via `refreshProfile()` (already wired).
+
+---
+
+### 4. Admin approval flow renamed & surfaced live 🛡️
+- The DB already has `profiles.admin_status` ('pending' | 'approved' | 'rejected') and `MasterAdmin.tsx` has an **"Admin Approvals"** sidebar item that lists pending admins and approves them in real time. We'll:
+  - Rename the sidebar label from "Admin Approvals" → **"Admin Requests"** (clearer Hindi-friendly term).
+  - Add a small **red dot + count badge** on the sidebar item when `pending_count > 0` (driven by an existing query), so master admin sees new requests instantly.
+  - Subscribe to `postgres_changes` on `profiles` table filtered to `admin_status=pending` so the list + badge update live without refresh.
+  - On approve/reject, the existing notification insert stays — admin gets notified instantly and is unblocked from `/admin/pending`.
+
+---
+
+### 5. Admin Chat UI = Student Chat Hub UI (4 tabs) 💬
+Currently `AdminChat.tsx` has only 2 tabs (General / Broadcast). Refactor to mirror `StudentChatHub.tsx`'s 4-tab pattern (same icon row, same sticky header, same conversation list pattern):
+
+| Tab | Admin behavior |
 |---|---|
-| 1 · Identity | Name *, Father name, Photo upload (camera + gallery) |
-| 2 · Academic | Class, Course, College, Mobile |
-| 3 · Documents & fee | Aadhaar upload, payment receipt, address |
+| **Library** (`MessageCircle`) | Direct chats with enrolled students of this library (current "General Chat" content) |
+| **My Hub** (`Inbox`) | Library announcements outbox + Broadcast composer (current "Broadcast" tab moves here) |
+| **Community** (`Users`) | Read-only feed of `community_messages` so admin sees what students discuss; admin can reply/post too |
+| **Requests** (`Inbox`) | Membership requests + listing inquiries directed at this library — replaces the separate "Membership Requests" detour |
 
-- Sticky bottom CTA (Back / Next / Save) — same pattern as listing wizard.
-- Only **Name** required to save; rest optional → "Save & finish later" button on step 1.
-- Mobile: dialog becomes a `Drawer` (bottom sheet) that takes ~85vh, not full-screen.
-- Desktop: keeps current Dialog but max-w 560px, padded.
-
----
-
-### D. Listings privacy + master-only categories 🔒
-
-Two things:
-
-1. **Quick privacy preview chip** on every listing card on Discover/Explore/MyListings: shows `🔒 Private contact` or `🔒 Hidden address` if those flags are on, so the seller knows their privacy is actively protecting them. Reassures the user.
-2. **PG / Hostel / Coaching center / School listings → admin-only** (per your message: "sirf master like"). 
-   - In `CreateListingWizard.tsx` step 1 category picker, hide PG/Hostel/Coaching/School categories for users with role=`student`. They only see: Books, Room (P2P sublet), Tuition, Service, Find Partner.
-   - These business categories stay creatable from admin onboarding flow (already exists via `libraries`/`hostels`/`pgs` tables).
-3. **Profile-photo abuse guard**: when student uploads avatar, run the same `ai-listing-helper` `is_unsafe` check on the image. If flagged → reject upload with toast "Yeh image allowed nahi hai. Apna real photo daalo 🙏". Cheap, no extra infra.
+- Reuse the exact tab strip JSX/styles from `StudentChatHub.tsx` (extract a small shared `<ChatTabBar>` component into `src/components/chat/ChatTabBar.tsx` so both pages stay in lock-step).
+- Mobile + desktop both show the 4 tabs identically to student.
 
 ---
 
-### E. Discover "Find your next library" → student-style view 🔍
-
-You asked: when student taps "View all" / "Find" on Discover for libraries, it should open the **same library detail experience** students see — not the admin one.
-
-- `StudentSearch.tsx` library cards already link to `/student/library/:id` (`LibraryDetail.tsx`). Verify the link is wired and the page renders student-side (reviews, inquiry form, gallery — no admin controls).
-- Add a **"View all libraries 🏫 →"** chip at top of Discover that navigates to `/student/explore?filter=libraries` (Explore page filtered to libraries only).
-- Same chip pattern for "View all rooms", "View all books", "View all tuitions".
-
----
-
-### F. Files
+### 6. Files
 
 | File | Change |
 |---|---|
-| `src/main.tsx` | Register service worker via `vite-plugin-pwa` |
-| `vite.config.ts` | Add `VitePWA` plugin with runtime caching for Supabase REST + storage |
-| `package.json` | Add `vite-plugin-pwa`, `@tanstack/query-sync-storage-persister`, `@tanstack/react-query-persist-client` |
-| `src/App.tsx` | Wrap QueryClient with persistQueryClient; lazy-load heavy routes; skip role picker if role+session present |
-| `src/components/student/StudentDesktopShell.tsx` (new) | 3-column desktop shell (left rail / middle / right extras) |
-| `src/pages/student/StudentHome.tsx`, `StudentSearch.tsx`, `Explore.tsx`, `More.tsx`, `StudentProfile.tsx`, `StudentChatHub.tsx` | Wrap content in `<StudentDesktopShell>` |
-| `src/pages/Students.tsx` | Refactor add-student dialog → 3-step Drawer/Stepper wizard |
-| `src/pages/student/CreateListingWizard.tsx` | Hide PG/Hostel/Coaching/School categories for students; show privacy chip in preview |
-| `src/components/listing/PreviewCard.tsx` | Add 🔒 chips for hidden contact/address |
-| `src/pages/student/StudentProfile.tsx` | Avatar upload → call `ai-listing-helper` `is_unsafe` check before save |
-| `src/pages/student/StudentSearch.tsx` | Add "View all libraries / rooms / books / tuitions" chip row |
-| `src/pages/student/Explore.tsx` | Read `?filter=` query param to pre-select category |
+| `src/pages/student/HelpSupport.tsx` | Tighten FAQ list; add "Contact support" mailto + link to Feedback |
+| `src/pages/student/FAQ.tsx` | Re-export `HelpSupport` (single source of truth) |
+| `src/pages/student/Feedback.tsx` (new) | Star rating + textarea + category → inserts into `community_messages` + notifies master admin |
+| `src/App.tsx` | Add `/student/feedback` route |
+| `src/pages/student/StudentMore.tsx` | Add Feedback card in Support section |
+| `src/pages/student/StudentProfile.tsx` | Tighten username live check (exact eq, debounce, disable Save when not available); confirm 3-step edit mirrors onboarding |
+| `src/pages/admin/MasterAdmin.tsx` | Rename "Admin Approvals" → "Admin Requests"; add live badge; realtime subscription on `profiles` |
+| `src/components/chat/ChatTabBar.tsx` (new) | Shared 4-tab strip component |
+| `src/pages/AdminChat.tsx` | Refactor to 4-tab layout (Library / My Hub / Community / Requests) using `ChatTabBar` |
+| `src/pages/student/StudentChatHub.tsx` | Swap inline tab strip for shared `ChatTabBar` (no behavior change) |
 
 ---
 
 ### Out of scope (next round)
-- Full offline write queue (post-while-offline, sync later) — this round = read-cache only.
-- Push notifications via service worker.
-- Admin desktop 3-column shell (this round = student only; admin already has sidebar).
-- Image background blur for privacy on uploaded listing photos.
+- Push notifications when new feedback / admin request arrives.
+- Admin reply-from-notification deep links.
+- Threaded community discussions (this round = flat feed).
 
