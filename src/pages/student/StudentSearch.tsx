@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import CoachMark from '@/components/CoachMark';
 import UsernameLabel from '@/components/UsernameLabel';
@@ -264,9 +265,30 @@ const StudentSearch = () => {
   // Marketplace "All" view
   const isAllView = type === 'all' && !debouncedQuery;
 
+  const viewAllChips = [
+    { label: '🏫 Libraries', filter: 'libraries' },
+    { label: '🪑 Rooms', filter: 'rooms' },
+    { label: '📚 Books / Notes', filter: 'books' },
+    { label: '🎓 Tuitions', filter: 'tuitions' },
+    { label: '🤝 Find Partner', filter: 'partner' },
+  ];
+
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="px-4 pt-6 max-w-2xl mx-auto">
+    <StudentDesktopShell>
+    <div className="min-h-screen bg-background pb-20 lg:pb-0 lg:min-h-0">
+      <div className="px-4 pt-6 max-w-2xl mx-auto lg:px-0 lg:pt-0">
+        {/* Quick "View all on marketplace" chip row */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+          {viewAllChips.map((c) => (
+            <button
+              key={c.filter}
+              onClick={() => navigate(`/student/explore?filter=${c.filter}`)}
+              className="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-accent/10 text-accent hover:bg-accent/20 whitespace-nowrap flex items-center gap-1"
+            >
+              {c.label} <ChevronRight className="w-3 h-3" />
+            </button>
+          ))}
+        </div>
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
