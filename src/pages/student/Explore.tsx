@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, ArrowLeft, Sparkles, Plus } from 'lucide-react';
+import { Search, ArrowLeft, Sparkles, Plus, Lock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
@@ -20,7 +21,20 @@ interface Listing {
   image_url: string | null;
   image_urls: string[] | null;
   user_id: string;
+  hide_address?: boolean | null;
+  hide_contact?: boolean | null;
 }
+
+// Map URL ?filter= aliases to internal filter keys
+const ALIAS_TO_FILTER: Record<string, string> = {
+  libraries: 'all', // libraries live on Discover, not in Explore — keep "all" but hint via banner
+  rooms: 'room_rent',
+  books: 'notes_books',
+  notes: 'notes_books',
+  tuitions: 'home_tuition',
+  tuition: 'home_tuition',
+  partner: 'find_partner',
+};
 
 const FILTERS = [
   { key: 'all', label: '🛍️ All' },
@@ -38,9 +52,15 @@ const PAGE = 18;
 
 const Explore = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialFilter = (() => {
+    const q = searchParams.get('filter');
+    if (!q) return 'all';
+    return ALIAS_TO_FILTER[q] || q;
+  })();
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(initialFilter);
   const [items, setItems] = useState<Listing[]>([]);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -54,7 +74,7 @@ const Explore = () => {
     const to = from + PAGE - 1;
     let q = supabase
       .from('listings')
-      .select('id, title, type, description, price, city, area, image_url, image_urls, user_id')
+      .select('id, title, type, description, price, city, area, image_url, image_urls, user_id, hide_address, hide_contact')
       .eq('approval_status', 'approved')
       .order('created_at', { ascending: false })
       .range(from, to) as any;
