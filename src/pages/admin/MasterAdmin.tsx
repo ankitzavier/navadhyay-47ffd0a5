@@ -18,15 +18,17 @@ import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
-  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon,
+  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
 import { ListingFormDialog } from '@/components/ListingFormDialog';
+import { AddListingWizard } from '@/components/master/AddListingWizard';
+import { ListingFilters } from '@/components/master/ListingFilters';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'earn-apps' | 'reviews' | 'settings' | 'more';
+type TabKey = 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
@@ -35,9 +37,9 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'admin-approvals', label: 'Admin Requests', icon: UserCheck },
   { key: 'coaching', label: 'Coaching Centers', icon: Settings },
   { key: 'listings', label: 'Listings', icon: ClipboardList },
+  { key: 'workspace', label: 'Workspace', icon: Users2 },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
-  { key: 'reviews', label: 'Reviews', icon: MessageSquare },
-  { key: 'settings', label: 'Settings', icon: KeyRound },
+  { key: 'feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
@@ -135,9 +137,9 @@ const MasterAdmin = () => {
       case 'admin-approvals': return <AdminApprovalsList search={search} />;
       case 'coaching': return <CoachingList search={search} userId={user.id} />;
       case 'listings': return <ListingsList search={search} />;
+      case 'workspace': return <WorkspacePanel />;
       case 'earn-apps': return <EarnAppsList search={search} />;
-      case 'reviews': return <ReviewsList search={search} />;
-      case 'settings': return <SettingsPanel />;
+      case 'feedback': return <ReviewsList search={search} />;
       default: return <StudentsList search={search} />;
     }
   };
@@ -304,8 +306,9 @@ const MasterAdmin = () => {
           <div className="space-y-2 mt-2">
             {[
               { key: 'listings' as TabKey, label: 'Listings', icon: ClipboardList },
+              { key: 'workspace' as TabKey, label: 'Workspace', icon: Users2 },
               { key: 'earn-apps' as TabKey, label: 'Earn Apps', icon: Coins },
-              { key: 'reviews' as TabKey, label: 'Reviews', icon: MessageSquare },
+              { key: 'feedback' as TabKey, label: 'Feedback', icon: MessageSquare },
             ].map(item => (
               <button key={item.key} onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
