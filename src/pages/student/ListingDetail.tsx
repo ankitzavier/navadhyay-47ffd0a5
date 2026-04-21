@@ -46,39 +46,12 @@ const ListingDetail = () => {
     enabled: !!listing?.user_id,
   });
 
-  if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>;
-  }
-  if (!listing) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6">
-        <p className="text-muted-foreground">Listing not found.</p>
-        <Button onClick={() => navigate(-1)}>Go back</Button>
-      </div>
-    );
-  }
-
-  const isOwner = user?.id === listing.user_id;
-  const isApproved = (listing as any).approval_status === 'approved';
-
-  if (!isOwner && !isApproved) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-muted-foreground">This listing isn't available right now.</p>
-        <Button onClick={() => navigate(-1)}>Go back</Button>
-      </div>
-    );
-  }
-
-  const photos: string[] = [
+  const photos: string[] = listing ? [
     ...(((listing as any).image_urls as string[]) || []),
     ...(listing.image_url && !(((listing as any).image_urls as string[])?.includes(listing.image_url)) ? [listing.image_url] : []),
-  ].filter(Boolean);
+  ].filter(Boolean) : [];
 
-  const hideAddr = (listing as any).hide_address;
-  const hideContact = (listing as any).hide_contact;
-
-  // Dynamic OG / Twitter meta tags for share preview
+  // Dynamic OG / Twitter meta tags for share preview (must run before any early return)
   useEffect(() => {
     if (!listing) return;
     const prevTitle = document.title;
@@ -111,6 +84,33 @@ const ListingDetail = () => {
 
     return () => { document.title = prevTitle; };
   }, [listing, photos]);
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>;
+  }
+  if (!listing) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6">
+        <p className="text-muted-foreground">Listing not found.</p>
+        <Button onClick={() => navigate(-1)}>Go back</Button>
+      </div>
+    );
+  }
+
+  const isOwner = user?.id === listing.user_id;
+  const isApproved = (listing as any).approval_status === 'approved';
+
+  if (!isOwner && !isApproved) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-muted-foreground">This listing isn't available right now.</p>
+        <Button onClick={() => navigate(-1)}>Go back</Button>
+      </div>
+    );
+  }
+
+  const hideAddr = (listing as any).hide_address;
+  const hideContact = (listing as any).hide_contact;
 
   const share = () => {
     const url = window.location.href;
