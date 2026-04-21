@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
-  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap, Coins, MessageCircle, Users2,
+  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap, Coins, MessageCircle,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
