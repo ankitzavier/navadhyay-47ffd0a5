@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, ArrowLeft, Sparkles, Plus } from 'lucide-react';
+import { Search, ArrowLeft, Sparkles, Plus, Lock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
@@ -20,7 +21,20 @@ interface Listing {
   image_url: string | null;
   image_urls: string[] | null;
   user_id: string;
+  hide_address?: boolean | null;
+  hide_contact?: boolean | null;
 }
+
+// Map URL ?filter= aliases to internal filter keys
+const ALIAS_TO_FILTER: Record<string, string> = {
+  libraries: 'all', // libraries live on Discover, not in Explore — keep "all" but hint via banner
+  rooms: 'room_rent',
+  books: 'notes_books',
+  notes: 'notes_books',
+  tuitions: 'home_tuition',
+  tuition: 'home_tuition',
+  partner: 'find_partner',
+};
 
 const FILTERS = [
   { key: 'all', label: '🛍️ All' },
@@ -38,9 +52,15 @@ const PAGE = 18;
 
 const Explore = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialFilter = (() => {
+    const q = searchParams.get('filter');
+    if (!q) return 'all';
+    return ALIAS_TO_FILTER[q] || q;
+  })();
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(initialFilter);
   const [items, setItems] = useState<Listing[]>([]);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -54,7 +74,7 @@ const Explore = () => {
     const to = from + PAGE - 1;
     let q = supabase
       .from('listings')
-      .select('id, title, type, description, price, city, area, image_url, image_urls, user_id')
+      .select('id, title, type, description, price, city, area, image_url, image_urls, user_id, hide_address, hide_contact')
       .eq('approval_status', 'approved')
       .order('created_at', { ascending: false })
       .range(from, to) as any;
@@ -96,8 +116,8 @@ const Explore = () => {
     // eslint-disable-next-line
   }, [hasMore, loading]);
 
-  return (
-    <div className="min-h-screen bg-background pb-24">
+  const inner = (
+    <>
       {/* Pull-to-refresh indicator */}
       {pullDistance > 0 && (
         <div style={{ height: pullDistance }} className="flex items-center justify-center text-xs text-muted-foreground">
@@ -106,10 +126,10 @@ const Explore = () => {
       )}
 
       {/* Sticky header */}
-      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border">
-        <div className="max-w-5xl mx-auto px-4 py-3">
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border lg:border-0 lg:static lg:bg-transparent">
+        <div className="max-w-5xl mx-auto px-4 py-3 lg:px-0">
           <div className="flex items-center gap-2 mb-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
             <h1 className="text-lg font-bold text-foreground flex-1 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-accent" /> Marketplace
             </h1>
@@ -141,7 +161,7 @@ const Explore = () => {
       </div>
 
       {/* Grid */}
-      <div className="max-w-5xl mx-auto px-3 py-4">
+      <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
         {items.length === 0 && !loading ? (
           <div className="text-center py-20">
             <div className="text-5xl mb-3">🛒</div>
@@ -153,9 +173,10 @@ const Explore = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3">
               {items.map((l, i) => {
                 const photo = (l.image_urls && l.image_urls[0]) || l.image_url;
+                const hasPrivacy = l.hide_address || l.hide_contact;
                 return (
                   <motion.button
                     key={l.id}
@@ -173,6 +194,11 @@ const Explore = () => {
                       )}
                       {l.price !== null && Number(l.price) === 0 && (
                         <Badge className="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] border-0">FREE</Badge>
+                      )}
+                      {hasPrivacy && (
+                        <Badge variant="secondary" className="absolute top-2 right-2 text-[9px] gap-0.5 px-1.5 py-0.5 bg-background/90 backdrop-blur">
+                          <Lock className="w-2.5 h-2.5" /> Private
+                        </Badge>
                       )}
                     </div>
                     <div className="p-2.5">
@@ -198,9 +224,16 @@ const Explore = () => {
           </>
         )}
       </div>
+    </>
+  );
 
-      <StudentBottomNav />
-    </div>
+  return (
+    <StudentDesktopShell>
+      <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
+        {inner}
+        <StudentBottomNav />
+      </div>
+    </StudentDesktopShell>
   );
 };
 

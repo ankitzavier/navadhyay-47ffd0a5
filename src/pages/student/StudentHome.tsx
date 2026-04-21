@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import NotificationBell from '@/components/NotificationBell';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
@@ -275,7 +276,8 @@ const StudentHome = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <StudentDesktopShell>
+    <div className="min-h-screen bg-background pb-20 lg:pb-0 lg:min-h-0">
       {pullDistance > 0 && (
         <div className="flex justify-center pt-2 transition-all" style={{ height: pullDistance }}>
           <div className={`w-8 h-8 rounded-full border-2 border-accent flex items-center justify-center transition-transform ${isRefreshing ? 'animate-spin' : ''}`}
@@ -666,6 +668,7 @@ const StudentHome = () => {
 
       <StudentBottomNav />
     </div>
+    </StudentDesktopShell>
   );
 };
 

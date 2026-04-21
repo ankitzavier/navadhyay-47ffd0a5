@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { BadgeGrid } from '@/components/BadgeSystem';
@@ -64,11 +65,30 @@ const StudentProfile = () => {
     if (!user) return;
     setUploadingAvatar(true);
     try {
+      // 1. Upload to a temp public path so the AI can read it
       const ext = file.name.split('.').pop();
       const path = `${user.id}/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+
+      // 2. Run safety check via existing AI helper (vision model)
+      try {
+        const { data: aiData } = await supabase.functions.invoke('ai-listing-helper', {
+          body: { image_url: urlData.publicUrl },
+        });
+        if (aiData?.is_unsafe) {
+          // Best-effort cleanup: remove the just-uploaded file
+          await supabase.storage.from('avatars').remove([path]).catch(() => {});
+          toast.error('Yeh image allowed nahi hai. Apna real photo daalo 🙏');
+          setUploadingAvatar(false);
+          return;
+        }
+      } catch {
+        // If AI check fails, fall through and accept the photo (don't block uploads on AI outage)
+      }
+
+      // 3. Save to profile
       const { error: updErr } = await supabase.from('profiles').update({ avatar_url: urlData.publicUrl }).eq('user_id', user.id);
       if (updErr) throw updErr;
       await refreshProfile();
@@ -222,8 +242,9 @@ const StudentProfile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="px-4 pt-6 max-w-lg mx-auto">
+    <StudentDesktopShell>
+    <div className="min-h-screen bg-background pb-20 lg:pb-0 lg:min-h-0">
+      <div className="px-4 pt-6 max-w-lg mx-auto lg:px-0 lg:pt-0">
         <div className="flex items-center gap-3 mb-6">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground">Profile</h1>
@@ -351,6 +372,7 @@ const StudentProfile = () => {
       </div>
       <StudentBottomNav />
     </div>
+    </StudentDesktopShell>
   );
 };
 
