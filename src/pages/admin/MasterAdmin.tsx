@@ -239,6 +239,16 @@ const MasterAdmin = () => {
             <div className="mt-6">{renderContent()}</div>
           </main>
         </div>
+
+        <AddListingWizard
+          open={wizardOpen}
+          onOpenChange={setWizardOpen}
+          onCreated={() => {
+            queryClient.invalidateQueries({ queryKey: ['master-listings'] });
+            queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
+            queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+          }}
+        />
       </div>
     );
   }
@@ -255,7 +265,7 @@ const MasterAdmin = () => {
             <h1 className="text-base font-bold text-foreground">Master Admin</h1>
             <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setActiveTab('coaching')}>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setWizardOpen(true)}>
             <Plus className="w-4 h-4 text-accent" />
           </Button>
           <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
