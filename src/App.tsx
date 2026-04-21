@@ -60,6 +60,7 @@ const UserProfile = React.lazy(() => import("./pages/UserProfile"));
 const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
 const AdminPending = React.lazy(() => import("./pages/AdminPending"));
 const Explore = React.lazy(() => import("./pages/student/Explore"));
+const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
 
 import { Loader2 } from "lucide-react";
 
