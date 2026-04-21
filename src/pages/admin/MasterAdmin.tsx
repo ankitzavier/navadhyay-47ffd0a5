@@ -338,7 +338,15 @@ const MasterAdmin = () => {
         </DialogContent>
       </Dialog>
 
-      
+      <AddListingWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        onCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['master-listings'] });
+          queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
+          queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+        }}
+      />
     </div>
   );
 };
