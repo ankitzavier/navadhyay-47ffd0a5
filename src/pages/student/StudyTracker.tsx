@@ -17,6 +17,7 @@ import { format, subDays, isToday, parseISO } from 'date-fns';
 // Full-page layout, no bottom nav
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { motion } from 'framer-motion';
+import PlantTimer from '@/components/student/PlantTimer';
 
 const StudyTracker = () => {
   const { user, profile } = useAuth();
@@ -174,6 +175,9 @@ const StudyTracker = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* 2-Hour Plant Timer */}
+        <PlantTimer />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
