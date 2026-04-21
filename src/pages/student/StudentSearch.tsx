@@ -271,6 +271,9 @@ const StudentSearch = () => {
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground flex-1">Discover</h1>
+          <Button size="sm" variant="default" className="gap-1 h-9" onClick={() => navigate('/student/explore')}>
+            Explore <ChevronRight className="w-4 h-4" />
+          </Button>
         </div>
 
         {/* Search */}

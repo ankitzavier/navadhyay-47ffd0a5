@@ -172,7 +172,7 @@ const Explore = () => {
                         <div className="w-full h-full flex items-center justify-center text-4xl">📦</div>
                       )}
                       {l.price !== null && Number(l.price) === 0 && (
-                        <Badge className="absolute top-2 left-2 bg-green-500/90 text-white text-[10px] border-0">FREE</Badge>
+                        <Badge className="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] border-0">FREE</Badge>
                       )}
                     </div>
                     <div className="p-2.5">
