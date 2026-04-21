@@ -60,6 +60,7 @@ const UserProfile = React.lazy(() => import("./pages/UserProfile"));
 const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
 const AdminPending = React.lazy(() => import("./pages/AdminPending"));
 const Explore = React.lazy(() => import("./pages/student/Explore"));
+const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
 
 import { Loader2 } from "lucide-react";
 
@@ -224,6 +225,7 @@ const AppRoutes = () => {
       <Route path="/student/listings" element={<StudentRoute><StudentListings /></StudentRoute>} />
       <Route path="/student/listings/:id" element={<StudentRoute><ListingDetail /></StudentRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
+      <Route path="/student/listings/under-review/:id" element={<StudentRoute><ListingUnderReview /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
       <Route path="/student/help" element={<StudentRoute><HelpSupport /></StudentRoute>} />
       <Route path="/student/privacy" element={<StudentRoute><PrivacyTerms /></StudentRoute>} />
