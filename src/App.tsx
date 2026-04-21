@@ -225,6 +225,7 @@ const AppRoutes = () => {
       <Route path="/student/listings" element={<StudentRoute><StudentListings /></StudentRoute>} />
       <Route path="/student/listings/:id" element={<StudentRoute><ListingDetail /></StudentRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
+      <Route path="/student/listings/under-review/:id" element={<StudentRoute><ListingUnderReview /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
       <Route path="/student/help" element={<StudentRoute><HelpSupport /></StudentRoute>} />
       <Route path="/student/privacy" element={<StudentRoute><PrivacyTerms /></StudentRoute>} />
