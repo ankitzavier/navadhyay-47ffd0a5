@@ -172,7 +172,7 @@ const PlantTimer = () => {
       if (parsed.running && parsed.phase !== 'idle' && parsed.phase !== 'done') {
         const elapsed = Date.now() - parsed.lastTick;
         let remaining = parsed.remainingMs - elapsed;
-        let phase = parsed.phase;
+        let phase: Phase = parsed.phase;
         let cycle = parsed.cycle;
         let focusAccrued = parsed.focusSecondsAccrued;
         // Catch-up loop in case user was away for many phases
