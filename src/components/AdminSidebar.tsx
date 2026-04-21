@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
-  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap, Coins, MessageCircle, Users2,
+  ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap, Coins, MessageCircle,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,7 +26,6 @@ const navItems = [
   { title: 'Attendance', url: '/attendance-history', icon: ClipboardList },
   { title: 'Messages', url: '/admin/chat', icon: MessageCircle },
   { title: 'My Listings', url: '/admin/listings', icon: ClipboardList },
-  { title: 'Workspace', url: '/workspace', icon: Users2 },
   { title: 'Settings', url: '/settings', icon: Settings },
   { title: 'Earn Apps', url: '/admin/earn-apps', icon: Coins },
 ];
