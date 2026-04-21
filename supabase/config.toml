@@ -1,1 +1,7 @@
 project_id = "hnnjnwtwxubyowepjjki"
+
+[functions.og-listing-card]
+verify_jwt = false
+
+[functions.ai-listing-helper]
+verify_jwt = true
