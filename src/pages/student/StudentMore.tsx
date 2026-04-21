@@ -2,7 +2,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
 const StudentMore = () => {
@@ -80,12 +80,35 @@ const StudentMore = () => {
 
         {/* About & Support */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Support</h2>
+
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/feedback')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-pink-500/10 flex items-center justify-center"><MessageSquare className="w-4 h-4 text-pink-600" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">Send Feedback</p>
+              <p className="text-xs text-muted-foreground">Tell us how to improve 💬</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/help')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center"><HelpCircle className="w-4 h-4 text-blue-600" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">Help & FAQ</p>
+              <p className="text-xs text-muted-foreground">Common questions answered</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
         <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/about')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Building2 className="w-4 h-4 text-accent" /></div>
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">About Navadhyay</p>
-              <p className="text-xs text-muted-foreground">Privacy, Terms & Help</p>
+              <p className="text-xs text-muted-foreground">Privacy & Terms</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>

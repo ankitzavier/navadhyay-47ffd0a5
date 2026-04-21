@@ -57,6 +57,7 @@ const StudyTracker = React.lazy(() => import("./pages/student/StudyTracker"));
 const StudentChatHub = React.lazy(() => import("./pages/student/StudentChatHub"));
 const SendFeedback = React.lazy(() => import("./pages/admin/SendFeedback"));
 const FAQ = React.lazy(() => import("./pages/student/FAQ"));
+const Feedback = React.lazy(() => import("./pages/student/Feedback"));
 const FeeList = React.lazy(() => import("./pages/admin/FeeList"));
 const UserProfile = React.lazy(() => import("./pages/UserProfile"));
 const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
@@ -249,6 +250,7 @@ const AppRoutes = () => {
       <Route path="/student/study-tracker" element={<StudentRoute><StudyTracker /></StudentRoute>} />
       <Route path="/student/chat-hub" element={<StudentRoute><StudentChatHub /></StudentRoute>} />
       <Route path="/student/faq" element={<StudentRoute><FAQ /></StudentRoute>} />
+      <Route path="/student/feedback" element={<StudentRoute><Feedback /></StudentRoute>} />
       <Route path="/student/explore" element={<StudentRoute><Explore /></StudentRoute>} />
 
       {/* Public profile */}
