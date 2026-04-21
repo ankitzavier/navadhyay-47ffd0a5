@@ -32,7 +32,7 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
   { key: 'moderation', label: 'Moderation Queue', icon: ShieldAlert },
-  { key: 'admin-approvals', label: 'Admin Approvals', icon: UserCheck },
+  { key: 'admin-approvals', label: 'Admin Requests', icon: UserCheck },
   { key: 'coaching', label: 'Coaching Centers', icon: Settings },
   { key: 'listings', label: 'Listings', icon: ClipboardList },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
@@ -43,13 +43,14 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'moderation', label: 'Mod', icon: ShieldAlert },
-  { key: 'admin-approvals', label: 'Approve', icon: UserCheck },
+  { key: 'admin-approvals', label: 'Requests', icon: UserCheck },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
 
 const MasterAdmin = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>('students');
   const [moreOpen, setMoreOpen] = useState(false);
@@ -65,6 +66,35 @@ const MasterAdmin = () => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [formType, setFormType] = useState<ListingPickerType | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+
+  // Live pending admin requests count — drives the red badge on the sidebar
+  const { data: pendingAdminCount = 0 } = useQuery({
+    queryKey: ['pending-admin-count'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('admin_status', 'pending');
+      return count || 0;
+    },
+  });
+
+  // Realtime: any profile change on admin_status invalidates the badge + the list
+  useEffect(() => {
+    const channel = supabase
+      .channel('master-admin-requests')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
+          queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   // Esc closes sidebar on desktop
   useEffect(() => {
@@ -145,15 +175,23 @@ const MasterAdmin = () => {
           </div>
 
           <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-            {sidebarItems.map(item => (
-              <button key={item.key} onClick={() => setActiveTab(item.key)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  activeTab === item.key ? 'bg-accent/10 text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}>
-                <item.icon className="w-4 h-4" />
-                {item.label}
-              </button>
-            ))}
+            {sidebarItems.map(item => {
+              const showBadge = item.key === 'admin-approvals' && pendingAdminCount > 0;
+              return (
+                <button key={item.key} onClick={() => setActiveTab(item.key)}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    activeTab === item.key ? 'bg-accent/10 text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}>
+                  <item.icon className="w-4 h-4" />
+                  <span className="flex-1 text-left">{item.label}</span>
+                  {showBadge && (
+                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold">
+                      {pendingAdminCount > 99 ? '99+' : pendingAdminCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
 
           {/* Quick actions */}
@@ -183,7 +221,9 @@ const MasterAdmin = () => {
             >
               {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
             </Button>
-            <h1 className="text-lg font-semibold text-foreground capitalize">{activeTab.replace('-', ' ')}</h1>
+            <h1 className="text-lg font-semibold text-foreground capitalize">
+              {activeTab === 'admin-approvals' ? 'Admin Requests' : activeTab.replace('-', ' ')}
+            </h1>
             <div className="flex-1" />
             <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={copyInviteLink}>
               <Copy className="w-3.5 h-3.5" /> Copy Invite
@@ -236,15 +276,23 @@ const MasterAdmin = () => {
       {/* Mobile Bottom Nav */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border safe-area-bottom">
         <div className="flex items-center justify-around h-16">
-          {mobileNavItems.map(item => (
-            <button key={item.key} onClick={() => handleTabChange(item.key)}
-              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
-                (item.key === 'more' ? moreOpen : activeTab === item.key) ? 'text-accent' : 'text-muted-foreground'
-              }`}>
-              <item.icon className="w-5 h-5" />
-              <span className="text-[10px] font-medium">{item.label}</span>
-            </button>
-          ))}
+          {mobileNavItems.map(item => {
+            const showBadge = item.key === 'admin-approvals' && pendingAdminCount > 0;
+            return (
+              <button key={item.key} onClick={() => handleTabChange(item.key)}
+                className={`relative flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
+                  (item.key === 'more' ? moreOpen : activeTab === item.key) ? 'text-accent' : 'text-muted-foreground'
+                }`}>
+                <item.icon className="w-5 h-5" />
+                <span className="text-[10px] font-medium">{item.label}</span>
+                {showBadge && (
+                  <span className="absolute top-0 right-2 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
+                    {pendingAdminCount > 9 ? '9+' : pendingAdminCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
