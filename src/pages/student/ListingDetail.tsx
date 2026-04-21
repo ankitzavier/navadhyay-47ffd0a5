@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Flag, Loader2 } from 'lucide-react';
+import { ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Flag, Loader2, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -26,6 +27,8 @@ const ListingDetail = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [reporting, setReporting] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   const { data: listing, isLoading } = useQuery({
     queryKey: ['listing-detail', id],
@@ -56,7 +59,9 @@ const ListingDetail = () => {
     if (!listing) return;
     const prevTitle = document.title;
     const cleanDesc = (listing.description || `${typeLabels[listing.type] || 'Listing'} on Navadhyay`).slice(0, 160);
-    const ogImage = photos[0] || 'https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/ac6a36a7-814e-46ca-9827-d58fb5ce6e71/id-preview-266e07ed--84349a52-b305-491b-9a31-c305864d34be.lovable.app-1775215301759.png';
+    // Branded OG card from edge function — gives WhatsApp/Twitter a 1200x630 preview
+    const projectRef = (import.meta.env.VITE_SUPABASE_URL as string).replace('https://', '').split('.')[0];
+    const ogImage = `https://${projectRef}.functions.supabase.co/og-listing-card?id=${listing.id}`;
     const url = window.location.href;
     const pageTitle = `${listing.title} · Navadhyay`;
     document.title = pageTitle;
@@ -151,12 +156,26 @@ const ListingDetail = () => {
         {photos.length > 0 ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {photos.length === 1 ? (
-              <img src={photos[0]} alt={listing.title} className="w-full aspect-square object-cover" />
+              <button
+                onClick={() => { setLightboxIndex(0); setLightboxOpen(true); }}
+                className="block w-full"
+                aria-label="Open photo"
+              >
+                <img src={photos[0]} alt={listing.title} className="w-full aspect-square object-cover" />
+              </button>
             ) : (
               <Carousel>
                 <CarouselContent>
                   {photos.map((p, i) => (
-                    <CarouselItem key={i}><img src={p} alt={`${listing.title} ${i + 1}`} className="w-full aspect-square object-cover" /></CarouselItem>
+                    <CarouselItem key={i}>
+                      <button
+                        onClick={() => { setLightboxIndex(i); setLightboxOpen(true); }}
+                        className="block w-full"
+                        aria-label={`Open photo ${i + 1}`}
+                      >
+                        <img src={p} alt={`${listing.title} ${i + 1}`} className="w-full aspect-square object-cover" />
+                      </button>
+                    </CarouselItem>
                   ))}
                 </CarouselContent>
                 <CarouselPrevious className="left-2" />
@@ -246,17 +265,60 @@ const ListingDetail = () => {
       {!isOwner && (
         <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border p-3 z-20">
           <div className="max-w-lg mx-auto flex gap-2">
-            <Button className="flex-1 gap-2 h-12" onClick={() => { navigate('/student/chat-hub'); toast.info('Open Marketplace tab to message seller'); }}>
-              <MessageCircle className="w-4 h-4" /> Message in chat
+            <Button
+              className="flex-1 gap-1.5 h-12"
+              onClick={() => {
+                navigate('/student/chat-hub');
+                toast.info('Open Marketplace tab to message seller — pre-fill: "Hi! Is this still available?"');
+              }}
+            >
+              <ShoppingBag className="w-4 h-4" /> Buy Now
+            </Button>
+            <Button
+              variant="outline"
+              className="gap-1.5 h-12"
+              onClick={() => navigate('/student/chat-hub')}
+              aria-label="Message"
+            >
+              <MessageCircle className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="outline"
+              className="gap-1.5 h-12"
+              onClick={() => {
+                const text = `Check this out on Navadhyay: ${listing.title}`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + window.location.href)}`, '_blank');
+              }}
+              aria-label="Share on WhatsApp"
+            >
+              <Share2 className="w-4 h-4" />
             </Button>
             {!hideContact && listing.contact && (
-              <Button variant="outline" className="gap-2 h-12" onClick={() => window.open(`tel:${listing.contact}`)}>
-                <Phone className="w-4 h-4" /> Call
+              <Button variant="outline" className="gap-1.5 h-12" onClick={() => window.open(`tel:${listing.contact}`)} aria-label="Call">
+                <Phone className="w-4 h-4" />
               </Button>
             )}
           </div>
         </div>
       )}
+
+      {/* Fullscreen lightbox */}
+      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+        <DialogContent className="max-w-3xl bg-background/95 p-0 border-0">
+          {photos.length > 0 && (
+            <Carousel opts={{ startIndex: lightboxIndex }}>
+              <CarouselContent>
+                {photos.map((p, i) => (
+                  <CarouselItem key={i} className="flex items-center justify-center">
+                    <img src={p} alt={`${listing.title} ${i + 1}`} className="max-h-[80vh] w-auto object-contain rounded-lg" />
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              {photos.length > 1 && <><CarouselPrevious className="left-4" /><CarouselNext className="right-4" /></>}
+            </Carousel>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
