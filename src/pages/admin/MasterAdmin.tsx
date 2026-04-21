@@ -221,7 +221,9 @@ const MasterAdmin = () => {
             >
               {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
             </Button>
-            <h1 className="text-lg font-semibold text-foreground capitalize">{activeTab.replace('-', ' ')}</h1>
+            <h1 className="text-lg font-semibold text-foreground capitalize">
+              {activeTab === 'admin-approvals' ? 'Admin Requests' : activeTab.replace('-', ' ')}
+            </h1>
             <div className="flex-1" />
             <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={copyInviteLink}>
               <Copy className="w-3.5 h-3.5" /> Copy Invite
