@@ -1052,14 +1052,11 @@ const ReviewsList = memo(({ search }: { search: string }) => {
 });
 ReviewsList.displayName = 'ReviewsList';
 
-/* ── Coaching Centers Management ── */
+/* ── Coaching Centers Management (uses 4-step wizard) ── */
 const CoachingList = memo(({ search, userId }: { search: string; userId: string }) => {
   const queryClient = useQueryClient();
-  const [addOpen, setAddOpen] = useState(false);
-  const [editItem, setEditItem] = useState<any>(null);
-  const [nameFilter, setNameFilter] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [form, setForm] = useState({ name: '', address: '', monthly_rate: '', total_seats: '20' });
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [filters, setFilters] = useState({ name: '', pin: '', city: '' });
 
   const { data: coaching = [], isLoading } = useQuery({
     queryKey: ['master-coaching'],
@@ -1068,33 +1065,6 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
       const { data } = await supabase.from('libraries').select('*').eq('business_type', 'coaching').order('created_at', { ascending: false });
       return data || [];
     },
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      if (!form.name.trim()) throw new Error('Name required');
-      if (editItem) {
-        const { error } = await supabase.from('libraries').update({
-          name: form.name.trim(), address: form.address.trim() || null,
-          monthly_rate: parseFloat(form.monthly_rate) || 0, total_seats: parseInt(form.total_seats) || 20,
-        }).eq('id', editItem.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('libraries').insert({
-          admin_id: userId, name: form.name.trim(), address: form.address.trim() || null,
-          business_type: 'coaching', monthly_rate: parseFloat(form.monthly_rate) || 0,
-          total_seats: parseInt(form.total_seats) || 20, pricing_model: 'monthly',
-        } as any);
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      toast.success(editItem ? 'Updated!' : 'Coaching center added!');
-      queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
-      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
-      resetForm();
-    },
-    onError: (err: any) => toast.error(err.message),
   });
 
   const deleteMutation = useMutation({
@@ -1110,23 +1080,14 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
     onError: () => toast.error('Failed to delete'),
   });
 
-  const resetForm = () => {
-    setForm({ name: '', address: '', monthly_rate: '', total_seats: '20' });
-    setEditItem(null);
-    setAddOpen(false);
-  };
-
-  const openEdit = (item: any) => {
-    setEditItem(item);
-    setForm({ name: item.name, address: item.address || '', monthly_rate: String(item.monthly_rate || ''), total_seats: String(item.total_seats || 20) });
-    setAddOpen(true);
-  };
-
   const filtered = coaching.filter(c => {
     const searchMatch = c.name.toLowerCase().includes(search.toLowerCase()) || (c.address || '').toLowerCase().includes(search.toLowerCase());
-    const nameMatch = !nameFilter || c.name.toLowerCase().includes(nameFilter.toLowerCase());
-    const locMatch = !locationFilter || (c.address || '').toLowerCase().includes(locationFilter.toLowerCase());
-    return searchMatch && nameMatch && locMatch;
+    const nameMatch = !filters.name || c.name.toLowerCase().includes(filters.name.toLowerCase());
+    const pinMatch = !filters.pin || (c.pin_code || '').includes(filters.pin);
+    const cityMatch = !filters.city ||
+      (c.city || '').toLowerCase().includes(filters.city.toLowerCase()) ||
+      (c.address || '').toLowerCase().includes(filters.city.toLowerCase());
+    return searchMatch && nameMatch && pinMatch && cityMatch;
   });
 
   if (isLoading) return <SkeletonList />;
@@ -1135,15 +1096,12 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">{filtered.length} coaching centers</p>
-        <Button size="sm" onClick={() => { resetForm(); setAddOpen(true); }} className="text-xs h-7 gap-1"><Plus className="w-3 h-3" /> Add Center</Button>
+        <Button size="sm" onClick={() => setWizardOpen(true)} className="text-xs h-7 gap-1">
+          <Plus className="w-3 h-3" /> Add Coaching Center
+        </Button>
       </div>
-      
-      {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <Input placeholder="Filter by name..." value={nameFilter} onChange={e => setNameFilter(e.target.value)} className="h-8 text-xs w-40" />
-        <Input placeholder="Filter by location..." value={locationFilter} onChange={e => setLocationFilter(e.target.value)} className="h-8 text-xs w-40" />
-        {(nameFilter || locationFilter) && <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setLocationFilter(''); }}>Clear</Button>}
-      </div>
+
+      <ListingFilters name={filters.name} pin={filters.pin} city={filters.city} onChange={setFilters} />
 
       {filtered.map(c => (
         <Card key={c.id}>
@@ -1161,44 +1119,29 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="secondary" className="text-[9px]">₹{c.monthly_rate}/mo</Badge>
                   <Badge variant="outline" className="text-[9px]">{c.total_seats} seats</Badge>
-                  <span className="text-[10px] text-muted-foreground">{new Date(c.created_at).toLocaleDateString()}</span>
+                  {c.pin_code && <span className="text-[10px] text-muted-foreground">PIN {c.pin_code}</span>}
                 </div>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(c)}>
-                  <Edit2 className="w-3.5 h-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
-                  onClick={() => { if (confirm(`Delete "${c.name}"?`)) deleteMutation.mutate(c.id); }}>
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
-              </div>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0"
+                onClick={() => { if (confirm(`Delete "${c.name}"?`)) deleteMutation.mutate(c.id); }}>
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
             </div>
           </CardContent>
         </Card>
       ))}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No coaching centers found</p>}
 
-      {/* Add/Edit Dialog */}
-      <Dialog open={addOpen} onOpenChange={(open) => { if (!open) resetForm(); setAddOpen(open); }}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Plus className="w-4 h-4 text-accent" /> {editItem ? 'Edit' : 'Add'} Coaching Center</DialogTitle>
-            <DialogDescription>Only master admin can add/manage coaching centers.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 mt-2">
-            <div><Label>Coaching Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g., Elite Coaching" className="mt-1" /></div>
-            <div><Label>Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Monthly Fee (₹)</Label><Input type="number" value={form.monthly_rate} onChange={e => setForm({ ...form, monthly_rate: e.target.value })} placeholder="1500" className="mt-1" /></div>
-              <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={e => setForm({ ...form, total_seats: e.target.value })} placeholder="20" className="mt-1" /></div>
-            </div>
-            <Button className="w-full" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !form.name.trim()}>
-              {saveMutation.isPending ? 'Saving...' : editItem ? 'Update Center' : 'Add Coaching Center'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AddListingWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        defaultCategory="coaching"
+        onCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
+          queryClient.invalidateQueries({ queryKey: ['master-listings'] });
+          queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+        }}
+      />
     </div>
   );
 });
@@ -1322,9 +1265,11 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
 });
 ModerationQueue.displayName = 'ModerationQueue';
 
-/* ── Admin Approvals ── */
+/* ── Admin Approvals — clean Name+Email row, slide toggle, ⭐ verified, filters ── */
 const AdminApprovalsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
+  const [nameFilter, setNameFilter] = useState('');
+  const [posFilter, setPosFilter] = useState('');
 
   const { data: pending = [], isLoading } = useQuery({
     queryKey: ['admin-approvals'],
@@ -1332,13 +1277,18 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
       const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'admin');
       if (!roles?.length) return [];
       const ids = roles.map(r => r.user_id);
-      const { data: profiles } = await supabase.from('profiles').select('*').in('user_id', ids).eq('admin_status', 'pending');
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('user_id', ids)
+        .in('admin_status', ['pending', 'approved']);
+      // Pull email separately via auth lookup is restricted; rely on display_name + username
       return profiles || [];
     },
   });
 
   const decide = useMutation({
-    mutationFn: async ({ userId, status, name }: { userId: string; status: 'approved' | 'rejected'; name: string }) => {
+    mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase.from('profiles').update({ admin_status: status } as any).eq('user_id', userId);
       if (error) throw error;
       await supabase.from('notifications').insert({
@@ -1351,35 +1301,139 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
     onSuccess: () => {
       toast.success('Done');
       queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+      queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
     },
     onError: () => toast.error('Failed'),
   });
 
-  const filtered = pending.filter((p: any) =>
-    !search || (p.display_name || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = pending.filter((p: any) => {
+    const sLower = search.toLowerCase();
+    const searchMatch = !search ||
+      (p.display_name || '').toLowerCase().includes(sLower) ||
+      (p.username || '').toLowerCase().includes(sLower);
+    const nameMatch = !nameFilter || (p.display_name || '').toLowerCase().includes(nameFilter.toLowerCase());
+    const posMatch = !posFilter ||
+      (p.education_level || '').toLowerCase().includes(posFilter.toLowerCase()) ||
+      (p.course || '').toLowerCase().includes(posFilter.toLowerCase());
+    return searchMatch && nameMatch && posMatch;
+  });
 
   if (isLoading) return <SkeletonList />;
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">{filtered.length} admin(s) waiting for approval</p>
-      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No pending admins ✨</p>}
-      {filtered.map((p: any) => (
-        <Card key={p.id}>
+      {/* Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <Input placeholder="Filter by name…" value={nameFilter} onChange={e => setNameFilter(e.target.value)} className="h-8 text-xs w-44" />
+        <Input placeholder="Filter by position/role…" value={posFilter} onChange={e => setPosFilter(e.target.value)} className="h-8 text-xs w-44" />
+        {(nameFilter || posFilter) && (
+          <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setPosFilter(''); }}>Clear</Button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">{filtered.length} admin request(s)</p>
+      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No admin requests ✨</p>}
+      {filtered.map((p: any) => {
+        const isApproved = p.admin_status === 'approved';
+        return (
+          <Card key={p.id}>
+            <CardContent className="p-3 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary shrink-0">
+                {(p.display_name || p.username || '?').charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="font-semibold text-sm text-foreground truncate">{p.display_name || 'Unnamed'}</p>
+                  {isApproved && (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                      <Star className="w-2.5 h-2.5 fill-accent" /> Verified
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground truncate">@{p.username || '—'}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
+                  <Switch
+                    checked={isApproved}
+                    onCheckedChange={(checked) => decide.mutate({ userId: p.user_id, status: checked ? 'approved' : 'rejected' })}
+                  />
+                  {isApproved ? 'Verified' : 'Verify'}
+                </label>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+});
+AdminApprovalsList.displayName = 'AdminApprovalsList';
+
+/* ── Workspace Panel — embedded view of workspace_members across all libraries ── */
+const WorkspacePanel = memo(() => {
+  const queryClient = useQueryClient();
+
+  const { data: members = [], isLoading } = useQuery({
+    queryKey: ['master-workspace-members'],
+    queryFn: async () => {
+      const { data } = await supabase.from('workspace_members' as any).select('*').order('created_at', { ascending: false });
+      return data || [];
+    },
+  });
+
+  // Live updates whenever workspace_members changes
+  useEffect(() => {
+    const ch = supabase
+      .channel('master-workspace-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workspace_members' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['master-workspace-members'] });
+        queryClient.invalidateQueries({ queryKey: ['master-workspace-count'] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [queryClient]);
+
+  const removeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('workspace_members' as any).delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Member removed');
+      queryClient.invalidateQueries({ queryKey: ['master-workspace-members'] });
+    },
+  });
+
+  const active = (members as any[]).filter(m => m.status === 'active').length;
+  const pending = (members as any[]).length - active;
+
+  if (isLoading) return <SkeletonList />;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        <Card className="flex-1"><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Active</p><p className="text-lg font-bold text-foreground">{active}</p></CardContent></Card>
+        <Card className="flex-1"><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Pending</p><p className="text-lg font-bold text-foreground">{pending}</p></CardContent></Card>
+        <Card className="flex-1"><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Total</p><p className="text-lg font-bold text-foreground">{members.length}</p></CardContent></Card>
+      </div>
+      <p className="text-xs text-muted-foreground">{members.length} workspace member(s) — updates in real time</p>
+      {members.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No workspace members yet</p>}
+      {(members as any[]).map((m) => (
+        <Card key={m.id}>
           <CardContent className="p-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
-              {(p.display_name || '?').charAt(0).toUpperCase()}
+            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0">
+              {(m.invited_email || '?').slice(0, 2).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm text-foreground truncate">{p.display_name || 'Unnamed'}</p>
-              <p className="text-xs text-muted-foreground truncate">@{p.username || '—'} · {p.city || 'No city'}</p>
+              <p className="text-sm font-medium text-foreground truncate">{m.invited_email}</p>
+              <p className="text-[10px] text-muted-foreground capitalize">{m.role} · {m.status}</p>
             </div>
-            <Button size="sm" className="h-8 text-xs gap-1 bg-green-600 hover:bg-green-700" onClick={() => decide.mutate({ userId: p.user_id, status: 'approved', name: p.display_name })}>
-              <CheckCircle className="w-3 h-3" /> Approve
-            </Button>
-            <Button size="sm" variant="destructive" className="h-8 text-xs gap-1" onClick={() => decide.mutate({ userId: p.user_id, status: 'rejected', name: p.display_name })}>
-              <XIcon className="w-3 h-3" />
+            <Badge variant={m.status === 'active' ? 'default' : 'outline'} className="text-[9px]">
+              {m.status === 'active' ? '● Active' : '○ Pending'}
+            </Badge>
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+              onClick={() => { if (confirm('Remove this member?')) removeMutation.mutate(m.id); }}>
+              <Trash2 className="w-3.5 h-3.5" />
             </Button>
           </CardContent>
         </Card>
@@ -1387,7 +1441,7 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
     </div>
   );
 });
-AdminApprovalsList.displayName = 'AdminApprovalsList';
+WorkspacePanel.displayName = 'WorkspacePanel';
 
 /* ── Settings Panel (access code) ── */
 const SettingsPanel = memo(() => {
