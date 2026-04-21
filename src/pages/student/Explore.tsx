@@ -116,8 +116,8 @@ const Explore = () => {
     // eslint-disable-next-line
   }, [hasMore, loading]);
 
-  return (
-    <div className="min-h-screen bg-background pb-24">
+  const inner = (
+    <>
       {/* Pull-to-refresh indicator */}
       {pullDistance > 0 && (
         <div style={{ height: pullDistance }} className="flex items-center justify-center text-xs text-muted-foreground">
@@ -126,10 +126,10 @@ const Explore = () => {
       )}
 
       {/* Sticky header */}
-      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border">
-        <div className="max-w-5xl mx-auto px-4 py-3">
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border lg:border-0 lg:static lg:bg-transparent">
+        <div className="max-w-5xl mx-auto px-4 py-3 lg:px-0">
           <div className="flex items-center gap-2 mb-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
             <h1 className="text-lg font-bold text-foreground flex-1 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-accent" /> Marketplace
             </h1>
@@ -161,7 +161,7 @@ const Explore = () => {
       </div>
 
       {/* Grid */}
-      <div className="max-w-5xl mx-auto px-3 py-4">
+      <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
         {items.length === 0 && !loading ? (
           <div className="text-center py-20">
             <div className="text-5xl mb-3">🛒</div>
@@ -173,9 +173,10 @@ const Explore = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3">
               {items.map((l, i) => {
                 const photo = (l.image_urls && l.image_urls[0]) || l.image_url;
+                const hasPrivacy = l.hide_address || l.hide_contact;
                 return (
                   <motion.button
                     key={l.id}
@@ -193,6 +194,11 @@ const Explore = () => {
                       )}
                       {l.price !== null && Number(l.price) === 0 && (
                         <Badge className="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] border-0">FREE</Badge>
+                      )}
+                      {hasPrivacy && (
+                        <Badge variant="secondary" className="absolute top-2 right-2 text-[9px] gap-0.5 px-1.5 py-0.5 bg-background/90 backdrop-blur">
+                          <Lock className="w-2.5 h-2.5" /> Private
+                        </Badge>
                       )}
                     </div>
                     <div className="p-2.5">
@@ -218,9 +224,16 @@ const Explore = () => {
           </>
         )}
       </div>
+    </>
+  );
 
-      <StudentBottomNav />
-    </div>
+  return (
+    <StudentDesktopShell>
+      <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
+        {inner}
+        <StudentBottomNav />
+      </div>
+    </StudentDesktopShell>
   );
 };
 
