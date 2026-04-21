@@ -220,7 +220,7 @@ const PlantTimer = () => {
         const now = Date.now();
         const elapsed = now - prev.lastTick;
         let remaining = prev.remainingMs - elapsed;
-        let phase = prev.phase;
+        let phase: Phase = prev.phase;
         let cycle = prev.cycle;
         let focusAccrued = prev.focusSecondsAccrued;
 
