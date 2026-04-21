@@ -1,80 +1,74 @@
 
 
-## Plan — Bug fixes + Feedback + Profile/Onboarding parity + Admin Chat parity
+## Plan — Master Admin polish: Workspace, Add Coaching wizard, filters, verified badge
 
-Six concrete fixes from your message:
-
----
-
-### 1. FAQ page builds & loads cleanly 📖
-- The duplicate FAQ exists in two places (`student/FAQ.tsx` + `student/HelpSupport.tsx`) with different links from More menu — one path lands on a stale page. Consolidate:
-  - `HelpSupport.tsx` becomes the single FAQ + Contact page. `FAQ.tsx` re-exports it (so any old `/student/faq` link still works).
-  - Verify route is wired in `App.tsx` and the link in `StudentMore.tsx` works.
+Six fixes for the master admin area based on your message:
 
 ---
 
-### 2. Add a Feedback section in More 💬
-- New page `src/pages/student/Feedback.tsx`:
-  - Single screen: 1-5 star rating + "What can we do better?" textarea + optional category dropdown (Bug / Idea / Praise / Other).
-  - Submits as a row into `community_messages` with `type='feedback'` (table & RLS already allow user inserts) + a notification to master admin (`ankitzavier@gmail.com`'s user_id) so they see it instantly.
-- New route `/student/feedback` in `App.tsx`.
-- Add a **"Feedback"** card in `StudentMore.tsx` Support section (above Help & Support).
-- Same feedback link surfaced on `StudentProfile.tsx` Support area (right under Help & Support row).
+### 1. Workspace = real-time entry in master admin sidebar 🏢
+- The `Workspace` page already exists at `/workspace` but is buried under admin sidebar. Add it as a **first-class item in the Master Admin slide panel** (`MasterAdmin.tsx` left rail) with `Users2` icon.
+- Live count badge (number of active workspace members) using `postgres_changes` subscription on the `workspace_members` table — same pattern as the Admin Requests badge we just shipped.
 
 ---
 
-### 3. Real-time username availability + parity with onboarding 🔁
-- `StudentProfile.tsx` already has live username check (`usernameStatus`), but it sometimes feels stale because the lookup uses `.ilike(handle)` without escaping wildcards. Fix:
-  - Use `.eq('username', handle)` (column already lowercased on save) for an exact match, debounce 300ms, and disable the **Save** button while `usernameStatus === 'taken' | 'invalid' | 'checking'`.
-  - Show the live status chip (✓ / ✗ / Checking…) right under the input — already partly there, polish copy.
-- **Edit-profile structure now mirrors student onboarding** (3 steps: Personal → Education → Address). Same field labels, same icons, same step copy as `Onboarding.tsx`'s student flow so users feel "déjà vu" instead of "different form".
-- The profile **read-only view** already shows Class / Course / College / City / Pin — confirmed correct order. We'll just make sure the Edit dialog only shows those exact fields (no extras), and after save the cards refresh immediately via `refreshProfile()` (already wired).
+### 2. Remove "Share / People" from Admin sidebar 🚫
+- The regular Admin sidebar (`AdminSidebar.tsx`) currently shows a "Workspace" / People entry. Remove it — workspace management is master-admin-only now.
+- Also remove the "Admin Access Code" field from `Settings.tsx` (no longer needed since master approves admins directly).
 
 ---
 
-### 4. Admin approval flow renamed & surfaced live 🛡️
-- The DB already has `profiles.admin_status` ('pending' | 'approved' | 'rejected') and `MasterAdmin.tsx` has an **"Admin Approvals"** sidebar item that lists pending admins and approves them in real time. We'll:
-  - Rename the sidebar label from "Admin Approvals" → **"Admin Requests"** (clearer Hindi-friendly term).
-  - Add a small **red dot + count badge** on the sidebar item when `pending_count > 0` (driven by an existing query), so master admin sees new requests instantly.
-  - Subscribe to `postgres_changes` on `profiles` table filtered to `admin_status=pending` so the list + badge update live without refresh.
-  - On approve/reject, the existing notification insert stays — admin gets notified instantly and is unblocked from `/admin/pending`.
+### 3. "Add Coaching Center" → 4-step wizard 🎓
+Replace the cramped single-form dialog (your screenshot) with a 4-step bottom-sheet stepper, same pattern as the Add Student wizard:
 
----
-
-### 5. Admin Chat UI = Student Chat Hub UI (4 tabs) 💬
-Currently `AdminChat.tsx` has only 2 tabs (General / Broadcast). Refactor to mirror `StudentChatHub.tsx`'s 4-tab pattern (same icon row, same sticky header, same conversation list pattern):
-
-| Tab | Admin behavior |
+| Step | Fields |
 |---|---|
-| **Library** (`MessageCircle`) | Direct chats with enrolled students of this library (current "General Chat" content) |
-| **My Hub** (`Inbox`) | Library announcements outbox + Broadcast composer (current "Broadcast" tab moves here) |
-| **Community** (`Users`) | Read-only feed of `community_messages` so admin sees what students discuss; admin can reply/post too |
-| **Requests** (`Inbox`) | Membership requests + listing inquiries directed at this library — replaces the separate "Membership Requests" detour |
+| 1 · Category | Coaching / Hostel / PG / School radio cards |
+| 2 · Specialty & Identity | Coaching name *, specialty (JEE/NEET/UPSC/SSC/Other), short description |
+| 3 · Address | Full address, **Pin code**, **City**, area/locality |
+| 4 · Pricing & Reviews | Monthly fee, total seats, optional Google Reviews link, Google Maps link |
 
-- Reuse the exact tab strip JSX/styles from `StudentChatHub.tsx` (extract a small shared `<ChatTabBar>` component into `src/components/chat/ChatTabBar.tsx` so both pages stay in lock-step).
-- Mobile + desktop both show the 4 tabs identically to student.
+- Sticky Back / Next CTA, only step 1 + name required to save.
+- Lives inside `MasterAdmin.tsx`'s "Add Coaching Center" button (and reused for Hostel / PG / School from the same picker).
 
 ---
 
-### 6. Files
+### 4. Discovery filters — name + pin + city 🔍
+- On the master-admin **Listings / Coaching Centers** tab, add filter chips above the list: free-text **Name** search, **Pin code** input, **City** input.
+- Filters are client-side over the already-fetched list (no extra DB cost). Applies to coaching, hostel, PG, school tabs uniformly.
+
+---
+
+### 5. Rename "Admin Reviews" → "Feedback" + auto-approve listings 💬
+- In `MasterAdmin.tsx` sidebar, rename the "Admin Reviews" / review moderation item to **"Feedback"** so it matches the new student feedback inbox.
+- Listings (coaching/hostel/PG/school) created by master admin auto-publish (`status = 'approved'`). Master only steps in when a listing is **flagged** by AI moderation or user reports — that's the only queue shown under Feedback → "Needs review" tab.
+
+---
+
+### 6. Admin Requests row polish + verified badge ⭐
+- In the **Admin Requests** list (`MasterAdmin.tsx`):
+  - Each row shows only **Name + Email** on the left (remove the extra metadata clutter).
+  - **Verify toggle** moves to the right side as a slide switch.
+  - When admin is verified, a **small ⭐ "Verified" tag** appears next to their name in real time (subscribe to `profiles` row updates filtered by that user_id).
+- Filter chips above the list: search by **Name**, search by **Position/Role**.
+
+---
+
+### 7. Files
 
 | File | Change |
 |---|---|
-| `src/pages/student/HelpSupport.tsx` | Tighten FAQ list; add "Contact support" mailto + link to Feedback |
-| `src/pages/student/FAQ.tsx` | Re-export `HelpSupport` (single source of truth) |
-| `src/pages/student/Feedback.tsx` (new) | Star rating + textarea + category → inserts into `community_messages` + notifies master admin |
-| `src/App.tsx` | Add `/student/feedback` route |
-| `src/pages/student/StudentMore.tsx` | Add Feedback card in Support section |
-| `src/pages/student/StudentProfile.tsx` | Tighten username live check (exact eq, debounce, disable Save when not available); confirm 3-step edit mirrors onboarding |
-| `src/pages/admin/MasterAdmin.tsx` | Rename "Admin Approvals" → "Admin Requests"; add live badge; realtime subscription on `profiles` |
-| `src/components/chat/ChatTabBar.tsx` (new) | Shared 4-tab strip component |
-| `src/pages/AdminChat.tsx` | Refactor to 4-tab layout (Library / My Hub / Community / Requests) using `ChatTabBar` |
-| `src/pages/student/StudentChatHub.tsx` | Swap inline tab strip for shared `ChatTabBar` (no behavior change) |
+| `src/pages/admin/MasterAdmin.tsx` | Add Workspace sidebar item with live badge; rename "Reviews" → "Feedback"; refactor Admin Requests rows (Name+Email, slide toggle, ⭐ verified tag, name/position filters); wire 4-step Add Coaching wizard |
+| `src/components/AdminSidebar.tsx` | Remove "Workspace" / People entry |
+| `src/pages/Settings.tsx` | Remove "Admin Access Code" field from wizard |
+| `src/components/master/AddListingWizard.tsx` (new) | 4-step stepper (Category → Specialty → Address → Pricing/Reviews), reused for Coaching/Hostel/PG/School |
+| `src/components/master/ListingFilters.tsx` (new) | Reusable Name + Pin + City filter strip |
+| `src/pages/admin/Workspace.tsx` | Tighten header so it fits inside MasterAdmin shell when opened from sidebar |
 
 ---
 
 ### Out of scope (next round)
-- Push notifications when new feedback / admin request arrives.
-- Admin reply-from-notification deep links.
-- Threaded community discussions (this round = flat feed).
+- Bulk approve / reject for admin requests.
+- Map picker for listing address (still text-only this round).
+- Workspace member roles editor.
 
