@@ -1,100 +1,78 @@
 
 
-## Plan — OG share cards + cloud-synced study sessions + Discover/Explore page
+## Plan — Student listing wizard polish + smarter AI + safety preview
 
-Three things this round:
-
-1. **Dynamic OG share card image** — branded preview card with title, price, photo overlay (richer WhatsApp/Twitter previews).
-2. **Persist plant timer session count to DB** — `profiles.study_sessions` instead of localStorage, syncs across devices + shows on leaderboard.
-3. **Discover page upgrade** — add **Explore** button (top-right opposite "Discover"), Admin/Student toggle pill, full-page Marketplace-style Explore page, sticky online search, polished product detail page with Share / Buy Now / Flip actions.
+Make the Create Listing flow feel like Swiggy / Amazon — smooth swipe-able steps, sticky bottom CTA, in-step camera + AI autofill, privacy preview, and a friendly "under review" screen when AI/keywords flag the post.
 
 ---
 
-### A. Branded OG share card image 🖼️
+### A. Wizard flow redesign (Swiggy-style) 🛒
 
-**New edge function** `supabase/functions/og-listing-card/index.ts` (`verify_jwt = false`, public so social crawlers can fetch):
-- Accepts `?id=<listing_id>` as query param.
-- Fetches listing (title, price, first photo, type emoji, area, city) from DB using service role.
-- Renders a 1200×630 PNG using `@vercel/og` (Satori under the hood) — works in Deno edge runtime.
-- Layout (Navadhyay branded):
-  - Deep navy background with subtle gold gradient corner.
-  - Left half: listing photo (rounded, with shadow). Falls back to category emoji on dark tile if no photo.
-  - Right half: category badge → big bold title (2 lines max) → price chip (₹ or "Free") → area · city → small Navadhyay logo + tagline at bottom.
-- Cache headers `Cache-Control: public, max-age=3600` so WhatsApp re-fetches reasonably.
+Refactor `CreateListingWizard.tsx` into **5 clear steps** with a sticky bottom bar (Back ← / Next →) that always stays in view, and a thin progress dots indicator at top.
 
-**Wire-up in `ListingDetail.tsx`**:
-- Replace the static fallback `og:image` with `https://<project>.functions.supabase.co/og-listing-card?id=<listing_id>`.
-- Keep the existing dynamic title/description meta logic.
+| Step | Title | Fields |
+|---|---|---|
+| 1 | What are you listing? | Category picker (Books, Room, Tuition, Coaching, Service, Find Partner) |
+| 2 | 📸 Add photos | Up to 3 photos. Each slot shows **two buttons inside**: 📷 *Take photo* (camera) + 🖼️ *Upload* (gallery). After first photo → **✨ Auto-fill from photo** button appears |
+| 3 | ✏️ Title, description & price | Title, description (AI pre-fills if used), price (₹ or "Free 🎁" toggle) |
+| 4 | 📍 Location & contact | Address, area, city, pin, phone — each field has a small **🔒 Hide on listing** switch right beside it |
+| 5 | 👀 Preview & publish | Renders the listing exactly as students will see it (with hide masks applied), big **"Publish 🚀"** button |
 
-**`supabase/config.toml`**: register `og-listing-card` with `verify_jwt = false`.
-
----
-
-### B. Cloud-synced study sessions 🌱☁️
-
-**Migration**:
-- Add `study_sessions integer not null default 0` to `profiles`.
-
-**`PlantTimer.tsx` changes**:
-- On mount: fetch `profiles.study_sessions` for current user → seed local counter.
-- On 100% completion (existing confetti moment): call `supabase.from('profiles').update({ study_sessions: study_sessions + 1 }).eq('user_id', user.id)`.
-- Keep `localStorage` only for **in-progress timer state** (start time, paused flag) — completed count lives in DB.
-- Show "Synced ✅" microcopy under the session counter.
-
-**`Leaderboard.tsx`**:
-- Add a 2nd tab/toggle: "Streak 🔥" (existing) and "Focus Sessions 🌹" (new) — sorted by `profiles.study_sessions` desc, shows top 50.
-- Crown / medal icons reused for top 3.
+- **Swipe gestures**: framer-motion drag-x on the step container so users can swipe between steps (like Swiggy cart slides).
+- **Sticky bottom CTA** (`fixed bottom-0`): Back button left, Next/Publish right, with current step text in the middle. Mirrors Swiggy's "Place order" position.
+- **Quick-modify**: each step shows pencil icons next to filled values — tapping jumps back to that step.
+- **Tiny Framer Motion mascot** between steps: a small sprout 🌱 with a one-liner tip ("Apna sapna list karo, paisa kamao 💪", "Privacy aapke haath me hai 🔒", etc.) for a friendly motivational feel.
 
 ---
 
-### C. Discover page revamp 🔍
+### B. Smarter AI autofill 🤖
 
-**Current**: `StudentSearch.tsx` (the "Discover" page). Has search but no Explore CTA, no clear role toggle at top, and tapping a listing card doesn't open a polished detail page.
+Upgrade `supabase/functions/ai-listing-helper/index.ts`:
 
-**Changes to `StudentSearch.tsx`**:
-- **Top header bar** (sticky):
-  - Left: "Discover" title.
-  - Right: **"Explore →"** button → navigates to `/student/explore` (new page, full marketplace).
-- **Below header**: full-width sticky search input (online live search across listings, libraries, hostels, PGs, coaching).
-- **Toggle pill row** (3 states): `🏫 Admin posts` · `🎓 Student posts` · `🤝 Both` (default Both). Already exists in some form per `mem://features/discovery-filters` — make it more prominent and pill-styled at top.
-- Cards link to the existing detail page (already wired in last round).
-
-**New page `src/pages/student/Explore.tsx`** (route `/student/explore`):
-- Full-screen marketplace grid — like Flipkart/Amazon catalogue.
-- Top: big online search bar + filter chips (Books, Rooms, Tuition, Coaching, PG, Hostel, Free items, Under ₹500).
-- Infinite-scroll grid of listing cards (2 cols mobile, 3-4 cols desktop).
-- Empty state with friendly emoji + "Be the first to post 🚀" CTA → `/student/create-listing`.
-- Pull-to-refresh on mobile (use existing `usePullToRefresh` hook).
-
-**Listing detail polish (`ListingDetail.tsx`)**:
-- Add a **"flip" mini-gallery interaction** — tap on the main photo → opens fullscreen lightbox with swipe between the up-to-3 photos (uses existing carousel deps).
-- **Sticky bottom CTA bar gets 3 buttons**:
-  - 🛒 **Buy Now / Interested** (opens chat thread with seller, pre-filled "Hi! Is this still available?")
-  - 💬 **Message** (opens chat hub directly)
-  - 📤 **Share on WhatsApp** (uses `https://wa.me/?text=...&url=...` with the new branded OG link).
-- Title, full description, contact (masked per privacy), area · city · pin already render — verify spacing/typography is professional (bigger title, clear price chip, divider between sections).
+- Already returns title + description + suggested_category. Add:
+  - `price_hint` — rough fair price (₹) for the item if it's a clearly priced object (book, calculator, etc.). Optional, can be null.
+  - `tags[]` — 2-3 short tags.
+- Use `google/gemini-2.5-flash` (vision) — already configured.
+- Front-end: after AI fills title/description, also pre-fill price + tag chips. Toast: *"AI ne soch liya — ab thoda check karo aur Next dabao 👍"*.
 
 ---
 
-### D. Files
+### C. Safety: client + server moderation banner 🛡️
+
+The DB triggers `scan_listing_content` already auto-flag banned keywords (porn, drugs, alcohol, weapons, etc.). What's missing is a **clear pre-publish warning** + **friendly "under review" screen**.
+
+- **Step 2 image safety check** (new): when AI runs, also ask the model `is_unsafe: boolean` + `unsafe_reason`. If true → show inline red card *"⚠️ Yeh image suspicious lag rahi hai (gun / drug / adult). Aap publish kar sakte ho lekin admin review ke baad hi live hoga."* Don't block — just warn.
+- **On publish**, after insert, check the inserted row's `flagged` / `approval_status`:
+  - If `pending` → route to a new screen `/student/listings/under-review/:id` with a calm 🛡️ illustration: *"Aapki listing admin review me hai. Approve hone ke baad sab dekh sakenge. Aapko notification mil jayega."* + a **"View My Listings"** button.
+  - If `approved` → confetti + toast + redirect to listing detail page (already happens for clean posts).
+
+---
+
+### D. Preview step = privacy-aware renderer 👀
+
+Step 5 reuses the same card layout from `ListingDetail.tsx` so the user sees:
+- Title, photos carousel, price, description.
+- Address line shows `🔒 Hidden` chip if `hide_address=true`, otherwise full address.
+- Phone shows `🔒 Hidden — buyers will message in chat` chip if `hide_contact=true`.
+- A small note: *"Pasand aaya? Niche Publish dabao 🚀 | Kuch badalna hai? Upar ke icons se jao."*
+
+---
+
+### E. Files
 
 | File | Change |
 |---|---|
-| `supabase/functions/og-listing-card/index.ts` (new) | Renders 1200×630 branded PNG with photo + title + price |
-| `supabase/config.toml` | Register `og-listing-card` with `verify_jwt = false` |
-| `src/pages/student/ListingDetail.tsx` | Use og-listing-card URL for og:image; add Buy Now + WhatsApp share buttons; fullscreen photo flip |
-| Migration | Add `profiles.study_sessions integer default 0` |
-| `src/components/student/PlantTimer.tsx` | Read & write session count to DB on completion |
-| `src/pages/student/Leaderboard.tsx` | Add "Focus Sessions" tab sorted by `study_sessions` |
-| `src/pages/student/StudentSearch.tsx` | Sticky header with Discover title + Explore button, prominent role toggle, sticky live search |
-| `src/pages/student/Explore.tsx` (new) | Full-page marketplace grid, filters, infinite scroll, pull-to-refresh |
-| `src/App.tsx` | Add `/student/explore` route |
+| `src/pages/student/CreateListingWizard.tsx` | Full refactor: 5-step wizard, sticky bottom CTA, swipe gestures, in-step camera/upload, mascot tips, hide-toggles per field, preview step |
+| `supabase/functions/ai-listing-helper/index.ts` | Add `price_hint`, `tags`, `is_unsafe`, `unsafe_reason` to tool schema |
+| `src/pages/student/ListingUnderReview.tsx` (new) | Friendly "🛡️ Aapki listing admin review me hai" screen |
+| `src/App.tsx` | Add `/student/listings/under-review/:id` route |
+| `src/components/listing/PreviewCard.tsx` (new, small) | Shared privacy-aware preview used in Step 5 + reused on detail page |
 
 ---
 
 ### Out of scope (next round)
-- True checkout / payment flow for "Buy Now" (this round = chat-based intent only)
-- Server-side image optimization for uploaded listing photos
-- Push notifications when someone messages on your listing
-- Saved / wishlist for listings
+- Image-AI vision moderation via a separate vision-only edge function (this round = same multimodal call returns `is_unsafe`).
+- Background-blur / face-blur on uploaded photos.
+- Edit-existing-listing wizard (still create-only this round).
+- Admin one-tap "approve from notification" deep link.
 
