@@ -78,6 +78,40 @@ const ListingDetail = () => {
   const hideAddr = (listing as any).hide_address;
   const hideContact = (listing as any).hide_contact;
 
+  // Dynamic OG / Twitter meta tags for share preview
+  useEffect(() => {
+    if (!listing) return;
+    const prevTitle = document.title;
+    const cleanDesc = (listing.description || `${typeLabels[listing.type] || 'Listing'} on Navadhyay`).slice(0, 160);
+    const ogImage = photos[0] || 'https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/ac6a36a7-814e-46ca-9827-d58fb5ce6e71/id-preview-266e07ed--84349a52-b305-491b-9a31-c305864d34be.lovable.app-1775215301759.png';
+    const url = window.location.href;
+    const pageTitle = `${listing.title} · Navadhyay`;
+    document.title = pageTitle;
+
+    const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
+      let el = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
+      el.setAttribute('content', value);
+    };
+
+    setMeta('meta[name="description"]', 'name', 'description', cleanDesc);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', cleanDesc);
+    setMeta('meta[property="og:image"]', 'property', 'og:image', ogImage);
+    setMeta('meta[property="og:url"]', 'property', 'og:url', url);
+    setMeta('meta[property="og:type"]', 'property', 'og:type', 'product');
+    setMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', cleanDesc);
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImage);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
+    canonical.href = url;
+
+    return () => { document.title = prevTitle; };
+  }, [listing, photos]);
+
   const share = () => {
     const url = window.location.href;
     if (navigator.share) {
