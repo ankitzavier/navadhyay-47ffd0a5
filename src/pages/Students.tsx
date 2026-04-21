@@ -11,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
-import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, GraduationCap, Hash, Camera, FileText, CreditCard, Eye, Download, IdCard } from 'lucide-react';
+import { UserPlus, Search, Phone, Trash2, Edit, Loader2, ArrowLeft, ArrowRight, GraduationCap, Hash, Camera, FileText, CreditCard, Eye, Download, IdCard, Check } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { QRCodeSVG } from 'qrcode.react';
@@ -33,9 +34,28 @@ const Students = () => {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [aadhaarFile, setAadhaarFile] = useState<File | null>(null);
+  const [addStep, setAddStep] = useState(1);
+  const [addErrors, setAddErrors] = useState<Record<string, string>>({});
   const photoRef = useRef<HTMLInputElement>(null);
   const receiptRef = useRef<HTMLInputElement>(null);
   const aadhaarRef = useRef<HTMLInputElement>(null);
+
+  const resetAddDialog = () => {
+    setForm(emptyForm); setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null);
+    setAddStep(1); setAddErrors({});
+  };
+
+  const validateAddStep = (s: number): boolean => {
+    const e: Record<string, string> = {};
+    if (s === 1 && !form.name.trim()) e.name = 'Name is required';
+    setAddErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleAddNext = () => {
+    if (!validateAddStep(addStep)) return;
+    if (addStep < 3) setAddStep(addStep + 1);
+  };
 
   const uploadFile = async (file: File, path: string) => {
     const { error } = await supabase.storage.from('student-documents').upload(path, file, { upsert: true });
@@ -73,9 +93,8 @@ const Students = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['students'] });
-      setDialogOpen(false); setForm(emptyForm);
-      setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null);
-      toast.success('Student added!');
+      setDialogOpen(false); resetAddDialog();
+      toast.success('Student added! 🎉');
     },
     onError: (err: any) => toast.error(err.message),
   });
@@ -177,14 +196,98 @@ const Students = () => {
           <Button variant="outline" size="sm" className="gap-1" onClick={exportCSV} disabled={!filtered?.length}>
             <Download className="w-4 h-4" /> Export
           </Button>
-          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setPhotoFile(null); setReceiptFile(null); setAadhaarFile(null); } }}>
+          <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetAddDialog(); }}>
             <DialogTrigger asChild><Button size="sm" className="gap-1"><UserPlus className="w-4 h-4" /> Add</Button></DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
-              <DialogHeader><DialogTitle>Add New Student</DialogTitle></DialogHeader>
-              <FormFields values={form} onChange={setForm} />
-              <Button className="w-full mt-2" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || !form.name.trim()}>
-                {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Student'}
-              </Button>
+            <DialogContent className="max-h-[90vh] overflow-hidden p-0 sm:max-w-md flex flex-col">
+              <DialogHeader className="px-5 pt-5 pb-3 border-b">
+                <DialogTitle>Add New Student</DialogTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Step {addStep} of 3 · {addStep === 1 ? 'Identity' : addStep === 2 ? 'Academic' : 'Documents'}
+                </p>
+                <div className="flex items-center gap-1.5 mt-3">
+                  {[1, 2, 3].map(n => (
+                    <div key={n} className={`h-1.5 flex-1 rounded-full transition-colors ${n <= addStep ? 'bg-accent' : 'bg-muted'}`} />
+                  ))}
+                </div>
+              </DialogHeader>
+
+              <div className="flex-1 overflow-y-auto px-5 py-4">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={addStep}
+                    initial={{ opacity: 0, x: 16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -16 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-3"
+                  >
+                    {addStep === 1 && (
+                      <>
+                        <div>
+                          <Label>Name *</Label>
+                          <Input
+                            value={form.name}
+                            onChange={(e) => { setForm({ ...form, name: e.target.value }); if (addErrors.name) setAddErrors({ ...addErrors, name: '' }); }}
+                            className="mt-1 h-11"
+                            placeholder="Student full name"
+                            autoFocus
+                          />
+                          {addErrors.name && <p className="text-xs text-destructive mt-1">{addErrors.name}</p>}
+                        </div>
+                        <div>
+                          <Label>Father's Name</Label>
+                          <Input value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="mt-1 h-11" placeholder="Optional" />
+                        </div>
+                        <FileUploadField label="Photo" icon={Camera} file={photoFile} onFileChange={setPhotoFile} inputRef={photoRef} existingUrl={null} />
+                      </>
+                    )}
+
+                    {addStep === 2 && (
+                      <>
+                        <div><Label>Class</Label><Input value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className="mt-1 h-11" placeholder="e.g., 12th, BSc" /></div>
+                        <div><Label>Course</Label><Input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="mt-1 h-11" placeholder="e.g., NEET, JEE" /></div>
+                        <div><Label>College</Label><Input value={form.college_name} onChange={(e) => setForm({ ...form, college_name: e.target.value })} className="mt-1 h-11" placeholder="College / school name" /></div>
+                        <div><Label>Mobile</Label><Input value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="mt-1 h-11" type="tel" inputMode="numeric" placeholder="10-digit number" /></div>
+                      </>
+                    )}
+
+                    {addStep === 3 && (
+                      <>
+                        <div><Label>Address</Label><Textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1" rows={2} placeholder="Optional" /></div>
+                        <FileUploadField label="Aadhaar Card" icon={FileText} file={aadhaarFile} onFileChange={setAadhaarFile} inputRef={aadhaarRef} existingUrl={null} />
+                        <FileUploadField label="Payment Receipt" icon={CreditCard} file={receiptFile} onFileChange={setReceiptFile} inputRef={receiptRef} existingUrl={null} />
+                        <p className="text-[11px] text-muted-foreground">All optional — you can add later by editing the student.</p>
+                      </>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Sticky bottom CTA */}
+              <div className="border-t bg-background px-5 py-3 flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1 h-11"
+                  onClick={() => setAddStep(Math.max(1, addStep - 1))}
+                  disabled={addStep === 1 || addMutation.isPending}
+                >
+                  <ArrowLeft className="w-4 h-4 mr-1" /> Back
+                </Button>
+                {addStep === 1 && (
+                  <Button variant="ghost" size="sm" className="text-xs" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || !form.name.trim()}>
+                    Save & finish later
+                  </Button>
+                )}
+                {addStep < 3 ? (
+                  <Button className="flex-1 h-11" onClick={handleAddNext}>
+                    Next <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                ) : (
+                  <Button className="flex-1 h-11" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || !form.name.trim()}>
+                    {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><Check className="w-4 h-4 mr-1" /> Save</>)}
+                  </Button>
+                )}
+              </div>
             </DialogContent>
           </Dialog>
         </div>

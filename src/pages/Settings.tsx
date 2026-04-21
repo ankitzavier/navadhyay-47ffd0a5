@@ -6,23 +6,28 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { Loader2, Save, ArrowLeft, Plus, Trash2, ImagePlus, Clock, BookOpen, Armchair, Info, MapPin } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'framer-motion';
 
-interface Shift {
-  name: string;
-  start: string;
-  end: string;
-}
+interface Shift { name: string; start: string; end: string; }
+
+const STEPS = [
+  { id: 1, label: 'Identity', icon: BookOpen, hint: 'Logo, name & type' },
+  { id: 2, label: 'Hours & Type', icon: Armchair, hint: 'Opening hours' },
+  { id: 3, label: 'Facilities', icon: Armchair, hint: 'Seats & pricing' },
+  { id: 4, label: 'About', icon: Info, hint: 'Description & review link' },
+  { id: 5, label: 'Address', icon: MapPin, hint: 'Where you are' },
+];
 
 const Settings = () => {
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
@@ -35,27 +40,18 @@ const Settings = () => {
     flat: '', area: '', city: '', pin_code: '',
   });
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (library) {
       const lib: any = library;
-      // Try to extract flat from existing address if area/city/pin are missing
-      const existingAddress = lib.address || '';
       setForm({
-        name: lib.name || '',
-        business_type: lib.business_type || 'library',
-        total_seats: lib.total_seats || 0,
-        pricing_model: lib.pricing_model || 'monthly',
-        hourly_rate: Number(lib.hourly_rate) || 0,
-        monthly_rate: Number(lib.monthly_rate) || 0,
-        opening_time: lib.opening_time || '06:00',
-        closing_time: lib.closing_time || '22:00',
-        description: lib.description || '',
-        google_maps_link: lib.google_maps_link || '',
-        flat: lib.area || lib.city || lib.pin_code ? existingAddress : existingAddress,
-        area: lib.area || '',
-        city: lib.city || '',
-        pin_code: lib.pin_code || '',
+        name: lib.name || '', business_type: lib.business_type || 'library',
+        total_seats: lib.total_seats || 0, pricing_model: lib.pricing_model || 'monthly',
+        hourly_rate: Number(lib.hourly_rate) || 0, monthly_rate: Number(lib.monthly_rate) || 0,
+        opening_time: lib.opening_time || '06:00', closing_time: lib.closing_time || '22:00',
+        description: lib.description || '', google_maps_link: lib.google_maps_link || '',
+        flat: lib.address || '', area: lib.area || '', city: lib.city || '', pin_code: lib.pin_code || '',
       });
       const libShifts = lib.shifts;
       if (Array.isArray(libShifts) && libShifts.length > 0) setShifts(libShifts);
@@ -88,174 +84,257 @@ const Settings = () => {
   };
   const removeShift = (i: number) => setShifts(shifts.filter((_, idx) => idx !== i));
 
+  const validateStep = (s: number): boolean => {
+    const e: Record<string, string> = {};
+    if (s === 1 && !form.name.trim()) e.name = 'Name is required';
+    if (s === 5) {
+      if (form.pin_code && !/^\d{6}$/.test(form.pin_code)) e.pin_code = 'Pin code must be 6 digits';
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleNext = () => {
+    if (!validateStep(step)) return;
+    if (step < 5) setStep(step + 1);
+  };
+
   const handleSave = async () => {
     if (!library) return;
+    if (!validateStep(5)) return;
     setLoading(true);
-    // Compose human-readable address from parts
     const composedAddress = [form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ');
     const payload: any = {
-      name: form.name,
-      business_type: form.business_type,
-      total_seats: form.total_seats,
-      pricing_model: form.pricing_model,
-      hourly_rate: form.hourly_rate,
-      monthly_rate: form.monthly_rate,
-      opening_time: form.opening_time,
-      closing_time: form.closing_time,
-      description: form.description || null,
-      google_maps_link: form.google_maps_link || null,
-      address: composedAddress || null,
-      area: form.area || null,
-      city: form.city || null,
-      pin_code: form.pin_code || null,
-      shifts: shifts,
+      name: form.name, business_type: form.business_type,
+      total_seats: form.total_seats, pricing_model: form.pricing_model,
+      hourly_rate: form.hourly_rate, monthly_rate: form.monthly_rate,
+      opening_time: form.opening_time, closing_time: form.closing_time,
+      description: form.description || null, google_maps_link: form.google_maps_link || null,
+      address: composedAddress || null, area: form.area || null,
+      city: form.city || null, pin_code: form.pin_code || null,
+      shifts,
     };
     const { error } = await supabase.from('libraries').update(payload).eq('id', library.id);
     setLoading(false);
     if (error) { toast.error(error.message); }
-    else { await queryClient.invalidateQueries({ queryKey: ['library'] }); toast.success('Settings saved!'); }
+    else {
+      await queryClient.invalidateQueries({ queryKey: ['library'] });
+      toast.success('Settings saved! 🎉');
+      navigate(-1);
+    }
   };
 
   const currentLogoUrl = (library as any)?.logo_url;
+  const progress = (step / 5) * 100;
 
   return (
     <AdminLayout title="Library Settings">
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
-        <div className="flex items-center gap-3 mb-2">
+      <div className="max-w-2xl mx-auto px-4 py-6 pb-32">
+        <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="shrink-0"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold text-foreground">Settings</h1>
+          <div className="flex-1">
+            <h1 className="text-xl font-bold text-foreground">Settings</h1>
+            <p className="text-xs text-muted-foreground">Step {step} of 5 · {STEPS[step - 1].hint}</p>
+          </div>
         </div>
 
-        {/* 1. Name & Identity */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4 space-y-4">
-            <div className="flex items-center gap-2 mb-1">
-              <BookOpen className="w-4 h-4 text-accent" />
-              <h2 className="text-sm font-semibold text-foreground">Identity</h2>
-            </div>
-            <div>
-              <Label>Logo</Label>
-              <div className="flex items-center gap-3 mt-1">
-                {currentLogoUrl ? (
-                  <img src={currentLogoUrl} alt="Logo" className="w-16 h-16 rounded-xl object-cover border border-border" />
-                ) : (
-                  <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center"><ImagePlus className="w-6 h-6 text-muted-foreground" /></div>
-                )}
-                <div className="flex-1">
-                  <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                    className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground" />
-                  {logoFile && (
-                    <Button size="sm" className="mt-2 gap-1" onClick={handleLogoUpload} disabled={logoUploading}>
-                      {logoUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImagePlus className="w-3 h-3" />} Upload
+        {/* Progress dots */}
+        <div className="flex items-center gap-1.5 mb-5">
+          {STEPS.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => { if (validateStep(step)) setStep(s.id); }}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${
+                s.id < step ? 'bg-accent' : s.id === step ? 'bg-accent' : 'bg-muted'
+              }`}
+              aria-label={`Go to step ${s.id}`}
+            />
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-4"
+          >
+            {/* STEP 1 — Identity (Logo + Name + Type) */}
+            {step === 1 && (
+              <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm font-semibold">Identity</h2>
+                </div>
+                <div>
+                  <Label>Logo</Label>
+                  <div className="flex items-center gap-3 mt-1">
+                    {currentLogoUrl ? (
+                      <img src={currentLogoUrl} alt="Logo" className="w-16 h-16 rounded-xl object-cover border border-border" />
+                    ) : (
+                      <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center"><ImagePlus className="w-6 h-6 text-muted-foreground" /></div>
+                    )}
+                    <div className="flex-1">
+                      <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                        className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground" />
+                      {logoFile && (
+                        <Button size="sm" className="mt-2 gap-1" onClick={handleLogoUpload} disabled={logoUploading}>
+                          {logoUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImagePlus className="w-3 h-3" />} Upload
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <Label>Business Type</Label>
+                  <Select value={form.business_type} onValueChange={(v) => setForm({ ...form, business_type: v })}>
+                    <SelectTrigger className="mt-1 h-11"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="library">Library</SelectItem>
+                      <SelectItem value="coaching">Coaching Center</SelectItem>
+                      <SelectItem value="pg">PG</SelectItem>
+                      <SelectItem value="hostel">Hostel</SelectItem>
+                      <SelectItem value="school">School</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Name *</Label>
+                  <Input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); if (errors.name) setErrors({ ...errors, name: '' }); }} className="mt-1 h-11" placeholder="e.g., Sharma Library" />
+                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
+                </div>
+              </div>
+            )}
+
+            {/* STEP 2 — Hours */}
+            {step === 2 && (
+              <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2">
+                  <Armchair className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm font-semibold">Hours & {shiftLabel}s</h2>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>Opening</Label><Input type="time" value={form.opening_time} onChange={(e) => setForm({ ...form, opening_time: e.target.value })} className="mt-1 h-11" /></div>
+                  <div><Label>Closing</Label><Input type="time" value={form.closing_time} onChange={(e) => setForm({ ...form, closing_time: e.target.value })} className="mt-1 h-11" /></div>
+                </div>
+                <div className="border-t pt-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm font-medium">{shiftLabel}s</p>
+                    <Button variant="outline" size="sm" className="gap-1 h-8" onClick={addShift}>
+                      <Plus className="w-3 h-3" /> Add
                     </Button>
+                  </div>
+                  {shifts.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No {shiftLabel.toLowerCase()}s yet. Add one above.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {shifts.map((shift, i) => (
+                        <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl bg-muted/50">
+                          <Input value={shift.name} onChange={(e) => updateShift(i, 'name', e.target.value)} className="h-9 flex-1 text-sm" />
+                          <Input type="time" value={shift.start} onChange={(e) => updateShift(i, 'start', e.target.value)} className="h-9 w-24" />
+                          <span className="text-xs text-muted-foreground">to</span>
+                          <Input type="time" value={shift.end} onChange={(e) => updateShift(i, 'end', e.target.value)} className="h-9 w-24" />
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => removeShift(i)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
-            </div>
-            <div>
-              <Label>Business Type</Label>
-              <Select value={form.business_type} onValueChange={(v) => setForm({ ...form, business_type: v })}>
-                <SelectTrigger className="mt-1 h-11"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="library">Library</SelectItem>
-                  <SelectItem value="coaching">Coaching Center</SelectItem>
-                  <SelectItem value="pg">PG</SelectItem>
-                  <SelectItem value="hostel">Hostel</SelectItem>
-                  <SelectItem value="school">School</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-11" /></div>
-          </CardContent>
-        </Card>
+            )}
 
-        {/* 2. Facilities & Capacity */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4 space-y-4">
-            <div className="flex items-center gap-2 mb-1">
-              <Armchair className="w-4 h-4 text-accent" />
-              <h2 className="text-sm font-semibold text-foreground">Facilities & Pricing</h2>
-            </div>
-            <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={(e) => setForm({ ...form, total_seats: parseInt(e.target.value) || 0 })} className="mt-1 h-11" /></div>
-            <div>
-              <Label>Pricing Model</Label>
-              <Select value={form.pricing_model} onValueChange={(v) => setForm({ ...form, pricing_model: v })}>
-                <SelectTrigger className="mt-1 h-11"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="hourly">Hourly</SelectItem><SelectItem value="monthly">Monthly</SelectItem><SelectItem value="both">Both</SelectItem></SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Hourly Rate (₹)</Label><Input type="number" value={form.hourly_rate || ''} onChange={(e) => setForm({ ...form, hourly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
-              <div><Label>Monthly Rate (₹)</Label><Input type="number" value={form.monthly_rate || ''} onChange={(e) => setForm({ ...form, monthly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Opening</Label><Input type="time" value={form.opening_time} onChange={(e) => setForm({ ...form, opening_time: e.target.value })} className="mt-1 h-11" /></div>
-              <div><Label>Closing</Label><Input type="time" value={form.closing_time} onChange={(e) => setForm({ ...form, closing_time: e.target.value })} className="mt-1 h-11" /></div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 3. Shifts & Batches */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-accent" />
-                <h2 className="text-sm font-semibold text-foreground">{shiftLabel}s & Timing</h2>
-              </div>
-              <Button variant="outline" size="sm" className="gap-1 h-8" onClick={addShift}>
-                <Plus className="w-3 h-3" /> Add {shiftLabel}
-              </Button>
-            </div>
-            {shifts.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No {shiftLabel.toLowerCase()}s configured. Add one to manage timings (e.g., "Morning Shift" 6:00–14:00).</p>
-            ) : (
-              <div className="space-y-2">
-                {shifts.map((shift, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl bg-muted/50">
-                    <Input value={shift.name} onChange={(e) => updateShift(i, 'name', e.target.value)} className="h-9 flex-1 text-sm" placeholder={`${shiftLabel} name`} />
-                    <Input type="time" value={shift.start} onChange={(e) => updateShift(i, 'start', e.target.value)} className="h-9 w-24" />
-                    <span className="text-xs text-muted-foreground">to</span>
-                    <Input type="time" value={shift.end} onChange={(e) => updateShift(i, 'end', e.target.value)} className="h-9 w-24" />
-                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => removeShift(i)}><Trash2 className="w-3.5 h-3.5" /></Button>
-                  </div>
-                ))}
+            {/* STEP 3 — Facilities & Pricing */}
+            {step === 3 && (
+              <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2">
+                  <Armchair className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm font-semibold">Facilities & Pricing</h2>
+                </div>
+                <div><Label>Total Seats</Label><Input type="number" value={form.total_seats} onChange={(e) => setForm({ ...form, total_seats: parseInt(e.target.value) || 0 })} className="mt-1 h-11" /></div>
+                <div>
+                  <Label>Pricing Model</Label>
+                  <Select value={form.pricing_model} onValueChange={(v) => setForm({ ...form, pricing_model: v })}>
+                    <SelectTrigger className="mt-1 h-11"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hourly">Hourly</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                      <SelectItem value="both">Both</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>Hourly Rate (₹)</Label><Input type="number" value={form.hourly_rate || ''} onChange={(e) => setForm({ ...form, hourly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
+                  <div><Label>Monthly Rate (₹)</Label><Input type="number" value={form.monthly_rate || ''} onChange={(e) => setForm({ ...form, monthly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
+                </div>
               </div>
             )}
-          </CardContent>
-        </Card>
 
-        {/* 4. About / Description */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center gap-2 mb-1">
-              <Info className="w-4 h-4 text-accent" />
-              <h2 className="text-sm font-semibold text-foreground">About</h2>
-            </div>
-            <div><Label>Description</Label><Textarea placeholder="Tell students what makes your place special..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 min-h-[90px]" /></div>
-            <div><Label>Google Review Link</Label><Input placeholder="https://g.page/..." value={form.google_maps_link} onChange={(e) => setForm({ ...form, google_maps_link: e.target.value })} className="mt-1 h-11" /></div>
-          </CardContent>
-        </Card>
+            {/* STEP 4 — About + Google Review */}
+            {step === 4 && (
+              <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2">
+                  <Info className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm font-semibold">About</h2>
+                </div>
+                <div>
+                  <Label>Description</Label>
+                  <Textarea placeholder="Tell students what makes your place special..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 min-h-[110px]" />
+                </div>
+                <div>
+                  <Label>Google Review Link</Label>
+                  <Input placeholder="https://g.page/..." value={form.google_maps_link} onChange={(e) => setForm({ ...form, google_maps_link: e.target.value })} className="mt-1 h-11" />
+                  <p className="text-[11px] text-muted-foreground mt-1">Students will see this on your profile to leave a Google review.</p>
+                </div>
+              </div>
+            )}
 
-        {/* 5. Address (last, Flipkart-style) */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center gap-2 mb-1">
-              <MapPin className="w-4 h-4 text-accent" />
-              <h2 className="text-sm font-semibold text-foreground">Address</h2>
-            </div>
-            <div><Label>Flat / House / Building No.</Label><Input placeholder="e.g., A-12, 2nd floor" value={form.flat} onChange={(e) => setForm({ ...form, flat: e.target.value })} className="mt-1 h-11" /></div>
-            <div><Label>Area / Locality</Label><Input placeholder="e.g., Kothrud" value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} className="mt-1 h-11" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>City</Label><Input placeholder="e.g., Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="mt-1 h-11" /></div>
-              <div><Label>Pin Code</Label><Input placeholder="411038" maxLength={6} value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value.replace(/\D/g, '') })} className="mt-1 h-11" /></div>
-            </div>
-          </CardContent>
-        </Card>
+            {/* STEP 5 — Address */}
+            {step === 5 && (
+              <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm font-semibold">Address</h2>
+                </div>
+                <div><Label>Flat / House / Building No.</Label><Input placeholder="e.g., A-12, 2nd floor" value={form.flat} onChange={(e) => setForm({ ...form, flat: e.target.value })} className="mt-1 h-11" /></div>
+                <div><Label>Area / Locality</Label><Input placeholder="e.g., Kothrud" value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} className="mt-1 h-11" /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>City</Label><Input placeholder="e.g., Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="mt-1 h-11" /></div>
+                  <div>
+                    <Label>Pin Code</Label>
+                    <Input placeholder="411038" maxLength={6} value={form.pin_code} onChange={(e) => { setForm({ ...form, pin_code: e.target.value.replace(/\D/g, '') }); if (errors.pin_code) setErrors({ ...errors, pin_code: '' }); }} className="mt-1 h-11" />
+                    {errors.pin_code && <p className="text-xs text-destructive mt-1">{errors.pin_code}</p>}
+                  </div>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
-        <Button className="w-full h-12" onClick={handleSave} disabled={loading}>
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-2" /> Save Settings</>}
-        </Button>
+      {/* Sticky bottom CTA */}
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-md">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+          <Button
+            variant="outline"
+            className="flex-1 h-11"
+            onClick={() => setStep(Math.max(1, step - 1))}
+            disabled={step === 1}
+          >
+            <ArrowLeft className="w-4 h-4 mr-1" /> Back
+          </Button>
+          <div className="text-xs text-muted-foreground font-medium px-2">{step}/5</div>
+          {step < 5 ? (
+            <Button className="flex-1 h-11" onClick={handleNext}>
+              Next <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          ) : (
+            <Button className="flex-1 h-11" onClick={handleSave} disabled={loading}>
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><Check className="w-4 h-4 mr-1" /> Save</>)}
+            </Button>
+          )}
+        </div>
       </div>
     </AdminLayout>
   );
