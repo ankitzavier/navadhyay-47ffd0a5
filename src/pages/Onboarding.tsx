@@ -153,8 +153,16 @@ const Onboarding = () => {
         if (seatsError) throw seatsError;
       }
 
-      // Mark onboarding complete
-      await supabase.from('profiles').update({ onboarding_complete: true } as any).eq('user_id', user.id);
+      // Mark onboarding complete + sync key address fields back to profile
+      await supabase.from('profiles').update({
+        onboarding_complete: true,
+        display_name: form.owner_name || (profile as any)?.display_name || null,
+        city: form.city || null,
+        pin_code: form.pin_code || null,
+        area: form.area || null,
+        mohalla: form.mohalla || null,
+      } as any).eq('user_id', user.id);
+      await refreshProfile();
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
       // Small delay to ensure cache is settled before navigation
@@ -316,7 +324,10 @@ const Onboarding = () => {
                   <div><Label>Pin Code *</Label><Input placeholder="110001" maxLength={6} value={form.pin_code} onChange={(e) => updateForm('pin_code', e.target.value)} className="h-11 mt-1" /></div>
                   <div><Label>Area / Locality</Label><Input placeholder="Connaught Place" value={form.area} onChange={(e) => updateForm('area', e.target.value)} className="h-11 mt-1" /></div>
                 </div>
-                <div><Label>City *</Label><Input placeholder="New Delhi" value={form.city} onChange={(e) => updateForm('city', e.target.value)} className="h-11 mt-1" /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><Label>City *</Label><Input placeholder="New Delhi" value={form.city} onChange={(e) => updateForm('city', e.target.value)} className="h-11 mt-1" /></div>
+                  <div><Label>Mohalla</Label><Input placeholder="e.g. Boring Road" value={form.mohalla} onChange={(e) => updateForm('mohalla', e.target.value)} className="h-11 mt-1" /></div>
+                </div>
                 <div><Label>Google Maps Link</Label><Input placeholder="https://maps.google.com/..." value={form.google_maps_link} onChange={(e) => updateForm('google_maps_link', e.target.value)} className="h-11 mt-1" /></div>
 
                 {!form.is_24_hours && (

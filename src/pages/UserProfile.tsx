@@ -128,7 +128,7 @@ const UserProfile = () => {
             <CardContent className="p-4 space-y-2">
               {profile.college_name && <div className="flex items-center gap-2 text-sm"><GraduationCap className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.college_name}</span></div>}
               {profile.course && <div className="flex items-center gap-2 text-sm"><BookOpen className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.course}</span></div>}
-              {profile.city && <div className="flex items-center gap-2 text-sm"><MapPin className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.city}{profile.pin_code ? ` · ${profile.pin_code}` : ''}</span></div>}
+              {profile.city && <div className="flex items-center gap-2 text-sm"><MapPin className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{[profile.mohalla, profile.area, profile.city].filter(Boolean).join(', ')}{profile.pin_code ? ` · ${profile.pin_code}` : ''}</span></div>}
             </CardContent>
           </Card>
         )}
