@@ -260,7 +260,7 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                   <Button
                     className="flex-1"
                     onClick={next}
-                    disabled={!identityCanProceed || usernameStatus === 'checking' || usernameStatus === 'taken' || usernameStatus === 'invalid'}
+                    disabled={!identityCanProceed}
                   >
                     Next <ArrowRight className="w-4 h-4" />
                   </Button>
