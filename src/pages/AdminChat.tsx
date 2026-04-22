@@ -24,7 +24,7 @@ const AdminChat = () => {
   const { user } = useAuth();
   const { data: library } = useLibrary();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<Tab>('library');
+  const [activeTab, setActiveTab] = useState<Tab>('primary');
 
   // Pending membership requests (for badge on Requests tab)
   const { data: pendingCount = 0 } = useQuery({
@@ -56,8 +56,8 @@ const AdminChat = () => {
   }, [library, queryClient]);
 
   const tabs = [
-    { key: 'library' as Tab, icon: MessageCircle, label: 'Chat' },
-    { key: 'hub' as Tab, icon: Megaphone, label: 'My Hub' },
+    { key: 'primary' as Tab, icon: MessageCircle, label: 'Primary' },
+    { key: 'broadcast' as Tab, icon: Megaphone, label: 'Broadcast' },
     { key: 'community' as Tab, icon: Users, label: 'Community' },
     { key: 'requests' as Tab, icon: Inbox, label: 'Requests', badge: pendingCount },
   ];
@@ -66,8 +66,8 @@ const AdminChat = () => {
     <AdminLayout title="Messages">
       <ChatTabBar<Tab> tabs={tabs} active={activeTab} onChange={setActiveTab} />
       <div className="max-w-2xl mx-auto w-full px-4 py-4">
-        {activeTab === 'library' && <LibraryChat />}
-        {activeTab === 'hub' && <BroadcastHub />}
+        {activeTab === 'primary' && <LibraryChat />}
+        {activeTab === 'broadcast' && <OwnerBroadcastChannel />}
         {activeTab === 'community' && <CommunityFeed />}
         {activeTab === 'requests' && <RequestsList onOpen={() => navigate('/membership-requests')} />}
       </div>
