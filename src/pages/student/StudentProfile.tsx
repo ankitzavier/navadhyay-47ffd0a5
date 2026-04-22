@@ -27,6 +27,7 @@ const StudentProfile = () => {
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
     username: (profile as any)?.username || '',
+    gender: (profile as any)?.gender || '',
     class_name: (profile as any)?.class_name || '',
     course: (profile as any)?.course || '',
     college_name: (profile as any)?.college_name || '',
