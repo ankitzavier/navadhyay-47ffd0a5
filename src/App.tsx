@@ -64,6 +64,7 @@ const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
 const AdminPending = React.lazy(() => import("./pages/AdminPending"));
 const Explore = React.lazy(() => import("./pages/student/Explore"));
 const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
+const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 
 import { Loader2 } from "lucide-react";
 
@@ -203,6 +204,7 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={user ? getRedirect() : <Landing />} />
       <Route path="/auth" element={user ? getRedirect() : <Auth />} />
+      <Route path="/reset-password" element={<SuspenseWrapper><ResetPassword /></SuspenseWrapper>} />
       <Route path="/onboarding" element={<AdminOnboardingRoute />} />
 
       {/* Admin */}
