@@ -17,7 +17,7 @@ import {
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
-type Tab = 'library' | 'hub' | 'community' | 'requests';
+type Tab = 'primary' | 'broadcast' | 'community' | 'requests';
 
 const AdminChat = () => {
   const navigate = useNavigate();
