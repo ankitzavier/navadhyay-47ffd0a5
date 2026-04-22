@@ -1495,7 +1495,7 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
 
   const decide = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
-      const { error } = await supabase.from('profiles').update({ admin_status: status } as any).eq('user_id', userId);
+      const { error } = await supabase.from('profiles').update({ admin_status: status, is_verified: status === 'approved' } as any).eq('user_id', userId);
       if (error) throw error;
       await supabase.from('notifications').insert({
         user_id: userId,
