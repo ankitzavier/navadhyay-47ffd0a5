@@ -1163,28 +1163,56 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
 });
 CoachingList.displayName = 'CoachingList';
 
-/* ── Moderation Queue ── */
+/* ── Moderation Queue: only items the safety scanner flags reach here ── */
+type ModTab = 'pending' | 'approved' | 'rejected';
 const ModerationQueue = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
-  const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [tab, setTab] = useState<ModTab>('pending');
+  const [innerSearch, setInnerSearch] = useState('');
   const [declineFor, setDeclineFor] = useState<{ table: 'listings' | 'libraries'; id: string; ownerId: string; title: string } | null>(null);
   const [reason, setReason] = useState('');
 
+  // Pending = approval_status='pending' OR flagged=true (auto-flagged content awaiting review)
+  // Approved/Rejected = exact status match, last 30 days
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
   const { data: listings = [], isLoading: l1 } = useQuery({
-    queryKey: ['mod-listings', flaggedOnly],
+    queryKey: ['mod-listings', tab],
     queryFn: async () => {
-      let q = supabase.from('listings').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
-      const { data } = await q;
-      return (data || []).filter((x: any) => !flaggedOnly || x.flagged);
+      if (tab === 'pending') {
+        const { data } = await supabase.from('listings').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
+        return data || [];
+      }
+      const { data } = await supabase.from('listings').select('*').eq('approval_status', tab).gte('created_at', since).order('created_at', { ascending: false });
+      return data || [];
     },
   });
   const { data: libraries = [], isLoading: l2 } = useQuery({
-    queryKey: ['mod-libraries', flaggedOnly],
+    queryKey: ['mod-libraries', tab],
     queryFn: async () => {
-      const { data } = await supabase.from('libraries').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
-      return (data || []).filter((x: any) => !flaggedOnly || x.flagged);
+      if (tab === 'pending') {
+        const { data } = await supabase.from('libraries').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
+        return data || [];
+      }
+      const { data } = await supabase.from('libraries').select('*').eq('approval_status', tab).gte('created_at', since).order('created_at', { ascending: false });
+      return data || [];
     },
   });
+
+  // Owner profile lookup for username search
+  const ownerIds = Array.from(new Set([
+    ...listings.map((x: any) => x.user_id),
+    ...libraries.map((x: any) => x.admin_id),
+  ].filter(Boolean)));
+  const { data: owners = [] } = useQuery({
+    queryKey: ['mod-owners', ownerIds.join(',')],
+    enabled: ownerIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('user_id, username, display_name').in('user_id', ownerIds);
+      return data || [];
+    },
+  });
+  const ownerByUid = new Map(owners.map((o: any) => [o.user_id, o]));
 
   const approve = useMutation({
     mutationFn: async ({ table, id, ownerId, title }: { table: 'listings' | 'libraries'; id: string; ownerId: string; title: string }) => {
@@ -1216,48 +1244,122 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
     onError: (e: any) => toast.error(e.message || 'Failed'),
   });
 
+  const removeMut = useMutation({
+    mutationFn: async ({ table, id }: { table: 'listings' | 'libraries'; id: string }) => {
+      const { error } = await (supabase.from(table) as any).delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Deleted');
+      queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+    },
+    onError: () => toast.error('Failed to delete'),
+  });
+
   const items = [
-    ...listings.map((x: any) => ({ ...x, _table: 'listings' as const, _title: x.title, _owner: x.user_id, _img: x.image_url || x.image_urls?.[0] })),
-    ...libraries.map((x: any) => ({ ...x, _table: 'libraries' as const, _title: x.name, _owner: x.admin_id, _img: x.logo_url || x.images?.[0] })),
-  ].filter((x: any) => !search || x._title?.toLowerCase().includes(search.toLowerCase()));
+    ...listings.map((x: any) => ({ ...x, _table: 'listings' as const, _title: x.title, _owner: x.user_id, _img: x.image_url || x.image_urls?.[0], _code: x.access_code })),
+    ...libraries.map((x: any) => ({ ...x, _table: 'libraries' as const, _title: x.name, _owner: x.admin_id, _img: x.logo_url || x.images?.[0], _code: '' })),
+  ].filter((x: any) => {
+    const term = (search || innerSearch || '').toLowerCase().trim();
+    if (!term) return true;
+    const owner: any = ownerByUid.get(x._owner);
+    return (
+      x._title?.toLowerCase().includes(term) ||
+      (x.description || x.about || '').toLowerCase().includes(term) ||
+      (x._code || '').toLowerCase().includes(term) ||
+      (owner?.username || '').toLowerCase().includes(term) ||
+      (owner?.display_name || '').toLowerCase().includes(term)
+    );
+  });
 
   if (l1 || l2) return <SkeletonList />;
 
   const reasons = ['Illegal', '18+ / Adult', 'Alcohol', 'Drugs', 'Pornography', 'Spam', 'Other'];
+  const tabs: { key: ModTab; label: string }[] = [
+    { key: 'pending', label: 'Pending' },
+    { key: 'approved', label: 'Approved' },
+    { key: 'rejected', label: 'Rejected' },
+  ];
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Button size="sm" variant={flaggedOnly ? 'default' : 'outline'} className="h-7 text-xs gap-1" onClick={() => setFlaggedOnly(v => !v)}>
-          <Flag className="w-3 h-3" /> Flagged only
-        </Button>
-        <p className="text-xs text-muted-foreground">{items.length} pending</p>
+      {/* Tab pills */}
+      <div className="inline-flex bg-muted rounded-full p-0.5">
+        {tabs.map(t => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`px-3.5 h-8 text-xs rounded-full transition-colors ${
+              tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
-      {items.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">All clear ✨</p>}
-      {items.map((x: any) => (
-        <Card key={`${x._table}-${x.id}`} className={x.flagged ? 'border-destructive/40' : ''}>
-          <CardContent className="p-3 flex gap-3">
-            {x._img && <img src={x._img} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <Badge variant="outline" className="text-[10px]">{x._table === 'listings' ? x.type : x.business_type}</Badge>
-                {x.flagged && <Badge variant="destructive" className="text-[10px] gap-1"><Flag className="w-2.5 h-2.5" /> Flagged</Badge>}
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+        <Input
+          placeholder="Search title, description, code, or @username…"
+          value={innerSearch}
+          onChange={e => setInnerSearch(e.target.value)}
+          className="h-9 text-xs pl-9"
+        />
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {items.length} {tab} {tab === 'pending' && '— only flagged or risky content shows up here'}
+      </p>
+
+      {items.length === 0 && (
+        <div className="text-center py-10">
+          <p className="text-sm text-muted-foreground">All clear ✨</p>
+          {tab === 'pending' && <p className="text-[11px] text-muted-foreground mt-1">Safe content auto-publishes. Only the safety scanner sends items here.</p>}
+        </div>
+      )}
+
+      {items.map((x: any) => {
+        const owner: any = ownerByUid.get(x._owner);
+        return (
+          <Card key={`${x._table}-${x.id}`} className={x.flagged ? 'border-destructive/40' : ''}>
+            <CardContent className="p-3 flex gap-3">
+              {x._img && <img src={x._img} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <Badge variant="outline" className="text-[10px]">{x._table === 'listings' ? x.type : x.business_type}</Badge>
+                  {x.flagged && <Badge variant="destructive" className="text-[10px] gap-1"><Flag className="w-2.5 h-2.5" /> Flagged</Badge>}
+                  {x._code && <span className="text-[10px] font-mono text-accent bg-accent/10 px-1.5 py-0.5 rounded">{x._code}</span>}
+                  {owner?.username && <span className="text-[10px] text-muted-foreground">@{owner.username}</span>}
+                </div>
+                <p className="font-semibold text-sm text-foreground truncate">{x._title}</p>
+                <p className="text-xs text-muted-foreground line-clamp-2">{x.description || x.about || '—'}</p>
+                {x.flag_reason && <p className="text-[10px] text-destructive mt-1">⚠️ {x.flag_reason}</p>}
+                {x.rejection_reason && <p className="text-[10px] text-destructive mt-1">❌ {x.rejection_reason}</p>}
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  {tab !== 'approved' && (
+                    <Button size="sm" className="h-7 text-xs gap-1 bg-green-600 hover:bg-green-700" onClick={() => approve.mutate({ table: x._table, id: x.id, ownerId: x._owner, title: x._title })}>
+                      <CheckCircle className="w-3 h-3" /> Approve
+                    </Button>
+                  )}
+                  {tab !== 'rejected' && (
+                    <Button size="sm" variant="destructive" className="h-7 text-xs gap-1" onClick={() => setDeclineFor({ table: x._table, id: x.id, ownerId: x._owner, title: x._title })}>
+                      <XIcon className="w-3 h-3" /> Reject
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => {
+                    if (confirm(`Permanently delete "${x._title}"?`)) removeMut.mutate({ table: x._table, id: x.id });
+                  }}>
+                    <Trash2 className="w-3 h-3" /> Delete
+                  </Button>
+                </div>
               </div>
-              <p className="font-semibold text-sm text-foreground truncate">{x._title}</p>
-              <p className="text-xs text-muted-foreground line-clamp-2">{x.description || x.about || '—'}</p>
-              {x.flag_reason && <p className="text-[10px] text-destructive mt-1">⚠️ {x.flag_reason}</p>}
-              <div className="flex gap-2 mt-2">
-                <Button size="sm" className="h-7 text-xs gap-1 bg-green-600 hover:bg-green-700" onClick={() => approve.mutate({ table: x._table, id: x.id, ownerId: x._owner, title: x._title })}>
-                  <CheckCircle className="w-3 h-3" /> Approve
-                </Button>
-                <Button size="sm" variant="destructive" className="h-7 text-xs gap-1" onClick={() => setDeclineFor({ table: x._table, id: x.id, ownerId: x._owner, title: x._title })}>
-                  <XIcon className="w-3 h-3" /> Decline
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+            </CardContent>
+          </Card>
+        );
+      })}
 
       <Dialog open={!!declineFor} onOpenChange={(o) => { if (!o) { setDeclineFor(null); setReason(''); } }}>
         <DialogContent className="max-w-sm">
