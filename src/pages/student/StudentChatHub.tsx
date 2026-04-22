@@ -56,7 +56,7 @@ const StudentChatHub = () => {
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
         {activeTab === 'library' && <LibraryChatTab />}
-        {activeTab === 'marketplace' && <MarketplaceChatTab />}
+        {activeTab === 'hub' && <MyHubTab />}
         {activeTab === 'community' && <CommunityTab />}
         {activeTab === 'requests' && <RequestsTab />}
       </div>
