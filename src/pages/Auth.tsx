@@ -59,6 +59,23 @@ const Auth = () => {
   };
 
   const handleEmailAuth = async () => {
+    if (authMode === 'reset') {
+      if (!email) { toast.error('Enter your email'); return; }
+      setLoading(true);
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + '/reset-password',
+        });
+        if (error) throw error;
+        toast.success('Check your inbox for a reset link!');
+        setAuthMode('login');
+      } catch (err: any) {
+        toast.error(err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     if (!email || !password) { toast.error('Please fill all fields'); return; }
     if (authMode === 'signup' && !agreedTerms) { toast.error('Please agree to Terms & Privacy Policy'); return; }
     if (selectedRole) {
