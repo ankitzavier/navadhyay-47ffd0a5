@@ -34,7 +34,6 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
   { key: 'moderation', label: 'Moderation Queue', icon: ShieldAlert },
-  { key: 'admin-approvals', label: 'Admin Requests', icon: UserCheck },
   { key: 'coaching', label: 'Coaching Centers', icon: Settings },
   { key: 'listings', label: 'Listings', icon: ClipboardList },
   { key: 'workspace', label: 'Workspace', icon: Users2 },
@@ -44,8 +43,8 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
 
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'students', label: 'Students', icon: GraduationCap },
+  { key: 'admins', label: 'Admins', icon: BookOpen },
   { key: 'moderation', label: 'Mod', icon: ShieldAlert },
-  { key: 'admin-approvals', label: 'Requests', icon: UserCheck },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
 
