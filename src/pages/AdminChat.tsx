@@ -56,7 +56,7 @@ const AdminChat = () => {
   }, [library, queryClient]);
 
   const tabs = [
-    { key: 'library' as Tab, icon: MessageCircle, label: 'Library' },
+    { key: 'library' as Tab, icon: MessageCircle, label: 'Chat' },
     { key: 'hub' as Tab, icon: Megaphone, label: 'My Hub' },
     { key: 'community' as Tab, icon: Users, label: 'Community' },
     { key: 'requests' as Tab, icon: Inbox, label: 'Requests', badge: pendingCount },
