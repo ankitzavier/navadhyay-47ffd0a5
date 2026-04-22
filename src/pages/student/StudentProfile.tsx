@@ -129,12 +129,13 @@ const StudentProfile = () => {
     const { error } = await supabase.from('profiles').update({
       display_name: editForm.display_name || null,
       username: cleanUsername || null,
+      gender: editForm.gender || null,
       class_name: editForm.class_name || null,
       course: editForm.course || null,
       college_name: editForm.college_name || null,
       city: editForm.city || null,
       pin_code: editForm.pin_code || null,
-    }).eq('user_id', user.id);
+    } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     await refreshProfile();
