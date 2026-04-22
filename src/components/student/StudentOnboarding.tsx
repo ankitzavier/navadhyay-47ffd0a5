@@ -417,11 +417,20 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                       </div>
                     </div>
                     <div>
-                      <Label className="text-xs">Local area / mohalla / village</Label>
+                      <Label className="text-xs">Mohalla / Locality</Label>
+                      <Input
+                        value={form.mohalla}
+                        onChange={(e) => setForm({ ...form, mohalla: e.target.value })}
+                        placeholder="e.g. Boring Road"
+                        className="mt-1 h-11"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Local area / village (optional)</Label>
                       <Input
                         value={form.area}
                         onChange={(e) => setForm({ ...form, area: e.target.value })}
-                        placeholder="e.g. Boring Road, Kankarbagh"
+                        placeholder="e.g. Kankarbagh"
                         className="mt-1 h-11"
                       />
                     </div>
