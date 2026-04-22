@@ -582,7 +582,25 @@ const CommunityFeed = () => {
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);
+  const [newCommOpen, setNewCommOpen] = useState(false);
+  const [newCommName, setNewCommName] = useState('');
+  const [newCommDesc, setNewCommDesc] = useState('');
+  const [creating, setCreating] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+
+  const createCommunity = async () => {
+    if (!newCommName.trim() || !user) return;
+    setCreating(true);
+    const { error } = await supabase
+      .from('communities')
+      .insert({ name: newCommName.trim(), description: newCommDesc.trim() || null, owner_id: user.id });
+    if (error) toast.error(error.message);
+    else {
+      toast.success('Community created!');
+      setNewCommName(''); setNewCommDesc(''); setNewCommOpen(false);
+    }
+    setCreating(false);
+  };
 
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ['community-messages-admin'],
