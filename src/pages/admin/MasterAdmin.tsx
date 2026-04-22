@@ -1009,60 +1009,148 @@ const EarnAppsList = memo(({ search }: { search: string }) => {
 EarnAppsList.displayName = 'EarnAppsList';
 
 /* ── Reviews List ── */
+/* ── Feedback inbox: real-time student + admin feedback (community_messages type=feedback) ── */
+type FeedbackFilter = 'all' | 'bug' | 'idea' | 'praise' | 'other';
 const ReviewsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
-  const { data: reviews = [], isLoading } = useQuery({
-    queryKey: ['master-reviews'],
-    staleTime: 30000,
+  const [filter, setFilter] = useState<FeedbackFilter>('all');
+  const [innerSearch, setInnerSearch] = useState('');
+
+  const { data: feedback = [], isLoading } = useQuery({
+    queryKey: ['master-feedback'],
+    staleTime: 10000,
     queryFn: async () => {
-      const { data } = await supabase.from('earn_app_reviews').select('*, earn_apps(name)').order('created_at', { ascending: false });
+      const { data } = await supabase
+        .from('community_messages')
+        .select('*')
+        .eq('type', 'feedback')
+        .order('created_at', { ascending: false })
+        .limit(500);
       return data || [];
     },
   });
 
+  // Author profiles
+  const userIds = Array.from(new Set(feedback.map((f: any) => f.user_id).filter(Boolean)));
+  const { data: authors = [] } = useQuery({
+    queryKey: ['feedback-authors', userIds.join(',')],
+    enabled: userIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('user_id, username, display_name, avatar_url, admin_status').in('user_id', userIds);
+      return data || [];
+    },
+  });
+  const authorByUid = new Map(authors.map((a: any) => [a.user_id, a]));
+
+  // Realtime: refresh inbox the moment feedback arrives
+  useEffect(() => {
+    const channel = supabase
+      .channel('master-feedback')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages', filter: 'type=eq.feedback' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
+
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('earn_app_reviews').delete().eq('id', id);
+      const { error } = await supabase.from('community_messages').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success('Review deleted'); queryClient.invalidateQueries({ queryKey: ['master-reviews'] }); },
+    onSuccess: () => { toast.success('Removed'); queryClient.invalidateQueries({ queryKey: ['master-feedback'] }); },
   });
 
-  const filtered = reviews.filter(r =>
-    (r.review_text || '').toLowerCase().includes(search.toLowerCase()) ||
-    ((r as any).earn_apps?.name || '').toLowerCase().includes(search.toLowerCase())
-  );
+  // Lightweight category inference from message body (matches client-side feedback page tags)
+  const inferCategory = (text: string): FeedbackFilter => {
+    const t = (text || '').toLowerCase();
+    if (/bug|error|crash|broken|not work/.test(t)) return 'bug';
+    if (/idea|suggest|feature|wish|could you/.test(t)) return 'idea';
+    if (/love|great|amazing|thank|awesome|helpful/.test(t)) return 'praise';
+    return 'other';
+  };
+
+  const filtered = feedback.filter((f: any) => {
+    const author: any = authorByUid.get(f.user_id);
+    const term = (search || innerSearch || '').toLowerCase().trim();
+    const searchMatch = !term ||
+      (f.content || '').toLowerCase().includes(term) ||
+      (author?.username || '').toLowerCase().includes(term) ||
+      (author?.display_name || '').toLowerCase().includes(term);
+    const cat = inferCategory(f.content);
+    const filterMatch = filter === 'all' || cat === filter;
+    return searchMatch && filterMatch;
+  });
+
   if (isLoading) return <SkeletonList />;
 
+  const filterChips: { key: FeedbackFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'bug', label: '🐛 Bug' },
+    { key: 'idea', label: '💡 Idea' },
+    { key: 'praise', label: '❤️ Praise' },
+    { key: 'other', label: 'Other' },
+  ];
+
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">{filtered.length} reviews</p>
-      {filtered.map(r => (
-        <Card key={r.id}>
-          <CardContent className="p-3">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
-                <Star className="w-4 h-4 text-accent" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">{(r as any).earn_apps?.name || 'Unknown App'}</p>
-                  <div className="flex items-center gap-0.5">
-                    {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="w-3 h-3 fill-accent text-accent" />)}
-                  </div>
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+        <Input
+          placeholder="Search feedback or @username…"
+          value={innerSearch}
+          onChange={e => setInnerSearch(e.target.value)}
+          className="h-9 text-xs pl-9"
+        />
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+        {filterChips.map(c => (
+          <button
+            key={c.key}
+            onClick={() => setFilter(c.key)}
+            className={`px-3 h-7 text-[11px] rounded-full whitespace-nowrap transition-colors ${
+              filter === c.key ? 'bg-accent text-accent-foreground font-semibold' : 'bg-muted text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-xs text-muted-foreground">{filtered.length} feedback {filtered.length === 1 ? 'message' : 'messages'} · live updates on</p>
+
+      {filtered.map((f: any) => {
+        const author: any = authorByUid.get(f.user_id);
+        const isAdmin = author?.admin_status === 'approved';
+        const cat = inferCategory(f.content);
+        return (
+          <Card key={f.id}>
+            <CardContent className="p-3">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
+                  {author?.avatar_url ? <img src={author.avatar_url} alt="" className="w-full h-full object-cover" /> : <span className="text-xs font-bold text-accent">{(author?.display_name || '?').charAt(0).toUpperCase()}</span>}
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">{r.review_text || 'No text'}</p>
-                <p className="text-[10px] text-muted-foreground mt-1">{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-sm font-medium text-foreground truncate">{author?.display_name || 'Anonymous'}</p>
+                    {author?.username && <span className="text-[10px] text-muted-foreground">@{author.username}</span>}
+                    <Badge variant={isAdmin ? 'default' : 'secondary'} className="text-[9px] h-4 px-1.5">{isAdmin ? 'Admin' : 'Student'}</Badge>
+                    <Badge variant="outline" className="text-[9px] h-4 px-1.5 capitalize">{cat}</Badge>
+                  </div>
+                  <p className="text-xs text-foreground mt-1 whitespace-pre-wrap break-words">{f.content}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">{new Date(f.created_at).toLocaleString()}</p>
+                </div>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0"
+                  onClick={() => { if (confirm('Mark as resolved & remove?')) deleteMutation.mutate(f.id); }}>
+                  <CheckCircle className="w-3.5 h-3.5" />
+                </Button>
               </div>
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0"
-                onClick={() => { if (confirm('Delete this review?')) deleteMutation.mutate(r.id); }}>
-                <Trash2 className="w-3 h-3" />
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No reviews found</p>}
+            </CardContent>
+          </Card>
+        );
+      })}
+      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No feedback yet ✨</p>}
     </div>
   );
 });
