@@ -658,6 +658,24 @@ const CommunityFeed = () => {
 
   return (
     <div className="flex flex-col h-[calc(100vh-16rem)]">
+      <div className="flex items-center justify-between mb-2 pb-2 border-b border-border">
+        <p className="text-xs text-muted-foreground">Public community feed</p>
+        <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={() => setNewCommOpen((v) => !v)}>
+          <Users className="w-3.5 h-3.5" /> + New community
+        </Button>
+      </div>
+      {newCommOpen && (
+        <div className="space-y-2 p-3 mb-2 rounded-xl border border-border bg-muted/30">
+          <Input value={newCommName} onChange={(e) => setNewCommName(e.target.value)} placeholder="Community name" className="h-9 rounded-lg" />
+          <Input value={newCommDesc} onChange={(e) => setNewCommDesc(e.target.value)} placeholder="Short description (optional)" className="h-9 rounded-lg" />
+          <div className="flex gap-2 justify-end">
+            <Button size="sm" variant="ghost" onClick={() => setNewCommOpen(false)}>Cancel</Button>
+            <Button size="sm" onClick={createCommunity} disabled={creating || !newCommName.trim()}>
+              {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Create'}
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto px-1 py-2">
         {isLoading ? (
           <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
