@@ -15,7 +15,7 @@ const Auth = () => {
   const [searchParams] = useSearchParams();
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [selectedRole, setSelectedRole] = useState<'admin' | 'student' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
