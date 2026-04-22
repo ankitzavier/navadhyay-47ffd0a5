@@ -31,8 +31,12 @@ const StudentProfile = () => {
     class_name: (profile as any)?.class_name || '',
     course: (profile as any)?.course || '',
     college_name: (profile as any)?.college_name || '',
+    education_level: (profile as any)?.education_level || '',
+    goals: ((profile as any)?.goals as string[]) || [],
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
+    mohalla: (profile as any)?.mohalla || '',
+    area: (profile as any)?.area || '',
   });
 
   useEffect(() => {
@@ -43,8 +47,12 @@ const StudentProfile = () => {
       class_name: (profile as any)?.class_name || '',
       course: (profile as any)?.course || '',
       college_name: (profile as any)?.college_name || '',
+      education_level: (profile as any)?.education_level || '',
+      goals: ((profile as any)?.goals as string[]) || [],
       city: (profile as any)?.city || '',
       pin_code: (profile as any)?.pin_code || '',
+      mohalla: (profile as any)?.mohalla || '',
+      area: (profile as any)?.area || '',
     });
   }, [profile]);
 
