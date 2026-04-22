@@ -507,6 +507,70 @@ const CommunityTab = () => {
   );
 };
 
+/* ====== MY HUB TAB — library announcements feed ====== */
+const MyHubTab = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const { data: announcements = [], isLoading } = useQuery({
+    queryKey: ['my-hub-announcements', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('community_messages')
+        .select('*')
+        .eq('type', 'announcement')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      return data || [];
+    },
+  });
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('my-hub-realtime')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, (payload) => {
+        if ((payload as any).new?.type === 'announcement') {
+          queryClient.invalidateQueries({ queryKey: ['my-hub-announcements', user?.id] });
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient, user]);
+
+  if (isLoading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>;
+
+  if (announcements.length === 0) {
+    return (
+      <div className="text-center py-16 px-4">
+        <Megaphone className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="font-medium text-foreground">No announcements yet</p>
+        <p className="text-sm text-muted-foreground mt-1">When your library admin broadcasts an update, it'll show up here.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 p-4">
+      {announcements.map((a: any, i: number) => (
+        <motion.div key={a.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-4 flex gap-3">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Megaphone className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-foreground whitespace-pre-wrap break-words">{a.content}</p>
+                <p className="text-[10px] text-muted-foreground mt-1">{a.created_at ? format(new Date(a.created_at), 'd MMM, HH:mm') : ''}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      ))}
+    </div>
+  );
+};
+
 /* ====== REQUESTS TAB ====== */
 const RequestsTab = () => {
   const { user } = useAuth();
