@@ -9,20 +9,12 @@ const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
 
 /**
  * Account-suspended view. Only shown when an admin is explicitly
- * `admin_status='rejected'` or `is_blocked=true`. Approval is no longer a
- * blocker for normal admins — they go straight to the dashboard at signup.
+ * `is_blocked = true`. Master approval is no longer required for
+ * normal admins — they go straight to the dashboard at signup.
  */
 const AdminPending = () => {
   const navigate = useNavigate();
-  const { profile, signOut } = useAuth();
-  const blocked = (profile as any)?.is_blocked === true;
-  const status = (profile as any)?.admin_status as string | undefined;
-  const reason = blocked ? 'blocked' : (status === 'rejected' ? 'rejected' : 'suspended');
-
-  const headline = blocked ? 'Account blocked 🚫' : 'Account not approved 😔';
-  const sub = blocked
-    ? 'Aapka admin account block kar diya gaya hai. Founder se baat karein.'
-    : 'Master admin ne aapka account approve nahi kiya. Agar ye galti se hua, founder se contact karein.';
+  const { signOut } = useAuth();
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -32,9 +24,10 @@ const AdminPending = () => {
             <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-destructive/20">
               <ShieldAlert className="w-8 h-8 text-destructive" />
             </div>
-            <h1 className="text-xl font-bold text-foreground">{headline}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{sub}</p>
-            <p className="text-[10px] text-muted-foreground mt-2 uppercase tracking-wide">Reason: {reason}</p>
+            <h1 className="text-xl font-bold text-foreground">Account suspended 🚫</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Aapka admin account suspend kar diya gaya hai. Agar ye galti se hua, founder se contact karein.
+            </p>
           </div>
 
           <CardContent className="p-6 space-y-3">
