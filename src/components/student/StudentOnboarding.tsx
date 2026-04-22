@@ -131,10 +131,10 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
     onComplete();
   };
 
-  const identityCanProceed =
-    !!form.display_name.trim() &&
-    !!form.education_level &&
-    (usernameStatus === 'available' || (form.username === '' && usernameStatus === 'idle'));
+  const usernameOk: boolean =
+    usernameStatus === 'available' || (form.username === '' && usernameStatus === 'idle');
+  const identityCanProceed: boolean =
+    !!form.display_name.trim() && !!form.education_level && usernameOk;
 
   return (
     <Dialog open={open} onOpenChange={() => { /* locked until done */ }}>
