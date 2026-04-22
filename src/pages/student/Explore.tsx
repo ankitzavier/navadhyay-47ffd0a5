@@ -23,6 +23,8 @@ interface Listing {
   user_id: string;
   hide_address?: boolean | null;
   hide_contact?: boolean | null;
+  approval_status?: string | null;
+  flagged?: boolean | null;
 }
 
 // Map URL ?filter= aliases to internal filter keys
