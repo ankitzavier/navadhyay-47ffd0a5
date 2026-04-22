@@ -311,45 +311,133 @@ const LibraryChat = () => {
   );
 };
 
-/* ========== MY HUB — Broadcast composer ========== */
-const BroadcastHub = () => {
+/* ========== OWNER BROADCAST CHANNEL ==========
+ * One named channel per admin (auto-created on first open).
+ * Owner sees member list (realtime joins/leaves), can invite by @username,
+ * and the composer fans out as DM + notification to every member.
+ */
+const OwnerBroadcastChannel = () => {
   const { user } = useAuth();
   const { data: library } = useLibrary();
+  const queryClient = useQueryClient();
   const [broadcastMsg, setBroadcastMsg] = useState('');
   const [broadcasting, setBroadcasting] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteSearch, setInviteSearch] = useState('');
 
-  const { data: enrolledStudents } = useQuery({
-    queryKey: ['enrolled-students', library?.id],
-    enabled: !!library,
+  // Auto-create / fetch the admin's broadcast channel
+  const { data: channel } = useQuery({
+    queryKey: ['owner-broadcast-channel', user?.id],
+    enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase
-        .from('student_memberships')
-        .select('student_user_id')
-        .eq('library_id', library!.id)
-        .eq('status', 'approved');
-      return data?.map((s) => s.student_user_id) || [];
+      const { data: existing } = await supabase
+        .from('broadcast_channels' as any)
+        .select('*')
+        .eq('owner_id', user!.id)
+        .maybeSingle();
+      if (existing) return existing as any;
+      const name = `${library?.name || 'My'} · Broadcast`;
+      const { data: created, error } = await supabase
+        .from('broadcast_channels' as any)
+        .insert({ owner_id: user!.id, library_id: library?.id || null, name })
+        .select()
+        .single();
+      if (error) throw error;
+      return created as any;
     },
   });
 
+  // Live members list
+  const { data: members = [] } = useQuery<any[]>({
+    queryKey: ['broadcast-members', channel?.id],
+    enabled: !!channel,
+    queryFn: async () => {
+      const { data: mem } = await supabase
+        .from('broadcast_members' as any)
+        .select('id, member_id, joined_at')
+        .eq('channel_id', channel.id);
+      const ids = (mem || []).map((m: any) => m.member_id);
+      if (ids.length === 0) return [];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url, username')
+        .in('user_id', ids);
+      return (mem || []).map((m: any) => ({
+        ...m,
+        profile: profiles?.find((p) => p.user_id === m.member_id),
+      }));
+    },
+  });
+
+  // Realtime member updates
+  useEffect(() => {
+    if (!channel) return;
+    const ch = supabase
+      .channel(`broadcast-members-${channel.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'broadcast_members', filter: `channel_id=eq.${channel.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['broadcast-members', channel.id] }),
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [channel, queryClient]);
+
+  // Invite search
+  const { data: searchResults } = useQuery({
+    queryKey: ['broadcast-invite-search', inviteSearch],
+    enabled: !!inviteSearch && inviteSearch.length >= 2,
+    queryFn: async () => {
+      const q = inviteSearch.trim().replace(/^@/, '');
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url, username')
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
+        .limit(10);
+      return (data || []).filter((p) => p.user_id !== user?.id);
+    },
+  });
+
+  const addMember = async (memberId: string) => {
+    if (!channel) return;
+    const { error } = await supabase
+      .from('broadcast_members' as any)
+      .insert({ channel_id: channel.id, member_id: memberId });
+    if (error && !error.message.includes('duplicate')) {
+      toast.error(error.message);
+    } else {
+      toast.success('Member added');
+      setInviteSearch('');
+      queryClient.invalidateQueries({ queryKey: ['broadcast-members', channel.id] });
+    }
+  };
+
+  const removeMember = async (rowId: string) => {
+    if (!channel) return;
+    await supabase.from('broadcast_members' as any).delete().eq('id', rowId);
+    queryClient.invalidateQueries({ queryKey: ['broadcast-members', channel.id] });
+  };
+
   const sendBroadcast = async () => {
-    if (!broadcastMsg.trim() || !user || !library || !enrolledStudents?.length) return;
+    if (!broadcastMsg.trim() || !user || !channel || members.length === 0) return;
     setBroadcasting(true);
     try {
-      const messages = enrolledStudents.map((studentId) => ({
+      const memberIds = members.map((m) => m.member_id);
+      const messages = memberIds.map((mid) => ({
         sender_id: user.id,
-        receiver_id: studentId,
-        library_id: library.id,
+        receiver_id: mid,
+        library_id: library?.id || channel.id,
         text: `📢 ${broadcastMsg.trim()}`,
       }));
       await supabase.from('messages').insert(messages);
-      const notifications = enrolledStudents.map((studentId) => ({
-        user_id: studentId,
-        title: '📢 Announcement from ' + (library.name || 'Library'),
+      const notifications = memberIds.map((mid) => ({
+        user_id: mid,
+        title: '📢 ' + channel.name,
         message: broadcastMsg.trim(),
         type: 'announcement',
       }));
       await supabase.from('notifications').insert(notifications);
-      toast.success(`Broadcast sent to ${enrolledStudents.length} students!`);
+      toast.success(`Broadcast sent to ${memberIds.length} member(s)!`);
       setBroadcastMsg('');
     } catch (err: any) {
       toast.error(err.message);
@@ -358,39 +446,133 @@ const BroadcastHub = () => {
   };
 
   return (
-    <Card className="border-0 shadow-sm">
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center">
-            <Megaphone className="w-6 h-6 text-accent" />
+    <div className="space-y-4">
+      <Card className="border-0 shadow-sm">
+        <CardContent className="p-5 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center shrink-0">
+              <Megaphone className="w-6 h-6 text-accent" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-foreground truncate">{channel?.name || 'Your Broadcast'}</h3>
+              <p className="text-xs text-muted-foreground">
+                {members.length} member{members.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setInviteOpen((v) => !v)}>
+              <User className="w-3.5 h-3.5" /> Invite
+            </Button>
           </div>
-          <div>
-            <h3 className="font-semibold text-foreground">Broadcast Message</h3>
-            <p className="text-sm text-muted-foreground">
-              Send to all {enrolledStudents?.length || 0} enrolled students
-            </p>
+
+          {inviteOpen && (
+            <div className="space-y-2 border border-border rounded-xl p-3 bg-muted/30">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={inviteSearch}
+                  onChange={(e) => setInviteSearch(e.target.value)}
+                  placeholder="Search @username or name..."
+                  className="pl-10 h-9 rounded-lg"
+                />
+              </div>
+              {inviteSearch.length >= 2 && (
+                <div className="space-y-1 max-h-48 overflow-y-auto">
+                  {searchResults?.length === 0 && (
+                    <p className="text-xs text-muted-foreground p-2">No users found</p>
+                  )}
+                  {searchResults?.map((p: any) => {
+                    const already = members.some((m) => m.member_id === p.user_id);
+                    return (
+                      <button
+                        key={p.user_id}
+                        disabled={already}
+                        onClick={() => addMember(p.user_id)}
+                        className="w-full p-2 rounded-lg hover:bg-card disabled:opacity-50 flex items-center gap-2 text-left"
+                      >
+                        {p.avatar_url ? (
+                          <img src={p.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover" />
+                        ) : (
+                          <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center">
+                            <User className="w-3 h-3 text-accent" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium truncate">{p.display_name || 'User'}</p>
+                          {p.username && <p className="text-[10px] text-accent truncate">@{p.username}</p>}
+                        </div>
+                        {already ? (
+                          <Badge variant="secondary" className="text-[9px]">Joined</Badge>
+                        ) : (
+                          <Badge variant="default" className="text-[9px]">+ Add</Badge>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Members list */}
+          {members.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground px-1">Members</p>
+              <div className="max-h-48 overflow-y-auto space-y-1">
+                {members.map((m) => (
+                  <div key={m.id} className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50">
+                    {m.profile?.avatar_url ? (
+                      <img src={m.profile.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center">
+                        <User className="w-3 h-3 text-accent" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground truncate">
+                        {m.profile?.display_name || 'User'}
+                      </p>
+                      {m.profile?.username && (
+                        <p className="text-[10px] text-accent truncate">@{m.profile.username}</p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => removeMember(m.id)}
+                      className="text-[10px] text-muted-foreground hover:text-destructive px-2"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-0 shadow-sm">
+        <CardContent className="p-5 space-y-3">
+          <p className="text-xs font-medium text-foreground">Send a message to all members</p>
+          <Textarea
+            placeholder="Type your announcement..."
+            value={broadcastMsg}
+            onChange={(e) => setBroadcastMsg(e.target.value)}
+            className="min-h-[100px] rounded-xl"
+            maxLength={500}
+          />
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">{broadcastMsg.length}/500</p>
+            <Button
+              className="gap-2"
+              onClick={sendBroadcast}
+              disabled={broadcasting || !broadcastMsg.trim() || members.length === 0}
+            >
+              {broadcasting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Send Broadcast
+            </Button>
           </div>
-        </div>
-        <Textarea
-          placeholder="Type your announcement..."
-          value={broadcastMsg}
-          onChange={(e) => setBroadcastMsg(e.target.value)}
-          className="min-h-[120px] rounded-xl"
-          maxLength={500}
-        />
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">{broadcastMsg.length}/500</p>
-          <Button
-            className="gap-2"
-            onClick={sendBroadcast}
-            disabled={broadcasting || !broadcastMsg.trim() || !enrolledStudents?.length}
-          >
-            {broadcasting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Send Broadcast
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 
