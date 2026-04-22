@@ -13,11 +13,11 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 
-type Tab = 'library' | 'marketplace' | 'community' | 'requests';
+type Tab = 'library' | 'hub' | 'community' | 'requests';
 
 const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
-  { key: 'library', icon: MessageCircle, label: 'Library' },
-  { key: 'marketplace', icon: ShoppingBag, label: 'Market' },
+  { key: 'library', icon: MessageCircle, label: 'Chat' },
+  { key: 'hub', icon: Megaphone, label: 'My Hub' },
   { key: 'community', icon: Users, label: 'Community' },
   { key: 'requests', icon: Inbox, label: 'Requests' },
 ];
