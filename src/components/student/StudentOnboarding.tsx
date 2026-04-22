@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -6,7 +6,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowRight, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Loader2, Sparkles, AtSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
 
@@ -15,6 +15,8 @@ interface Props {
   onComplete: () => void;
   onSwitchRole?: () => void;
 }
+
+const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
 
 const EDUCATION_LEVELS = [
   { value: 'class_10', label: 'Class 10', emoji: '📘' },
@@ -33,6 +35,12 @@ const GOALS = [
   { value: 'study', label: 'Just Study', emoji: '📚' },
 ];
 
+const GENDERS = [
+  { value: 'male', label: 'Male', emoji: '👨' },
+  { value: 'female', label: 'Female', emoji: '👩' },
+  { value: 'other', label: 'Other', emoji: '⚧' },
+];
+
 const screenAnim = {
   initial: { opacity: 0, x: 24 },
   animate: { opacity: 1, x: 0 },
@@ -42,21 +50,45 @@ const screenAnim = {
 
 const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
   const { user, profile, refreshProfile } = useAuth();
+  const isFounder = (user?.email || '').toLowerCase() === FOUNDER_EMAIL;
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [form, setForm] = useState({
     display_name: (profile as any)?.display_name || '',
+    username: ((profile as any)?.username || '').toLowerCase(),
     education_level: '',
     goals: [] as string[],
+    gender: '',
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
     area: (profile as any)?.area || '',
   });
 
-  const totalSteps = 5;
+  // Steps: 0 Welcome · 1 Identity (name+username+education) · 2 Goal · 3 Gender · 4 Address · (5 Founder, founder only)
+  const totalSteps = isFounder ? 6 : 5;
 
   const next = () => setStep((s) => Math.min(s + 1, totalSteps - 1));
   const back = () => setStep((s) => Math.max(s - 1, 0));
+
+  // Live username availability check (debounced 300ms)
+  useEffect(() => {
+    const handle = form.username.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', handle)
+        .maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 300);
+    return () => clearTimeout(t);
+  }, [form.username, profile, user]);
 
   const toggleGoal = (g: string) => {
     setForm((f) => {
@@ -74,12 +106,15 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
     if (!user) return;
     burstConfetti();
     setSaving(true);
+    const cleanUsername = form.username.replace(/^@/, '').trim().toLowerCase() || null;
     const { error } = await supabase
       .from('profiles')
       .update({
         display_name: form.display_name || (profile as any)?.display_name || 'Student',
+        username: cleanUsername,
         education_level: form.education_level || null,
         goals: form.goals,
+        gender: form.gender || null,
         city: form.city || null,
         pin_code: form.pin_code || null,
         area: form.area || null,
@@ -95,6 +130,11 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
     toast.success('Welcome to Navadhyay! 💙');
     onComplete();
   };
+
+  const identityCanProceed =
+    !!form.display_name.trim() &&
+    !!form.education_level &&
+    (usernameStatus === 'available' || (form.username === '' && usernameStatus === 'idle'));
 
   return (
     <Dialog open={open} onOpenChange={() => { /* locked until done */ }}>
@@ -116,7 +156,7 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
           </p>
         </div>
 
-        <div className="px-6 pb-6 min-h-[380px] flex flex-col">
+        <div className="px-6 pb-6 min-h-[420px] flex flex-col">
           <AnimatePresence mode="wait">
             {/* 1. Welcome */}
             {step === 0 && (
@@ -153,14 +193,14 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
               </motion.div>
             )}
 
-            {/* 2. Who are you */}
+            {/* 2. Identity — name, username, education */}
             {step === 1 && (
               <motion.div key="s1" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
                   <div className="text-5xl mb-3">🎓</div>
                   <h2 className="text-xl font-bold text-foreground">You are?</h2>
                   <p className="text-xs text-muted-foreground mb-4">
-                    Helps us show the right libraries & content for you.
+                    Name + a unique @handle so friends can find you.
                   </p>
                   <div>
                     <Label className="text-xs">Your name</Label>
@@ -170,6 +210,28 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                       placeholder="What should we call you?"
                       className="mt-1 h-11"
                     />
+                  </div>
+                  <div className="mt-3">
+                    <Label className="text-xs">Username (your @handle)</Label>
+                    <div className="relative mt-1">
+                      <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        value={form.username}
+                        onChange={(e) =>
+                          setForm({ ...form, username: e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })
+                        }
+                        placeholder="yourname"
+                        className="pl-9 h-11"
+                        maxLength={20}
+                      />
+                    </div>
+                    <p className="text-[10px] mt-1">
+                      {usernameStatus === 'checking' && <span className="text-muted-foreground">Checking…</span>}
+                      {usernameStatus === 'available' && form.username && <span className="text-green-600">✓ Available</span>}
+                      {usernameStatus === 'taken' && <span className="text-destructive">✗ Already taken</span>}
+                      {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
+                      {usernameStatus === 'idle' && !form.username && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
+                    </p>
                   </div>
                   <div className="grid grid-cols-2 gap-2 mt-4">
                     {EDUCATION_LEVELS.map((opt) => {
@@ -195,7 +257,11 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                   <Button variant="outline" className="flex-1" onClick={back}>
                     <ArrowLeft className="w-4 h-4" /> Back
                   </Button>
-                  <Button className="flex-1" onClick={next} disabled={!form.display_name.trim()}>
+                  <Button
+                    className="flex-1"
+                    onClick={next}
+                    disabled={!identityCanProceed || usernameStatus === 'checking' || usernameStatus === 'taken' || usernameStatus === 'invalid'}
+                  >
                     Next <ArrowRight className="w-4 h-4" />
                   </Button>
                 </div>
@@ -242,9 +308,57 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
               </motion.div>
             )}
 
-            {/* 4. Address */}
+            {/* 4. Gender — for safer matching */}
             {step === 3 && (
               <motion.div key="s3" {...screenAnim} className="flex-1 flex flex-col">
+                <div className="flex-1">
+                  <div className="text-5xl mb-3">👥</div>
+                  <h2 className="text-xl font-bold text-foreground">You identify as?</h2>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Helps us keep things <span className="text-accent font-medium">safe</span> — e.g. female-only library shifts.
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {GENDERS.map((g) => {
+                      const active = form.gender === g.value;
+                      return (
+                        <button
+                          key={g.value}
+                          onClick={() => setForm({ ...form, gender: g.value })}
+                          className={`p-4 rounded-xl border-2 text-center transition-all ${
+                            active
+                              ? 'border-accent bg-accent/10'
+                              : 'border-border hover:border-accent/40'
+                          }`}
+                        >
+                          <div className="text-3xl mb-1">{g.emoji}</div>
+                          <p className="text-xs font-medium text-foreground">{g.label}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={() => setForm({ ...form, gender: 'prefer_not' })}
+                    className={`mt-3 w-full text-[11px] transition ${
+                      form.gender === 'prefer_not' ? 'text-accent font-medium' : 'text-muted-foreground hover:text-accent'
+                    }`}
+                  >
+                    Prefer not to say
+                  </button>
+                </div>
+                <div className="flex gap-2 pt-4">
+                  <Button variant="outline" className="flex-1" onClick={back}>
+                    <ArrowLeft className="w-4 h-4" /> Back
+                  </Button>
+                  <Button className="flex-1" onClick={next}>
+                    Next <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* 5. Address */}
+            {step === 4 && (
+              <motion.div key="s4" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
                   <div className="text-5xl mb-3">📍</div>
                   <h2 className="text-xl font-bold text-foreground">Where are you?</h2>
@@ -294,16 +408,22 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                   <Button variant="outline" className="flex-1" onClick={back}>
                     <ArrowLeft className="w-4 h-4" /> Back
                   </Button>
-                  <Button className="flex-1" onClick={next}>
-                    Next <ArrowRight className="w-4 h-4" />
-                  </Button>
+                  {isFounder ? (
+                    <Button className="flex-1" onClick={next}>
+                      Next <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  ) : (
+                    <Button className="flex-1" onClick={finish} disabled={saving}>
+                      {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Let's go 🚀</>}
+                    </Button>
+                  )}
                 </div>
               </motion.div>
             )}
 
-            {/* 5. Founder note */}
-            {step === 4 && (
-              <motion.div key="s4" {...screenAnim} className="flex-1 flex flex-col">
+            {/* 6. Founder note — visible only to founder account */}
+            {step === 5 && isFounder && (
+              <motion.div key="s5" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
                   <div className="text-center">
                     <motion.div
