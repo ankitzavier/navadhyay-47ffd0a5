@@ -57,13 +57,37 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
   const [form, setForm] = useState({
     display_name: (profile as any)?.display_name || '',
     username: ((profile as any)?.username || '').toLowerCase(),
-    education_level: '',
-    goals: [] as string[],
-    gender: '',
+    education_level: (profile as any)?.education_level || '',
+    goals: ((profile as any)?.goals as string[]) || [],
+    gender: (profile as any)?.gender || '',
+    class_name: (profile as any)?.class_name || '',
+    course: (profile as any)?.course || '',
+    college_name: (profile as any)?.college_name || '',
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
+    mohalla: (profile as any)?.mohalla || '',
     area: (profile as any)?.area || '',
   });
+
+  // Pre-fill from profile when it loads / changes (resume onboarding without losing data)
+  useEffect(() => {
+    if (!profile) return;
+    setForm((f) => ({
+      ...f,
+      display_name: f.display_name || (profile as any).display_name || '',
+      username: (f.username || ((profile as any).username || '')).toLowerCase(),
+      education_level: f.education_level || (profile as any).education_level || '',
+      goals: f.goals.length ? f.goals : (((profile as any).goals as string[]) || []),
+      gender: f.gender || (profile as any).gender || '',
+      class_name: f.class_name || (profile as any).class_name || '',
+      course: f.course || (profile as any).course || '',
+      college_name: f.college_name || (profile as any).college_name || '',
+      city: f.city || (profile as any).city || '',
+      pin_code: f.pin_code || (profile as any).pin_code || '',
+      mohalla: f.mohalla || (profile as any).mohalla || '',
+      area: f.area || (profile as any).area || '',
+    }));
+  }, [profile]);
 
   // Steps: 0 Welcome · 1 Identity (name+username+education) · 2 Goal · 3 Gender · 4 Address · (5 Founder, founder only)
   const totalSteps = isFounder ? 6 : 5;
@@ -115,8 +139,12 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
         education_level: form.education_level || null,
         goals: form.goals,
         gender: form.gender || null,
+        class_name: form.class_name || null,
+        course: form.course || null,
+        college_name: form.college_name || null,
         city: form.city || null,
         pin_code: form.pin_code || null,
+        mohalla: form.mohalla || null,
         area: form.area || null,
         onboarding_complete: true,
       } as any)
@@ -389,11 +417,20 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                       </div>
                     </div>
                     <div>
-                      <Label className="text-xs">Local area / mohalla / village</Label>
+                      <Label className="text-xs">Mohalla / Locality</Label>
+                      <Input
+                        value={form.mohalla}
+                        onChange={(e) => setForm({ ...form, mohalla: e.target.value })}
+                        placeholder="e.g. Boring Road"
+                        className="mt-1 h-11"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Local area / village (optional)</Label>
                       <Input
                         value={form.area}
                         onChange={(e) => setForm({ ...form, area: e.target.value })}
-                        placeholder="e.g. Boring Road, Kankarbagh"
+                        placeholder="e.g. Kankarbagh"
                         className="mt-1 h-11"
                       />
                     </div>

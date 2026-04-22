@@ -132,12 +132,11 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const MASTER_EMAIL = 'ankitzavier@gmail.com';
   const isMaster = user.email === MASTER_EMAIL;
 
-  // Only block admins explicitly suspended (rejected) or hard-blocked.
-  // Pending verification no longer blocks dashboard access — admins work freely
-  // and the ⭐ trust badge (profiles.is_verified) is the separate trust signal.
-  const adminStatus = (profile as any)?.admin_status;
+  // Frictionless admin login — only hard-blocked accounts are gated.
+  // Master approval is no longer required; admins work freely on signup.
+  // ⭐ trust badge (profiles.is_verified) is the separate trust signal.
   const isBlocked = (profile as any)?.is_blocked;
-  if (!isMaster && (adminStatus === 'rejected' || isBlocked)) {
+  if (!isMaster && isBlocked) {
     return <Navigate to="/admin/pending" replace />;
   }
 

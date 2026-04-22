@@ -812,6 +812,7 @@ export type Database = {
           id: string
           is_blocked: boolean | null
           is_verified: boolean | null
+          mohalla: string | null
           onboarding_complete: boolean
           pin_code: string | null
           referral_code: string | null
@@ -840,6 +841,7 @@ export type Database = {
           id?: string
           is_blocked?: boolean | null
           is_verified?: boolean | null
+          mohalla?: string | null
           onboarding_complete?: boolean
           pin_code?: string | null
           referral_code?: string | null
@@ -868,6 +870,7 @@ export type Database = {
           id?: string
           is_blocked?: boolean | null
           is_verified?: boolean | null
+          mohalla?: string | null
           onboarding_complete?: boolean
           pin_code?: string | null
           referral_code?: string | null

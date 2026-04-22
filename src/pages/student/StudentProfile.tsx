@@ -31,8 +31,12 @@ const StudentProfile = () => {
     class_name: (profile as any)?.class_name || '',
     course: (profile as any)?.course || '',
     college_name: (profile as any)?.college_name || '',
+    education_level: (profile as any)?.education_level || '',
+    goals: ((profile as any)?.goals as string[]) || [],
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
+    mohalla: (profile as any)?.mohalla || '',
+    area: (profile as any)?.area || '',
   });
 
   useEffect(() => {
@@ -43,8 +47,12 @@ const StudentProfile = () => {
       class_name: (profile as any)?.class_name || '',
       course: (profile as any)?.course || '',
       college_name: (profile as any)?.college_name || '',
+      education_level: (profile as any)?.education_level || '',
+      goals: ((profile as any)?.goals as string[]) || [],
       city: (profile as any)?.city || '',
       pin_code: (profile as any)?.pin_code || '',
+      mohalla: (profile as any)?.mohalla || '',
+      area: (profile as any)?.area || '',
     });
   }, [profile]);
 
@@ -133,8 +141,12 @@ const StudentProfile = () => {
       class_name: editForm.class_name || null,
       course: editForm.course || null,
       college_name: editForm.college_name || null,
+      education_level: editForm.education_level || null,
+      goals: editForm.goals,
       city: editForm.city || null,
       pin_code: editForm.pin_code || null,
+      mohalla: editForm.mohalla || null,
+      area: editForm.area || null,
     } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
@@ -157,6 +169,8 @@ const StudentProfile = () => {
     { label: 'Course', value: (profile as any)?.course },
     { label: 'College / School', value: (profile as any)?.college_name },
     { label: 'City', value: (profile as any)?.city },
+    { label: 'Mohalla', value: (profile as any)?.mohalla },
+    { label: 'Area', value: (profile as any)?.area },
     { label: 'Pin Code', value: (profile as any)?.pin_code },
   ].filter(d => d.value);
 
@@ -260,7 +274,9 @@ const StudentProfile = () => {
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
                 <h2 className="text-base font-semibold text-foreground">📍 Address</h2>
                 <div><Label>City</Label><Input placeholder="Your city" value={editForm.city} onChange={e => setEditForm({ ...editForm, city: e.target.value })} className="mt-1" /></div>
-                <div><Label>Pin Code</Label><Input placeholder="e.g., 110001" value={editForm.pin_code} onChange={e => setEditForm({ ...editForm, pin_code: e.target.value })} className="mt-1" /></div>
+                <div><Label>Mohalla / Locality</Label><Input placeholder="e.g. Boring Road" value={editForm.mohalla} onChange={e => setEditForm({ ...editForm, mohalla: e.target.value })} className="mt-1" /></div>
+                <div><Label>Area / Village (optional)</Label><Input placeholder="e.g. Kankarbagh" value={editForm.area} onChange={e => setEditForm({ ...editForm, area: e.target.value })} className="mt-1" /></div>
+                <div><Label>Pin Code</Label><Input placeholder="e.g., 110001" value={editForm.pin_code} onChange={e => setEditForm({ ...editForm, pin_code: e.target.value.replace(/\D/g, '').slice(0, 6) })} inputMode="numeric" maxLength={6} className="mt-1" /></div>
               </CardContent></Card>
             </motion.div>
           )}
