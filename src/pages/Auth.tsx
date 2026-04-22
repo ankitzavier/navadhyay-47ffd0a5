@@ -199,25 +199,58 @@ const Auth = () => {
             </div>
 
             <div className="space-y-3">
-              {authMode === 'signup' && (
+              {authMode === 'reset' ? (
                 <>
-                  <div><Label className="text-xs">Full Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="mt-1 h-10" /></div>
-                  <div><Label className="text-xs">City</Label><Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Your city" className="mt-1 h-10" /></div>
+                  <div>
+                    <Label className="text-xs">Email</Label>
+                    <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 h-10" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">We'll email you a link to reset your password.</p>
                 </>
-              )}
-              <div><Label className="text-xs">Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 h-10" /></div>
-              <div><Label className="text-xs">Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="mt-1 h-10" /></div>
+              ) : (
+                <>
+                  {authMode === 'signup' && (
+                    <>
+                      <div><Label className="text-xs">Full Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="mt-1 h-10" /></div>
+                      <div><Label className="text-xs">City</Label><Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Your city" className="mt-1 h-10" /></div>
+                    </>
+                  )}
+                  <div><Label className="text-xs">Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 h-10" /></div>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">Password</Label>
+                      {authMode === 'login' && (
+                        <button type="button" onClick={() => setAuthMode('reset')} className="text-[11px] text-accent hover:underline">
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="mt-1 h-10" />
+                  </div>
 
-              {authMode === 'signup' && (
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input type="checkbox" checked={agreedTerms} onChange={e => setAgreedTerms(e.target.checked)} className="rounded border-border mt-0.5" />
-                  <span className="text-xs text-muted-foreground">I agree to the <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a></span>
-                </label>
+                  {authMode === 'signup' && (
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input type="checkbox" checked={agreedTerms} onChange={e => setAgreedTerms(e.target.checked)} className="rounded border-border mt-0.5" />
+                      <span className="text-xs text-muted-foreground">I agree to the <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a></span>
+                    </label>
+                  )}
+                </>
               )}
 
               <Button className="w-full h-11" onClick={handleEmailAuth} disabled={loading}>
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-4 h-4 mr-2" />{authMode === 'signup' ? 'Sign Up' : 'Log In'}</>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                  <>
+                    <Mail className="w-4 h-4 mr-2" />
+                    {authMode === 'signup' ? 'Sign Up' : authMode === 'reset' ? 'Send reset link' : 'Log In'}
+                  </>
+                )}
               </Button>
+
+              {authMode === 'reset' && (
+                <button type="button" onClick={() => setAuthMode('login')} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">
+                  ← Back to login
+                </button>
+              )}
             </div>
           </CardContent>
         </Card>
