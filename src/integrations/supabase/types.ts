@@ -140,6 +140,51 @@ export type Database = {
           },
         ]
       }
+      broadcast_channels: {
+        Row: {
+          created_at: string
+          id: string
+          library_id: string | null
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          library_id?: string | null
+          name: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          library_id?: string | null
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      broadcast_members: {
+        Row: {
+          channel_id: string
+          id: string
+          joined_at: string
+          member_id: string
+        }
+        Insert: {
+          channel_id: string
+          id?: string
+          joined_at?: string
+          member_id: string
+        }
+        Update: {
+          channel_id?: string
+          id?: string
+          joined_at?: string
+          member_id?: string
+        }
+        Relationships: []
+      }
       communities: {
         Row: {
           created_at: string
