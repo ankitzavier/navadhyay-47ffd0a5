@@ -76,8 +76,8 @@ const Explore = () => {
     const to = from + PAGE - 1;
     let q = supabase
       .from('listings')
-      .select('id, title, type, description, price, city, area, image_url, image_urls, user_id, hide_address, hide_contact')
-      .eq('approval_status', 'approved')
+      .select('id, title, type, description, price, city, area, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged')
+      .neq('approval_status', 'rejected')
       .order('created_at', { ascending: false })
       .range(from, to) as any;
 
@@ -179,6 +179,7 @@ const Explore = () => {
               {items.map((l, i) => {
                 const photo = (l.image_urls && l.image_urls[0]) || l.image_url;
                 const hasPrivacy = l.hide_address || l.hide_contact;
+                const underReview = l.flagged && l.approval_status === 'pending';
                 return (
                   <motion.button
                     key={l.id}
@@ -200,6 +201,11 @@ const Explore = () => {
                       {hasPrivacy && (
                         <Badge variant="secondary" className="absolute top-2 right-2 text-[9px] gap-0.5 px-1.5 py-0.5 bg-background/90 backdrop-blur">
                           <Lock className="w-2.5 h-2.5" /> Private
+                        </Badge>
+                      )}
+                      {underReview && (
+                        <Badge variant="secondary" className="absolute bottom-2 left-2 right-2 justify-center text-[9px] bg-amber-500/90 text-white border-0">
+                          Under review
                         </Badge>
                       )}
                     </div>
