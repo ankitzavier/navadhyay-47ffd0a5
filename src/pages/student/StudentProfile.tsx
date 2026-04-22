@@ -27,6 +27,7 @@ const StudentProfile = () => {
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
     username: (profile as any)?.username || '',
+    gender: (profile as any)?.gender || '',
     class_name: (profile as any)?.class_name || '',
     course: (profile as any)?.course || '',
     college_name: (profile as any)?.college_name || '',
@@ -38,6 +39,7 @@ const StudentProfile = () => {
     setEditForm({
       display_name: profile?.display_name || '',
       username: (profile as any)?.username || '',
+      gender: (profile as any)?.gender || '',
       class_name: (profile as any)?.class_name || '',
       course: (profile as any)?.course || '',
       college_name: (profile as any)?.college_name || '',
@@ -127,12 +129,13 @@ const StudentProfile = () => {
     const { error } = await supabase.from('profiles').update({
       display_name: editForm.display_name || null,
       username: cleanUsername || null,
+      gender: editForm.gender || null,
       class_name: editForm.class_name || null,
       course: editForm.course || null,
       college_name: editForm.college_name || null,
       city: editForm.city || null,
       pin_code: editForm.pin_code || null,
-    }).eq('user_id', user.id);
+    } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     await refreshProfile();
@@ -213,6 +216,31 @@ const StudentProfile = () => {
                     {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
                     {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
                   </p>
+                </div>
+                <div>
+                  <Label>Gender</Label>
+                  <div className="grid grid-cols-4 gap-2 mt-1">
+                    {[
+                      { value: 'male', label: '👨 Male' },
+                      { value: 'female', label: '👩 Female' },
+                      { value: 'other', label: '⚧ Other' },
+                      { value: 'prefer_not', label: '— Skip' },
+                    ].map((g) => {
+                      const active = editForm.gender === g.value;
+                      return (
+                        <button
+                          key={g.value}
+                          type="button"
+                          onClick={() => setEditForm({ ...editForm, gender: g.value })}
+                          className={`px-2 py-2 rounded-lg text-xs font-medium border-2 transition-all ${
+                            active ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground hover:border-accent/40'
+                          }`}
+                        >
+                          {g.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </CardContent></Card>
             </motion.div>

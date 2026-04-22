@@ -140,25 +140,55 @@ export type Database = {
           },
         ]
       }
+      communities: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       community_messages: {
         Row: {
+          community_id: string | null
           content: string
           created_at: string
           id: string
+          library_id: string | null
           type: string
           user_id: string
         }
         Insert: {
+          community_id?: string | null
           content: string
           created_at?: string
           id?: string
+          library_id?: string | null
           type?: string
           user_id: string
         }
         Update: {
+          community_id?: string | null
           content?: string
           created_at?: string
           id?: string
+          library_id?: string | null
           type?: string
           user_id?: string
         }
@@ -711,6 +741,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           education_level: string | null
+          gender: string | null
           goals: string[] | null
           id: string
           is_blocked: boolean | null
@@ -737,6 +768,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           education_level?: string | null
+          gender?: string | null
           goals?: string[] | null
           id?: string
           is_blocked?: boolean | null
@@ -763,6 +795,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           education_level?: string | null
+          gender?: string | null
           goals?: string[] | null
           id?: string
           is_blocked?: boolean | null
