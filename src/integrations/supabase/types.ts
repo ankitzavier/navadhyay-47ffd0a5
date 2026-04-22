@@ -360,6 +360,8 @@ export type Database = {
           batches: Json | null
           business_type: string
           city: string | null
+          classes: string[] | null
+          close_time: string | null
           closing_time: string | null
           contact_phone: string | null
           created_at: string
@@ -371,18 +373,22 @@ export type Database = {
           hourly_rate: number | null
           id: string
           images: string[] | null
+          is_active: boolean | null
           is_verified: boolean | null
           logo_url: string | null
           monthly_rate: number | null
           name: string
+          open_time: string | null
           opening_time: string | null
           pin_code: string | null
           pricing_model: string
           rejection_reason: string | null
           shifts: Json | null
+          streams: string[] | null
           subjects: string[] | null
           total_seats: number
           updated_at: string
+          verified_by_admin: boolean | null
           website: string | null
         }
         Insert: {
@@ -395,6 +401,8 @@ export type Database = {
           batches?: Json | null
           business_type?: string
           city?: string | null
+          classes?: string[] | null
+          close_time?: string | null
           closing_time?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -406,18 +414,22 @@ export type Database = {
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
+          is_active?: boolean | null
           is_verified?: boolean | null
           logo_url?: string | null
           monthly_rate?: number | null
           name: string
+          open_time?: string | null
           opening_time?: string | null
           pin_code?: string | null
           pricing_model?: string
           rejection_reason?: string | null
           shifts?: Json | null
+          streams?: string[] | null
           subjects?: string[] | null
           total_seats?: number
           updated_at?: string
+          verified_by_admin?: boolean | null
           website?: string | null
         }
         Update: {
@@ -430,6 +442,8 @@ export type Database = {
           batches?: Json | null
           business_type?: string
           city?: string | null
+          classes?: string[] | null
+          close_time?: string | null
           closing_time?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -441,18 +455,22 @@ export type Database = {
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
+          is_active?: boolean | null
           is_verified?: boolean | null
           logo_url?: string | null
           monthly_rate?: number | null
           name?: string
+          open_time?: string | null
           opening_time?: string | null
           pin_code?: string | null
           pricing_model?: string
           rejection_reason?: string | null
           shifts?: Json | null
+          streams?: string[] | null
           subjects?: string[] | null
           total_seats?: number
           updated_at?: string
+          verified_by_admin?: boolean | null
           website?: string | null
         }
         Relationships: []
@@ -745,6 +763,7 @@ export type Database = {
           goals: string[] | null
           id: string
           is_blocked: boolean | null
+          is_verified: boolean | null
           onboarding_complete: boolean
           pin_code: string | null
           referral_code: string | null
@@ -772,6 +791,7 @@ export type Database = {
           goals?: string[] | null
           id?: string
           is_blocked?: boolean | null
+          is_verified?: boolean | null
           onboarding_complete?: boolean
           pin_code?: string | null
           referral_code?: string | null
@@ -799,6 +819,7 @@ export type Database = {
           goals?: string[] | null
           id?: string
           is_blocked?: boolean | null
+          is_verified?: boolean | null
           onboarding_complete?: boolean
           pin_code?: string | null
           referral_code?: string | null
