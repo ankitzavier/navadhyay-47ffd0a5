@@ -23,7 +23,7 @@ const businessTypes = [
 ];
 
 const Onboarding = () => {
-  const { user } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
@@ -36,6 +36,7 @@ const Onboarding = () => {
     address: '',
     pin_code: '',
     area: '',
+    mohalla: '',
     city: '',
     contact_phone: '',
     total_seats: 20,
@@ -58,6 +59,19 @@ const Onboarding = () => {
   });
   const [images, setImages] = useState<File[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
+
+  // Pre-fill from existing profile so admin doesn't re-type their address/contact
+  useEffect(() => {
+    if (!profile) return;
+    setForm((f) => ({
+      ...f,
+      owner_name: f.owner_name || (profile as any).display_name || '',
+      city: f.city || (profile as any).city || '',
+      pin_code: f.pin_code || (profile as any).pin_code || '',
+      area: f.area || (profile as any).area || '',
+      mohalla: f.mohalla || (profile as any).mohalla || '',
+    }));
+  }, [profile]);
 
   const updateForm = (key: string, value: any) => setForm((prev) => ({ ...prev, [key]: value }));
 
