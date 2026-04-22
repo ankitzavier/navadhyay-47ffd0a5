@@ -80,18 +80,28 @@ const MasterAdmin = () => {
     },
   });
 
-  // Realtime: any profile change on admin_status invalidates the badge + the list
+  // Realtime: any profile / listing / library change refreshes the relevant queries
+  // so the master sees flagged items, approvals & verifications without a refresh.
   useEffect(() => {
     const channel = supabase
-      .channel('master-admin-requests')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'profiles' },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
-          queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
-        },
-      )
+      .channel('master-admin-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
+        queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
+        queryClient.invalidateQueries({ queryKey: ['master-listings'] });
+        queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'libraries' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+        queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
+        queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [queryClient]);

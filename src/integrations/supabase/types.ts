@@ -370,6 +370,7 @@ export type Database = {
           flag_reason: string | null
           flagged: boolean
           google_maps_link: string | null
+          google_review_link: string | null
           hourly_rate: number | null
           id: string
           images: string[] | null
@@ -411,6 +412,7 @@ export type Database = {
           flag_reason?: string | null
           flagged?: boolean
           google_maps_link?: string | null
+          google_review_link?: string | null
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
@@ -452,6 +454,7 @@ export type Database = {
           flag_reason?: string | null
           flagged?: boolean
           google_maps_link?: string | null
+          google_review_link?: string | null
           hourly_rate?: number | null
           id?: string
           images?: string[] | null
