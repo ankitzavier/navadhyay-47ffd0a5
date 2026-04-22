@@ -1,108 +1,87 @@
 
 
-## Plan — Master Admin: moderation, requests, coaching wizard, feedback inbox polish
+## Plan — Coaching Step 4 polish, instant publishing, slide-panel-only nav, frictionless admin login
 
-Six tight fixes for the master admin dashboard based on your screenshot + message:
-
----
-
-### 1. Moderation Queue → tabbed + searchable + auto-approve safe content 🛡️
-Currently every listing waits for master approval — at scale (1000s/day) this is impossible. New behavior in `MasterAdmin.tsx` Moderation Queue:
-
-- **Auto-approve by default**: All new listings/libraries publish instantly with `approval_status='approved'`. Only items the auto-scanner flags (`flagged=true` via existing `scan_listing_content` / `scan_library_content` triggers — already catches 18+, drugs, escort etc.) land in the master queue.
-- **Tabs (horizontal pill row)** at top of Moderation Queue:
-  - **Pending** (flagged, awaiting review)
-  - **Approved** (recently approved, last 30d)
-  - **Rejected** (rejected with reason)
-- **Search bar** above the list: searches by **title**, **description**, **listing code**, and **owner @username** (client-side filter over fetched rows).
-- Each row has **Approve / Reject / Delete** buttons. Delete removes the listing entirely (with confirmation).
-- Master admin no longer has to approve normal content — only adult/banned-keyword content reaches the queue.
+Four focused fixes:
 
 ---
 
-### 2. Admin Requests → searchable + verified trust badge ✅
-In the **Admin Requests** list (`MasterAdmin.tsx`):
-- **Search bar** above the list: search by **name** or **@username** (debounced 200ms client-side).
-- Verify toggle (already shipped) now writes `profiles.is_verified=true` (new column).
-- Verified admins get a small ⭐ **Verified** badge that shows on **every public surface**: their library card on `/student/explore`, their listings, their chat name, their profile. Drives trust → users can buy/contact verified-only.
-- Subscribe to `profiles` row updates so the badge appears in real time everywhere without refresh.
+### 1. Coaching wizard Step 4 → richer Pricing & Schedule 💰
+Refine the existing Step 4 in `AddListingWizard.tsx` (Address & Pricing) into a more useful **Step 4 · Pricing & Schedule** + new **Step 5 · Links & Map**:
+
+**Step 4 — Pricing & Schedule**
+- Monthly fee (₹) + Total seats (existing)
+- **Batches list** (new): repeatable rows of `{ batch_name, start_time, end_time, fee }` — e.g. "Morning JEE 6–9 AM ₹3000". Add / remove rows. Stored in existing `libraries.batches` jsonb column (already exists).
+- **Open / Close time** pickers (already shipped — moves from generic "timing" into this group).
+- **Active toggle** (live/paused).
+
+**Step 5 — Links & Map (new)**
+- Google Maps link (paste URL — stored in existing `libraries.google_maps_link`).
+- Google Reviews link (existing `listings.google_review_link` pattern, add `google_review_link` column to `libraries`).
+- Website (existing `libraries.website`).
+- Optional contact phone.
+
+Stepper grows to **5 steps** total: Category → Identity → Class & Course → Pricing & Schedule → Links & Map. "Save" button only on the last step.
 
 ---
 
-### 3. Coaching Center wizard polish 🎓
-Improvements to `AddListingWizard.tsx` (4-step → 4-step refined):
+### 2. Moderation Queue → truly real-time + visible to students 📡
+Currently the master moderation queue refetches only on tab change. Two fixes:
 
-| Step | Fields |
-|---|---|
-| 1 · Category | Coaching / Hostel / PG / School (unchanged) |
-| 2 · Identity | **Logo upload** (new — drop into `library-images` bucket), Name, Specialty, Description |
-| 3 · **Class & Course** (new) | Multi-select chips: Class 9 / 10 / 11 / 12 / Drop / UG / PG · Stream chips: Science / Commerce / Arts / Engineering / Medical / Other · Free-text "Other course" |
-| 4 · Address & Pricing | Address, Pin, City, Locality, Monthly fee, Total seats, **Timing** (open–close time pickers), **Active toggle** (live/paused) |
-
-- Logo stored at `library-images/coaching-logos/<id>.png` and shown as round thumbnail in the listing card.
-- Master-created listings auto-mark `verified_by_admin=true` so they show the ⭐ badge from day one.
-- New columns added to `libraries` table: `logo_url`, `classes` (text[]), `streams` (text[]), `open_time`, `close_time`, `is_active`, `verified_by_admin`.
+- **Real-time subscription** in `MasterAdmin.tsx`: subscribe to `postgres_changes` on `libraries` and `listings` filtered by `flagged=true` so newly flagged items pop in/out of the master Pending tab instantly without refresh. Approved/rejected items move tabs live too.
+- **Student-side visibility**: since default `approval_status` is now `'approved'`, every safe listing already shows up instantly on `/student/explore`. Add a small **"Under review"** chip on listing cards where `approval_status='pending'` and `flagged=true` so students see a transparency signal (item is being checked, not silently hidden). Owner of the listing also sees a yellow banner on their own card.
 
 ---
 
-### 4. Feedback inbox shows real-time student + admin feedback 📬
-The **Feedback** sidebar item currently only shows old admin reviews. Refactor to show:
-- All rows from `community_messages` where `type='feedback'`, regardless of sender role (student or admin).
-- Live updates via `postgres_changes` subscription — new feedback appears in master inbox the moment it's submitted.
-- Each row: avatar · @username · role chip (Student/Admin) · ⭐ rating · category · message · timestamp · "Mark resolved" button.
-- Search bar on top + filter chips: **All / Bug / Idea / Praise / Other**.
+### 3. Slide-up sheets stay **inside** the slide panel 🎛️
+The "Add Listing" wizard currently opens as a full-screen `Dialog` that escapes the master admin slide panel (Sheet). Fix:
+
+- Wrap `AddListingWizard.tsx` content in a nested `Sheet` with `side="bottom"` that mounts inside the master admin's existing right-side `Sheet` content rather than as a top-level portal — keeps the slide-up animation contained within the admin panel.
+- Same treatment for `ListingFormDialog` and any other dialog opened from inside the master panel.
+- Result: when master clicks "+ Add Coaching" inside the slide panel, the wizard slides up from the bottom of the panel instead of taking over the whole screen.
 
 ---
 
-### 5. City + role filter on listings tabs 🔍
-The existing `ListingFilters.tsx` (Name + Pin + City) gets one more chip:
-- **Posted by**: All / Student / Admin (3-state toggle).
-- Applied uniformly across Coaching / Hostel / PG / School / Listings tabs in master admin.
-- Same filter strip reused in `/student/explore` so students benefit too.
+### 4. Admins skip approval gate at login → straight to dashboard 🚪
+Currently admins land in `AdminPending.tsx` until master flips `profiles.admin_status='approved'`. Change to **post-login frictionless flow**:
+
+- On signup, set `profiles.admin_status='approved'` by default for the admin role (no waiting). The "verified" trust signal is now a **separate** axis (`profiles.is_verified` ⭐ badge) — admins can use the dashboard immediately, but only verified ones get the public ⭐ tag.
+- Remove the `AdminPending` route gate from `App.tsx` for normal admins; keep the route only as a deep-link target for the rare manually-suspended account (`admin_status='rejected'` or `is_blocked=true`).
+- Real-time: if master toggles `is_verified` while admin is logged in, badge appears instantly via existing profile subscription — no logout/login needed.
+- Master Admin still sees every admin in **Admin Requests** list with the Verify slide toggle (so verification stays discretionary), but admins are no longer blocked from working while waiting.
 
 ---
 
-### 6. DB migration
+### 5. DB migration
 
 ```sql
--- Verified trust badge column (single source of truth for the ⭐ tag)
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_verified boolean DEFAULT false;
+-- Google review link on libraries (parity with listings)
+ALTER TABLE public.libraries ADD COLUMN IF NOT EXISTS google_review_link text;
 
--- Coaching wizard new fields on libraries
-ALTER TABLE public.libraries
-  ADD COLUMN IF NOT EXISTS logo_url text,
-  ADD COLUMN IF NOT EXISTS classes text[],
-  ADD COLUMN IF NOT EXISTS streams text[],
-  ADD COLUMN IF NOT EXISTS open_time text,
-  ADD COLUMN IF NOT EXISTS close_time text,
-  ADD COLUMN IF NOT EXISTS is_active boolean DEFAULT true,
-  ADD COLUMN IF NOT EXISTS verified_by_admin boolean DEFAULT false;
-
--- Auto-approve safe listings: change default so only flagged items become 'pending'
-ALTER TABLE public.listings ALTER COLUMN approval_status SET DEFAULT 'approved';
-ALTER TABLE public.libraries ALTER COLUMN approval_status SET DEFAULT 'approved';
+-- Default new admins to "approved" so they reach the dashboard immediately
+ALTER TABLE public.profiles ALTER COLUMN admin_status SET DEFAULT 'approved';
+-- Backfill existing pending admins (verification stays opt-in via is_verified)
+UPDATE public.profiles SET admin_status = 'approved' WHERE admin_status = 'pending';
 ```
-
-The existing `scan_listing_content` / `scan_library_content` triggers already flip flagged items back to `approval_status='pending'`, so the safety net stays intact.
 
 ---
 
-### 7. Files
+### 6. Files
 
 | File | Change |
 |---|---|
-| `supabase/migrations/<new>.sql` | Add `is_verified`, coaching fields on libraries, change default `approval_status` to 'approved' |
-| `src/pages/admin/MasterAdmin.tsx` | Moderation Queue tabs + search + delete; Admin Requests search + write `is_verified`; Feedback inbox refactor with realtime + search/filter; mount expanded `ListingFilters` everywhere |
-| `src/components/master/ListingFilters.tsx` | Add "Posted by" 3-state chip (All/Student/Admin) |
-| `src/components/master/AddListingWizard.tsx` | Add logo upload to Step 2; new Step 3 (Class/Stream chips); add timing + active toggle in Step 4; auto-set `verified_by_admin=true` |
-| `src/components/UsernameLabel.tsx` (or new `VerifiedBadge.tsx`) | Render ⭐ Verified chip whenever `profile.is_verified` true; reused on student explore cards, chat, listings |
-| `src/pages/student/Explore.tsx` | Show ⭐ Verified badge on coaching/library cards driven by owner `is_verified` |
+| `supabase/migrations/<new>.sql` | Add `google_review_link` to libraries; default `admin_status='approved'`; backfill pending admins |
+| `src/components/master/AddListingWizard.tsx` | Split Step 4 into Step 4 (Pricing & Schedule + Batches editor + Active toggle) and new Step 5 (Maps / Reviews / Website / Phone). Save only on Step 5 |
+| `src/pages/admin/MasterAdmin.tsx` | Add real-time `postgres_changes` subscription on `libraries` + `listings` flagged rows; mount AddListingWizard inside the slide panel (nested bottom Sheet) |
+| `src/pages/student/Explore.tsx` | Show "Under review" chip on cards where `flagged=true` and `approval_status='pending'`; same chip on owner's own listings as a yellow banner |
+| `src/App.tsx` | Remove blanket admin-pending gate; admins go straight to `/dashboard`. Keep `/admin-pending` route only for `admin_status='rejected'` or `is_blocked=true` |
+| `src/pages/AdminPending.tsx` | Repurpose to "Account suspended" view (only shown when explicitly rejected/blocked) |
 
 ---
 
 ### Out of scope (next round)
-- Bulk approve/reject in moderation queue (single-row only this round).
-- Logo cropper UI (uploads stay raw).
-- Verified application form for admins to "request verification" — for now only master can toggle directly.
-- Public verified directory page.
+- Bulk batch import from CSV.
+- In-app Google Maps embed (still link-only this round).
+- Per-batch enrolment counts.
+- Rejected-admin appeal flow.
 
