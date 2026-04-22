@@ -217,6 +217,31 @@ const StudentProfile = () => {
                     {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
                   </p>
                 </div>
+                <div>
+                  <Label>Gender</Label>
+                  <div className="grid grid-cols-4 gap-2 mt-1">
+                    {[
+                      { value: 'male', label: '👨 Male' },
+                      { value: 'female', label: '👩 Female' },
+                      { value: 'other', label: '⚧ Other' },
+                      { value: 'prefer_not', label: '— Skip' },
+                    ].map((g) => {
+                      const active = editForm.gender === g.value;
+                      return (
+                        <button
+                          key={g.value}
+                          type="button"
+                          onClick={() => setEditForm({ ...editForm, gender: g.value })}
+                          className={`px-2 py-2 rounded-lg text-xs font-medium border-2 transition-all ${
+                            active ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground hover:border-accent/40'
+                          }`}
+                        >
+                          {g.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </CardContent></Card>
             </motion.div>
           )}
