@@ -400,6 +400,25 @@ const StudentProfile = () => {
           <h1 className="text-xl font-bold text-foreground">Profile</h1>
         </div>
 
+        {/* Prominent username call-out when missing */}
+        {!(profile as any)?.username && (
+          <motion.button
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={() => { setEditMode(true); setEditStep(1); }}
+            className="w-full mb-4 p-3 rounded-xl bg-amber-500/10 border-2 border-amber-500/30 text-left flex items-center gap-3 hover:bg-amber-500/15 transition"
+          >
+            <div className="w-9 h-9 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">⚠️ Set your @username</p>
+              <p className="text-[11px] text-muted-foreground">So friends can find you and you can share your profile link</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </motion.button>
+        )}
+
         {/* Profile Card */}
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="border-0 shadow-md mb-6">
