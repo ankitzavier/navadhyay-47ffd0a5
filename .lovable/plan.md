@@ -1,96 +1,97 @@
 
 
-## Plan — Username everywhere, profile edit grows to 5 steps, Discover & Explore become true marketplaces
+## Plan — Pro search bar everywhere, instant username sync, Landing page upgrade
 
-Four focused fixes:
-
----
-
-### 1. Username always visible — never silently missing 🪪
-Currently if a user hasn't set a username yet, posts/profile cards just show the display name. Fix everywhere usernames matter:
-
-- **`StudentProfile.tsx` header**: when no username set, show a more prominent **"⚠️ Set your @username so friends can find you"** call-out card (not just a tiny grey link). One tap → opens edit step 1.
-- **`StudentSearch.tsx` listing cards (`ListingPoster`)**: if poster has no username, fall back to showing the poster's **display name as a muted label** (currently renders nothing). So every card tells you who posted it.
-- **Explore grid cards (`Explore.tsx`)**: add a small `@username • posted by` line below each card title, real-time fetched from `profiles`. Empty state → display name fallback.
-- **`UserProfile.tsx`**: ensure `@handle` is always shown right under display name (already there — keep).
-- **Real-time refresh**: when a user updates their username in Profile → Edit, invalidate the `['listing-poster', userId]` query keys so other users see the new handle on next view.
+Three focused upgrades:
 
 ---
 
-### 2. Profile edit grows from 3 → 5 steps 📝
-Restructure `StudentProfile.tsx` edit flow into clearer chunks:
+### 1. Pro-level search bar — shared component, used on Explore + Discover 🔎
 
-| Step | Title | Fields |
-|---|---|---|
-| **1** | 👋 Personal | Photo, Display name, Username, Gender |
-| **2** | 🎓 Course | Class / Category, Course, College / School, Education level |
-| **3** | 🎯 Your Dream | Goals chips (JEE / NEET / UPSC / SSC / Boards / Other), free-text "What are you preparing for?" → stored in existing `goals[]` |
-| **4** | ✍️ Bio | New "About yourself" textarea (use existing column? — `profiles` has no `bio` yet, see migration below) |
-| **5** | 📍 Address | City, **Mohalla** (locality), Area / Village, Pin code |
+Create one **`MarketplaceSearchBar`** component (`src/components/MarketplaceSearchBar.tsx`) and reuse it on both `Explore.tsx` and `StudentSearch.tsx` so the search experience is identical.
 
-- Progress bar updates from `[1,2,3]` → `[1,2,3,4,5]`.
-- Pre-fill remains intact (already done last round — just extend to new fields).
-- "Save" stays only on Step 5.
+**UI**
+- Rounded glassy search input with a `Search` icon left, `SlidersHorizontal` filter button right (badge dot when any filter is active).
+- Below the input: horizontal scroll row of **active filter chips** (e.g. "📍 Pune", "💰 ₹0–₹2k", "⭐ Verified") each with an `X` to remove, plus a "Clear all" link when 2+ chips are present.
+- Tapping the filter button opens a bottom `Sheet` titled **"Refine results"** containing:
+  - **Location** — City (text), Pin code (6-digit numeric), Mohalla / Area (text)
+  - **Price** — Dual-thumb `Slider` ₹0–₹10000 (uses existing `@radix-ui/react-slider`)
+  - **Sort by** — Newest / Price low → high / Price high → low / Most reviewed (radio chips)
+  - **Quality filters** — `Verified only ⭐` switch, `Has photo` switch
+  - **Posted within** — Anytime / 24h / 7 days / 30 days (chip group)
+  - "Apply" + "Reset" buttons at bottom.
 
----
+**Behavior**
+- All state lifted to the parent via `value` + `onChange` props (controlled). No internal fetching — parent applies filters to its query.
+- Debounced text input (250 ms) so typing doesn't thrash the feed.
+- Filter state is persisted to `sessionStorage` per page key (so going to a detail page and back keeps your filters).
 
-### 3. Discover (`StudentSearch.tsx`) — remove top horizontal "Libraries / Rooms / Books / Notes / Tuitions / Find Partner" pill row 🧹
-The `viewAllChips` strip at the very top of Discover (lines 281–291) duplicates the category tabs and looks cluttered above the header. Remove it. Users still reach Explore via the dedicated **"Explore →"** button next to the "Discover" title and via category tabs below.
-
----
-
-### 4. Explore (`Explore.tsx`) — true unified marketplace 🛍️
-
-Right now Explore only shows P2P `listings`. Fix it to behave like a real marketplace combining **everything** with smart filters:
-
-**A. New "Marketplace mode" picker** (top of page, replaces simple filter row):
-- **🛍️ All** — mixed feed: listings + libraries + coaching + hostels + PGs (default)
-- **🎓 Student posts** — only `listings` where poster is NOT an admin (uses existing `user_roles` admin lookup)
-- **🏫 Admin / Business** — libraries, coaching, hostels, PGs + `listings` posted by admins
-
-**B. Category chips** become the secondary row (existing — Books / Rooms / Tuition / Coaching / Services / Partner / Free / Under ₹500), now joined by **🏫 Library**, **🏨 Hostel**, **🏠 PG** since the feed now mixes all entity types.
-
-**C. Pro-level filter sheet** behind a `SlidersHorizontal` button next to the search bar. Opens a bottom `Sheet`:
-- City (text)
-- Pin code (numeric, 6-digit)
-- Mohalla / Area (text)
-- Price range (₹0 – ₹10000 dual slider)
-- Sort: Newest / Price Low→High / Price High→Low / Most reviewed
-- Verified only ⭐ toggle (filters on `is_verified` for libraries/coaching, plus `profiles.is_verified` for posters)
-- Has photo only toggle
-- Posted within: Anytime / 24h / 7d / 30d
-- Active chips appear above the grid with `X` to remove individually + "Clear all"
-
-**D. Mixed grid card renderer**: each grid card can be a `Listing`, `Library`, `Hostel`, or `PG` — a tiny type badge in the corner identifies it (📚 / 🏫 / 🏨 / 🏠), tap routes to the right detail page (`/student/listings/:id`, `/student/library/:id`, etc.). Reuses existing pattern.
-
-**E. Real-time** `postgres_changes` subscriptions on `listings` + `libraries` so newly posted items appear without refresh.
+**Wiring**
+- `Explore.tsx`: replaces the existing inline search + filter sheet built last round. The marketplace mode picker (All / Student / Business) stays directly above the new bar.
+- `StudentSearch.tsx`: replaces the current plain search input. Filters apply to the merged libraries + listings + hostels + PG result set already produced by the page.
 
 ---
 
-### 5. DB migration
+### 2. Instant username sync everywhere ⚡
 
-```sql
--- Bio field for profile step 4
-ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS bio text;
-```
+Today, when a user updates their `@username` in Profile → Edit, other users' open feeds keep showing the old handle (or none) until a hard refresh. Fix:
+
+**A. Realtime profile broadcast**
+- New small hook `src/hooks/useProfilePresence.ts` that, on app mount, opens **one** `postgres_changes` subscription to `profiles` (filter `event=UPDATE`) and on every payload calls `queryClient.invalidateQueries({ queryKey: ['profile', payload.new.user_id] })` and `['listing-poster', payload.new.user_id]`.
+- Mounted once inside `App.tsx` so every authenticated session listens.
+
+**B. Centralized poster query key**
+- Audit `ListingPoster` (in `StudentSearch.tsx`), `Explore.tsx` card poster lookup, `UsernameLabel` consumers, and `UserProfile.tsx`. Standardize them all to fetch via `useQuery(['profile', userId], …)` (currently mixed: some use `['listing-poster', id]`, some inline `useEffect` + `useState`). Single key = single invalidation point.
+
+**C. Optimistic local update**
+- In `StudentProfile.tsx` save handler (and admin `UserProfile.tsx` edit), after the `profiles` upsert succeeds, also call `refreshProfile()` from `AuthContext` AND `queryClient.setQueryData(['profile', user.id], newProfile)` so the user sees the change instantly in the header — no wait for the realtime round-trip.
+
+**D. Username uniqueness pre-check**
+- Before writing, run a quick `select 1 from profiles where username = ? and user_id != ?`. If taken, show an inline error "Handle already taken — try another" instead of failing on the unique index. Friendlier UX.
+
+Result: change your handle → header updates instantly → every open Explore/Discover/UserProfile tab on every device updates within ~1 s via realtime.
 
 ---
 
-### 6. Files
+### 3. Landing page upgrade ✨
+
+Refresh `src/pages/Landing.tsx` to feel more premium and conversion-driven:
+
+| Section | Upgrade |
+|---|---|
+| **Hero** | Bigger animated gradient blob background (slow drift), tagline rewrite → **"Find your library, your room, your tribe — all in one app."** Subline highlights the 3 user types (Student / Library Owner / Coaching). Two CTA buttons: **"Get started free"** (→ `/role-selection`) and **"Browse marketplace"** (→ `/auth?guest=1`) |
+| **Live stats strip** | Replace static counters with **realtime-fetched** numbers from Supabase (count of `libraries`, `listings`, `profiles`, `attendance_logs` in last 7 days) — cached 60 s. Animated count-up on viewport enter. |
+| **"How it works"** | New 3-step row with icons: 1️⃣ Sign up & pick role · 2️⃣ Discover near you (pin-code) · 3️⃣ Connect via in-app chat. |
+| **Feature grid** | Refresh existing cards into a 2×3 grid with new icons and tighter copy: Marketplace · Library finder · Attendance QR · Study tracker · Earn money · Community chat. |
+| **Trust strip** | New section showing 4 logos/badges: "Made in India 🇮🇳" · "Privacy-first 🔒" · "PWA Installable 📲" · "Free forever 🎁". |
+| **Testimonials** | Add a horizontally-scrolling row of 3 mock testimonials (admin / student / coaching owner) with avatar + 5-star + 1-line quote. |
+| **Footer CTA banner** | Full-width gradient card "Ready to grow?" with a single big "Create free account" button. |
+| **Hidden master Shield** | Keep the existing shield-icon footer entry point untouched (5-tap → master OTP). |
+
+All animations via Framer Motion (already in use) — `whileInView` + `viewport={{ once: true }}` for performance.
+
+---
+
+### 4. Files
 
 | File | Change |
 |---|---|
-| `supabase/migrations/<new>.sql` | Add `bio` column to `profiles` |
-| `src/pages/student/StudentProfile.tsx` | 5-step edit (Personal / Course / Dream / Bio / Address); prominent "Set username" prompt when missing; bio textarea; progress bar `[1..5]` |
-| `src/pages/student/StudentSearch.tsx` | Remove top `viewAllChips` row; `ListingPoster` falls back to display_name when username missing |
-| `src/pages/student/Explore.tsx` | Marketplace mode picker (All / Student / Admin); merge libraries+coaching+hostels+PG into feed; pro filter sheet (price slider, sort, verified, has-photo, posted-within); add `@username` line on cards; real-time subscriptions; type badge on each card |
-| `src/components/UsernameLabel.tsx` | Optional `fallback` prop to render display name in muted style when no username (so callers don't need branching) |
+| `src/components/MarketplaceSearchBar.tsx` | **(new)** Shared search + filter sheet component |
+| `src/hooks/useProfilePresence.ts` | **(new)** Single realtime listener that invalidates profile queries app-wide |
+| `src/App.tsx` | Mount `useProfilePresence()` once for authenticated sessions |
+| `src/pages/student/Explore.tsx` | Replace inline search/filter UI with `MarketplaceSearchBar`; standardize poster lookups to `['profile', userId]` |
+| `src/pages/student/StudentSearch.tsx` | Add `MarketplaceSearchBar` above the merged feed; standardize `ListingPoster` to `['profile', userId]` query key |
+| `src/pages/student/StudentProfile.tsx` | Username uniqueness pre-check; optimistic `setQueryData` after save; call `refreshProfile()` |
+| `src/pages/UserProfile.tsx` | Same query-key standardization so it auto-updates from realtime |
+| `src/pages/Landing.tsx` | Hero rewrite, realtime stats strip, How-it-works, refreshed feature grid, trust strip, testimonials, footer CTA banner |
+
+No DB migration needed — every column required (`username`, `pin_code`, `mohalla`, `is_verified`, `image_urls`) already exists.
 
 ---
 
 ### Out of scope (next round)
-- Saved searches / favourites.
+- Saved searches / favourite filters.
+- Search suggestions / autocomplete dropdown.
+- Multi-language landing page.
 - Map view of marketplace results.
-- Bulk filter presets.
-- Per-user verification badge ⭐ on poster handles in feed (will need separate join).
 
