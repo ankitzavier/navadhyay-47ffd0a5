@@ -800,6 +800,7 @@ export type Database = {
           admin_status: string
           area: string | null
           avatar_url: string | null
+          bio: string | null
           city: string | null
           class_name: string | null
           college_name: string | null
@@ -829,6 +830,7 @@ export type Database = {
           admin_status?: string
           area?: string | null
           avatar_url?: string | null
+          bio?: string | null
           city?: string | null
           class_name?: string | null
           college_name?: string | null
@@ -858,6 +860,7 @@ export type Database = {
           admin_status?: string
           area?: string | null
           avatar_url?: string | null
+          bio?: string | null
           city?: string | null
           class_name?: string | null
           college_name?: string | null

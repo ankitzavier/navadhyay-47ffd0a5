@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 
 interface UsernameLabelProps {
   username?: string | null;
+  /** Shown (muted, no @) when username is missing — usually the user's display_name */
+  fallback?: string | null;
   className?: string;
   prefix?: boolean;
   clickable?: boolean;
@@ -11,10 +13,21 @@ interface UsernameLabelProps {
 /**
  * Tiny @handle label shown under user avatars across the app.
  * Muted 10px text. Tappable when a username exists — navigates to /u/:username.
+ * If no username and a fallback is provided, renders the fallback as muted text
+ * (non-clickable) so cards always show *who* posted them.
  */
-const UsernameLabel = ({ username, className, prefix = true, clickable = true }: UsernameLabelProps) => {
+const UsernameLabel = ({ username, fallback, className, prefix = true, clickable = true }: UsernameLabelProps) => {
   const navigate = useNavigate();
-  if (!username) return null;
+
+  if (!username) {
+    if (!fallback) return null;
+    return (
+      <span className={cn('block text-[10px] text-muted-foreground/80 italic truncate', className)}>
+        by {fallback}
+      </span>
+    );
+  }
+
   const text = `${prefix ? '@' : ''}${username}`;
 
   if (!clickable) {

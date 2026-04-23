@@ -8,7 +8,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera, AlertTriangle } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
@@ -33,6 +34,7 @@ const StudentProfile = () => {
     college_name: (profile as any)?.college_name || '',
     education_level: (profile as any)?.education_level || '',
     goals: ((profile as any)?.goals as string[]) || [],
+    bio: (profile as any)?.bio || '',
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
     mohalla: (profile as any)?.mohalla || '',
@@ -49,12 +51,21 @@ const StudentProfile = () => {
       college_name: (profile as any)?.college_name || '',
       education_level: (profile as any)?.education_level || '',
       goals: ((profile as any)?.goals as string[]) || [],
+      bio: (profile as any)?.bio || '',
       city: (profile as any)?.city || '',
       pin_code: (profile as any)?.pin_code || '',
       mohalla: (profile as any)?.mohalla || '',
       area: (profile as any)?.area || '',
     });
   }, [profile]);
+
+  const PRESET_GOALS = ['JEE', 'NEET', 'UPSC', 'SSC', 'Boards', 'Other'];
+  const toggleGoal = (g: string) => {
+    setEditForm((f) => ({
+      ...f,
+      goals: f.goals.includes(g) ? f.goals.filter((x) => x !== g) : [...f.goals, g],
+    }));
+  };
 
   // Live username uniqueness check (exact match, debounced)
   useEffect(() => {
@@ -143,6 +154,7 @@ const StudentProfile = () => {
       college_name: editForm.college_name || null,
       education_level: editForm.education_level || null,
       goals: editForm.goals,
+      bio: editForm.bio || null,
       city: editForm.city || null,
       pin_code: editForm.pin_code || null,
       mohalla: editForm.mohalla || null,
@@ -165,9 +177,12 @@ const StudentProfile = () => {
   };
 
   const profileDetails = [
+    { label: 'Bio', value: (profile as any)?.bio },
     { label: 'Class', value: (profile as any)?.class_name },
     { label: 'Course', value: (profile as any)?.course },
     { label: 'College / School', value: (profile as any)?.college_name },
+    { label: 'Education Level', value: (profile as any)?.education_level },
+    { label: 'Goals', value: ((profile as any)?.goals || []).join(', ') || null },
     { label: 'City', value: (profile as any)?.city },
     { label: 'Mohalla', value: (profile as any)?.mohalla },
     { label: 'Area', value: (profile as any)?.area },
@@ -183,11 +198,11 @@ const StudentProfile = () => {
             <h1 className="text-xl font-bold text-foreground">Edit Profile</h1>
           </div>
           <div className="flex gap-1 mb-4">
-            {[1, 2, 3].map(s => (
+            {[1, 2, 3, 4, 5].map(s => (
               <div key={s} className={`h-1.5 flex-1 rounded-full transition-all ${s <= editStep ? 'bg-accent' : 'bg-muted'}`} />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground mb-4">Step {editStep} of 3</p>
+          <p className="text-xs text-muted-foreground mb-4">Step {editStep} of 5</p>
           {editStep === 1 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
@@ -262,14 +277,87 @@ const StudentProfile = () => {
           {editStep === 2 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
-                <h2 className="text-base font-semibold text-foreground">🎓 Education</h2>
+                <h2 className="text-base font-semibold text-foreground">🎓 Course</h2>
                 <div><Label>Class / Category</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={editForm.class_name} onChange={e => setEditForm({ ...editForm, class_name: e.target.value })} className="mt-1" /></div>
                 <div><Label>Course</Label><Input placeholder="e.g., Science, CSE" value={editForm.course} onChange={e => setEditForm({ ...editForm, course: e.target.value })} className="mt-1" /></div>
                 <div><Label>College / School</Label><Input placeholder="Institution name" value={editForm.college_name} onChange={e => setEditForm({ ...editForm, college_name: e.target.value })} className="mt-1" /></div>
+                <div>
+                  <Label>Education Level</Label>
+                  <div className="grid grid-cols-3 gap-2 mt-1">
+                    {['School', 'Undergrad', 'Postgrad'].map((lvl) => {
+                      const active = editForm.education_level === lvl;
+                      return (
+                        <button key={lvl} type="button" onClick={() => setEditForm({ ...editForm, education_level: lvl })}
+                          className={`px-2 py-2 rounded-lg text-xs font-medium border-2 transition-all ${active ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground hover:border-accent/40'}`}>
+                          {lvl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </CardContent></Card>
             </motion.div>
           )}
           {editStep === 3 && (
+            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">🎯 Your Dream</h2>
+                <p className="text-xs text-muted-foreground -mt-2">What are you preparing for? Pick any that apply.</p>
+                <div className="flex flex-wrap gap-2">
+                  {PRESET_GOALS.map((g) => {
+                    const active = editForm.goals.includes(g);
+                    return (
+                      <button key={g} type="button" onClick={() => toggleGoal(g)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border-2 transition-all ${active ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground hover:border-accent/40'}`}>
+                        {active ? '✓ ' : ''}{g}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div>
+                  <Label>Add your own (comma-separated)</Label>
+                  <Input
+                    placeholder="e.g. CAT, GATE, IIT-JAM"
+                    className="mt-1"
+                    onBlur={(e) => {
+                      const extras = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                      if (extras.length === 0) return;
+                      setEditForm((f) => ({ ...f, goals: Array.from(new Set([...f.goals, ...extras])) }));
+                      e.target.value = '';
+                    }}
+                  />
+                  {editForm.goals.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {editForm.goals.map((g) => (
+                        <span key={g} className="px-2 py-0.5 rounded-full text-[10px] bg-muted text-foreground">
+                          {g} <button onClick={() => toggleGoal(g)} className="ml-1 text-muted-foreground hover:text-destructive">×</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </CardContent></Card>
+            </motion.div>
+          )}
+          {editStep === 4 && (
+            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">✍️ Bio</h2>
+                <div>
+                  <Label>About yourself</Label>
+                  <Textarea
+                    placeholder="Tell other students a bit about you — interests, what you study, hobbies…"
+                    value={editForm.bio}
+                    onChange={e => setEditForm({ ...editForm, bio: e.target.value.slice(0, 280) })}
+                    className="mt-1 min-h-[120px]"
+                    maxLength={280}
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1 text-right">{editForm.bio.length}/280</p>
+                </div>
+              </CardContent></Card>
+            </motion.div>
+          )}
+          {editStep === 5 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
                 <h2 className="text-base font-semibold text-foreground">📍 Address</h2>
@@ -282,7 +370,7 @@ const StudentProfile = () => {
           )}
           <div className="flex gap-3 mt-6">
             {editStep > 1 && <Button variant="outline" className="flex-1 h-12" onClick={() => setEditStep(editStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>}
-            {editStep < 3 ? (
+            {editStep < 5 ? (
               <Button
                 className="flex-1 h-12"
                 onClick={() => setEditStep(editStep + 1)}
@@ -314,6 +402,25 @@ const StudentProfile = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-xl font-bold text-foreground">Profile</h1>
         </div>
+
+        {/* Prominent username call-out when missing */}
+        {!(profile as any)?.username && (
+          <motion.button
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={() => { setEditMode(true); setEditStep(1); }}
+            className="w-full mb-4 p-3 rounded-xl bg-amber-500/10 border-2 border-amber-500/30 text-left flex items-center gap-3 hover:bg-amber-500/15 transition"
+          >
+            <div className="w-9 h-9 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">⚠️ Set your @username</p>
+              <p className="text-[11px] text-muted-foreground">So friends can find you and you can share your profile link</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </motion.button>
+        )}
 
         {/* Profile Card */}
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
