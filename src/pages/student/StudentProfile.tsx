@@ -154,6 +154,7 @@ const StudentProfile = () => {
       college_name: editForm.college_name || null,
       education_level: editForm.education_level || null,
       goals: editForm.goals,
+      bio: editForm.bio || null,
       city: editForm.city || null,
       pin_code: editForm.pin_code || null,
       mohalla: editForm.mohalla || null,
