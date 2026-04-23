@@ -195,11 +195,11 @@ const StudentProfile = () => {
             <h1 className="text-xl font-bold text-foreground">Edit Profile</h1>
           </div>
           <div className="flex gap-1 mb-4">
-            {[1, 2, 3].map(s => (
+            {[1, 2, 3, 4, 5].map(s => (
               <div key={s} className={`h-1.5 flex-1 rounded-full transition-all ${s <= editStep ? 'bg-accent' : 'bg-muted'}`} />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground mb-4">Step {editStep} of 3</p>
+          <p className="text-xs text-muted-foreground mb-4">Step {editStep} of 5</p>
           {editStep === 1 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
@@ -274,14 +274,87 @@ const StudentProfile = () => {
           {editStep === 2 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
-                <h2 className="text-base font-semibold text-foreground">🎓 Education</h2>
+                <h2 className="text-base font-semibold text-foreground">🎓 Course</h2>
                 <div><Label>Class / Category</Label><Input placeholder="e.g., 12th, B.Tech 3rd Year" value={editForm.class_name} onChange={e => setEditForm({ ...editForm, class_name: e.target.value })} className="mt-1" /></div>
                 <div><Label>Course</Label><Input placeholder="e.g., Science, CSE" value={editForm.course} onChange={e => setEditForm({ ...editForm, course: e.target.value })} className="mt-1" /></div>
                 <div><Label>College / School</Label><Input placeholder="Institution name" value={editForm.college_name} onChange={e => setEditForm({ ...editForm, college_name: e.target.value })} className="mt-1" /></div>
+                <div>
+                  <Label>Education Level</Label>
+                  <div className="grid grid-cols-3 gap-2 mt-1">
+                    {['School', 'Undergrad', 'Postgrad'].map((lvl) => {
+                      const active = editForm.education_level === lvl;
+                      return (
+                        <button key={lvl} type="button" onClick={() => setEditForm({ ...editForm, education_level: lvl })}
+                          className={`px-2 py-2 rounded-lg text-xs font-medium border-2 transition-all ${active ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground hover:border-accent/40'}`}>
+                          {lvl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </CardContent></Card>
             </motion.div>
           )}
           {editStep === 3 && (
+            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">🎯 Your Dream</h2>
+                <p className="text-xs text-muted-foreground -mt-2">What are you preparing for? Pick any that apply.</p>
+                <div className="flex flex-wrap gap-2">
+                  {PRESET_GOALS.map((g) => {
+                    const active = editForm.goals.includes(g);
+                    return (
+                      <button key={g} type="button" onClick={() => toggleGoal(g)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border-2 transition-all ${active ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground hover:border-accent/40'}`}>
+                        {active ? '✓ ' : ''}{g}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div>
+                  <Label>Add your own (comma-separated)</Label>
+                  <Input
+                    placeholder="e.g. CAT, GATE, IIT-JAM"
+                    className="mt-1"
+                    onBlur={(e) => {
+                      const extras = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                      if (extras.length === 0) return;
+                      setEditForm((f) => ({ ...f, goals: Array.from(new Set([...f.goals, ...extras])) }));
+                      e.target.value = '';
+                    }}
+                  />
+                  {editForm.goals.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {editForm.goals.map((g) => (
+                        <span key={g} className="px-2 py-0.5 rounded-full text-[10px] bg-muted text-foreground">
+                          {g} <button onClick={() => toggleGoal(g)} className="ml-1 text-muted-foreground hover:text-destructive">×</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </CardContent></Card>
+            </motion.div>
+          )}
+          {editStep === 4 && (
+            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+              <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
+                <h2 className="text-base font-semibold text-foreground">✍️ Bio</h2>
+                <div>
+                  <Label>About yourself</Label>
+                  <Textarea
+                    placeholder="Tell other students a bit about you — interests, what you study, hobbies…"
+                    value={editForm.bio}
+                    onChange={e => setEditForm({ ...editForm, bio: e.target.value.slice(0, 280) })}
+                    className="mt-1 min-h-[120px]"
+                    maxLength={280}
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1 text-right">{editForm.bio.length}/280</p>
+                </div>
+              </CardContent></Card>
+            </motion.div>
+          )}
+          {editStep === 5 && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
               <Card className="border-0 shadow-lg"><CardContent className="p-5 space-y-4">
                 <h2 className="text-base font-semibold text-foreground">📍 Address</h2>
@@ -294,7 +367,7 @@ const StudentProfile = () => {
           )}
           <div className="flex gap-3 mt-6">
             {editStep > 1 && <Button variant="outline" className="flex-1 h-12" onClick={() => setEditStep(editStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>}
-            {editStep < 3 ? (
+            {editStep < 5 ? (
               <Button
                 className="flex-1 h-12"
                 onClick={() => setEditStep(editStep + 1)}
