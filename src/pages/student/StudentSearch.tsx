@@ -148,18 +148,23 @@ const LibraryCard = ({ lib, onClick, variant = 'vertical' }: { lib: Library; onC
 const StudentSearch = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [query, setQuery] = useState(searchParams.get('q') || '');
-  const [debouncedQuery, setDebouncedQuery] = useState(query);
+
+  // Unified filter state via shared MarketplaceSearchBar
+  const [filters, setFilters] = useState<MarketplaceFilters>({
+    ...DEFAULT_FILTERS,
+    query: searchParams.get('q') || '',
+  });
+  const debouncedQuery = filters.query;
+  const cityFilter = filters.city;
+  const pinCodeFilter = filters.pinCode;
+  const areaFilter = filters.area;
+
   const [libraries, setLibraries] = useState<Library[]>([]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [pgs, setPgs] = useState<PG[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [type, setType] = useState(searchParams.get('type') || 'all');
-  const [cityFilter, setCityFilter] = useState('');
-  const [pinCodeFilter, setPinCodeFilter] = useState('');
-  const [areaFilter, setAreaFilter] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
   const [postFilter, setPostFilter] = useState<string>('both');
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
