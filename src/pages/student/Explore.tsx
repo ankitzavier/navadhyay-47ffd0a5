@@ -109,19 +109,18 @@ const Explore = () => {
   // Top-level state
   const [marketMode, setMarketMode] = useState<typeof MARKET_MODES[number]['key']>('all');
   const [filter, setFilter] = useState(initialFilter);
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
 
-  // Filter sheet state
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [city, setCity] = useState('');
-  const [pinCode, setPinCode] = useState('');
-  const [areaQ, setAreaQ] = useState('');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [hasPhotoOnly, setHasPhotoOnly] = useState(false);
-  const [postedWithin, setPostedWithin] = useState<typeof POSTED_WITHIN_OPTIONS[number]['key']>('any');
-  const [sortBy, setSortBy] = useState<typeof SORT_OPTIONS[number]['key']>('newest');
+  // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
+  const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
+  const debounced = filters.query;
+  const city = filters.city;
+  const pinCode = filters.pinCode;
+  const areaQ = filters.area;
+  const priceRange = filters.priceRange;
+  const verifiedOnly = filters.verifiedOnly;
+  const hasPhotoOnly = filters.hasPhotoOnly;
+  const postedWithin = filters.postedWithin;
+  const sortBy = filters.sortBy;
 
   // Loading / data
   const [loading, setLoading] = useState(true);
