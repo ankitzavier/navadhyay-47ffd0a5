@@ -264,13 +264,7 @@ const StudentSearch = () => {
   // Marketplace "All" view
   const isAllView = type === 'all' && !debouncedQuery;
 
-  const viewAllChips = [
-    { label: '🏫 Libraries', filter: 'libraries' },
-    { label: '🪑 Rooms', filter: 'rooms' },
-    { label: '📚 Books / Notes', filter: 'books' },
-    { label: '🎓 Tuitions', filter: 'tuitions' },
-    { label: '🤝 Find Partner', filter: 'partner' },
-  ];
+  // (Top "View all" pill row removed — Explore is reachable via the dedicated button below)
 
   return (
     <StudentDesktopShell>

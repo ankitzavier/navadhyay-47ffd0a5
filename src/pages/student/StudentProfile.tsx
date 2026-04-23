@@ -8,7 +8,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera, AlertTriangle } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
@@ -33,6 +34,7 @@ const StudentProfile = () => {
     college_name: (profile as any)?.college_name || '',
     education_level: (profile as any)?.education_level || '',
     goals: ((profile as any)?.goals as string[]) || [],
+    bio: (profile as any)?.bio || '',
     city: (profile as any)?.city || '',
     pin_code: (profile as any)?.pin_code || '',
     mohalla: (profile as any)?.mohalla || '',
@@ -49,12 +51,21 @@ const StudentProfile = () => {
       college_name: (profile as any)?.college_name || '',
       education_level: (profile as any)?.education_level || '',
       goals: ((profile as any)?.goals as string[]) || [],
+      bio: (profile as any)?.bio || '',
       city: (profile as any)?.city || '',
       pin_code: (profile as any)?.pin_code || '',
       mohalla: (profile as any)?.mohalla || '',
       area: (profile as any)?.area || '',
     });
   }, [profile]);
+
+  const PRESET_GOALS = ['JEE', 'NEET', 'UPSC', 'SSC', 'Boards', 'Other'];
+  const toggleGoal = (g: string) => {
+    setEditForm((f) => ({
+      ...f,
+      goals: f.goals.includes(g) ? f.goals.filter((x) => x !== g) : [...f.goals, g],
+    }));
+  };
 
   // Live username uniqueness check (exact match, debounced)
   useEffect(() => {
