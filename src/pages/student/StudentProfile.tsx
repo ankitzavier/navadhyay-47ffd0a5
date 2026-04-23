@@ -15,9 +15,11 @@ import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { BadgeGrid } from '@/components/BadgeSystem';
+import { useQueryClient } from '@tanstack/react-query';
 
 const StudentProfile = () => {
   const { profile, user, signOut, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [editMode, setEditMode] = useState(false);
@@ -162,6 +164,11 @@ const StudentProfile = () => {
     } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
+    // Optimistically prime the per-user profile cache so feeds see the new handle instantly,
+    // then invalidate so any in-flight queries refetch fresh data.
+    queryClient.setQueryData(['profile', user.id], { ...(profile as any), ...editForm, username: cleanUsername || null });
+    queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
+    queryClient.invalidateQueries({ queryKey: ['listing-poster', user.id] });
     await refreshProfile();
     toast.success('Profile updated!');
     setEditMode(false);
