@@ -190,9 +190,19 @@ const Landing = () => {
 
       {/* Hero */}
       <header className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/8 via-transparent to-primary/5" />
-        <div className="absolute top-20 -left-40 w-80 h-80 bg-accent/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 -right-40 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-primary/10" />
+        <motion.div
+          aria-hidden
+          animate={{ x: [0, 40, 0], y: [0, 20, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute top-10 -left-40 w-[28rem] h-[28rem] bg-accent/15 rounded-full blur-3xl"
+        />
+        <motion.div
+          aria-hidden
+          animate={{ x: [0, -30, 0], y: [0, -20, 0] }}
+          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute bottom-0 -right-40 w-[32rem] h-[32rem] bg-primary/15 rounded-full blur-3xl"
+        />
         <div className="relative max-w-6xl mx-auto px-4 pt-16 pb-20 md:pt-24 md:pb-32">
           <div className="grid md:grid-cols-2 gap-10 items-center">
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
@@ -200,24 +210,25 @@ const Landing = () => {
                 <Star className="w-3.5 h-3.5" /> India's Student Super App
               </div>
               <h1 className="text-4xl md:text-[3.25rem] font-extrabold text-foreground leading-[1.15] tracking-tight">
-                Your campus life,<br />
-                <span className="bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">simplified.</span>
+                Find your library,<br />
+                your room,<br />
+                <span className="bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">your tribe.</span>
               </h1>
               <p className="mt-5 text-base md:text-lg text-muted-foreground max-w-lg leading-relaxed">
-                Find libraries, hostels & PGs. Sell notes. Get AI help. Manage your library business — all from one app.
+                One app for <span className="font-semibold text-foreground">students</span>, <span className="font-semibold text-foreground">library owners</span> and <span className="font-semibold text-foreground">coaching centers</span> — discover, manage and grow.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Button size="lg" className="text-base px-8 gap-2 shadow-lg shadow-accent/20" onClick={() => navigate('/auth')}>
                   Get Started Free <ArrowRight className="w-4 h-4" />
                 </Button>
-                <Button size="lg" variant="outline" className="text-base px-8" onClick={() => navigate('/auth')}>
-                  🎓 I'm a Student
+                <Button size="lg" variant="outline" className="text-base px-8 gap-2" onClick={() => navigate('/auth')}>
+                  🛍️ Browse Marketplace
                 </Button>
               </div>
-              <div className="mt-6 flex items-center gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-accent" /> Free to start</span>
-                <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-accent" /> No credit card</span>
-                <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-accent" /> Made in India</span>
+              <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-accent" /> Free forever</span>
+                <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-accent" /> Privacy-first 🔒</span>
+                <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-accent" /> Made in India 🇮🇳</span>
               </div>
             </motion.div>
             <motion.div initial={{ opacity: 0, scale: 0.93 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.6 }}>
@@ -229,6 +240,28 @@ const Landing = () => {
           </div>
         </div>
       </header>
+
+      {/* Trust strip */}
+      <section className="max-w-6xl mx-auto px-4 -mt-6 mb-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { emoji: '🇮🇳', label: 'Made in India' },
+            { emoji: '🔒', label: 'Privacy-first' },
+            { emoji: '📲', label: 'PWA Installable' },
+            { emoji: '🎁', label: 'Free forever' },
+          ].map((t) => (
+            <motion.div
+              key={t.label}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-card border border-border text-sm font-medium text-foreground"
+            >
+              <span className="text-lg">{t.emoji}</span> {t.label}
+            </motion.div>
+          ))}
+        </div>
+      </section>
 
       {/* About Section */}
       <section id="about" className="max-w-6xl mx-auto px-4 py-16">

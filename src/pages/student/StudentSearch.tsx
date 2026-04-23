@@ -1,18 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, MapPin, Clock, IndianRupee, ArrowLeft, Filter, X, SlidersHorizontal, Phone, Tag, MessageCircle, Star, ChevronRight } from 'lucide-react';
+import { MapPin, Clock, IndianRupee, ArrowLeft, Phone, Tag, MessageCircle, Star, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import CoachMark from '@/components/CoachMark';
 import UsernameLabel from '@/components/UsernameLabel';
+import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
 import { User } from 'lucide-react';
@@ -149,18 +148,23 @@ const LibraryCard = ({ lib, onClick, variant = 'vertical' }: { lib: Library; onC
 const StudentSearch = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [query, setQuery] = useState(searchParams.get('q') || '');
-  const [debouncedQuery, setDebouncedQuery] = useState(query);
+
+  // Unified filter state via shared MarketplaceSearchBar
+  const [filters, setFilters] = useState<MarketplaceFilters>({
+    ...DEFAULT_FILTERS,
+    query: searchParams.get('q') || '',
+  });
+  const debouncedQuery = filters.query;
+  const cityFilter = filters.city;
+  const pinCodeFilter = filters.pinCode;
+  const areaFilter = filters.area;
+
   const [libraries, setLibraries] = useState<Library[]>([]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [pgs, setPgs] = useState<PG[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [type, setType] = useState(searchParams.get('type') || 'all');
-  const [cityFilter, setCityFilter] = useState('');
-  const [pinCodeFilter, setPinCodeFilter] = useState('');
-  const [areaFilter, setAreaFilter] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
   const [postFilter, setPostFilter] = useState<string>('both');
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
@@ -187,7 +191,7 @@ const StudentSearch = () => {
     });
   }, []);
 
-  useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
+  // (debouncing handled inside MarketplaceSearchBar)
 
   // Fetch all data for "all" view or specific type
   useEffect(() => {
@@ -258,8 +262,7 @@ const StudentSearch = () => {
     fetchData();
   }, [debouncedQuery, type, cityFilter, areaFilter, postFilter, adminUserIds, pinCodeFilter]);
 
-  const hasActiveFilters = cityFilter || areaFilter || pinCodeFilter;
-  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setPinCodeFilter(''); };
+  // (filter chips rendered inside MarketplaceSearchBar)
 
   // Marketplace "All" view
   const isAllView = type === 'all' && !debouncedQuery;
@@ -279,56 +282,7 @@ const StudentSearch = () => {
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search libraries, hostels, PGs, coaching..." value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10 h-12 rounded-2xl text-sm" />
-        </div>
-
-        {/* Category tabs - horizontal scroll */}
-        <div className="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
-          {typeOptions.map(t => (
-            <button key={t.key} onClick={() => setType(t.key)}
-              className={`px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${type === t.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'}`}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Filter bar */}
-        <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <button onClick={() => setShowFilters(!showFilters)} className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition-colors ${showFilters ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-            <Filter className="w-3 h-3" /> Filters
-          </button>
-          {cityFilter && <Badge variant="secondary" className="text-xs gap-1">City: {cityFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setCityFilter('')} /></Badge>}
-          {areaFilter && <Badge variant="secondary" className="text-xs gap-1">Area: {areaFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setAreaFilter('')} /></Badge>}
-          {pinCodeFilter && <Badge variant="secondary" className="text-xs gap-1">Pin: {pinCodeFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setPinCodeFilter('')} /></Badge>}
-          {hasActiveFilters && <button onClick={clearFilters} className="text-[10px] text-destructive font-medium">Clear all</button>}
-          <div className="ml-auto">
-            <Select value={postFilter} onValueChange={setPostFilter}>
-              <SelectTrigger className="h-8 w-[120px] text-xs rounded-lg">
-                <SlidersHorizontal className="w-3 h-3 mr-1" /><SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="both">All Posts</SelectItem>
-                <SelectItem value="student">Student Only</SelectItem>
-                <SelectItem value="admin">Admin Only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Always visible filters when expanded */}
-        {showFilters && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4 p-3 rounded-xl bg-muted/30 border border-border space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground">🔍 Location Filters</p>
-            <div className="grid grid-cols-3 gap-2">
-              <Input placeholder="City..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-9 rounded-xl text-xs" />
-              <Input placeholder="Area / Mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-9 rounded-xl text-xs" />
-              <Input placeholder="Pin Code..." value={pinCodeFilter} onChange={(e) => setPinCodeFilter(e.target.value)} className="h-9 rounded-xl text-xs" maxLength={6} />
-            </div>
-          </motion.div>
-        )}
+        {/* (old inline search/filter UI replaced by MarketplaceSearchBar above) */}
 
         {type === 'people' ? (
           /* ===== PEOPLE DISCOVERY ===== */

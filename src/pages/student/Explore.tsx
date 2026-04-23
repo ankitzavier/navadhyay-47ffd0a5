@@ -2,17 +2,13 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, ArrowLeft, Sparkles, Plus, Lock, SlidersHorizontal, X, Star, Camera } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { ArrowLeft, Sparkles, Plus, Lock, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import UsernameLabel from '@/components/UsernameLabel';
+import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 
@@ -113,19 +109,18 @@ const Explore = () => {
   // Top-level state
   const [marketMode, setMarketMode] = useState<typeof MARKET_MODES[number]['key']>('all');
   const [filter, setFilter] = useState(initialFilter);
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
 
-  // Filter sheet state
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [city, setCity] = useState('');
-  const [pinCode, setPinCode] = useState('');
-  const [areaQ, setAreaQ] = useState('');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [hasPhotoOnly, setHasPhotoOnly] = useState(false);
-  const [postedWithin, setPostedWithin] = useState<typeof POSTED_WITHIN_OPTIONS[number]['key']>('any');
-  const [sortBy, setSortBy] = useState<typeof SORT_OPTIONS[number]['key']>('newest');
+  // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
+  const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
+  const debounced = filters.query;
+  const city = filters.city;
+  const pinCode = filters.pinCode;
+  const areaQ = filters.area;
+  const priceRange = filters.priceRange;
+  const verifiedOnly = filters.verifiedOnly;
+  const hasPhotoOnly = filters.hasPhotoOnly;
+  const postedWithin = filters.postedWithin;
+  const sortBy = filters.sortBy;
 
   // Loading / data
   const [loading, setLoading] = useState(true);
@@ -141,8 +136,7 @@ const Explore = () => {
     staleTime: 10 * 60_000,
   });
 
-  // Debounce search
-  useEffect(() => { const t = setTimeout(() => setDebounced(query), 300); return () => clearTimeout(t); }, [query]);
+  // (debouncing handled inside MarketplaceSearchBar)
 
   // Decide which entity types to fetch given current category filter
   const entityToggles = useMemo(() => {
@@ -401,21 +395,12 @@ const Explore = () => {
     else if (it.kind === 'pg') navigate(`/student/listings?pg=${it.id}`);
   };
 
-  // Active chips (above grid)
-  const activeChips: { key: string; label: string; onClear: () => void }[] = [];
-  if (city) activeChips.push({ key: 'city', label: `City: ${city}`, onClear: () => setCity('') });
-  if (pinCode) activeChips.push({ key: 'pin', label: `Pin: ${pinCode}`, onClear: () => setPinCode('') });
-  if (areaQ) activeChips.push({ key: 'area', label: `Area: ${areaQ}`, onClear: () => setAreaQ('') });
-  if (priceRange[0] > 0 || priceRange[1] < 10000) activeChips.push({ key: 'price', label: `₹${priceRange[0]}–₹${priceRange[1]}`, onClear: () => setPriceRange([0, 10000]) });
-  if (verifiedOnly) activeChips.push({ key: 'verified', label: '⭐ Verified', onClear: () => setVerifiedOnly(false) });
-  if (hasPhotoOnly) activeChips.push({ key: 'photo', label: '📷 Has photo', onClear: () => setHasPhotoOnly(false) });
-  if (postedWithin !== 'any') activeChips.push({ key: 'posted', label: POSTED_WITHIN_OPTIONS.find(o => o.key === postedWithin)!.label, onClear: () => setPostedWithin('any') });
-  if (sortBy !== 'newest') activeChips.push({ key: 'sort', label: SORT_OPTIONS.find(o => o.key === sortBy)!.label, onClear: () => setSortBy('newest') });
-
-  const clearAll = () => {
-    setCity(''); setPinCode(''); setAreaQ(''); setPriceRange([0, 10000]);
-    setVerifiedOnly(false); setHasPhotoOnly(false); setPostedWithin('any'); setSortBy('newest');
-  };
+  // Active filter count for the badge dot is computed inside MarketplaceSearchBar
+  const activeFilterCount =
+    (city ? 1 : 0) + (pinCode ? 1 : 0) + (areaQ ? 1 : 0) +
+    (priceRange[0] > 0 || priceRange[1] < 10000 ? 1 : 0) +
+    (verifiedOnly ? 1 : 0) + (hasPhotoOnly ? 1 : 0) +
+    (postedWithin !== 'any' ? 1 : 0) + (sortBy !== 'newest' ? 1 : 0);
 
   const inner = (
     <>
@@ -454,112 +439,14 @@ const Explore = () => {
             ))}
           </div>
 
-          {/* Search + filters trigger */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Search books, rooms, libraries…"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                className="pl-10 h-11 rounded-2xl text-sm"
-              />
-            </div>
-            <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl relative">
-                  <SlidersHorizontal className="w-4 h-4" />
-                  {activeChips.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[9px] font-bold flex items-center justify-center">
-                      {activeChips.length}
-                    </span>
-                  )}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-3xl max-h-[85vh] overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Filters</SheetTitle>
-                </SheetHeader>
-                <div className="space-y-5 py-4">
-                  <div>
-                    <Label className="text-xs">City</Label>
-                    <Input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Patna" className="mt-1 h-10" />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Pin code</Label>
-                    <Input value={pinCode} onChange={e => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" maxLength={6} placeholder="e.g. 800001" className="mt-1 h-10" />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Mohalla / Area</Label>
-                    <Input value={areaQ} onChange={e => setAreaQ(e.target.value)} placeholder="e.g. Boring Road" className="mt-1 h-10" />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <Label className="text-xs">Price range</Label>
-                      <span className="text-xs font-medium text-foreground">₹{priceRange[0]} – ₹{priceRange[1]}</span>
-                    </div>
-                    <Slider
-                      value={priceRange}
-                      onValueChange={(v) => setPriceRange([v[0], v[1]] as [number, number])}
-                      min={0}
-                      max={10000}
-                      step={100}
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs mb-2 block">Sort by</Label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {SORT_OPTIONS.map(s => (
-                        <button
-                          key={s.key}
-                          onClick={() => setSortBy(s.key)}
-                          className={`px-2 py-2 rounded-lg text-[11px] font-medium border-2 transition ${
-                            sortBy === s.key ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground'
-                          }`}
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <Label className="text-xs mb-2 block">Posted within</Label>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {POSTED_WITHIN_OPTIONS.map(o => (
-                        <button
-                          key={o.key}
-                          onClick={() => setPostedWithin(o.key)}
-                          className={`px-2 py-2 rounded-lg text-[11px] font-medium border-2 transition ${
-                            postedWithin === o.key ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground'
-                          }`}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
-                    <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-amber-500" />
-                      <Label htmlFor="verified-only" className="text-sm">Verified only</Label>
-                    </div>
-                    <Switch id="verified-only" checked={verifiedOnly} onCheckedChange={setVerifiedOnly} />
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
-                    <div className="flex items-center gap-2">
-                      <Camera className="w-4 h-4 text-accent" />
-                      <Label htmlFor="photo-only" className="text-sm">Has photo only</Label>
-                    </div>
-                    <Switch id="photo-only" checked={hasPhotoOnly} onCheckedChange={setHasPhotoOnly} />
-                  </div>
-                  <div className="flex gap-2 pt-2">
-                    <Button variant="outline" className="flex-1" onClick={clearAll}>Clear all</Button>
-                    <Button className="flex-1" onClick={() => setFilterOpen(false)}>Show {items.length} results</Button>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+          {/* Pro search bar (shared) */}
+          <MarketplaceSearchBar
+            value={filters}
+            onChange={setFilters}
+            persistKey="explore-filters"
+            placeholder="Search books, rooms, libraries…"
+            resultCount={items.length}
+          />
 
           {/* Category chips */}
           <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
@@ -576,23 +463,6 @@ const Explore = () => {
         </div>
       </div>
 
-      {/* Active filter chips */}
-      {activeChips.length > 0 && (
-        <div className="max-w-5xl mx-auto px-4 pt-3 lg:px-0">
-          <div className="flex gap-2 flex-wrap items-center">
-            {activeChips.map(c => (
-              <Badge key={c.key} variant="secondary" className="text-xs gap-1 pr-1">
-                {c.label}
-                <button onClick={c.onClear} className="ml-1 rounded-full hover:bg-background p-0.5">
-                  <X className="w-3 h-3" />
-                </button>
-              </Badge>
-            ))}
-            <button onClick={clearAll} className="text-[11px] text-destructive font-medium ml-1">Clear all</button>
-          </div>
-        </div>
-      )}
-
       {/* Grid */}
       <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
         {items.length === 0 && !loading ? (
@@ -601,7 +471,7 @@ const Explore = () => {
             <p className="text-sm text-foreground font-semibold">Nothing matches your filters</p>
             <p className="text-xs text-muted-foreground mt-1 mb-4">Try clearing filters or be the first to post 🚀</p>
             <div className="flex gap-2 justify-center">
-              {activeChips.length > 0 && <Button variant="outline" onClick={clearAll}>Clear filters</Button>}
+              {activeFilterCount > 0 && <Button variant="outline" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Clear filters</Button>}
               <Button onClick={() => navigate('/student/create-listing')} className="gap-1">
                 <Plus className="w-4 h-4" /> Post a listing
               </Button>

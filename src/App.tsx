@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useLibrary } from "@/hooks/useLibrary";
+import { useProfilePresence } from "@/hooks/useProfilePresence";
 import RoleSelection from "@/components/RoleSelection";
 import React, { Suspense } from "react";
 
@@ -187,6 +188,8 @@ const AdminOnboardingRoute = () => {
 
 const AppRoutes = () => {
   const { user, role, loading } = useAuth();
+  // Realtime profile sync — username/avatar updates propagate instantly to every cached query
+  useProfilePresence();
   if (loading) return <LoadingScreen />;
 
   const MASTER_EMAIL = 'ankitzavier@gmail.com';
