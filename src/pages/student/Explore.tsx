@@ -471,7 +471,7 @@ const Explore = () => {
             <p className="text-sm text-foreground font-semibold">Nothing matches your filters</p>
             <p className="text-xs text-muted-foreground mt-1 mb-4">Try clearing filters or be the first to post 🚀</p>
             <div className="flex gap-2 justify-center">
-              {activeChips.length > 0 && <Button variant="outline" onClick={clearAll}>Clear filters</Button>}
+              {activeFilterCount > 0 && <Button variant="outline" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Clear filters</Button>}
               <Button onClick={() => navigate('/student/create-listing')} className="gap-1">
                 <Plus className="w-4 h-4" /> Post a listing
               </Button>
