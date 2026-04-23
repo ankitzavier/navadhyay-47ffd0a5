@@ -191,7 +191,7 @@ const StudentSearch = () => {
     });
   }, []);
 
-  useEffect(() => { const timer = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(timer); }, [query]);
+  // (debouncing handled inside MarketplaceSearchBar)
 
   // Fetch all data for "all" view or specific type
   useEffect(() => {
@@ -262,8 +262,7 @@ const StudentSearch = () => {
     fetchData();
   }, [debouncedQuery, type, cityFilter, areaFilter, postFilter, adminUserIds, pinCodeFilter]);
 
-  const hasActiveFilters = cityFilter || areaFilter || pinCodeFilter;
-  const clearFilters = () => { setCityFilter(''); setAreaFilter(''); setPinCodeFilter(''); };
+  // (filter chips rendered inside MarketplaceSearchBar)
 
   // Marketplace "All" view
   const isAllView = type === 'all' && !debouncedQuery;
