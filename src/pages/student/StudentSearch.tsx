@@ -282,56 +282,7 @@ const StudentSearch = () => {
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search libraries, hostels, PGs, coaching..." value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10 h-12 rounded-2xl text-sm" />
-        </div>
-
-        {/* Category tabs - horizontal scroll */}
-        <div className="flex gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
-          {typeOptions.map(t => (
-            <button key={t.key} onClick={() => setType(t.key)}
-              className={`px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${type === t.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'}`}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Filter bar */}
-        <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <button onClick={() => setShowFilters(!showFilters)} className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition-colors ${showFilters ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-            <Filter className="w-3 h-3" /> Filters
-          </button>
-          {cityFilter && <Badge variant="secondary" className="text-xs gap-1">City: {cityFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setCityFilter('')} /></Badge>}
-          {areaFilter && <Badge variant="secondary" className="text-xs gap-1">Area: {areaFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setAreaFilter('')} /></Badge>}
-          {pinCodeFilter && <Badge variant="secondary" className="text-xs gap-1">Pin: {pinCodeFilter} <X className="w-3 h-3 cursor-pointer" onClick={() => setPinCodeFilter('')} /></Badge>}
-          {hasActiveFilters && <button onClick={clearFilters} className="text-[10px] text-destructive font-medium">Clear all</button>}
-          <div className="ml-auto">
-            <Select value={postFilter} onValueChange={setPostFilter}>
-              <SelectTrigger className="h-8 w-[120px] text-xs rounded-lg">
-                <SlidersHorizontal className="w-3 h-3 mr-1" /><SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="both">All Posts</SelectItem>
-                <SelectItem value="student">Student Only</SelectItem>
-                <SelectItem value="admin">Admin Only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Always visible filters when expanded */}
-        {showFilters && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mb-4 p-3 rounded-xl bg-muted/30 border border-border space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground">🔍 Location Filters</p>
-            <div className="grid grid-cols-3 gap-2">
-              <Input placeholder="City..." value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="h-9 rounded-xl text-xs" />
-              <Input placeholder="Area / Mohalla..." value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} className="h-9 rounded-xl text-xs" />
-              <Input placeholder="Pin Code..." value={pinCodeFilter} onChange={(e) => setPinCodeFilter(e.target.value)} className="h-9 rounded-xl text-xs" maxLength={6} />
-            </div>
-          </motion.div>
-        )}
+        {/* (old inline search/filter UI replaced by MarketplaceSearchBar above) */}
 
         {type === 'people' ? (
           /* ===== PEOPLE DISCOVERY ===== */
