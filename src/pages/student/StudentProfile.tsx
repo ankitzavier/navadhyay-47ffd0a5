@@ -177,9 +177,12 @@ const StudentProfile = () => {
   };
 
   const profileDetails = [
+    { label: 'Bio', value: (profile as any)?.bio },
     { label: 'Class', value: (profile as any)?.class_name },
     { label: 'Course', value: (profile as any)?.course },
     { label: 'College / School', value: (profile as any)?.college_name },
+    { label: 'Education Level', value: (profile as any)?.education_level },
+    { label: 'Goals', value: ((profile as any)?.goals || []).join(', ') || null },
     { label: 'City', value: (profile as any)?.city },
     { label: 'Mohalla', value: (profile as any)?.mohalla },
     { label: 'Area', value: (profile as any)?.area },
