@@ -58,14 +58,13 @@ const ListingPoster = ({ userId }: { userId: string }) => {
   const { data } = useQuery({
     queryKey: ['listing-poster', userId],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('username').eq('user_id', userId).maybeSingle();
+      const { data } = await supabase.from('profiles').select('username, display_name').eq('user_id', userId).maybeSingle();
       return data;
     },
     staleTime: 5 * 60_000,
     enabled: !!userId,
   });
-  if (!data?.username) return null;
-  return <UsernameLabel username={data.username} className="mt-0.5" />;
+  return <UsernameLabel username={data?.username} fallback={(data as any)?.display_name} className="mt-0.5" />;
 };
 
 // Horizontal scroll card for marketplace feel
@@ -277,18 +276,6 @@ const StudentSearch = () => {
     <StudentDesktopShell>
     <div className="min-h-screen bg-background pb-20 lg:pb-0 lg:min-h-0">
       <div className="px-4 pt-6 max-w-2xl mx-auto lg:px-0 lg:pt-0">
-        {/* Quick "View all on marketplace" chip row */}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
-          {viewAllChips.map((c) => (
-            <button
-              key={c.filter}
-              onClick={() => navigate(`/student/explore?filter=${c.filter}`)}
-              className="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium bg-accent/10 text-accent hover:bg-accent/20 whitespace-nowrap flex items-center gap-1"
-            >
-              {c.label} <ChevronRight className="w-3 h-3" />
-            </button>
-          ))}
-        </div>
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
