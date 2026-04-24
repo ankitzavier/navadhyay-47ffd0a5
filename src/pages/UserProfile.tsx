@@ -58,7 +58,8 @@ const UserProfile = () => {
       text: `Hi @${profile.username}!`,
     });
     toast.success('Message sent');
-    navigate('/student/chat-hub');
+    // Open the conversation directly with this user
+    navigate(`/student/chat-hub?to=${profile.user_id}`);
   };
 
   const share = async () => {
@@ -111,7 +112,9 @@ const UserProfile = () => {
 
             <div className="flex justify-center gap-2 mt-4">
               {user?.id !== profile.user_id && (
-                <Button size="sm" onClick={sendMessage}><MessageCircle className="w-4 h-4 mr-1" /> Message</Button>
+                <Button size="sm" onClick={sendMessage} className="gap-1.5">
+                  <MessageCircle className="w-4 h-4" /> Message @{profile.username}
+                </Button>
               )}
             </div>
 

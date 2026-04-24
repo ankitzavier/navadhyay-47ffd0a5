@@ -66,6 +66,7 @@ const AdminPending = React.lazy(() => import("./pages/AdminPending"));
 const Explore = React.lazy(() => import("./pages/student/Explore"));
 const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
+const JoinWorkspace = React.lazy(() => import("./pages/JoinWorkspace"));
 
 import { Loader2 } from "lucide-react";
 
@@ -262,6 +263,9 @@ const AppRoutes = () => {
 
       {/* Public profile */}
       <Route path="/u/:username" element={<SuspenseWrapper><UserProfile /></SuspenseWrapper>} />
+
+      {/* Public workspace invite link */}
+      <Route path="/join/:code" element={<SuspenseWrapper><JoinWorkspace /></SuspenseWrapper>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

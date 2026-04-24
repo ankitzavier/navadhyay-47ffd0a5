@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car, Camera } from 'lucide-react';
+import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car, Camera, Utensils, Users as UsersIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -56,6 +56,17 @@ const Onboarding = () => {
     google_maps_link: '',
     subjects: '', // comma-separated for coaching
     batches: '', // comma-separated for coaching
+    classes: '', // coaching: 6th-12th / Drop / UG
+    streams: '', // coaching: Sci/Com/Arts
+    // Hostel/PG fields
+    room_types: '', // Single, Double, Triple (comma-separated)
+    rent_per_month: 0,
+    gender_preference: 'co-ed' as 'boys' | 'girls' | 'co-ed',
+    mess_included: false,
+    food_included: false,
+    curfew_time: '',
+    sharing_type: 'single', // for PG
+    room_count: 0, // for PG
   });
   const [images, setImages] = useState<File[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -144,8 +155,53 @@ const Onboarding = () => {
         batches: selectedType === 'coaching' && form.batches
           ? form.batches.split(',').map(s => ({ name: s.trim() })).filter(b => b.name)
           : [],
+        classes: ['coaching', 'school'].includes(selectedType) && form.classes
+          ? form.classes.split(',').map(s => s.trim()).filter(Boolean)
+          : [],
+        streams: selectedType === 'coaching' && form.streams
+          ? form.streams.split(',').map(s => s.trim()).filter(Boolean)
+          : [],
       } as any).select('*').single();
       if (error) throw error;
+
+      // For hostel/PG also create a row in their dedicated table for marketplace listing
+      if (selectedType === 'hostel') {
+        await supabase.from('hostels').insert({
+          owner_id: user.id,
+          name: form.name,
+          address: form.address,
+          city: form.city,
+          rent: form.rent_per_month,
+          contact_phone: form.contact_phone || null,
+          images: imageUrls,
+          amenities: [
+            ...(form.has_ac ? ['AC'] : []),
+            ...(form.has_wifi ? ['WiFi'] : []),
+            ...(form.has_parking ? ['Parking'] : []),
+            ...(form.mess_included ? ['Mess/Food'] : []),
+            ...(form.room_types ? form.room_types.split(',').map(s => `${s.trim()} room`) : []),
+            `${form.gender_preference}`,
+          ].filter(Boolean),
+        } as any);
+      } else if (selectedType === 'pg') {
+        await supabase.from('pgs').insert({
+          owner_id: user.id,
+          name: form.name,
+          address: form.address,
+          city: form.city,
+          rent: form.rent_per_month,
+          contact_phone: form.contact_phone || null,
+          images: imageUrls,
+          amenities: [
+            ...(form.has_ac ? ['AC'] : []),
+            ...(form.has_wifi ? ['WiFi'] : []),
+            ...(form.has_parking ? ['Parking'] : []),
+            ...(form.food_included ? ['Food included'] : []),
+            `${form.sharing_type} sharing`,
+            `${form.gender_preference}`,
+          ].filter(Boolean),
+        } as any);
+      }
 
       if (needsSeats && form.total_seats > 0 && createdLibrary) {
         const seats = Array.from({ length: form.total_seats }, (_, i) => ({ library_id: createdLibrary.id, seat_number: i + 1 }));
@@ -258,34 +314,117 @@ const Onboarding = () => {
           </motion.div>
         )}
 
-        {/* Step 2: Full Details */}
+        {/* Step 2: Type-specific Details & Features */}
         {step === 2 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
             <Card className="border-0 shadow-lg">
-              <CardHeader><CardTitle className="text-base flex items-center gap-2"><Armchair className="w-4 h-4 text-accent" /> Details & Features</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Armchair className="w-4 h-4 text-accent" /> {typeLabel} Details
+                </CardTitle>
+              </CardHeader>
               <CardContent className="space-y-4">
-                {needsSeats && (
-                  <div><Label>Total Seats</Label><Input type="number" placeholder="20" value={form.total_seats} onChange={(e) => updateForm('total_seats', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
-                )}
-                <div>
-                  <Label>Pricing Model</Label>
-                  <Select value={form.pricing_model} onValueChange={(v: any) => updateForm('pricing_model', v)}>
-                    <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {needsHourlyRate && <SelectItem value="hourly">Hourly</SelectItem>}
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                      {needsHourlyRate && <SelectItem value="both">Both</SelectItem>}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {needsHourlyRate && (form.pricing_model === 'hourly' || form.pricing_model === 'both') && (
-                  <div><Label>Hourly Rate (₹)</Label><Input type="number" placeholder="50" value={form.hourly_rate || ''} onChange={(e) => updateForm('hourly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
-                )}
-                {(form.pricing_model === 'monthly' || form.pricing_model === 'both') && (
-                  <div><Label>Monthly Rate (₹)</Label><Input type="number" placeholder="1500" value={form.monthly_rate || ''} onChange={(e) => updateForm('monthly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                {/* ── LIBRARY-specific ── */}
+                {selectedType === 'library' && (
+                  <>
+                    <div><Label>Total Seats</Label><Input type="number" placeholder="20" value={form.total_seats} onChange={(e) => updateForm('total_seats', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
+                    <div>
+                      <Label>Pricing Model</Label>
+                      <Select value={form.pricing_model} onValueChange={(v: any) => updateForm('pricing_model', v)}>
+                        <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hourly">Hourly</SelectItem>
+                          <SelectItem value="monthly">Monthly</SelectItem>
+                          <SelectItem value="both">Both</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {(form.pricing_model === 'hourly' || form.pricing_model === 'both') && (
+                      <div><Label>Hourly Rate (₹)</Label><Input type="number" placeholder="50" value={form.hourly_rate || ''} onChange={(e) => updateForm('hourly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                    )}
+                    {(form.pricing_model === 'monthly' || form.pricing_model === 'both') && (
+                      <div><Label>Monthly Rate (₹)</Label><Input type="number" placeholder="1500" value={form.monthly_rate || ''} onChange={(e) => updateForm('monthly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                    )}
+                  </>
                 )}
 
-                {/* Feature toggles */}
+                {/* ── COACHING-specific ── */}
+                {selectedType === 'coaching' && (
+                  <>
+                    <div><Label>Total Seats / Capacity</Label><Input type="number" placeholder="40" value={form.total_seats} onChange={(e) => updateForm('total_seats', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
+                    <div><Label>Classes (comma-separated)</Label><Input placeholder="6th, 7th, 8th, 9th, 10th, 11th, 12th, Drop, UG" value={form.classes} onChange={(e) => updateForm('classes', e.target.value)} className="h-11 mt-1" /></div>
+                    <div><Label>Streams (comma-separated)</Label><Input placeholder="Science, Commerce, Arts" value={form.streams} onChange={(e) => updateForm('streams', e.target.value)} className="h-11 mt-1" /></div>
+                    <div><Label>Monthly Fee per Batch (₹)</Label><Input type="number" placeholder="2500" value={form.monthly_rate || ''} onChange={(e) => updateForm('monthly_rate', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                  </>
+                )}
+
+                {/* ── HOSTEL-specific ── */}
+                {selectedType === 'hostel' && (
+                  <>
+                    <div><Label>Room Types (comma-separated)</Label><Input placeholder="Single, Double, Triple" value={form.room_types} onChange={(e) => updateForm('room_types', e.target.value)} className="h-11 mt-1" /></div>
+                    <div><Label>Rent per Month (₹)</Label><Input type="number" placeholder="6000" value={form.rent_per_month || ''} onChange={(e) => updateForm('rent_per_month', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                    <div>
+                      <Label>Gender Preference</Label>
+                      <Select value={form.gender_preference} onValueChange={(v: any) => updateForm('gender_preference', v)}>
+                        <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="boys">Boys only</SelectItem>
+                          <SelectItem value="girls">Girls only</SelectItem>
+                          <SelectItem value="co-ed">Co-ed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                      <div className="flex items-center gap-2"><Utensils className="w-4 h-4 text-accent" /><span className="text-sm text-foreground">Mess / Food Included</span></div>
+                      <Switch checked={form.mess_included} onCheckedChange={(v) => updateForm('mess_included', v)} />
+                    </div>
+                    <div><Label>Curfew Time (optional)</Label><Input type="time" value={form.curfew_time} onChange={(e) => updateForm('curfew_time', e.target.value)} className="h-11 mt-1" /></div>
+                  </>
+                )}
+
+                {/* ── PG-specific ── */}
+                {selectedType === 'pg' && (
+                  <>
+                    <div><Label>Number of Rooms</Label><Input type="number" placeholder="10" value={form.room_count || ''} onChange={(e) => updateForm('room_count', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
+                    <div><Label>Rent per Month (₹)</Label><Input type="number" placeholder="5000" value={form.rent_per_month || ''} onChange={(e) => updateForm('rent_per_month', parseFloat(e.target.value) || 0)} className="h-11 mt-1" /></div>
+                    <div>
+                      <Label>Sharing Type</Label>
+                      <Select value={form.sharing_type} onValueChange={(v: any) => updateForm('sharing_type', v)}>
+                        <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="single">Single Sharing</SelectItem>
+                          <SelectItem value="double">Double Sharing</SelectItem>
+                          <SelectItem value="triple">Triple Sharing</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Gender Preference</Label>
+                      <Select value={form.gender_preference} onValueChange={(v: any) => updateForm('gender_preference', v)}>
+                        <SelectTrigger className="h-11 mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="boys">Boys only</SelectItem>
+                          <SelectItem value="girls">Girls only</SelectItem>
+                          <SelectItem value="co-ed">Co-ed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">
+                      <div className="flex items-center gap-2"><Utensils className="w-4 h-4 text-accent" /><span className="text-sm text-foreground">Food Included</span></div>
+                      <Switch checked={form.food_included} onCheckedChange={(v) => updateForm('food_included', v)} />
+                    </div>
+                  </>
+                )}
+
+                {/* ── SCHOOL-specific (simple) ── */}
+                {selectedType === 'school' && (
+                  <>
+                    <div><Label>Total Capacity</Label><Input type="number" placeholder="500" value={form.total_seats} onChange={(e) => updateForm('total_seats', parseInt(e.target.value) || 0)} className="h-11 mt-1" min={1} /></div>
+                    <div><Label>Classes (comma-separated)</Label><Input placeholder="Nursery, KG, 1st-12th" value={form.classes} onChange={(e) => updateForm('classes', e.target.value)} className="h-11 mt-1" /></div>
+                  </>
+                )}
+
+                {/* Common feature toggles for all types */}
                 <div className="space-y-3 pt-2">
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Facilities</p>
                   <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50">

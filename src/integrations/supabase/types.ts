@@ -1181,10 +1181,14 @@ export type Database = {
           accepted_at: string | null
           created_at: string
           id: string
-          invited_email: string
+          invite_code: string | null
+          invited_email: string | null
           invited_user_id: string | null
           library_id: string
           owner_id: string
+          requested_name: string | null
+          requested_phone: string | null
+          requested_role: string | null
           role: string
           status: string
           token_expires_at: string | null
@@ -1195,10 +1199,14 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           id?: string
-          invited_email: string
+          invite_code?: string | null
+          invited_email?: string | null
           invited_user_id?: string | null
           library_id: string
           owner_id: string
+          requested_name?: string | null
+          requested_phone?: string | null
+          requested_role?: string | null
           role?: string
           status?: string
           token_expires_at?: string | null
@@ -1209,10 +1217,14 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           id?: string
-          invited_email?: string
+          invite_code?: string | null
+          invited_email?: string | null
           invited_user_id?: string | null
           library_id?: string
           owner_id?: string
+          requested_name?: string | null
+          requested_phone?: string | null
+          requested_role?: string | null
           role?: string
           status?: string
           token_expires_at?: string | null
