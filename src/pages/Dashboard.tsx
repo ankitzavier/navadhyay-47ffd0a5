@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AdminLayout from '@/components/AdminLayout';
 import { StatsSkeleton } from '@/components/ListSkeleton';
-import { Users, Armchair, IndianRupee, TrendingUp, UserPlus, ScanLine, LogOut, MessageCircle, Bell, CalendarCheck, BarChart3, Settings, Plus } from 'lucide-react';
+import { Users, Armchair, IndianRupee, TrendingUp, UserPlus, ScanLine, LogOut, MessageCircle, Bell, CalendarCheck, BarChart3, Settings, Plus, Compass } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
 import { motion } from 'framer-motion';
@@ -59,6 +59,9 @@ const Dashboard = () => {
             </div>
             <div className="flex items-center gap-1">
               <NotificationBell />
+              <Button variant="ghost" size="icon" onClick={() => navigate('/student/explore')} title="Discover marketplace">
+                <Compass className="w-5 h-5" />
+              </Button>
               <Button variant="ghost" size="icon" onClick={() => navigate('/admin/chat')}>
                 <MessageCircle className="w-5 h-5" />
               </Button>
