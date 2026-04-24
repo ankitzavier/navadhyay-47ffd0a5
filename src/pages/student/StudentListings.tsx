@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,15 +8,16 @@ import FloatingChatButton from '@/components/FloatingChatButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Plus, Trash2, Copy, Loader2, Share2, Star, MessageCircle, Lock } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Share2, MessageCircle, Lock, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { useState } from 'react';
 
 const StudentListings = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [view, setView] = useState<'student' | 'business'>('student');
+  const [view, setView] = useState<'listings' | 'inquiries'>('listings');
 
   const { data: listings, isLoading } = useQuery({
     queryKey: ['my-listings', user?.id],
@@ -27,14 +28,50 @@ const StudentListings = () => {
     enabled: !!user,
   });
 
-  const { data: businessListings = [], isLoading: bizLoading } = useQuery({
-    queryKey: ['business-listings'],
+  // Inquiries = messages received about my listings (anyone DM-ing me)
+  const { data: inquiries = [], isLoading: inqLoading } = useQuery({
+    queryKey: ['my-inquiries', user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from('libraries').select('id, name, address, monthly_rate, business_type').eq('approval_status', 'approved').order('created_at', { ascending: false }).limit(20);
-      return data || [];
+      const { data } = await supabase
+        .from('messages')
+        .select('id, sender_id, text, created_at, read, library_id')
+        .eq('receiver_id', user!.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (!data?.length) return [];
+      const senderIds = Array.from(new Set(data.map((m: any) => m.sender_id)));
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, username, display_name, avatar_url')
+        .in('user_id', senderIds);
+      const pmap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+      // group by sender — keep only latest per sender
+      const seen = new Set<string>();
+      const grouped: any[] = [];
+      for (const m of data) {
+        if (seen.has(m.sender_id)) continue;
+        seen.add(m.sender_id);
+        grouped.push({ ...m, sender: pmap.get(m.sender_id) });
+      }
+      return grouped;
     },
-    enabled: view === 'business',
+    enabled: !!user,
   });
+
+  // Realtime: refresh listings & inquiries when anything changes
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel('student-listings-rt')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings', filter: `user_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['my-listings', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['my-inquiries', user.id] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user, queryClient]);
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -45,9 +82,8 @@ const StudentListings = () => {
   });
 
   const typeLabels: Record<string, string> = { room_rent: '🏠 Room Rent', coaching: '📚 Coaching', service: '🔧 Service', notes_books: '📖 Notes & Books', home_tuition: '🎓 Home Tuition', find_partner: '🤝 Find Partner' };
-  const bizTypeLabels: Record<string, string> = { library: '📖 Library', coaching: '📚 Coaching', hostel: '🏨 Hostel', pg: '🏠 PG', school: '🏫 School' };
 
-  const isLoaded = view === 'student' ? !isLoading : !bizLoading;
+  const isLoaded = view === 'listings' ? !isLoading : !inqLoading;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -62,19 +98,22 @@ const StudentListings = () => {
           </Button>
         </div>
 
-        {/* Toggle */}
+        {/* Toggle: My Listings / Inquiries */}
         <div className="flex gap-2 mb-4">
-          <button onClick={() => setView('student')} className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${view === 'student' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
-            Student Listings
+          <button onClick={() => setView('listings')} className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${view === 'listings' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+            My Listings
           </button>
-          <button onClick={() => setView('business')} className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${view === 'business' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
-            Business Listings
+          <button onClick={() => setView('inquiries')} className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1.5 ${view === 'inquiries' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
+            <Inbox className="w-3.5 h-3.5" /> Inquiries
+            {inquiries.filter((i: any) => !i.read).length > 0 && (
+              <span className="bg-destructive text-destructive-foreground text-[10px] px-1.5 rounded-full">{inquiries.filter((i: any) => !i.read).length}</span>
+            )}
           </button>
         </div>
 
         {!isLoaded ? (
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
-        ) : view === 'student' ? (
+        ) : view === 'listings' ? (
           !listings?.length ? (
             <div className="text-center py-16">
               <p className="text-muted-foreground mb-4">No listings yet</p>
@@ -127,32 +166,38 @@ const StudentListings = () => {
             </div>
           )
         ) : (
-          businessListings.length === 0 ? (
-            <div className="text-center py-16"><p className="text-muted-foreground">No business listings found</p></div>
+          // ── Inquiries tab ────────────────────────────────────────────────────
+          inquiries.length === 0 ? (
+            <div className="text-center py-16">
+              <Inbox className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+              <p className="text-muted-foreground">No inquiries yet</p>
+              <p className="text-xs text-muted-foreground mt-1">Messages from interested buyers will appear here</p>
+            </div>
           ) : (
-            <div className="space-y-3">
-              {businessListings.map((biz: any, i: number) => (
-                <motion.div key={biz.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-1 cursor-pointer" onClick={() => navigate(`/student/library/${biz.id}`)}>
-                        <div>
-                          <Badge variant="secondary" className="text-[10px] mb-1">{bizTypeLabels[biz.business_type] || biz.business_type}</Badge>
-                          <h3 className="font-semibold text-foreground">{biz.name}</h3>
+            <div className="space-y-2">
+              {inquiries.map((m: any, i: number) => (
+                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                  <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/chat-hub?to=${m.sender_id}`)}>
+                    <CardContent className="p-3 flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-full bg-accent/15 flex items-center justify-center text-sm font-semibold text-accent overflow-hidden shrink-0">
+                        {m.sender?.avatar_url ? (
+                          <img src={m.sender.avatar_url} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          (m.sender?.display_name || m.sender?.username || 'U').charAt(0).toUpperCase()
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold text-sm text-foreground truncate">
+                            {m.sender?.display_name || (m.sender?.username ? `@${m.sender.username}` : 'User')}
+                          </p>
+                          <span className="text-[10px] text-muted-foreground shrink-0">
+                            {new Date(m.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                          </span>
                         </div>
-                        <LibraryStarRating libraryId={biz.id} />
+                        <p className="text-xs text-muted-foreground truncate">{m.text}</p>
                       </div>
-                      {biz.address && <p className="text-sm text-muted-foreground mb-1">{biz.address}</p>}
-                      <div className="flex items-center justify-between mt-2">
-                        {biz.monthly_rate > 0 && <p className="text-sm font-semibold text-accent">₹{biz.monthly_rate}/mo</p>}
-                        <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/student/chat-hub`);
-                          toast.info('Message the library admin from Chat Hub');
-                        }}>
-                          <MessageCircle className="w-3 h-3" /> Message
-                        </Button>
-                      </div>
+                      {!m.read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -163,25 +208,6 @@ const StudentListings = () => {
       </div>
       <FloatingChatButton />
       <StudentBottomNav />
-    </div>
-  );
-};
-
-const LibraryStarRating = ({ libraryId }: { libraryId: string }) => {
-  const { data: avg } = useQuery({
-    queryKey: ['lib-rating', libraryId],
-    queryFn: async () => {
-      const { data } = await supabase.from('reviews').select('rating').eq('library_id', libraryId);
-      if (!data || data.length === 0) return null;
-      return (data.reduce((s, r) => s + r.rating, 0) / data.length).toFixed(1);
-    },
-    staleTime: 60000,
-  });
-  if (!avg) return null;
-  return (
-    <div className="flex items-center gap-0.5 text-xs text-yellow-600">
-      <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
-      <span className="font-medium">{avg}</span>
     </div>
   );
 };
