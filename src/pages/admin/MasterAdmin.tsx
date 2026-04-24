@@ -1584,9 +1584,35 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
 });
 AdminApprovalsList.displayName = 'AdminApprovalsList';
 
-/* ── Workspace Panel — embedded view of workspace_members across all libraries ── */
+/* ── Workspace Panel — full link-generator + approve/reject across all libraries ── */
+const MASTER_ROLE_META: Record<string, { label: string; color: string }> = {
+  admin: { label: 'Admin', color: 'text-accent' },
+  staff: { label: 'Staff', color: 'text-blue-600' },
+  viewer: { label: 'Viewer', color: 'text-muted-foreground' },
+};
+
+const generateInviteCode = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+};
+
 const WorkspacePanel = memo(() => {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [targetLibrary, setTargetLibrary] = useState<string>('');
+  const [targetRole, setTargetRole] = useState<string>('staff');
+  const [generating, setGenerating] = useState(false);
+
+  const { data: libraries = [] } = useQuery({
+    queryKey: ['master-workspace-libraries'],
+    staleTime: 60000,
+    queryFn: async () => {
+      const { data } = await supabase.from('libraries').select('id, name, admin_id').order('name');
+      return data || [];
+    },
+  });
 
   const { data: members = [], isLoading } = useQuery({
     queryKey: ['master-workspace-members'],
@@ -1596,7 +1622,6 @@ const WorkspacePanel = memo(() => {
     },
   });
 
-  // Live updates whenever workspace_members changes
   useEffect(() => {
     const ch = supabase
       .channel('master-workspace-realtime')
@@ -1608,51 +1633,222 @@ const WorkspacePanel = memo(() => {
     return () => { supabase.removeChannel(ch); };
   }, [queryClient]);
 
+  const libMap = new Map((libraries as any[]).map((l) => [l.id, l]));
+
+  const generateLink = useMutation({
+    mutationFn: async () => {
+      if (!targetLibrary) throw new Error('Pick a library');
+      const lib: any = libMap.get(targetLibrary);
+      if (!lib) throw new Error('Library not found');
+      const code = generateInviteCode();
+      const { error } = await supabase.from('workspace_members' as any).insert({
+        library_id: targetLibrary,
+        owner_id: lib.admin_id || user?.id,
+        invited_email: null,
+        invite_code: code,
+        role: targetRole,
+        status: 'pending',
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Invite link created!');
+      queryClient.invalidateQueries({ queryKey: ['master-workspace-members'] });
+    },
+    onError: (e: any) => toast.error(e?.message || 'Failed to create link'),
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (m: any) => {
+      const { error } = await supabase.from('workspace_members' as any).update({
+        status: 'active',
+        role: m.requested_role || m.role,
+        accepted_at: new Date().toISOString(),
+      }).eq('id', m.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Member approved ✅');
+      queryClient.invalidateQueries({ queryKey: ['master-workspace-members'] });
+    },
+    onError: (e: any) => toast.error(e?.message || 'Failed'),
+  });
+
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('workspace_members' as any).delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success('Member removed');
+      toast.success('Removed');
       queryClient.invalidateQueries({ queryKey: ['master-workspace-members'] });
     },
   });
 
-  const active = (members as any[]).filter(m => m.status === 'active').length;
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try { await generateLink.mutateAsync(); } finally { setGenerating(false); }
+  };
+
+  const inviteUrl = (code: string) => `${window.location.origin}/join/${code}`;
+  const copyLink = (code: string) => { navigator.clipboard.writeText(inviteUrl(code)); toast.success('Link copied!'); };
+  const shareLink = async (code: string, role: string, libName?: string) => {
+    const url = inviteUrl(code);
+    const text = `Join ${libName || 'our team'} on Navadhyay as ${role}: ${url}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Join workspace', text, url }); } catch {} }
+    else { window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }
+  };
+
+  const linkInvites = (members as any[]).filter((m) => m.invite_code);
+  const emailInvites = (members as any[]).filter((m) => !m.invite_code);
+  const active = (members as any[]).filter((m) => m.status === 'active').length;
   const pending = (members as any[]).length - active;
 
   if (isLoading) return <SkeletonList />;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* Stats */}
       <div className="flex gap-2">
         <Card className="flex-1"><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Active</p><p className="text-lg font-bold text-foreground">{active}</p></CardContent></Card>
         <Card className="flex-1"><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Pending</p><p className="text-lg font-bold text-foreground">{pending}</p></CardContent></Card>
         <Card className="flex-1"><CardContent className="p-3"><p className="text-[10px] text-muted-foreground">Total</p><p className="text-lg font-bold text-foreground">{members.length}</p></CardContent></Card>
       </div>
-      <p className="text-xs text-muted-foreground">{members.length} workspace member(s) — updates in real time</p>
-      {members.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No workspace members yet</p>}
-      {(members as any[]).map((m) => (
-        <Card key={m.id}>
-          <CardContent className="p-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0">
-              {(m.invited_email || '?').slice(0, 2).toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">{m.invited_email}</p>
-              <p className="text-[10px] text-muted-foreground capitalize">{m.role} · {m.status}</p>
-            </div>
-            <Badge variant={m.status === 'active' ? 'default' : 'outline'} className="text-[9px]">
-              {m.status === 'active' ? '● Active' : '○ Pending'}
-            </Badge>
-            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
-              onClick={() => { if (confirm('Remove this member?')) removeMutation.mutate(m.id); }}>
-              <Trash2 className="w-3.5 h-3.5" />
+
+      {/* Generator */}
+      <Card className="border-accent/20 bg-gradient-to-br from-accent/5 to-primary/5">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-accent" />
+            <p className="text-sm font-semibold text-foreground">Generate invite link for any library</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <Select value={targetLibrary} onValueChange={setTargetLibrary}>
+              <SelectTrigger className="text-xs"><SelectValue placeholder="Pick library…" /></SelectTrigger>
+              <SelectContent>
+                {(libraries as any[]).map((l) => (
+                  <SelectItem key={l.id} value={l.id} className="text-xs">{l.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={targetRole} onValueChange={setTargetRole}>
+              <SelectTrigger className="text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="staff">Staff</SelectItem>
+                <SelectItem value="viewer">Viewer</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button onClick={handleGenerate} disabled={generating || !targetLibrary} className="gap-2">
+              {generating ? <span className="animate-pulse">…</span> : <><Plus className="w-4 h-4" /> Create link</>}
             </Button>
-          </CardContent>
-        </Card>
-      ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Link cards */}
+      {linkInvites.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Shareable invite links</p>
+          {linkInvites.map((m: any) => {
+            const meta = MASTER_ROLE_META[m.requested_role || m.role] || MASTER_ROLE_META.staff;
+            const lib: any = libMap.get(m.library_id);
+            const url = inviteUrl(m.invite_code);
+            const isClaimed = !!m.invited_user_id;
+            const isApproved = m.status === 'active';
+            return (
+              <Card key={m.id} className="border-accent/20">
+                <CardContent className="p-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                      <KeyRound className="w-5 h-5 text-accent" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <code className="text-xs font-mono px-2 py-0.5 rounded bg-muted text-foreground tracking-wider">{m.invite_code}</code>
+                        <Badge variant="outline" className={`text-[10px] capitalize ${meta.color}`}>{meta.label}</Badge>
+                        {isApproved ? (
+                          <Badge className="text-[10px] bg-green-500/15 text-green-700 dark:text-green-400 border-0">● Approved</Badge>
+                        ) : isClaimed ? (
+                          <Badge variant="outline" className="text-[10px] border-amber-500 text-amber-700 dark:text-amber-400">⏳ Awaiting</Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px]">Open</Badge>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate mt-1">
+                        <b>{lib?.name || 'Library'}</b> · {url}
+                      </p>
+                      {isClaimed && (
+                        <div className="mt-2 p-2 rounded-lg bg-muted/50 text-xs">
+                          <p className="font-medium text-foreground">{m.requested_name || 'Someone'} requested access</p>
+                          {m.requested_phone && <p className="text-[11px] text-muted-foreground">📞 {m.requested_phone}</p>}
+                          {!isApproved && (
+                            <div className="flex gap-2 mt-2">
+                              <Button size="sm" className="h-7 text-[11px] gap-1" onClick={() => approveMutation.mutate(m)}>
+                                <CheckCircle className="w-3 h-3" /> Approve
+                              </Button>
+                              <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1 text-destructive border-destructive/30"
+                                onClick={() => removeMutation.mutate(m.id)}>
+                                <XIcon className="w-3 h-3" /> Reject
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-3 flex-wrap">
+                    <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => copyLink(m.invite_code)}>
+                      <Copy className="w-3.5 h-3.5" /> Copy
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => shareLink(m.invite_code, m.role, lib?.name)}>
+                      <Share2 className="w-3.5 h-3.5" /> Share
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-xs text-destructive ml-auto"
+                      onClick={() => { if (confirm('Revoke this link?')) removeMutation.mutate(m.id); }}>
+                      <Trash2 className="w-3.5 h-3.5" /> Revoke
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Email invites */}
+      {emailInvites.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Email invites & members</p>
+          {emailInvites.map((m: any) => {
+            const lib: any = libMap.get(m.library_id);
+            return (
+              <Card key={m.id}>
+                <CardContent className="p-3 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0">
+                    {(m.invited_email || '?').slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{m.invited_email}</p>
+                    <p className="text-[10px] text-muted-foreground capitalize truncate">{m.role} · {lib?.name || '—'} · {m.status}</p>
+                  </div>
+                  <Badge variant={m.status === 'active' ? 'default' : 'outline'} className="text-[9px]">
+                    {m.status === 'active' ? '● Active' : '○ Pending'}
+                  </Badge>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                    onClick={() => { if (confirm('Remove this member?')) removeMutation.mutate(m.id); }}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {members.length === 0 && (
+        <p className="text-center text-sm text-muted-foreground py-8">No workspace members yet — generate an invite link above</p>
+      )}
     </div>
   );
 });
