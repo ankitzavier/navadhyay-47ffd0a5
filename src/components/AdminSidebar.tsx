@@ -1,6 +1,7 @@
 import {
   LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
   ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, GraduationCap, Coins, MessageCircle,
+  UserCog, Users2,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +29,11 @@ const navItems = [
   { title: 'My Listings', url: '/admin/listings', icon: ClipboardList },
   { title: 'Settings', url: '/settings', icon: Settings },
   { title: 'Earn Apps', url: '/admin/earn-apps', icon: Coins },
+];
+
+const workspaceItems = [
+  { title: 'Staff', url: '/staff', icon: UserCog },
+  { title: 'Team Access', url: '/workspace', icon: Users2 },
 ];
 
 export function AdminSidebar() {
@@ -60,6 +66,29 @@ export function AdminSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild>
+                    <NavLink to={item.url} end className="hover:bg-muted/50" activeClassName="bg-accent/10 text-accent font-medium">
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Workspace group — staff records & team access */}
+        <SidebarGroup>
+          {!collapsed && (
+            <SidebarGroupLabel className="px-3 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              Workspace
+            </SidebarGroupLabel>
+          )}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {workspaceItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink to={item.url} end className="hover:bg-muted/50" activeClassName="bg-accent/10 text-accent font-medium">
