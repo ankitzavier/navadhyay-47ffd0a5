@@ -158,17 +158,20 @@ const LibraryChatTab = () => {
 };
 
 /* ====== MARKETPLACE CHAT TAB ====== */
-const MarketplaceChatTab = () => {
+const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced }: { forcedPartner: string | null; prefill: string | null; onClearForced: () => void }) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
+  const [selectedPartner, setSelectedPartner] = useState<string | null>(forcedPartner);
+
+  // If a forced partner comes via ?to= URL param, jump straight in
+  useEffect(() => {
+    if (forcedPartner) setSelectedPartner(forcedPartner);
+  }, [forcedPartner]);
 
   // Marketplace chats — for now reuse messages table, we filter by context
-  // In future could add a 'context' column. For now show all conversations.
   const { data: conversations = [], isLoading } = useQuery({
     queryKey: ['marketplace-conversations', user?.id],
     queryFn: async () => {
-      // Get all conversations — marketplace ones are those without a library context
       const { data } = await supabase
         .from('messages')
         .select('*')
@@ -217,7 +220,7 @@ const MarketplaceChatTab = () => {
 
   if (selectedPartner) {
     const conv = conversations.find(c => c.partnerId === selectedPartner);
-    return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} onBack={() => setSelectedPartner(null)} />;
+    return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} prefill={selectedPartner === forcedPartner ? prefill : null} onBack={() => { setSelectedPartner(null); onClearForced(); }} />;
   }
 
   if (isLoading) return <div className="p-8 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>;
