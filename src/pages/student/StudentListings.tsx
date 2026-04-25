@@ -143,16 +143,38 @@ const StudentListings = () => {
             <div className="space-y-3">
               {listings.map((item: any, i: number) => (
                 <motion.div key={item.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/listings/${item.id}`)}>
+                  <Card className={`border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow relative ${item.sold_at ? 'opacity-70' : ''}`} onClick={() => navigate(`/student/listings/${item.id}`)}>
+                    {item.sold_at && (
+                      <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow flex items-center gap-1">
+                        <BadgeCheck className="w-3 h-3" /> SOLD
+                      </div>
+                    )}
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-2">
-                        <div>
+                        <div className="flex-1 min-w-0 pr-2">
                           <Badge variant="secondary" className="text-[10px] mb-1">{typeLabels[item.type] || item.type}</Badge>
-                          <h3 className="font-semibold text-foreground">{item.title}</h3>
+                          <h3 className="font-semibold text-foreground truncate">{item.title}</h3>
                         </div>
-                        <button onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(item.id); }} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                            <button className="p-1.5 rounded-lg hover:bg-muted">
+                              <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                            {!item.sold_at && (
+                              <DropdownMenuItem onClick={() => markSold.mutate(item.id)}>
+                                <CheckCircle2 className="w-4 h-4 mr-2 text-green-600" /> Mark as Sold
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => navigate(`/student/listings/${item.id}`)}>
+                              <MessageCircle className="w-4 h-4 mr-2" /> View
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => deleteMutation.mutate(item.id)} className="text-destructive">
+                              <Trash2 className="w-4 h-4 mr-2" /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                       {item.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{item.description}</p>}
                       <div className="flex items-center gap-2 text-[11px] text-muted-foreground mb-2 flex-wrap">
@@ -163,21 +185,16 @@ const StudentListings = () => {
                         <div className="flex items-center gap-3 text-sm text-muted-foreground">
                           {(item.price !== null && item.price !== undefined) && <span>{Number(item.price) === 0 ? 'Free 🎁' : `₹${item.price}`}</span>}
                           {[item.area, item.city, item.pin_code].filter(Boolean).length > 0 && (
-                            <span>{[item.area, item.city, item.pin_code].filter(Boolean).join(' · ')}</span>
+                            <span className="truncate">{[item.area, item.city, item.pin_code].filter(Boolean).join(' · ')}</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Button size="sm" variant="outline" className="gap-1 text-xs h-7" onClick={(e) => { e.stopPropagation(); navigate(`/student/listings/${item.id}`); }}>
-                            <MessageCircle className="w-3 h-3" /> View
-                          </Button>
-                          <button onClick={(e) => {
-                            e.stopPropagation();
-                            const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
-                            window.open(`https://wa.me/?text=${text}`, '_blank');
-                          }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg">
-                            <Share2 className="w-3 h-3" /> Share
-                          </button>
-                        </div>
+                        <button onClick={(e) => {
+                          e.stopPropagation();
+                          const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
+                          window.open(`https://wa.me/?text=${text}`, '_blank');
+                        }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg shrink-0">
+                          <Share2 className="w-3 h-3" /> Share
+                        </button>
                       </div>
                     </CardContent>
                   </Card>
