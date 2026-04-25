@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X, Phone, MoreVertical, Check, CheckCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -45,19 +45,17 @@ const StudentChatHub = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {!isFocusedDM && (
-        <>
-          <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border px-4 py-3">
-            <div className="flex items-center gap-3 max-w-2xl mx-auto">
-              <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <h1 className="text-lg font-bold text-foreground flex-1">Chats</h1>
-            </div>
-          </div>
-
-          {/* Pill-style tabs (Instagram/Threads-like) */}
-          <div className="sticky top-[57px] z-20 bg-background border-b border-border px-3 py-2">
-            <ScrollArea className="max-w-2xl mx-auto">
+        /* Pill-style tabs only — no big "Chats" header (cleaner, more space) */
+        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border px-3 py-2.5">
+          <div className="max-w-2xl mx-auto flex items-center gap-2">
+            <button
+              onClick={() => navigate(-1)}
+              className="p-2 rounded-full hover:bg-muted shrink-0"
+              aria-label="Back"
+            >
+              <ArrowLeft className="w-5 h-5 text-foreground" />
+            </button>
+            <ScrollArea className="flex-1">
               <div className="flex gap-2">
                 {tabs.map(({ key, icon: Icon, label }) => {
                   const active = activeTab === key;
@@ -79,7 +77,7 @@ const StudentChatHub = () => {
               </div>
             </ScrollArea>
           </div>
-        </>
+        </div>
       )}
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
@@ -421,33 +419,81 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
     return <p>{text}</p>;
   };
 
+  const handleWhatsAppShare = () => {
+    const name = partnerProfile?.display_name || 'there';
+    const url = window.location.origin;
+    const text = `Hi ${name}! I'm chatting with you on Navadhyay 📚 — ${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
   return (
-    <div className="flex flex-col h-[calc(100vh-114px)]">
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-        <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-5 h-5" /></Button>
-        <button onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }} className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden">
-          {partnerProfile?.avatar_url ? <img src={partnerProfile.avatar_url} className="w-8 h-8 rounded-full object-cover" alt="" /> : <User className="w-4 h-4 text-accent" />}
+    <div className="flex flex-col h-[calc(100vh-64px)] bg-background">
+      {/* WhatsApp-style header */}
+      <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border bg-card sticky top-0 z-10">
+        <button onClick={onBack} className="p-1.5 rounded-full hover:bg-muted shrink-0" aria-label="Back">
+          <ArrowLeft className="w-5 h-5" />
         </button>
-        <button onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }} className="text-left">
-          <p className="text-sm font-semibold text-foreground">{partnerProfile?.display_name || 'User'}</p>
-          {(partnerProfile as any)?.username && <p className="text-[10px] text-accent">@{(partnerProfile as any).username}</p>}
+        <button
+          onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }}
+          className="relative w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0"
+        >
+          {partnerProfile?.avatar_url ? (
+            <img src={partnerProfile.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" />
+          ) : (
+            <User className="w-5 h-5 text-accent" />
+          )}
+          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-card rounded-full" />
+        </button>
+        <button
+          onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }}
+          className="text-left flex-1 min-w-0"
+        >
+          <p className="text-sm font-semibold text-foreground truncate">{partnerProfile?.display_name || 'User'}</p>
+          <p className="text-[10px] text-green-600 font-medium">online</p>
+        </button>
+        <button
+          onClick={handleWhatsAppShare}
+          className="p-2 rounded-full hover:bg-green-500/10 text-green-600 shrink-0"
+          aria-label="Share on WhatsApp"
+          title="Share on WhatsApp"
+        >
+          <Phone className="w-5 h-5" />
         </button>
       </div>
 
-      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto px-4 py-3 relative">
+      {/* Messages */}
+      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto px-3 py-3 relative bg-muted/20">
         {isLoading ? (
           <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
+        ) : messages.length === 0 ? (
+          <div className="text-center py-16 px-4">
+            <MessageCircle className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+            <p className="text-sm font-medium text-foreground">Say hi to {partnerProfile?.display_name || 'them'} 👋</p>
+            <p className="text-xs text-muted-foreground mt-1">Messages are private and end-to-end on Navadhyay.</p>
+          </div>
         ) : (
-          <div className="space-y-2">
-            {messages.map((m) => {
+          <div className="space-y-1.5">
+            {messages.map((m, idx) => {
               const isMe = m.sender_id === user?.id;
+              const prev = messages[idx - 1];
+              const showAvatar = !isMe && (!prev || prev.sender_id !== m.sender_id);
               return (
-                <div key={m.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-accent text-accent-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md'}`}>
+                <div key={m.id} className={`flex items-end gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                  {!isMe && (
+                    <div className={`w-6 h-6 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden ${showAvatar ? '' : 'invisible'}`}>
+                      {partnerProfile?.avatar_url ? <img src={partnerProfile.avatar_url} className="w-6 h-6 rounded-full object-cover" alt="" /> : <User className="w-3 h-3 text-accent" />}
+                    </div>
+                  )}
+                  <div className={`max-w-[78%] px-3 py-2 text-sm shadow-sm ${
+                    isMe
+                      ? 'bg-accent text-accent-foreground rounded-2xl rounded-br-sm'
+                      : 'bg-card text-foreground rounded-2xl rounded-bl-sm border border-border/50'
+                  }`}>
                     {renderBubbleContent(m.text)}
-                    <p className={`text-[9px] mt-1 ${isMe ? 'text-accent-foreground/60' : 'text-muted-foreground'}`}>
-                      {m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}
-                    </p>
+                    <div className={`flex items-center gap-1 mt-0.5 ${isMe ? 'justify-end text-accent-foreground/70' : 'text-muted-foreground'}`}>
+                      <span className="text-[9px]">{m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}</span>
+                      {isMe && (m.read ? <CheckCheck className="w-3 h-3 text-blue-300" /> : <Check className="w-3 h-3" />)}
+                    </div>
                   </div>
                 </div>
               );
@@ -464,28 +510,39 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
         )}
       </div>
 
-      <div className="border-t border-border px-3 py-2">
+      {/* Input bar */}
+      <div className="border-t border-border px-2 py-2 bg-card">
         {pendingImage && (
-          <div className="relative inline-block mb-2">
+          <div className="relative inline-block mb-2 ml-2">
             <img src={pendingImage} alt="" className="h-16 w-16 rounded-lg object-cover" />
             <button onClick={() => setPendingImage(null)} className="absolute -top-1.5 -right-1.5 bg-background border border-border rounded-full p-0.5 shadow">
               <X className="w-3 h-3" />
             </button>
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => fileRef.current?.click()}
             disabled={attaching}
-            className="p-2 rounded-full hover:bg-muted text-muted-foreground shrink-0"
+            className="p-2.5 rounded-full hover:bg-muted text-muted-foreground shrink-0"
             aria-label="Attach image"
           >
-            {attaching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
+            {attaching ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePickImage} />
-          <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Message..."
-            className="flex-1 rounded-full bg-muted border-0" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
-          <Button size="icon" onClick={sendMessage} disabled={sending || (!msg.trim() && !pendingImage)} className="rounded-full shrink-0 h-9 w-9">
+          <Input
+            value={msg}
+            onChange={e => setMsg(e.target.value)}
+            placeholder="Type a message..."
+            className="flex-1 rounded-full bg-muted border-0 h-10 px-4 text-sm"
+            onKeyDown={e => e.key === 'Enter' && sendMessage()}
+          />
+          <Button
+            size="icon"
+            onClick={sendMessage}
+            disabled={sending || (!msg.trim() && !pendingImage)}
+            className="rounded-full shrink-0 h-10 w-10 bg-accent hover:bg-accent/90"
+          >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>
