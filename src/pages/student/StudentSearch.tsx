@@ -282,7 +282,54 @@ const StudentSearch = () => {
           </Button>
         </div>
 
-        {/* (old inline search/filter UI replaced by MarketplaceSearchBar above) */}
+        {/* Search bar + filters */}
+        <div className="mb-3">
+          <MarketplaceSearchBar
+            value={filters}
+            onChange={setFilters}
+            persistKey="student-discover-filters"
+            placeholder="Search libraries, people, books, hostels…"
+          />
+        </div>
+
+        {/* Type chips — like old Discover, all categories visible */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar -mx-1 px-1 snap-x">
+          {typeOptions.map((opt) => (
+            <button
+              key={opt.key}
+              onClick={() => setType(opt.key)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all snap-start shrink-0 ${
+                type === opt.key
+                  ? 'bg-foreground text-background shadow-sm'
+                  : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Post-source filter (Student / Admin / Both) for listing-type results */}
+        {(type === 'all' || type === 'listings' || type === 'notes' || type === 'find_partner' || type === 'school') && (
+          <div className="flex gap-1.5 mb-4">
+            {[
+              { k: 'both', l: 'Both' },
+              { k: 'student', l: '👤 Student' },
+              { k: 'admin', l: '🏛️ Admin' },
+            ].map((p) => (
+              <button
+                key={p.k}
+                onClick={() => setPostFilter(p.k)}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${
+                  postFilter === p.k ? 'bg-accent/15 text-accent border border-accent/40' : 'bg-muted text-muted-foreground border border-transparent'
+                }`}
+              >
+                {p.l}
+              </button>
+            ))}
+          </div>
+        )}
+
 
         {type === 'people' ? (
           /* ===== PEOPLE DISCOVERY ===== */
