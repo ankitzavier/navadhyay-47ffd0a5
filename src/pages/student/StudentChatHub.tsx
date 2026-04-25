@@ -39,35 +39,48 @@ const StudentChatHub = () => {
     }
   }, [queryFromTo]);
 
+  // When forcedPartner is set, hide the hub header/tabs entirely so the chat fills the screen (WhatsApp-style)
+  const isFocusedDM = !!forcedPartner;
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
-        <div className="flex items-center gap-3 max-w-2xl mx-auto">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="text-lg font-bold text-foreground flex-1">Chat Hub</h1>
-        </div>
-      </div>
-
-      <div className="sticky top-[57px] z-20 bg-background border-b border-border">
-        <ScrollArea className="max-w-2xl mx-auto">
-          <div className="flex">
-            {tabs.map(({ key, icon: Icon, label }) => (
-              <button
-                key={key}
-                onClick={() => setActiveTab(key)}
-                className={`flex-1 min-w-[80px] flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-all border-b-2 ${
-                  activeTab === key ? 'border-accent text-accent' : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </button>
-            ))}
+      {!isFocusedDM && (
+        <>
+          <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 max-w-2xl mx-auto">
+              <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <h1 className="text-lg font-bold text-foreground flex-1">Chats</h1>
+            </div>
           </div>
-        </ScrollArea>
-      </div>
+
+          {/* Pill-style tabs (Instagram/Threads-like) */}
+          <div className="sticky top-[57px] z-20 bg-background border-b border-border px-3 py-2">
+            <ScrollArea className="max-w-2xl mx-auto">
+              <div className="flex gap-2">
+                {tabs.map(({ key, icon: Icon, label }) => {
+                  const active = activeTab === key;
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => setActiveTab(key)}
+                      className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                        active
+                          ? 'bg-foreground text-background shadow-sm'
+                          : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </div>
+        </>
+      )}
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
         {activeTab === 'library' && <LibraryChatTab />}
