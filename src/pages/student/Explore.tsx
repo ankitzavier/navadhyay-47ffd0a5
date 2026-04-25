@@ -188,8 +188,9 @@ const Explore = () => {
     if (fetchListings) {
       let q = supabase
         .from('listings')
-        .select('id, title, type, description, price, city, area, pin_code, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged, created_at')
-        .neq('approval_status', 'rejected') as any;
+        .select('id, title, type, description, price, city, area, pin_code, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged, sold_at, created_at')
+        .neq('approval_status', 'rejected')
+        .is('sold_at', null) as any;
 
       if (listingTypes.length) q = q.in('type', listingTypes);
       if (filter === 'free') q = q.eq('price', 0);
