@@ -53,6 +53,7 @@ const CreateListingWizard = () => {
   const [unsafeWarning, setUnsafeWarning] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     type: '',
@@ -85,11 +86,12 @@ const CreateListingWizard = () => {
   const next = () => { if (canNext()) setStep((s) => Math.min(s + 1, total - 1)); };
   const back = () => (step === 0 ? navigate(-1) : setStep((s) => s - 1));
 
-  const handleImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImage = async (e: React.ChangeEvent<HTMLInputElement>, autoScan = false) => {
     const files = Array.from(e.target.files || []);
     if (!files.length || !user) return;
     if (form.image_urls.length >= 3) { toast.error('Max 3 photos'); return; }
     setUploading(true);
+    let firstUrl: string | null = null;
     try {
       const remaining = 3 - form.image_urls.length;
       const slice = files.slice(0, remaining);
@@ -102,6 +104,7 @@ const CreateListingWizard = () => {
         const { data } = supabase.storage.from('library-images').getPublicUrl(path);
         uploaded.push(data.publicUrl);
       }
+      firstUrl = uploaded[0];
       setForm((f) => ({ ...f, image_urls: [...f.image_urls, ...uploaded] }));
       toast.success(`${uploaded.length} photo${uploaded.length > 1 ? 's' : ''} added ✨`);
     } catch {
@@ -109,19 +112,21 @@ const CreateListingWizard = () => {
     }
     setUploading(false);
     e.target.value = '';
+    if (autoScan && firstUrl) {
+      setTimeout(() => aiAutofillFromUrl(firstUrl!), 200);
+    }
   };
 
   const removePhoto = (idx: number) => {
     setForm((f) => ({ ...f, image_urls: f.image_urls.filter((_, i) => i !== idx) }));
   };
 
-  const aiAutofill = async () => {
-    if (!form.image_urls[0]) { toast.error('Add a photo first'); return; }
+  const aiAutofillFromUrl = async (image_url: string) => {
     setAiLoading(true);
     setUnsafeWarning(null);
     try {
       const { data, error } = await supabase.functions.invoke('ai-listing-helper', {
-        body: { image_url: form.image_urls[0] },
+        body: { image_url },
       });
       if (error) throw error;
       if (data?.title) update('title', data.title);
@@ -142,6 +147,11 @@ const CreateListingWizard = () => {
       toast.error(err.message || 'AI helper failed');
     }
     setAiLoading(false);
+  };
+
+  const aiAutofill = async () => {
+    if (!form.image_urls[0]) { toast.error('Add a photo first'); return; }
+    await aiAutofillFromUrl(form.image_urls[0]);
   };
 
   const submit = async () => {
@@ -214,6 +224,42 @@ const CreateListingWizard = () => {
       <div className="text-4xl mb-2">📸</div>
       <h2 className="text-xl font-bold text-foreground">Photos add karo</h2>
       <p className="text-xs text-muted-foreground mb-4">Up to 3 photos. Camera ya gallery — dono se chalega.</p>
+
+      {/* PhonePe-style scan-to-autofill hero card */}
+      {form.image_urls.length === 0 && (
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={() => scanRef.current?.click()}
+          disabled={uploading || aiLoading}
+          className="relative w-full mb-4 p-5 rounded-2xl border-2 border-dashed border-accent/50 bg-gradient-to-br from-accent/10 via-primary/5 to-accent/5 flex items-center gap-4 overflow-hidden"
+        >
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-primary flex items-center justify-center shrink-0 shadow-lg">
+            {uploading || aiLoading ? (
+              <Loader2 className="w-6 h-6 text-primary-foreground animate-spin" />
+            ) : (
+              <Camera className="w-6 h-6 text-primary-foreground" />
+            )}
+          </div>
+          <div className="flex-1 text-left">
+            <p className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              Scan & Auto-fill <Sparkles className="w-3.5 h-3.5 text-accent" />
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              {aiLoading ? 'AI dekh raha hai...' : 'Phone scanner jaisa — tap karo, photo lo, AI baki sab fill karega'}
+            </p>
+          </div>
+          <input
+            ref={scanRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => handleImage(e, true)}
+            disabled={uploading || aiLoading}
+          />
+        </motion.button>
+      )}
 
       <div className="grid grid-cols-3 gap-2 mb-3">
         {form.image_urls.map((url, idx) => (
