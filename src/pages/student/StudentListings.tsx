@@ -235,6 +235,21 @@ const StudentListings = () => {
                         <p className="text-xs text-muted-foreground truncate">{m.text}</p>
                       </div>
                       {!m.read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                          <button className="p-1.5 rounded-lg hover:bg-muted shrink-0">
+                            <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenuItem onClick={() => acceptInquiry(m.sender_id)}>
+                            <CheckCircle2 className="w-4 h-4 mr-2 text-green-600" /> Accept & Chat
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => blockUser(m.sender_id)} className="text-destructive">
+                            <Ban className="w-4 h-4 mr-2" /> Block User
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </CardContent>
                   </Card>
                 </motion.div>
