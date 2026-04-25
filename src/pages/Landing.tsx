@@ -303,6 +303,46 @@ const Landing = () => {
         </div>
       </section>
 
+      {/* Screenshot Showcase — student-first */}
+      <section className="max-w-6xl mx-auto px-4 py-12">
+        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-10">
+          <span className="inline-block px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-semibold mb-3">A LOOK INSIDE</span>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-2">Built for students, by students 🎓</h2>
+          <p className="text-muted-foreground max-w-xl mx-auto">Discover libraries, scan to enter, sell notes — all in one place.</p>
+        </motion.div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            { img: featDiscoverImg, title: 'Discover Libraries Near You', desc: 'Real-time seat availability, ratings & verified listings — find your perfect study spot in seconds.', tint: 'from-purple-500/20 to-accent/10' },
+            { img: featQrImg, title: 'Scan QR to Check In', desc: 'No paper, no waiting. Scan once and your attendance is logged. Your study streak grows automatically.', tint: 'from-green-500/20 to-teal-500/10' },
+            { img: featMarketImg, title: 'Student Marketplace', desc: 'Sell old notes, find roommates, rent a room or earn through tuition — peer-to-peer, zero commission.', tint: 'from-orange-500/20 to-pink-500/10' },
+          ].map((card, i) => (
+            <motion.div
+              key={card.title}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08 }}
+              className={`group relative rounded-3xl overflow-hidden border border-border bg-gradient-to-br ${card.tint} hover:shadow-xl hover:shadow-accent/10 transition-all`}
+            >
+              <div className="aspect-[4/5] overflow-hidden">
+                <img
+                  src={card.img}
+                  alt={card.title}
+                  loading="lazy"
+                  width={1024}
+                  height={1024}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+              <div className="p-5 bg-card/95 backdrop-blur">
+                <h3 className="font-bold text-foreground mb-1.5">{card.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{card.desc}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
       {/* Student Problems */}
       <section className="max-w-6xl mx-auto px-4 py-16">
         <div className="grid md:grid-cols-2 gap-12 items-center">
