@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X, Phone, MoreVertical, Check, CheckCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
