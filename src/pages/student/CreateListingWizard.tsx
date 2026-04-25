@@ -53,6 +53,7 @@ const CreateListingWizard = () => {
   const [unsafeWarning, setUnsafeWarning] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     type: '',
