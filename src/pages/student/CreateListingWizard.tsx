@@ -261,48 +261,70 @@ const CreateListingWizard = () => {
         </motion.button>
       )}
 
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        {form.image_urls.map((url, idx) => (
-          <motion.div
-            key={idx}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="relative aspect-square"
+      {/* Photo previews */}
+      {form.image_urls.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 mb-3">
+          {form.image_urls.map((url, idx) => (
+            <motion.div
+              key={idx}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="relative aspect-square"
+            >
+              <img src={url} alt="" className="w-full h-full object-cover rounded-xl" />
+              <button onClick={() => removePhoto(idx)} className="absolute top-1 right-1 p-1 bg-background/95 rounded-full shadow border border-border">
+                <X className="w-3.5 h-3.5" />
+              </button>
+              {idx === 0 && <Badge className="absolute bottom-1 left-1 text-[9px] h-5 px-1.5">Cover</Badge>}
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      {/* Horizontal pro upload bar — matches Scan card style */}
+      {form.image_urls.length < 3 && (
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            onClick={() => cameraRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-3 p-3.5 rounded-2xl border border-border bg-card hover:bg-accent/5 hover:border-accent/40 transition-all text-left disabled:opacity-50"
           >
-            <img src={url} alt="" className="w-full h-full object-cover rounded-xl" />
-            <button onClick={() => removePhoto(idx)} className="absolute top-1 right-1 p-1 bg-background/95 rounded-full shadow border border-border">
-              <X className="w-3.5 h-3.5" />
-            </button>
-            {idx === 0 && <Badge className="absolute bottom-1 left-1 text-[9px] h-5 px-1.5">Cover</Badge>}
-          </motion.div>
-        ))}
-        {form.image_urls.length < 3 && (
-          <div className="aspect-square border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-1.5 p-1">
-            {uploading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => cameraRef.current?.click()}
-                  className="flex items-center gap-1 text-[10px] font-medium text-foreground bg-accent/10 hover:bg-accent/20 rounded-md px-2 py-1 w-full justify-center"
-                >
-                  <Camera className="w-3 h-3" /> Camera
-                </button>
-                <button
-                  type="button"
-                  onClick={() => galleryRef.current?.click()}
-                  className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground bg-muted hover:bg-muted/70 rounded-md px-2 py-1 w-full justify-center"
-                >
-                  <ImageIcon className="w-3 h-3" /> Gallery
-                </button>
-              </>
-            )}
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImage} disabled={uploading} />
-            <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={handleImage} disabled={uploading} />
-          </div>
-        )}
-      </div>
+            <div className="w-11 h-11 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+              {uploading ? <Loader2 className="w-5 h-5 animate-spin text-accent" /> : <Camera className="w-5 h-5 text-accent" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">Camera</p>
+              <p className="text-[10px] text-muted-foreground">Take a photo</p>
+            </div>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            onClick={() => galleryRef.current?.click()}
+            disabled={uploading}
+            className="flex items-center gap-3 p-3.5 rounded-2xl border border-border bg-card hover:bg-primary/5 hover:border-primary/40 transition-all text-left disabled:opacity-50"
+          >
+            <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+              {uploading ? <Loader2 className="w-5 h-5 animate-spin text-primary" /> : <ImageIcon className="w-5 h-5 text-primary" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">Gallery</p>
+              <p className="text-[10px] text-muted-foreground">Choose photos</p>
+            </div>
+          </motion.button>
+
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImage} disabled={uploading} />
+          <input ref={galleryRef} type="file" accept="image/*" multiple className="hidden" onChange={handleImage} disabled={uploading} />
+        </div>
+      )}
+
+      <p className="text-[10px] text-muted-foreground text-center mb-2">
+        {form.image_urls.length} / 3 photos · First one becomes the cover
+      </p>
+
 
       {form.image_urls[0] && (
         <Button
