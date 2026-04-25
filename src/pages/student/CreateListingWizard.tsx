@@ -85,11 +85,12 @@ const CreateListingWizard = () => {
   const next = () => { if (canNext()) setStep((s) => Math.min(s + 1, total - 1)); };
   const back = () => (step === 0 ? navigate(-1) : setStep((s) => s - 1));
 
-  const handleImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImage = async (e: React.ChangeEvent<HTMLInputElement>, autoScan = false) => {
     const files = Array.from(e.target.files || []);
     if (!files.length || !user) return;
     if (form.image_urls.length >= 3) { toast.error('Max 3 photos'); return; }
     setUploading(true);
+    let firstUrl: string | null = null;
     try {
       const remaining = 3 - form.image_urls.length;
       const slice = files.slice(0, remaining);
@@ -102,6 +103,7 @@ const CreateListingWizard = () => {
         const { data } = supabase.storage.from('library-images').getPublicUrl(path);
         uploaded.push(data.publicUrl);
       }
+      firstUrl = uploaded[0];
       setForm((f) => ({ ...f, image_urls: [...f.image_urls, ...uploaded] }));
       toast.success(`${uploaded.length} photo${uploaded.length > 1 ? 's' : ''} added ✨`);
     } catch {
@@ -109,6 +111,9 @@ const CreateListingWizard = () => {
     }
     setUploading(false);
     e.target.value = '';
+    if (autoScan && firstUrl) {
+      setTimeout(() => aiAutofillFromUrl(firstUrl!), 200);
+    }
   };
 
   const removePhoto = (idx: number) => {
