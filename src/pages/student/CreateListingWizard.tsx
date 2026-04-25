@@ -120,13 +120,12 @@ const CreateListingWizard = () => {
     setForm((f) => ({ ...f, image_urls: f.image_urls.filter((_, i) => i !== idx) }));
   };
 
-  const aiAutofill = async () => {
-    if (!form.image_urls[0]) { toast.error('Add a photo first'); return; }
+  const aiAutofillFromUrl = async (image_url: string) => {
     setAiLoading(true);
     setUnsafeWarning(null);
     try {
       const { data, error } = await supabase.functions.invoke('ai-listing-helper', {
-        body: { image_url: form.image_urls[0] },
+        body: { image_url },
       });
       if (error) throw error;
       if (data?.title) update('title', data.title);
@@ -147,6 +146,11 @@ const CreateListingWizard = () => {
       toast.error(err.message || 'AI helper failed');
     }
     setAiLoading(false);
+  };
+
+  const aiAutofill = async () => {
+    if (!form.image_urls[0]) { toast.error('Add a photo first'); return; }
+    await aiAutofillFromUrl(form.image_urls[0]);
   };
 
   const submit = async () => {
