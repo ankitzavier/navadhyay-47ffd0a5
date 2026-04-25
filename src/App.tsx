@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useLibrary } from "@/hooks/useLibrary";
 import { useProfilePresence } from "@/hooks/useProfilePresence";
 import RoleSelection from "@/components/RoleSelection";
+import LaunchBanner from "@/components/LaunchBanner";
 import React, { Suspense } from "react";
 
 // Eager-loaded core pages
@@ -287,6 +288,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <LaunchBanner />
             <AppRoutes />
           </AuthProvider>
         </BrowserRouter>
