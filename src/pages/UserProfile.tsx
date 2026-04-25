@@ -110,13 +110,24 @@ const UserProfile = () => {
             <p className="text-sm text-accent font-medium">@{profile.username}</p>
             {library && <Badge variant="secondary" className="mt-2">🏛️ Library Owner</Badge>}
 
-            <div className="flex justify-center gap-2 mt-4">
-              {user?.id !== profile.user_id && (
-                <Button size="sm" onClick={sendMessage} className="gap-1.5">
-                  <MessageCircle className="w-4 h-4" /> Message @{profile.username}
+            {user?.id !== profile.user_id && (
+              <div className="flex justify-center gap-2 mt-4">
+                <Button onClick={sendMessage} className="gap-1.5 rounded-full px-5 h-10 font-semibold">
+                  <MessageCircle className="w-4 h-4" /> Message
                 </Button>
-              )}
-            </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const url = `${window.location.origin}/u/${profile.username}`;
+                    const text = `Check out ${profile.display_name || '@' + profile.username} on Navadhyay: ${url}`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                  }}
+                  className="gap-1.5 rounded-full px-4 h-10 border-green-500/40 text-green-600 hover:bg-green-500/10"
+                >
+                  <Share2 className="w-4 h-4" /> Share
+                </Button>
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-border">
               <div><p className="text-lg font-bold text-foreground">{listings.length}</p><p className="text-[10px] text-muted-foreground">Listings</p></div>
