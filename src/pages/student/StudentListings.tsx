@@ -82,6 +82,25 @@ const StudentListings = () => {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['my-listings'] }); toast.success('Listing deleted'); },
   });
 
+  const markSold = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('listings').update({ sold_at: new Date().toISOString() } as any).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['my-listings'] }); toast.success('Marked as sold ✅'); },
+  });
+
+  const blockUser = async (blockedId: string) => {
+    if (!user) return;
+    const { error } = await supabase.from('blocked_users').insert({ user_id: user.id, blocked_user_id: blockedId } as any);
+    if (error && !error.message.includes('duplicate')) toast.error('Could not block');
+    else { toast.success('User blocked 🚫'); queryClient.invalidateQueries({ queryKey: ['my-inquiries', user.id] }); }
+  };
+
+  const acceptInquiry = (senderId: string) => {
+    navigate(`/student/chat-hub?to=${senderId}`);
+  };
+
   const typeLabels: Record<string, string> = { room_rent: '🏠 Room Rent', coaching: '📚 Coaching', service: '🔧 Service', notes_books: '📖 Notes & Books', home_tuition: '🎓 Home Tuition', find_partner: '🤝 Find Partner' };
 
   const isLoaded = view === 'listings' ? !isLoading : !inqLoading;
