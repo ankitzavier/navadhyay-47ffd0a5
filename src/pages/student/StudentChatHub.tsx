@@ -277,12 +277,17 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
 };
 
 /* ====== DM CHAT VIEW ====== */
-const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId: string; onBack: () => void }) => {
+const IMG_PREFIX = '[img]';
+
+const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; libraryId: string; prefill?: string | null; onBack: () => void }) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(prefill || '');
   const [sending, setSending] = useState(false);
   const [showNewMsg, setShowNewMsg] = useState(false);
+  const [attaching, setAttaching] = useState(false);
+  const [pendingImage, setPendingImage] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -330,13 +335,10 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
         if (!message) return;
         if ((message.sender_id === partnerId && message.receiver_id === user.id) || (message.sender_id === user.id && message.receiver_id === partnerId)) {
           queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
-          // Check if scrolled up
           const el = scrollAreaRef.current;
           if (el && message.sender_id === partnerId) {
             const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
-            if (!isNearBottom) {
-              setShowNewMsg(true);
-            }
+            if (!isNearBottom) setShowNewMsg(true);
           }
         }
       })
@@ -351,21 +353,59 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
     setShowNewMsg(false);
   };
 
+  const handlePickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setAttaching(true);
+    try {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = `chat/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await supabase.storage.from('library-images').upload(path, file);
+      if (error) throw error;
+      const { data } = supabase.storage.from('library-images').getPublicUrl(path);
+      setPendingImage(data.publicUrl);
+    } catch {
+      toast.error('Could not attach image');
+    }
+    setAttaching(false);
+    e.target.value = '';
+  };
+
   const sendMessage = async () => {
-    if (!msg.trim() || !user || sending) return;
+    if ((!msg.trim() && !pendingImage) || !user || sending) return;
     setSending(true);
+    const text = pendingImage
+      ? `${IMG_PREFIX}${pendingImage}${msg.trim() ? '\n' + msg.trim() : ''}`
+      : msg.trim();
     const { error } = await supabase.from('messages').insert({
       sender_id: user.id,
       receiver_id: partnerId,
-      text: msg.trim(),
+      text,
       library_id: libraryId,
     });
-    if (error) toast.error('Failed to send');
+    if (error) toast.error(error.message.includes('blocked') || error.code === '42501' ? 'You can no longer message this user' : 'Failed to send');
     else {
       setMsg('');
+      setPendingImage(null);
       queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
     }
     setSending(false);
+  };
+
+  const renderBubbleContent = (text: string) => {
+    if (text.startsWith(IMG_PREFIX)) {
+      const rest = text.slice(IMG_PREFIX.length);
+      const newlineIdx = rest.indexOf('\n');
+      const url = newlineIdx === -1 ? rest : rest.slice(0, newlineIdx);
+      const caption = newlineIdx === -1 ? '' : rest.slice(newlineIdx + 1);
+      return (
+        <>
+          <img src={url} alt="" className="rounded-lg max-w-full max-h-64 object-cover mb-1" loading="lazy" />
+          {caption && <p>{caption}</p>}
+        </>
+      );
+    }
+    return <p>{text}</p>;
   };
 
   return (
@@ -391,7 +431,7 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
               return (
                 <div key={m.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-accent text-accent-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md'}`}>
-                    <p>{m.text}</p>
+                    {renderBubbleContent(m.text)}
                     <p className={`text-[9px] mt-1 ${isMe ? 'text-accent-foreground/60' : 'text-muted-foreground'}`}>
                       {m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}
                     </p>
@@ -403,7 +443,6 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
           </div>
         )}
 
-        {/* New message banner */}
         {showNewMsg && (
           <button onClick={scrollToBottom}
             className="sticky bottom-2 left-1/2 -translate-x-1/2 bg-accent text-accent-foreground text-xs px-4 py-2 rounded-full shadow-lg animate-bounce">
@@ -412,11 +451,28 @@ const DMChat = ({ partnerId, libraryId, onBack }: { partnerId: string; libraryId
         )}
       </div>
 
-      <div className="border-t border-border px-4 py-3">
-        <div className="flex gap-2">
-          <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Type a message..."
-            className="flex-1 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
-          <Button size="icon" onClick={sendMessage} disabled={sending || !msg.trim()} className="rounded-xl shrink-0">
+      <div className="border-t border-border px-3 py-2">
+        {pendingImage && (
+          <div className="relative inline-block mb-2">
+            <img src={pendingImage} alt="" className="h-16 w-16 rounded-lg object-cover" />
+            <button onClick={() => setPendingImage(null)} className="absolute -top-1.5 -right-1.5 bg-background border border-border rounded-full p-0.5 shadow">
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={attaching}
+            className="p-2 rounded-full hover:bg-muted text-muted-foreground shrink-0"
+            aria-label="Attach image"
+          >
+            {attaching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePickImage} />
+          <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Message..."
+            className="flex-1 rounded-full bg-muted border-0" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
+          <Button size="icon" onClick={sendMessage} disabled={sending || (!msg.trim() && !pendingImage)} className="rounded-full shrink-0 h-9 w-9">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>
