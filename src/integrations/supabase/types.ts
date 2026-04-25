@@ -140,6 +140,27 @@ export type Database = {
           },
         ]
       }
+      blocked_users: {
+        Row: {
+          blocked_user_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          blocked_user_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          blocked_user_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       broadcast_channels: {
         Row: {
           created_at: string
@@ -545,6 +566,7 @@ export type Database = {
           pin_code: string | null
           price: number | null
           rejection_reason: string | null
+          sold_at: string | null
           tags: string[] | null
           title: string
           type: string
@@ -571,6 +593,7 @@ export type Database = {
           pin_code?: string | null
           price?: number | null
           rejection_reason?: string | null
+          sold_at?: string | null
           tags?: string[] | null
           title: string
           type?: string
@@ -597,6 +620,7 @@ export type Database = {
           pin_code?: string | null
           price?: number | null
           rejection_reason?: string | null
+          sold_at?: string | null
           tags?: string[] | null
           title?: string
           type?: string
@@ -1243,6 +1267,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_blocked_by: {
+        Args: { _receiver: string; _sender: string }
         Returns: boolean
       }
       is_master_admin: { Args: never; Returns: boolean }
