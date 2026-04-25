@@ -261,40 +261,32 @@ const ListingDetail = () => {
         </div>
       </div>
 
-      {/* Sticky bottom CTA */}
+      {/* Sticky bottom CTA — Flipkart-style */}
       {!isOwner && (
         <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border p-3 z-20">
           <div className="max-w-lg mx-auto flex gap-2">
             <Button
-              className="flex-1 gap-1.5 h-12"
+              className="flex-1 gap-1.5 h-12 font-semibold"
               onClick={() => {
-                navigate('/student/chat-hub');
-                toast.info('Open Marketplace tab to message seller — pre-fill: "Hi! Is this still available?"');
+                // Open DM with seller, prefill listing reference
+                const prefill = encodeURIComponent(`Hi! Is "${listing.title}" still available?`);
+                navigate(`/student/chat-hub?to=${listing.user_id}&prefill=${prefill}`);
               }}
             >
-              <ShoppingBag className="w-4 h-4" /> Buy Now
+              <MessageCircle className="w-4 h-4" /> Chat with seller
             </Button>
             <Button
               variant="outline"
-              className="gap-1.5 h-12"
-              onClick={() => navigate('/student/chat-hub')}
-              aria-label="Message"
-            >
-              <MessageCircle className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="outline"
-              className="gap-1.5 h-12"
+              className="flex-1 gap-1.5 h-12 font-semibold border-green-500/40 text-green-600 hover:bg-green-500/10"
               onClick={() => {
                 const text = `Check this out on Navadhyay: ${listing.title}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + window.location.href)}`, '_blank');
               }}
-              aria-label="Share on WhatsApp"
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-4 h-4" /> WhatsApp
             </Button>
             {!hideContact && listing.contact && (
-              <Button variant="outline" className="gap-1.5 h-12" onClick={() => window.open(`tel:${listing.contact}`)} aria-label="Call">
+              <Button variant="outline" className="h-12 gap-1.5" onClick={() => window.open(`tel:${listing.contact}`)} aria-label="Call">
                 <Phone className="w-4 h-4" />
               </Button>
             )}
