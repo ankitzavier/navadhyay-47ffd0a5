@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,18 +13,31 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 
-type Tab = 'library' | 'hub' | 'community' | 'requests';
+type Tab = 'library' | 'marketplace' | 'hub' | 'community' | 'requests';
 
 const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
   { key: 'library', icon: MessageCircle, label: 'Chat' },
-  { key: 'hub', icon: Megaphone, label: 'My Hub' },
+  { key: 'marketplace', icon: ShoppingBag, label: 'Market' },
+  { key: 'hub', icon: Megaphone, label: 'Hub' },
   { key: 'community', icon: Users, label: 'Community' },
   { key: 'requests', icon: Inbox, label: 'Requests' },
 ];
 
 const StudentChatHub = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<Tab>('library');
+  const [searchParams] = useSearchParams();
+  const queryFromTo = searchParams.get('to');
+  const queryPrefill = searchParams.get('prefill');
+  const [activeTab, setActiveTab] = useState<Tab>(queryFromTo ? 'marketplace' : 'library');
+  const [forcedPartner, setForcedPartner] = useState<string | null>(queryFromTo);
+
+  // Sync if URL changes (e.g., user re-navigates from another listing)
+  useEffect(() => {
+    if (queryFromTo) {
+      setForcedPartner(queryFromTo);
+      setActiveTab('marketplace');
+    }
+  }, [queryFromTo]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -38,24 +51,27 @@ const StudentChatHub = () => {
       </div>
 
       <div className="sticky top-[57px] z-20 bg-background border-b border-border">
-        <div className="flex max-w-2xl mx-auto">
-          {tabs.map(({ key, icon: Icon, label }) => (
-            <button
-              key={key}
-              onClick={() => setActiveTab(key)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-all border-b-2 ${
-                activeTab === key ? 'border-accent text-accent' : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
+        <ScrollArea className="max-w-2xl mx-auto">
+          <div className="flex">
+            {tabs.map(({ key, icon: Icon, label }) => (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={`flex-1 min-w-[80px] flex items-center justify-center gap-1.5 py-3 text-xs font-medium transition-all border-b-2 ${
+                  activeTab === key ? 'border-accent text-accent' : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </ScrollArea>
       </div>
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
         {activeTab === 'library' && <LibraryChatTab />}
+        {activeTab === 'marketplace' && <MarketplaceChatTab forcedPartner={forcedPartner} prefill={queryPrefill} onClearForced={() => setForcedPartner(null)} />}
         {activeTab === 'hub' && <MyHubTab />}
         {activeTab === 'community' && <CommunityTab />}
         {activeTab === 'requests' && <RequestsTab />}
