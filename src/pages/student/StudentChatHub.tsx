@@ -45,19 +45,17 @@ const StudentChatHub = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {!isFocusedDM && (
-        <>
-          <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border px-4 py-3">
-            <div className="flex items-center gap-3 max-w-2xl mx-auto">
-              <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <h1 className="text-lg font-bold text-foreground flex-1">Chats</h1>
-            </div>
-          </div>
-
-          {/* Pill-style tabs (Instagram/Threads-like) */}
-          <div className="sticky top-[57px] z-20 bg-background border-b border-border px-3 py-2">
-            <ScrollArea className="max-w-2xl mx-auto">
+        /* Pill-style tabs only — no big "Chats" header (cleaner, more space) */
+        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border px-3 py-2.5">
+          <div className="max-w-2xl mx-auto flex items-center gap-2">
+            <button
+              onClick={() => navigate(-1)}
+              className="p-2 rounded-full hover:bg-muted shrink-0"
+              aria-label="Back"
+            >
+              <ArrowLeft className="w-5 h-5 text-foreground" />
+            </button>
+            <ScrollArea className="flex-1">
               <div className="flex gap-2">
                 {tabs.map(({ key, icon: Icon, label }) => {
                   const active = activeTab === key;
@@ -79,7 +77,7 @@ const StudentChatHub = () => {
               </div>
             </ScrollArea>
           </div>
-        </>
+        </div>
       )}
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
