@@ -11,6 +11,9 @@ import heroImg from '@/assets/hero-students.jpg';
 import problemStudentImg from '@/assets/problem-student.jpg';
 import problemAdminImg from '@/assets/problem-admin.jpg';
 import hostelPgImg from '@/assets/hostel-pg.jpg';
+import featDiscoverImg from '@/assets/feature-discover.jpg';
+import featQrImg from '@/assets/feature-qr-scan.jpg';
+import featMarketImg from '@/assets/feature-marketplace.jpg';
 
 function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
