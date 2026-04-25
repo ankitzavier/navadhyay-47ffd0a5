@@ -55,8 +55,8 @@ const StudentChatHub = () => {
             >
               <ArrowLeft className="w-5 h-5 text-foreground" />
             </button>
-            <ScrollArea className="flex-1">
-              <div className="flex gap-2">
+            <div className="flex-1 overflow-x-auto scrollbar-hide -mx-1 px-1">
+              <div className="flex gap-2 w-max">
                 {tabs.map(({ key, icon: Icon, label }) => {
                   const active = activeTab === key;
                   return (
@@ -75,7 +75,7 @@ const StudentChatHub = () => {
                   );
                 })}
               </div>
-            </ScrollArea>
+            </div>
           </div>
         </div>
       )}
