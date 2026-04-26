@@ -66,7 +66,7 @@ const HelpSupport = () => {
         </Card>
 
         {/* Contact / Feedback */}
-        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/feedback')}>
+        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(feedbackRoute)}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
               <MessageSquare className="w-5 h-5 text-accent" />
