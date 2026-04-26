@@ -532,11 +532,19 @@ const AdminsList = memo(({ search }: { search: string }) => {
   const { user } = useAuth();
   const [cityFilter, setCityFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
   const [msgTarget, setMsgTarget] = useState<{ userId: string; name: string; libId?: string } | null>(null);
   const [msgText, setMsgText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+
+  const toggleExpand = (uid: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      next.has(uid) ? next.delete(uid) : next.add(uid);
+      return next;
+    });
 
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
@@ -549,10 +557,24 @@ const AdminsList = memo(({ search }: { search: string }) => {
         supabase.from('profiles').select('*').in('user_id', ids),
         supabase.from('libraries').select('id, admin_id, name, business_type, is_verified, address').in('admin_id', ids),
       ]);
-      return (profilesRes.data || []).map(p => ({
-        ...p,
-        libraries: (librariesRes.data || []).filter(l => l.admin_id === p.user_id),
-      }));
+      const libs = librariesRes.data || [];
+      // Live student count per admin (sum across their libraries)
+      const libIds = libs.map((l) => l.id);
+      let studentCounts: Record<string, number> = {};
+      if (libIds.length) {
+        const { data: members } = await supabase
+          .from('members')
+          .select('library_id')
+          .in('library_id', libIds);
+        (members || []).forEach((m: any) => {
+          studentCounts[m.library_id] = (studentCounts[m.library_id] || 0) + 1;
+        });
+      }
+      return (profilesRes.data || []).map(p => {
+        const myLibs = libs.filter(l => l.admin_id === p.user_id);
+        const totalStudents = myLibs.reduce((sum, l) => sum + (studentCounts[l.id] || 0), 0);
+        return { ...p, libraries: myLibs, totalStudents };
+      });
     },
   });
 
