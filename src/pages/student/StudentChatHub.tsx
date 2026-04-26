@@ -16,7 +16,7 @@ import { format } from 'date-fns';
 type Tab = 'library' | 'marketplace' | 'hub' | 'community' | 'requests';
 
 const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
-  { key: 'library', icon: MessageCircle, label: 'Chat' },
+  { key: 'library', icon: MessageCircle, label: 'General Chat' },
   { key: 'marketplace', icon: ShoppingBag, label: 'Market' },
   { key: 'hub', icon: Megaphone, label: 'Hub' },
   { key: 'community', icon: Users, label: 'Community' },
