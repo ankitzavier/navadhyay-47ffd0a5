@@ -234,6 +234,8 @@ const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange 
     return () => { supabase.removeChannel(channel); };
   }, [user, queryClient]);
 
+  useEffect(() => { onDmChange?.(!!selectedPartner); }, [selectedPartner, onDmChange]);
+
   if (selectedPartner) {
     const conv = conversations.find(c => c.partnerId === selectedPartner);
     return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} prefill={selectedPartner === forcedPartner ? prefill : null} onBack={() => { setSelectedPartner(null); onClearForced(); }} />;
