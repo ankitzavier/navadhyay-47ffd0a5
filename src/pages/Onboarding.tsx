@@ -246,14 +246,19 @@ const Onboarding = () => {
       }
 
       // Mark onboarding complete + sync key address fields back to profile
-      await supabase.from('profiles').update({
+      const cleanUsername = adminUsername.replace(/^@/, '').trim().toLowerCase() || null;
+      const profileUpdate: any = {
         onboarding_complete: true,
         display_name: form.owner_name || (profile as any)?.display_name || null,
         city: form.city || null,
         pin_code: form.pin_code || null,
         area: form.area || null,
         mohalla: form.mohalla || null,
-      } as any).eq('user_id', user.id);
+      };
+      if (cleanUsername && usernameStatus !== 'taken' && usernameStatus !== 'invalid') {
+        profileUpdate.username = cleanUsername;
+      }
+      await supabase.from('profiles').update(profileUpdate).eq('user_id', user.id);
       await refreshProfile();
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
