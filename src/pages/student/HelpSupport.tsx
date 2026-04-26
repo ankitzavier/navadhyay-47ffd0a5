@@ -94,7 +94,7 @@ const HelpSupport = () => {
 
         <p className="text-center text-xs text-muted-foreground mt-4">Made with ❤️ for students</p>
       </div>
-      <StudentBottomNav />
+      {!isAdminContext && <StudentBottomNav />}
     </div>
   );
 };
