@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Compass } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Compass, ArrowLeft } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/AdminSidebar';
 import BottomNav from '@/components/BottomNav';
@@ -15,12 +15,21 @@ interface AdminLayoutProps {
 const AdminLayout = ({ children, title }: AdminLayoutProps) => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isMorePage = location.pathname === '/more';
 
   if (isMobile) {
     return (
       <div className="min-h-screen bg-background pb-20">
+        {isMorePage && (
+          <header className="sticky top-0 z-40 h-12 flex items-center px-2 bg-background/95 backdrop-blur-lg border-b border-border">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          </header>
+        )}
         {children}
-        <BottomNav />
+        {!isMorePage && <BottomNav />}
       </div>
     );
   }
@@ -37,7 +46,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => navigate('/student/explore')}
+                onClick={() => navigate('/student/search')}
                 title="Discover marketplace"
                 aria-label="Discover marketplace"
               >
