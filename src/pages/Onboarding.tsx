@@ -87,8 +87,19 @@ const Onboarding = () => {
   const updateForm = (key: string, value: any) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) setImages(Array.from(e.target.files).slice(0, 3));
+    if (!e.target.files) return;
+    const incoming = Array.from(e.target.files);
+    const valid: File[] = [];
+    for (const f of incoming) {
+      if (!f.type.startsWith('image/')) { toast.error(`${f.name}: only image files allowed`); continue; }
+      if (f.size > 5 * 1024 * 1024) { toast.error(`${f.name}: max 5MB per image`); continue; }
+      valid.push(f);
+    }
+    const next = [...images, ...valid].slice(0, 3);
+    setImages(next);
+    e.target.value = '';
   };
+  const removeImage = (idx: number) => setImages(images.filter((_, i) => i !== idx));
 
   const needsSeats = ['library', 'coaching'].includes(selectedType);
   const needsHourlyRate = ['library'].includes(selectedType);
