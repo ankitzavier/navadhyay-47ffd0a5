@@ -56,6 +56,7 @@ const ALIAS_TO_FILTER: Record<string, string> = {
 
 const CATEGORY_FILTERS = [
   { key: 'all', label: '🛍️ All' },
+  { key: 'people', label: '👥 People' },
   { key: 'library', label: '🏫 Library' },
   { key: 'hostel', label: '🏨 Hostel' },
   { key: 'pg', label: '🏠 PG' },
