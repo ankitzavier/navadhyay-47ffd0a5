@@ -2,12 +2,26 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Repeat, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const StudentMore = () => {
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, availableRoles, activateRole } = useAuth();
   const navigate = useNavigate();
+
+  const hasAdmin = availableRoles.includes('admin');
+  const hasStudent = availableRoles.includes('student');
+
+  const switchToAdmin = async () => {
+    if (!hasAdmin) {
+      await activateRole('admin');
+      toast.success('Admin role added! Switching…');
+    } else {
+      await activateRole('admin');
+    }
+    navigate('/dashboard');
+  };
 
   const tools = [
     { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => navigate('/student/notes') },
