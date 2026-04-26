@@ -152,6 +152,9 @@ const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }
   }, [user, queryClient]);
 
   if (selectedPartner) {
+  useEffect(() => { onDmChange?.(!!selectedPartner); }, [selectedPartner, onDmChange]);
+
+  if (selectedPartner) {
     const conv = conversations.find(c => c.partnerId === selectedPartner);
     return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} onBack={() => setSelectedPartner(null)} />;
   }
