@@ -1,11 +1,15 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, Shield } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 const PrivacyTerms = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { role } = useAuth();
+  const isAdminContext = role === 'admin' || location.pathname.startsWith('/admin');
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="px-4 pt-6 max-w-lg mx-auto">
