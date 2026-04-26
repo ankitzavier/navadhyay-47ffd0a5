@@ -193,6 +193,7 @@ const StudentProfile = () => {
     queryClient.invalidateQueries({ queryKey: ['community-profiles'] });
     queryClient.invalidateQueries({ queryKey: ['people-search'] });
     await refreshProfile();
+    if (cleanUsername) setJustSavedUsername(cleanUsername);
     toast.success('Profile updated!');
     setEditMode(false);
     setEditStep(1);
