@@ -426,11 +426,17 @@ const Explore = () => {
           </div>
 
           {/* Marketplace mode picker */}
-          <div className="grid grid-cols-3 gap-1.5 mb-3 p-1 bg-muted rounded-2xl">
+          <div className="grid grid-cols-4 gap-1.5 mb-3 p-1 bg-muted rounded-2xl">
             {MARKET_MODES.map(m => (
               <button
                 key={m.key}
-                onClick={() => setMarketMode(m.key)}
+                onClick={() => {
+                  if (m.key === 'people') {
+                    navigate('/student/discover?type=people');
+                    return;
+                  }
+                  setMarketMode(m.key);
+                }}
                 className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all ${
                   marketMode === m.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 }`}
