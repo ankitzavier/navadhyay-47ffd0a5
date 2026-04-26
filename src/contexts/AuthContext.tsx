@@ -78,7 +78,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const pendingRole = localStorage.getItem('navadhyay_pending_role');
       if (pendingRole === 'admin' || pendingRole === 'student') {
         localStorage.removeItem('navadhyay_pending_role');
-        await assignRole(pendingRole);
+        // Single-role rule: only assign if the user has no role yet,
+        // or already has the same role. Skip if a different role exists.
+        const { data: rolesNow } = await supabase.from('user_roles').select('role').eq('user_id', userId);
+        const existing = (rolesNow || []).map((r: any) => r.role);
+        if (existing.length === 0 || existing.includes(pendingRole)) {
+          await assignRole(pendingRole);
+        } else {
+          const { toast } = await import('sonner');
+          toast.error(`Yeh email pehle se "${existing[0]}" ke roop me registered hai. Naya role chahiye toh naya Gmail use karein.`);
+        }
       }
 
       const [rolesRes, profileRes] = await Promise.all([
@@ -184,6 +193,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const activateRole = async (nextRole: UserRole) => {
     if (!user) return;
+    // Single-role rule: an email can only ever hold one role.
+    // If the user already has a different role, block — they must use a new email.
+    const { data: existingRoles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id);
+    const roles = (existingRoles || []).map((r: any) => r.role);
+    if (roles.length > 0 && !roles.includes(nextRole)) {
+      const { toast } = await import('sonner');
+      toast.error(`Yeh email pehle se "${roles[0]}" ke roop me registered hai. Naya role chahiye toh naya Gmail use karein.`);
+      return;
+    }
     await assignRole(nextRole);
     localStorage.setItem('navadhyay_active_role', nextRole);
     setRole(nextRole);

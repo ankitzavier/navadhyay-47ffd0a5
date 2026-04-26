@@ -26,6 +26,8 @@ const StudentProfile = () => {
   const [editStep, setEditStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  // Optimistic local copy of just-saved username so the warning banner hides instantly
+  const [justSavedUsername, setJustSavedUsername] = useState<string | null>(null);
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
@@ -191,6 +193,7 @@ const StudentProfile = () => {
     queryClient.invalidateQueries({ queryKey: ['community-profiles'] });
     queryClient.invalidateQueries({ queryKey: ['people-search'] });
     await refreshProfile();
+    if (cleanUsername) setJustSavedUsername(cleanUsername);
     toast.success('Profile updated!');
     setEditMode(false);
     setEditStep(1);
@@ -432,7 +435,7 @@ const StudentProfile = () => {
         </div>
 
         {/* Prominent username call-out when missing */}
-        {!(profile as any)?.username && (
+        {!(profile as any)?.username && !justSavedUsername && (
           <motion.button
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -462,9 +465,9 @@ const StudentProfile = () => {
                 )}
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-semibold text-foreground truncate">{profile?.display_name || 'Student'}</h2>
-                  {(profile as any)?.username ? (
+                  {((profile as any)?.username || justSavedUsername) ? (
                     <button onClick={copyProfileLink} className="flex items-center gap-1 mt-0.5 text-xs text-accent font-medium hover:underline">
-                      <AtSign className="w-3 h-3" />{(profile as any).username}
+                      <AtSign className="w-3 h-3" />{(profile as any)?.username || justSavedUsername}
                       <Copy className="w-3 h-3 ml-1 opacity-60" />
                     </button>
                   ) : (

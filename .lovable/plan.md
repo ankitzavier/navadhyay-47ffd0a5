@@ -1,102 +1,60 @@
-## Bhai, ek-ek karke fix karunga — yeh raha plan
+## Bhai, here's the plan — 5 cheezein fix karunga
 
-### 1. Chat header cleanup (image 1)
-**Problem:** Conversation list ke upar sirf "Chat / Market / Hub" pills hain, koi proper title nahi, layout adhoora dikhta hai.
+### 1. Ek Gmail = sirf ek role (Student YA Admin, dono nahi)
+**Problem:** abhi ek email se dono roles activate ho jaate hain via "Switch to Admin" / "Become an Admin" button. User chahta hai ek email = ek role (sec ke baad off ho jaata hai jo behavior aap dekh rahe ho — woh role-mismatch ke karan hai).
+
+**Fix:**
+- Remove the "Switch to Admin" / "Become an Admin" card from `StudentMore.tsx` completely.
+- Same se `More.tsx` (admin side) se "Switch to Student" / "Become a Student" remove karunga (agar hai).
+- `AuthContext.activateRole` me guard add karunga — agar user already ek role rakhta hai aur dusra add karne ki koshish kar raha hai, toh block + toast: "Ek email se sirf ek role allowed hai. Naya role chahiye toh naya email use karein."
+- Auth.tsx me bhi pending-role assign karte time check — agar user already ek different role rakhta hai toh sign-out + error: "Yeh email pehle se {existing-role} ke roop me registered hai."
+
+### 2. Chat Hub header redesign (3rd screenshot)
+**Problem:** abhi top pe sirf pills (Chat / Market / Hub) hain — proper header nahi.
 
 **Fix in `StudentChatHub.tsx`:**
-- Tabs strip ke saath ek thin top row add karunga: back-arrow + small title ("Messages") + 3-dot menu (Mark all read / Settings).
-- Pills neeche row me jayenge with better spacing.
-- DM screen pehle se WhatsApp-style hai — woh waise hi rakhunge.
+- Top pe ek clean header row: `← back` + bold title **"Chats"** (text only, no pill) — same as WhatsApp.
+- Header ke neeche thin separator, phir options row: pills **General Chat · Market · Hub · Community · Requests** (rename "Chat" → "General Chat", baaki same).
+- Tabs strip neeche jaayegi, sticky background remains.
+- DM open hone par poora header + tabs hide (already working).
 
----
+### 3. Username/profile edit warning instantly disappear
+**Problem:** username set karne ke baad bhi "⚠️ Set your @username" warning kafi der tak dikhta hai.
 
-### 2. "Failed to send" chat error fix (image 4) — **THE BIG BUG**
-**Root cause found:** `messages.library_id` column is `NOT NULL` in the database, but jab koi listing/marketplace ya profile-page se DM bhejta hai, toh `library_id` empty string `""` jata hai → DB rejects → "Failed to send".
+**Fix in `StudentProfile.tsx`:**
+- Save ke baad `refreshProfile()` ke saath `queryClient.setQueryData(['profile', user.id], …)` already hai — but warning condition `!(profile as any)?.username` AuthContext ke `profile` se aata hai. Issue: `refreshProfile` lock fast nahi chhodta.
+- Fix: save success ke turant baad `setEditMode(false)` se pehle ek local optimistic state set karunga (`justSavedUsername`) — warning banner uss flag ko bhi check karega so it hides instantly.
+- Avatar upload pe bhi same — already invalidate hota hai, par AuthContext profile force-refresh karunga via direct setProfile in context (ek chhota helper expose karunga).
 
-**Fix:**
-- Database migration: make `messages.library_id` **nullable** (so peer-to-peer DMs without a library context work).
-- Update `StudentChatHub.tsx` `sendMessage()`: pass `library_id: libraryId || null`.
-- Update `UserProfile.tsx` `sendMessage()`: don't fake-attach a random library — send with `library_id: null`.
-- Update `StudentSearch.tsx` "Chat with seller" handler (if it inserts) similarly.
+### 4. Scanner page pe right side "Scan QR Code" button
+**Problem:** scanner page pe scan trigger neeche bada button hai — user chahta hai header me right side compact button bhi ho.
 
-After this fix, marketplace + people-to-people chat will actually deliver.
+**Fix in `StudentScanner.tsx`:**
+- Header row me right side ek `<Button size="sm">📷 Scan</Button>` add karunga jo `setShowCamera(true)` call karta hai (sirf agar `activeMembership` exist karta ho).
 
----
-
-### 3. UserProfile redesign (image 2)
-**Problem:**
-- "2 Listings" stat is just a number — should open all listings of that user.
-- Address + college + course shown publicly even if user wants privacy.
-
-**Fix in `UserProfile.tsx`:**
-- Make the **Listings stat clickable** → scrolls to / expands a vertical list showing **all** listings by that user (currently only 6, raise to all + tap → listing detail).
-- Add a **privacy filter**: if the viewed profile has `hide_address = true` (new flag) → hide city/area/pin code from public view. Show only college + course (or hide those too if user opts).
-- Add to the **owner's own profile edit screen** (`StudentProfile.tsx`) a new "Privacy" section with toggles:
-  - Hide my address from public profile
-  - Hide my personal details (college / course)
-- Migration: add `hide_address boolean default false`, `hide_personal_details boolean default false` columns to `profiles`.
-
----
-
-### 4. Explore page market-mode pills — smaller (image 3)
-**Problem:** "All / Student / Business / People" 4-card pills are huge and take half the screen.
-
-**Fix in `Explore.tsx`:**
-- Replace the big stacked pills (icon + label + sub-hint) with a **compact horizontal pill row** — single line, icon + short label only, ~36 px tall, scrollable.
-- Removes the "Everything / Peer posts / Verified businesses / Find users" sub-text to free up vertical space.
-
----
-
-### 5. People section actually works
-**Problem:** Clicking "People" mode loads but feels empty / broken.
+### 5. Explore "People" pill click → empty page bug
+**Root cause mil gaya:** `Explore.tsx` `navigate('/student/discover?type=people')` call karta hai, par actual route `App.tsx` me `/student/search` hai. Page 404/blank dikhta hai.
 
 **Fix:**
-- When `marketMode === 'people'`, route the feed to render the **`StudentSearch` people view** inline (it already exists and queries profiles correctly), instead of trying to render a listings grid with zero results.
-- Ensure people cards show: avatar, display_name, @username, city, "Message" button (which now works after fix #2).
+- `Explore.tsx` me dono jagah (market mode pill + category chip) URL change karke `/student/search?type=people` karunga.
+- StudentSearch already `type=people` ko Instagram-style people grid se render karta hai — aur kuch nahi chahiye.
 
 ---
 
-### 6. Single Gmail = both Student + Admin role switcher
-**Problem:** User wants one email to act as both Student and Admin (currently switching forces logout / re-login or is buggy).
-
-**Fix:**
-- Already partially supported via `availableRoles` + `activateRole` in `AuthContext.tsx`. Bug: when a user has both roles, the role switcher UI is missing from the More page.
-- Add a **"Switch role"** button in `StudentMore.tsx` and `More.tsx` (admin) — visible only when `availableRoles.length > 1`. Tap → calls `activateRole('admin'|'student')` → routes to the matching dashboard.
-- Add a "Become an Admin" / "Become a Student" CTA when the user has only one role, that calls `activateRole()` to add the second role.
-
----
-
-### 7. Notification UI overhaul (chat-style)
-**Problem:** Current notification bell list is plain. User wants chat-like rows with category filters: "Market", "By admin", "New feature".
-
-**Fix in `NotificationBell.tsx`:**
-- Convert dropdown into a sheet/page styled like the Chat Hub conversation list.
-- Add horizontal pill filters at the top: **All · Market · By Admin · New Feature · System**.
-- Each notification row: icon + title + body + timestamp + unread dot — same visual rhythm as chat conversations.
-- Tap → marks read + navigates to the related entity (listing / announcement).
-
----
-
-### Files to change
+### Files changing
 ```text
-supabase migration                          — messages.library_id nullable
-                                              + profiles.hide_address, hide_personal_details
-src/pages/student/StudentChatHub.tsx        — top title row, library_id || null fix
-src/pages/UserProfile.tsx                   — clickable listings stat, vertical list,
-                                              respect privacy flags, send w/ null lib
-src/pages/student/StudentProfile.tsx        — Privacy toggles section
-src/pages/student/Explore.tsx               — compact horizontal market-mode pills,
-                                              render people view when mode=people
-src/pages/student/StudentSearch.tsx         — chat-with-seller w/ null library_id
-src/components/NotificationBell.tsx         — chat-style list + category filters
-src/pages/student/StudentMore.tsx           — Switch-role / Add-role buttons
-src/pages/More.tsx                          — same on admin side
-src/contexts/AuthContext.tsx                — minor: ensure activateRole reroutes
+src/contexts/AuthContext.tsx        — single-role guard in activateRole
+src/pages/Auth.tsx                  — block signup if email already has different role
+src/pages/student/StudentMore.tsx   — remove role-switcher card
+src/pages/More.tsx                  — remove role-switcher card (if present)
+src/pages/student/StudentChatHub.tsx — proper "Chats" title row above tabs
+src/pages/student/StudentProfile.tsx — instant warning hide after username save
+src/pages/student/StudentScanner.tsx — header "Scan" button on the right
+src/pages/student/Explore.tsx       — fix People pill URL → /student/search?type=people
 ```
 
 ### Out of scope
-- Master Admin OTP system
-- Push notifications (in-app only for now)
-- Database schema beyond the two columns above
+- Notification UI (already redone last round).
+- Any DB migration — single-role rule enforce client-side only (existing dual-role accounts stay as-is unless user requests cleanup).
 
-Bas "go ahead" bolo, ek-ek karke clean apply karunga aur har step ke baad bata dunga kya theek hua. 🙏
+Bas "go ahead" bolo, ek-ek karke clean apply karunga. 🙏
