@@ -103,6 +103,12 @@ const MasterAdmin = () => {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
         queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
+        // New admin / student signup → live update lists & stats
+        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+        queryClient.invalidateQueries({ queryKey: ['master-students'] });
+        queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [queryClient]);
@@ -420,7 +426,9 @@ const StudentsList = memo(({ search }: { search: string }) => {
       if (!roles?.length) return [];
       const ids = roles.map(r => r.user_id);
       const { data: profiles } = await supabase.from('profiles').select('*').in('user_id', ids);
-      return profiles || [];
+      const byUid = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+      // Show every student role even if their profile row is missing
+      return ids.map((uid) => byUid.get(uid) || { user_id: uid, id: uid, display_name: null });
     },
   });
 
@@ -558,7 +566,9 @@ const AdminsList = memo(({ search }: { search: string }) => {
         supabase.from('libraries').select('id, admin_id, name, business_type, is_verified, address').in('admin_id', ids),
       ]);
       const libs = librariesRes.data || [];
-      // Live student count per admin (sum across their libraries)
+      const profiles = profilesRes.data || [];
+      const profileByUid = new Map(profiles.map((p: any) => [p.user_id, p]));
+      // Live student count per admin
       const libIds = libs.map((l) => l.id);
       let studentCounts: Record<string, number> = {};
       if (libIds.length) {
@@ -570,8 +580,11 @@ const AdminsList = memo(({ search }: { search: string }) => {
           studentCounts[m.library_id] = (studentCounts[m.library_id] || 0) + 1;
         });
       }
-      return (profilesRes.data || []).map(p => {
-        const myLibs = libs.filter(l => l.admin_id === p.user_id);
+      // IMPORTANT: build the row from user_roles, not profiles — so admins
+      // without a profile row (e.g. trigger missed it) still appear in the list.
+      return ids.map((uid) => {
+        const p: any = profileByUid.get(uid) || { user_id: uid, id: uid, display_name: null };
+        const myLibs = libs.filter((l) => l.admin_id === uid);
         const totalStudents = myLibs.reduce((sum, l) => sum + (studentCounts[l.id] || 0), 0);
         return { ...p, libraries: myLibs, totalStudents };
       });
