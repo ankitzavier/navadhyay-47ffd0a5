@@ -48,17 +48,21 @@ const StudentChatHub = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {!isFocusedDM && (
-        /* Pill-style tabs only — no big "Chats" header (cleaner, more space) */
-        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border px-3 py-2.5">
-          <div className="max-w-2xl mx-auto flex items-center gap-2">
+        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border">
+          {/* Title row — back arrow + bold "Chats" title (WhatsApp-style) */}
+          <div className="max-w-2xl mx-auto px-3 pt-2.5 pb-1.5 flex items-center gap-2">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 rounded-full hover:bg-muted shrink-0"
+              className="p-2 -ml-2 rounded-full hover:bg-muted shrink-0"
               aria-label="Back"
             >
               <ArrowLeft className="w-5 h-5 text-foreground" />
             </button>
-            <div className="flex-1 overflow-x-auto scrollbar-hide -mx-1 px-1">
+            <h1 className="text-lg font-bold text-foreground">Chats</h1>
+          </div>
+          {/* Options row — pills below the title */}
+          <div className="max-w-2xl mx-auto px-3 pb-2.5">
+            <div className="overflow-x-auto scrollbar-hide -mx-1 px-1">
               <div className="flex gap-2 w-max">
                 {tabs.map(({ key, icon: Icon, label }) => {
                   const active = activeTab === key;
