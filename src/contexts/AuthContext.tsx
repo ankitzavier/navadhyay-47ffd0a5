@@ -92,7 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const [rolesRes, profileRes] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', userId),
-        supabase.from('profiles').select('display_name, avatar_url, class_name, course, college_name, city, pin_code, area, education_level, goals, wants_growth_help, referral_code, referred_by, referral_count, is_blocked, onboarding_complete, admin_status').eq('user_id', userId).maybeSingle(),
+        supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
       ]);
 
       const nextAvailableRoles = (rolesRes.data || [])
