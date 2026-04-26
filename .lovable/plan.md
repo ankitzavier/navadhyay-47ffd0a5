@@ -1,46 +1,81 @@
-## Bhai, ye 4 cheezein fix karunga Master Admin me
+## Plan
 
-### 1. Moderation "Rejected" → real-time DELETE (not just status change)
-**Abhi:** "Reject" button sirf `approval_status='rejected'` set karta hai — item Rejected tab me dikhta rahta hai (4 dikh rahe hain screenshot me).
-**Fix in `MasterAdmin.tsx` → ModerationQueue:**
-- `decline` mutation update karunga: status set karne + notification ke baad turant `supabase.from(table).delete().eq('id', id)` chala dunga. Owner ko notification phir bhi milega ("Listing declined ❌ reason"), but database se row gone — Rejected tab permanently empty rahega.
-- Rejected tab me agar koi purane rejected items hain, "Clear all rejected" button add karunga jo bulk delete kare.
-- Realtime channel already `listings`/`libraries` DELETE pe invalidate karta hai → list automatically refresh.
+I’ll fix this as one admin polish pass focused on persistence, navigation, listings UI, and admin identity.
 
-### 2. Admins tab → sirf admin profile + libraries (no inline list spam)
-**Abhi:** har admin card ke neeche unki saari libraries inline list hoti hain (Verified switch ke saath). User chahta hai clean list — sirf admin info, "0 students" type empty state proper.
-**Fix in `AdminsList`:**
-- Inline libraries block (lines 647-669) collapse karunga — default sirf badge: `🏛 8 libs · 0 students`.
-- Card click → expandable section khole jisme libraries + verify toggle dikhe.
-- "0 admins found" pe ek friendly empty state (icon + "No admins yet — invite via the + button above") screenshot 2 ke according.
+### What I’ll change
 
-### 3. Master Admin "+" icon → unified add for Library/Coaching/PG/Hostel/School
-**Abhi:** `+` icon `AddListingWizard` open karta hai — par sirf listings ke liye. User chahta hai master admin direct library/coaching/PG/hostel bhi add kar sake.
-**Fix:**
-- `AddListingWizard` me business-type selector add karunga: **Library · Coaching · PG · Hostel · School · Listing**.
-- Library/Coaching/PG/Hostel/School select karne pe → `libraries` table me insert (with `business_type` field).
-- Listing select pe → existing `listings` table flow.
-- Master ke liye no `admin_id` mandatory check (master khud owner ban sakta hai, ya kisi admin ko assign kar sakta hai dropdown se).
+1. Make saved details stay permanently after re-entering
+- Treat the backend as the single source of truth for admin profile + library data.
+- Update the admin onboarding/settings flow so saved values reload correctly when the user comes back.
+- Prevent form state from getting reset by late-loading profile/library data after the user has already edited fields.
+- Add resume-friendly behavior for admin setup so partial progress is easier to continue instead of feeling lost.
 
-### 4. Real-time block/unblock/verify (already partial — confirm & polish)
-- `blockMutation` aur `verifyMutation` already optimistic-friendly hain via `invalidateQueries`. Ek small fix: Realtime channel pe `profiles` UPDATE bhi `master-admins` query invalidate kare (abhi sirf `pending-admin-count` aur `admin-approvals` invalidate hota hai).
-- Add `queryClient.invalidateQueries({ queryKey: ['master-admins'] })` in the profiles realtime handler.
-- Verified ⭐ badge live update — same fix covers it (libraries channel already invalidates).
+2. Fix broken FAQ / Privacy / Policy pages for admin
+- Repair the admin links that currently point to student routes.
+- Make the Help/FAQ and Privacy/Terms screens work correctly for both admin and student users.
+- Remove student-only bottom navigation from admin versions of those pages.
+- Ensure back navigation behaves correctly on mobile admin screens.
 
-### 5. Empty-state copy improvement (small)
-- Listings me `0 students` jaise jagah real-time count + friendly icon ("No students yet — share invite link" with copy button).
+3. Fix admin library identity area (logo + navigation buttons)
+- Improve the admin Settings identity step so the current logo is always visible clearly.
+- Keep the Back / Next / Save controls consistent and visible on mobile.
+- Make the library identity card in admin “More” reflect saved changes immediately after editing.
 
----
+4. Add admin personal username in onboarding and settings
+- Add an admin username field during admin onboarding, with the same live validation/availability rules used for students.
+- Add the same username editing ability inside admin settings / admin identity management.
+- Save that username to the profile so admins also get a personal public handle.
+- Show that username consistently in admin surfaces like the sidebar and identity card.
 
-### Files changing
-```text
-src/pages/admin/MasterAdmin.tsx               — decline=delete, collapsible libs, realtime handler + master-admins, empty states
-src/components/master/AddListingWizard.tsx    — add Library/Coaching/PG/Hostel/School branch (libraries table insert)
-```
+5. Improve admin “My Listings” to match the student experience better
+- Upgrade the admin listings list UI to be closer to the student listing experience: clearer cards, better actions, stronger empty states, and smoother inquiry handling.
+- Improve the inquiry/messages section so it feels more like the student UI and is easier to scan.
+- Keep delete, view, and inquiry actions reliable and obvious.
 
-### Out of scope
-- DB schema changes (using existing `business_type` enum on `libraries`).
-- Auth/login flow changes (single-role rule already in place).
-- Student-side UI (chat hub, profile, scanner — already done last round).
+6. Add better payment/expense navigation
+- Surface analytics more clearly in the admin mobile flow.
+- Add an “Upcoming Payments” entry/summary using billing data so admins can quickly jump to pending dues.
+- Keep Expenses as a separate management screen, but make it easier to reach from admin More/Billing.
 
-Bas "go ahead" bolo, ek go me clean apply karunga. 🙏
+## Files I expect to update
+- `src/pages/Onboarding.tsx`
+- `src/pages/Settings.tsx`
+- `src/pages/More.tsx`
+- `src/pages/student/HelpSupport.tsx`
+- `src/pages/student/PrivacyTerms.tsx`
+- `src/pages/admin/AdminListings.tsx`
+- `src/components/AdminSidebar.tsx`
+- possibly `src/App.tsx` for cleaner admin/student route handling
+
+## Key issues already identified
+- Admin legal/help links currently point to student routes in `src/pages/More.tsx`.
+- `HelpSupport` and `PrivacyTerms` are hardcoded with `StudentBottomNav`, so they don’t behave properly for admin pages.
+- Admin onboarding currently saves the library only at final submit, so the flow does not feel persistent enough.
+- Admin settings currently handle library logo, but not admin personal username.
+- Admin listings UI is simpler than the student version and needs parity improvements.
+
+## Technical details
+- Reuse the existing profile `username` column and the same validation pattern already used in student profile/onboarding.
+- Keep admin identity split correctly:
+  - personal username on `profiles`
+  - business/library branding on `libraries`
+- Preserve route protection and existing role rules.
+- Prefer shared role-aware page components instead of duplicating FAQ/privacy screens.
+- Keep all changes mobile-first since your screenshots show phone usage.
+
+## Expected result
+After this pass:
+- saved admin/profile details won’t feel lost when reopening pages
+- FAQ and privacy/policy pages will work properly for admin
+- library logo and back/next navigation will be clearer
+- admin will have a personal username during onboarding/settings
+- admin listings and messages will feel closer to the student UI
+- analytics and upcoming payments will be easier to access
+
+<lov-actions>
+  <lov-open-history>View History</lov-open-history>
+</lov-actions>
+
+<lov-actions>
+<lov-link url="https://docs.lovable.dev/tips-tricks/troubleshooting">Troubleshooting docs</lov-link>
+</lov-actions>
