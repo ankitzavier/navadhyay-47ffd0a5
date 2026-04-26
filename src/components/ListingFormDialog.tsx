@@ -25,6 +25,9 @@ const TITLE_LABEL: Record<string, string> = {
   hostel: 'Hostel Name',
   school: 'School Name',
   staff: 'Teacher / Staff Name',
+  notes_books: 'Book / Notes Title',
+  room_rent: 'Room Listing Title',
+  coaching: 'Coaching Name',
 };
 
 interface Props {
