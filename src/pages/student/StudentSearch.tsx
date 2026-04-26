@@ -60,7 +60,7 @@ const ListingPoster = ({ userId }: { userId: string }) => {
       const { data } = await supabase.from('profiles').select('username, display_name').eq('user_id', userId).maybeSingle();
       return data;
     },
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
     enabled: !!userId,
   });
   return <UsernameLabel username={data?.username} fallback={(data as any)?.display_name} className="mt-0.5" />;
