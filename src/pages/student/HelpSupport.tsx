@@ -23,6 +23,10 @@ const FAQS = [
 
 const HelpSupport = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { role } = useAuth();
+  const isAdminContext = role === 'admin' || location.pathname.startsWith('/admin');
+  const feedbackRoute = isAdminContext ? '/admin/feedback' : '/student/feedback';
 
   return (
     <div className="min-h-screen bg-background pb-20">
