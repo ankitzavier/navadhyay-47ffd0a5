@@ -136,10 +136,15 @@ const StudentScanner = () => {
       <div className="px-4 pt-6 max-w-lg mx-auto">
         <div className="flex items-center gap-3 mb-6">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-          <div>
+          <div className="flex-1">
             <h1 className="text-xl font-bold text-foreground">Scanner</h1>
             <p className="text-sm text-muted-foreground">Scan library QR to check in/out</p>
           </div>
+          {memberships && memberships.length > 0 && (
+            <Button size="sm" className="gap-1.5 h-9" onClick={() => setShowCamera(true)}>
+              <Camera className="w-4 h-4" /> Scan
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
