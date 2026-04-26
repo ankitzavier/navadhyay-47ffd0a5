@@ -46,12 +46,14 @@ const Billing = () => {
     enabled: !!library,
   });
 
-  // Realtime sync
+  // Realtime sync — keep Billing, Fee List and Dashboard stats in sync
   useEffect(() => {
     if (!library) return;
     const channel = supabase.channel('billing-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'billing_records', filter: `library_id=eq.${library.id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['billing'] });
+        queryClient.invalidateQueries({ queryKey: ['fee-records'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [library, queryClient]);
