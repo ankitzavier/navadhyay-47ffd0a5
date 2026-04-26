@@ -163,11 +163,9 @@ const AdminListings = () => {
             {/* Quick-add preset chips */}
             <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
               {([
-                { type: 'library' as ListingPickerType, label: '📖 Library' },
-                { type: 'pg' as ListingPickerType, label: '🏠 PG' },
-                { type: 'hostel' as ListingPickerType, label: '🏨 Hostel' },
-                { type: 'school' as ListingPickerType, label: '🏫 School' },
+                { type: 'notes_books' as ListingPickerType, label: '📝 Books / Notes' },
                 { type: 'staff' as ListingPickerType, label: '👨‍🏫 Teacher / Staff' },
+                { type: 'room_rent' as ListingPickerType, label: '🤝 Room Partner' },
               ]).map(p => (
                 <Button key={p.type} size="sm" variant="outline" className="shrink-0 h-8 text-xs"
                   onClick={() => openPickerOrForm(p.type)}>
