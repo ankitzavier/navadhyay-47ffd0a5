@@ -32,7 +32,8 @@ const More = () => {
   const menuItems = [
     { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
-    { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Usage & revenue insights' },
+    { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Revenue, growth & P&L insights' },
+    { icon: Clock, label: 'Upcoming Payments', path: '/billing', desc: 'Pending dues & reminders' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
     { icon: Users, label: 'Manage Workspace', path: '/workspace', desc: 'Invite team members & assign roles' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
