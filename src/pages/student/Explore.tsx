@@ -73,6 +73,7 @@ const MARKET_MODES = [
   { key: 'all', label: '🛍️ All', hint: 'Everything' },
   { key: 'student', label: '🎓 Student', hint: 'Peer posts' },
   { key: 'admin', label: '🏫 Business', hint: 'Verified businesses' },
+  { key: 'people', label: '👥 People', hint: 'Find users' },
 ] as const;
 
 const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
