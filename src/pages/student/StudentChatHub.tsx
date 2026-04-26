@@ -95,7 +95,7 @@ const StudentChatHub = () => {
 };
 
 /* ====== LIBRARY CHAT TAB (admin-student only) ====== */
-const LibraryChatTab = () => {
+const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
