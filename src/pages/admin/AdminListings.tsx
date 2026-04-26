@@ -20,16 +20,9 @@ import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { FeedSkeletonList } from '@/components/ContentSkeleton';
 
 const CATEGORIES = [
-  { value: 'library', label: '📖 Library' },
-  { value: 'pg', label: '🏠 PG' },
-  { value: 'hostel', label: '🏨 Hostel' },
-  { value: 'school', label: '🏫 School' },
-  { value: 'staff', label: '👨‍🏫 Staff / Teacher' },
-  { value: 'notes_books', label: '📝 Notes & Books' },
-  { value: 'service', label: '🛎️ Service' },
-  { value: 'equipment', label: '🪑 Equipment' },
-  { value: 'room_rent', label: '🏡 Room Rent' },
-  { value: 'home_tuition', label: '🎓 Home Tuition' },
+  { value: 'notes_books', label: '📝 Books / Notes' },
+  { value: 'staff', label: '👨‍🏫 Teacher / Staff' },
+  { value: 'room_rent', label: '🤝 Find Room Partner' },
 ];
 
 interface Listing {
