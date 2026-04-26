@@ -1430,9 +1430,21 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
         />
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {items.length} {tab} {tab === 'pending' && '— only flagged or risky content shows up here'}
-      </p>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-xs text-muted-foreground">
+          {items.length} {tab} {tab === 'pending' && '— only flagged or risky content shows up here'}
+        </p>
+        {tab === 'rejected' && items.length > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+            onClick={() => { if (confirm(`Permanently delete all ${items.length} rejected items?`)) clearRejected.mutate(); }}
+          >
+            <Trash2 className="w-3 h-3" /> Clear all rejected
+          </Button>
+        )}
+      </div>
 
       {items.length === 0 && (
         <div className="text-center py-10">
