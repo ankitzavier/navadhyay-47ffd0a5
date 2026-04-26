@@ -151,7 +151,6 @@ const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }
     return () => { supabase.removeChannel(channel); };
   }, [user, queryClient]);
 
-  if (selectedPartner) {
   useEffect(() => { onDmChange?.(!!selectedPartner); }, [selectedPartner, onDmChange]);
 
   if (selectedPartner) {
