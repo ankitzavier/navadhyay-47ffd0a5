@@ -638,27 +638,34 @@ const AdminsList = memo(({ search }: { search: string }) => {
       <p className="text-xs text-muted-foreground">{filtered.length} admins found</p>
       {filtered.map(a => {
         const isBlocked = (a as any).is_blocked;
+        const isVerified = (a as any).is_verified;
+        const isOpen = expanded.has(a.user_id);
+        const verifiedLibs = a.libraries.filter((l: any) => l.is_verified).length;
         return (
           <Card key={a.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
             <CardContent className="p-3">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                <button className="flex-1 min-w-0 text-left" onClick={() => toggleExpand(a.user_id)}>
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
+                    {isVerified && <Star className="w-3 h-3 fill-accent text-accent shrink-0" />}
                     {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
-                  <p className="text-[10px] text-muted-foreground">{a.city || '—'} {a.pin_code ? `• ${a.pin_code}` : ''}</p>
-                </div>
+                  <p className="text-[10px] text-muted-foreground truncate">
+                    {a.city || '—'}{a.pin_code ? ` • ${a.pin_code}` : ''} · 🏛 {a.libraries.length} · 👥 {a.totalStudents} student{a.totalStudents !== 1 ? 's' : ''}
+                    {verifiedLibs > 0 && ` · ⭐ ${verifiedLibs}`}
+                  </p>
+                </button>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
                   <Button variant="secondary" size="icon" className="h-7 w-7" title="Send in-app message"
                     onClick={() => setMsgTarget({ userId: a.user_id, name: a.display_name || 'Admin', libId: a.libraries[0]?.id })}>
                     <MessageSquare className="w-3.5 h-3.5" />
                   </Button>
                   <Button variant={isBlocked ? 'outline' : 'secondary'} size="icon" className="h-7 w-7"
+                    title={isBlocked ? 'Unblock admin' : 'Block admin'}
                     onClick={() => blockMutation.mutate({ userId: a.user_id, block: !isBlocked })}>
                     {isBlocked ? <CheckCircle className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
                   </Button>
@@ -668,34 +675,44 @@ const AdminsList = memo(({ search }: { search: string }) => {
                   </Button>
                 </div>
               </div>
-              {/* Libraries with verified toggle */}
-              {a.libraries.length > 0 && (
-                <div className="ml-12 space-y-1.5">
-                  {a.libraries.map((lib: any) => (
-                    <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
-                        <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
+              {/* Collapsible libraries with verified toggle */}
+              {isOpen && (
+                <div className="ml-12 mt-3 space-y-1.5">
+                  {a.libraries.length === 0 ? (
+                    <p className="text-[11px] text-muted-foreground italic">No libraries yet — admin hasn't added any.</p>
+                  ) : (
+                    a.libraries.map((lib: any) => (
+                      <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
+                          <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
+                          <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
+                            <Switch
+                              checked={!!lib.is_verified}
+                              onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
+                            />
+                            Verified
+                          </label>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
-                        <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
-                          <Switch
-                            checked={!!lib.is_verified}
-                            onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
-                          />
-                          Verified
-                        </label>
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               )}
             </CardContent>
           </Card>
         );
       })}
-      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No admins found</p>}
+      {filtered.length === 0 && (
+        <div className="text-center py-12 space-y-2">
+          <BookOpen className="w-10 h-10 text-muted-foreground/40 mx-auto" />
+          <p className="text-sm font-medium text-foreground">No admins yet</p>
+          <p className="text-xs text-muted-foreground">Use the <strong>+</strong> button above to add a Library, Coaching, PG, Hostel or School.</p>
+        </div>
+      )}
 
       {/* Safe Delete Confirmation */}
       <Dialog open={!!deleteConfirm} onOpenChange={(open) => { if (!open) { setDeleteConfirm(null); setDeleteInput(''); } }}>
