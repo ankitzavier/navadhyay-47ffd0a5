@@ -426,7 +426,9 @@ const StudentsList = memo(({ search }: { search: string }) => {
       if (!roles?.length) return [];
       const ids = roles.map(r => r.user_id);
       const { data: profiles } = await supabase.from('profiles').select('*').in('user_id', ids);
-      return profiles || [];
+      const byUid = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+      // Show every student role even if their profile row is missing
+      return ids.map((uid) => byUid.get(uid) || { user_id: uid, id: uid, display_name: null });
     },
   });
 
