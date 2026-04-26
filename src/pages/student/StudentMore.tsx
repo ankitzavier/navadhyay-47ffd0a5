@@ -92,6 +92,25 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
+        {/* Account / Role switcher — works for accounts with both roles, or to add admin role */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Account</h2>
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={switchToAdmin}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+              {hasAdmin ? <Repeat className="w-4 h-4 text-indigo-600" /> : <ShieldCheck className="w-4 h-4 text-indigo-600" />}
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">
+                {hasAdmin ? 'Switch to Admin' : 'Become an Admin'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {hasAdmin ? 'Same email, switch roles anytime' : 'Use the same email for student + admin'}
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
         {/* About & Support */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Support</h2>
 
