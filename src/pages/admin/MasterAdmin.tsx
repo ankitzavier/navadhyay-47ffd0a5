@@ -1328,17 +1328,40 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
   const decline = useMutation({
     mutationFn: async () => {
       if (!declineFor || !reason.trim()) throw new Error('Pick a reason');
-      const { error } = await (supabase.from(declineFor.table) as any).update({ approval_status: 'rejected', rejection_reason: reason }).eq('id', declineFor.id);
+      // Notify owner first (before delete) so they keep the rejection record
+      await supabase.from('notifications').insert({
+        user_id: declineFor.ownerId,
+        title: 'Listing declined ❌',
+        message: `"${declineFor.title}" was declined: ${reason}`,
+        type: 'error',
+      });
+      // Permanently delete — Rejected items shouldn't linger in the queue
+      const { error } = await (supabase.from(declineFor.table) as any).delete().eq('id', declineFor.id);
       if (error) throw error;
-      await supabase.from('notifications').insert({ user_id: declineFor.ownerId, title: 'Listing declined ❌', message: `"${declineFor.title}" was declined: ${reason}`, type: 'error' });
     },
     onSuccess: () => {
-      toast.success('Declined');
+      toast.success('Declined & removed');
       setDeclineFor(null); setReason('');
       queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
       queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
     },
     onError: (e: any) => toast.error(e.message || 'Failed'),
+  });
+
+  // Bulk-clear any leftover rejected rows from previous flow
+  const clearRejected = useMutation({
+    mutationFn: async () => {
+      await Promise.all([
+        supabase.from('listings').delete().eq('approval_status', 'rejected'),
+        supabase.from('libraries').delete().eq('approval_status', 'rejected'),
+      ]);
+    },
+    onSuccess: () => {
+      toast.success('All rejected items cleared');
+      queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+    },
   });
 
   const removeMut = useMutation({
