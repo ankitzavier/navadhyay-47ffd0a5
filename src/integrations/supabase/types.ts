@@ -685,7 +685,7 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          library_id: string
+          library_id: string | null
           read: boolean | null
           receiver_id: string
           sender_id: string
@@ -694,7 +694,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string
-          library_id: string
+          library_id?: string | null
           read?: boolean | null
           receiver_id: string
           sender_id: string
@@ -703,7 +703,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
-          library_id?: string
+          library_id?: string | null
           read?: boolean | null
           receiver_id?: string
           sender_id?: string
@@ -834,6 +834,8 @@ export type Database = {
           education_level: string | null
           gender: string | null
           goals: string[] | null
+          hide_address: boolean
+          hide_personal_details: boolean
           id: string
           is_blocked: boolean | null
           is_verified: boolean | null
@@ -864,6 +866,8 @@ export type Database = {
           education_level?: string | null
           gender?: string | null
           goals?: string[] | null
+          hide_address?: boolean
+          hide_personal_details?: boolean
           id?: string
           is_blocked?: boolean | null
           is_verified?: boolean | null
@@ -894,6 +898,8 @@ export type Database = {
           education_level?: string | null
           gender?: string | null
           goals?: string[] | null
+          hide_address?: boolean
+          hide_personal_details?: boolean
           id?: string
           is_blocked?: boolean | null
           is_verified?: boolean | null
