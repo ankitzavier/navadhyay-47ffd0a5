@@ -20,16 +20,9 @@ import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { FeedSkeletonList } from '@/components/ContentSkeleton';
 
 const CATEGORIES = [
-  { value: 'library', label: '📖 Library' },
-  { value: 'pg', label: '🏠 PG' },
-  { value: 'hostel', label: '🏨 Hostel' },
-  { value: 'school', label: '🏫 School' },
-  { value: 'staff', label: '👨‍🏫 Staff / Teacher' },
-  { value: 'notes_books', label: '📝 Notes & Books' },
-  { value: 'service', label: '🛎️ Service' },
-  { value: 'equipment', label: '🪑 Equipment' },
-  { value: 'room_rent', label: '🏡 Room Rent' },
-  { value: 'home_tuition', label: '🎓 Home Tuition' },
+  { value: 'notes_books', label: '📝 Books / Notes' },
+  { value: 'staff', label: '👨‍🏫 Teacher / Staff' },
+  { value: 'room_rent', label: '🤝 Find Room Partner' },
 ];
 
 interface Listing {
@@ -170,11 +163,9 @@ const AdminListings = () => {
             {/* Quick-add preset chips */}
             <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-hide">
               {([
-                { type: 'library' as ListingPickerType, label: '📖 Library' },
-                { type: 'pg' as ListingPickerType, label: '🏠 PG' },
-                { type: 'hostel' as ListingPickerType, label: '🏨 Hostel' },
-                { type: 'school' as ListingPickerType, label: '🏫 School' },
+                { type: 'notes_books' as ListingPickerType, label: '📝 Books / Notes' },
                 { type: 'staff' as ListingPickerType, label: '👨‍🏫 Teacher / Staff' },
+                { type: 'room_rent' as ListingPickerType, label: '🤝 Room Partner' },
               ]).map(p => (
                 <Button key={p.type} size="sm" variant="outline" className="shrink-0 h-8 text-xs"
                   onClick={() => openPickerOrForm(p.type)}>

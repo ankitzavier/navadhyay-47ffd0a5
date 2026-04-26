@@ -59,7 +59,7 @@ const Dashboard = () => {
             </div>
             <div className="flex items-center gap-1">
               <NotificationBell />
-              <Button variant="ghost" size="icon" onClick={() => navigate('/student/explore')} title="Discover marketplace">
+              <Button variant="ghost" size="icon" onClick={() => navigate('/student/search')} title="Discover marketplace">
                 <Compass className="w-5 h-5" />
               </Button>
               <Button variant="ghost" size="icon" onClick={() => navigate('/admin/chat')}>

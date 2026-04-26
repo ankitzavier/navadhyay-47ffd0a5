@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock, UserCog, Compass } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -30,12 +30,13 @@ const More = () => {
   const [listingSaving, setListingSaving] = useState(false);
 
   const menuItems = [
+    { icon: Compass, label: 'Discover', path: '/student/search', desc: 'Browse marketplace listings' },
     { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Revenue, growth & P&L insights' },
     { icon: Clock, label: 'Upcoming Payments', path: '/billing', desc: 'Pending dues & reminders' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
-    { icon: Users, label: 'Manage Workspace', path: '/workspace', desc: 'Invite team members & assign roles' },
+    { icon: UserCog, label: 'Staff Management', path: '/staff', desc: 'Add teachers, managers & staff' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
