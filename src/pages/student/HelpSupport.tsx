@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, HelpCircle, Mail, MessageSquare } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 const FAQS = [
   { q: 'How do I join a library?', a: 'Open the library from Discover, tap "Register for Membership", fill in your details and pick a shift. The admin will approve your request.' },
