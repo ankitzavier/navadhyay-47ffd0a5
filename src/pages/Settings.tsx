@@ -147,6 +147,11 @@ const Settings = () => {
   const handleSave = async () => {
     if (!library) return;
     if (!validateStep(5)) return;
+    if (form.admin_username && (usernameStatus === 'taken' || usernameStatus === 'invalid' || usernameStatus === 'checking')) {
+      toast.error('Please pick a valid, available username');
+      setStep(1);
+      return;
+    }
     setLoading(true);
     const composedAddress = [form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ');
     const payload: any = {
@@ -160,6 +165,15 @@ const Settings = () => {
       shifts,
     };
     const { error } = await supabase.from('libraries').update(payload).eq('id', library.id);
+    // Save admin profile (username + display name) in the same flow
+    if (user) {
+      const cleanUsername = form.admin_username.replace(/^@/, '').trim().toLowerCase() || null;
+      await supabase.from('profiles').update({
+        username: cleanUsername,
+        display_name: form.admin_display_name || (profile as any)?.display_name || null,
+      } as any).eq('user_id', user.id);
+      await refreshProfile();
+    }
     setLoading(false);
     if (error) { toast.error(error.message); }
     else {
