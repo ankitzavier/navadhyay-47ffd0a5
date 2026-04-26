@@ -87,6 +87,8 @@ const MasterAdmin = () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
         queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
         queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+        queryClient.invalidateQueries({ queryKey: ['master-students'] });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => {
         queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
@@ -530,11 +532,19 @@ const AdminsList = memo(({ search }: { search: string }) => {
   const { user } = useAuth();
   const [cityFilter, setCityFilter] = useState('');
   const [pinFilter, setPinFilter] = useState('');
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
   const [msgTarget, setMsgTarget] = useState<{ userId: string; name: string; libId?: string } | null>(null);
   const [msgText, setMsgText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+
+  const toggleExpand = (uid: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      next.has(uid) ? next.delete(uid) : next.add(uid);
+      return next;
+    });
 
   const { data: admins = [], isLoading } = useQuery({
     queryKey: ['master-admins'],
@@ -547,10 +557,24 @@ const AdminsList = memo(({ search }: { search: string }) => {
         supabase.from('profiles').select('*').in('user_id', ids),
         supabase.from('libraries').select('id, admin_id, name, business_type, is_verified, address').in('admin_id', ids),
       ]);
-      return (profilesRes.data || []).map(p => ({
-        ...p,
-        libraries: (librariesRes.data || []).filter(l => l.admin_id === p.user_id),
-      }));
+      const libs = librariesRes.data || [];
+      // Live student count per admin (sum across their libraries)
+      const libIds = libs.map((l) => l.id);
+      let studentCounts: Record<string, number> = {};
+      if (libIds.length) {
+        const { data: members } = await supabase
+          .from('members')
+          .select('library_id')
+          .in('library_id', libIds);
+        (members || []).forEach((m: any) => {
+          studentCounts[m.library_id] = (studentCounts[m.library_id] || 0) + 1;
+        });
+      }
+      return (profilesRes.data || []).map(p => {
+        const myLibs = libs.filter(l => l.admin_id === p.user_id);
+        const totalStudents = myLibs.reduce((sum, l) => sum + (studentCounts[l.id] || 0), 0);
+        return { ...p, libraries: myLibs, totalStudents };
+      });
     },
   });
 
@@ -614,27 +638,34 @@ const AdminsList = memo(({ search }: { search: string }) => {
       <p className="text-xs text-muted-foreground">{filtered.length} admins found</p>
       {filtered.map(a => {
         const isBlocked = (a as any).is_blocked;
+        const isVerified = (a as any).is_verified;
+        const isOpen = expanded.has(a.user_id);
+        const verifiedLibs = a.libraries.filter((l: any) => l.is_verified).length;
         return (
           <Card key={a.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
             <CardContent className="p-3">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                <button className="flex-1 min-w-0 text-left" onClick={() => toggleExpand(a.user_id)}>
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
+                    {isVerified && <Star className="w-3 h-3 fill-accent text-accent shrink-0" />}
                     {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
-                  <p className="text-[10px] text-muted-foreground">{a.city || '—'} {a.pin_code ? `• ${a.pin_code}` : ''}</p>
-                </div>
+                  <p className="text-[10px] text-muted-foreground truncate">
+                    {a.city || '—'}{a.pin_code ? ` • ${a.pin_code}` : ''} · 🏛 {a.libraries.length} · 👥 {a.totalStudents} student{a.totalStudents !== 1 ? 's' : ''}
+                    {verifiedLibs > 0 && ` · ⭐ ${verifiedLibs}`}
+                  </p>
+                </button>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Badge variant="outline" className="text-[10px]">{a.libraries.length} lib{a.libraries.length !== 1 ? 's' : ''}</Badge>
                   <Button variant="secondary" size="icon" className="h-7 w-7" title="Send in-app message"
                     onClick={() => setMsgTarget({ userId: a.user_id, name: a.display_name || 'Admin', libId: a.libraries[0]?.id })}>
                     <MessageSquare className="w-3.5 h-3.5" />
                   </Button>
                   <Button variant={isBlocked ? 'outline' : 'secondary'} size="icon" className="h-7 w-7"
+                    title={isBlocked ? 'Unblock admin' : 'Block admin'}
                     onClick={() => blockMutation.mutate({ userId: a.user_id, block: !isBlocked })}>
                     {isBlocked ? <CheckCircle className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
                   </Button>
@@ -644,34 +675,44 @@ const AdminsList = memo(({ search }: { search: string }) => {
                   </Button>
                 </div>
               </div>
-              {/* Libraries with verified toggle */}
-              {a.libraries.length > 0 && (
-                <div className="ml-12 space-y-1.5">
-                  {a.libraries.map((lib: any) => (
-                    <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
-                        <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
+              {/* Collapsible libraries with verified toggle */}
+              {isOpen && (
+                <div className="ml-12 mt-3 space-y-1.5">
+                  {a.libraries.length === 0 ? (
+                    <p className="text-[11px] text-muted-foreground italic">No libraries yet — admin hasn't added any.</p>
+                  ) : (
+                    a.libraries.map((lib: any) => (
+                      <div key={lib.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-foreground truncate">{lib.name}</p>
+                          <p className="text-[10px] text-muted-foreground capitalize">{lib.business_type}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
+                          <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
+                            <Switch
+                              checked={!!lib.is_verified}
+                              onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
+                            />
+                            Verified
+                          </label>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {lib.is_verified && <Star className="w-3.5 h-3.5 fill-accent text-accent" />}
-                        <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground cursor-pointer">
-                          <Switch
-                            checked={!!lib.is_verified}
-                            onCheckedChange={(checked) => verifyMutation.mutate({ libId: lib.id, verified: checked })}
-                          />
-                          Verified
-                        </label>
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               )}
             </CardContent>
           </Card>
         );
       })}
-      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No admins found</p>}
+      {filtered.length === 0 && (
+        <div className="text-center py-12 space-y-2">
+          <BookOpen className="w-10 h-10 text-muted-foreground/40 mx-auto" />
+          <p className="text-sm font-medium text-foreground">No admins yet</p>
+          <p className="text-xs text-muted-foreground">Use the <strong>+</strong> button above to add a Library, Coaching, PG, Hostel or School.</p>
+        </div>
+      )}
 
       {/* Safe Delete Confirmation */}
       <Dialog open={!!deleteConfirm} onOpenChange={(open) => { if (!open) { setDeleteConfirm(null); setDeleteInput(''); } }}>
@@ -1328,17 +1369,40 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
   const decline = useMutation({
     mutationFn: async () => {
       if (!declineFor || !reason.trim()) throw new Error('Pick a reason');
-      const { error } = await (supabase.from(declineFor.table) as any).update({ approval_status: 'rejected', rejection_reason: reason }).eq('id', declineFor.id);
+      // Notify owner first (before delete) so they keep the rejection record
+      await supabase.from('notifications').insert({
+        user_id: declineFor.ownerId,
+        title: 'Listing declined ❌',
+        message: `"${declineFor.title}" was declined: ${reason}`,
+        type: 'error',
+      });
+      // Permanently delete — Rejected items shouldn't linger in the queue
+      const { error } = await (supabase.from(declineFor.table) as any).delete().eq('id', declineFor.id);
       if (error) throw error;
-      await supabase.from('notifications').insert({ user_id: declineFor.ownerId, title: 'Listing declined ❌', message: `"${declineFor.title}" was declined: ${reason}`, type: 'error' });
     },
     onSuccess: () => {
-      toast.success('Declined');
+      toast.success('Declined & removed');
       setDeclineFor(null); setReason('');
       queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
       queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
     },
     onError: (e: any) => toast.error(e.message || 'Failed'),
+  });
+
+  // Bulk-clear any leftover rejected rows from previous flow
+  const clearRejected = useMutation({
+    mutationFn: async () => {
+      await Promise.all([
+        supabase.from('listings').delete().eq('approval_status', 'rejected'),
+        supabase.from('libraries').delete().eq('approval_status', 'rejected'),
+      ]);
+    },
+    onSuccess: () => {
+      toast.success('All rejected items cleared');
+      queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
+    },
   });
 
   const removeMut = useMutation({
@@ -1407,9 +1471,21 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
         />
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {items.length} {tab} {tab === 'pending' && '— only flagged or risky content shows up here'}
-      </p>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-xs text-muted-foreground">
+          {items.length} {tab} {tab === 'pending' && '— only flagged or risky content shows up here'}
+        </p>
+        {tab === 'rejected' && items.length > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs gap-1 text-destructive border-destructive/30 hover:bg-destructive/10"
+            onClick={() => { if (confirm(`Permanently delete all ${items.length} rejected items?`)) clearRejected.mutate(); }}
+          >
+            <Trash2 className="w-3 h-3" /> Clear all rejected
+          </Button>
+        )}
+      </div>
 
       {items.length === 0 && (
         <div className="text-center py-10">

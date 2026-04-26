@@ -1,60 +1,46 @@
-## Bhai, here's the plan — 5 cheezein fix karunga
+## Bhai, ye 4 cheezein fix karunga Master Admin me
 
-### 1. Ek Gmail = sirf ek role (Student YA Admin, dono nahi)
-**Problem:** abhi ek email se dono roles activate ho jaate hain via "Switch to Admin" / "Become an Admin" button. User chahta hai ek email = ek role (sec ke baad off ho jaata hai jo behavior aap dekh rahe ho — woh role-mismatch ke karan hai).
+### 1. Moderation "Rejected" → real-time DELETE (not just status change)
+**Abhi:** "Reject" button sirf `approval_status='rejected'` set karta hai — item Rejected tab me dikhta rahta hai (4 dikh rahe hain screenshot me).
+**Fix in `MasterAdmin.tsx` → ModerationQueue:**
+- `decline` mutation update karunga: status set karne + notification ke baad turant `supabase.from(table).delete().eq('id', id)` chala dunga. Owner ko notification phir bhi milega ("Listing declined ❌ reason"), but database se row gone — Rejected tab permanently empty rahega.
+- Rejected tab me agar koi purane rejected items hain, "Clear all rejected" button add karunga jo bulk delete kare.
+- Realtime channel already `listings`/`libraries` DELETE pe invalidate karta hai → list automatically refresh.
 
+### 2. Admins tab → sirf admin profile + libraries (no inline list spam)
+**Abhi:** har admin card ke neeche unki saari libraries inline list hoti hain (Verified switch ke saath). User chahta hai clean list — sirf admin info, "0 students" type empty state proper.
+**Fix in `AdminsList`:**
+- Inline libraries block (lines 647-669) collapse karunga — default sirf badge: `🏛 8 libs · 0 students`.
+- Card click → expandable section khole jisme libraries + verify toggle dikhe.
+- "0 admins found" pe ek friendly empty state (icon + "No admins yet — invite via the + button above") screenshot 2 ke according.
+
+### 3. Master Admin "+" icon → unified add for Library/Coaching/PG/Hostel/School
+**Abhi:** `+` icon `AddListingWizard` open karta hai — par sirf listings ke liye. User chahta hai master admin direct library/coaching/PG/hostel bhi add kar sake.
 **Fix:**
-- Remove the "Switch to Admin" / "Become an Admin" card from `StudentMore.tsx` completely.
-- Same se `More.tsx` (admin side) se "Switch to Student" / "Become a Student" remove karunga (agar hai).
-- `AuthContext.activateRole` me guard add karunga — agar user already ek role rakhta hai aur dusra add karne ki koshish kar raha hai, toh block + toast: "Ek email se sirf ek role allowed hai. Naya role chahiye toh naya email use karein."
-- Auth.tsx me bhi pending-role assign karte time check — agar user already ek different role rakhta hai toh sign-out + error: "Yeh email pehle se {existing-role} ke roop me registered hai."
+- `AddListingWizard` me business-type selector add karunga: **Library · Coaching · PG · Hostel · School · Listing**.
+- Library/Coaching/PG/Hostel/School select karne pe → `libraries` table me insert (with `business_type` field).
+- Listing select pe → existing `listings` table flow.
+- Master ke liye no `admin_id` mandatory check (master khud owner ban sakta hai, ya kisi admin ko assign kar sakta hai dropdown se).
 
-### 2. Chat Hub header redesign (3rd screenshot)
-**Problem:** abhi top pe sirf pills (Chat / Market / Hub) hain — proper header nahi.
+### 4. Real-time block/unblock/verify (already partial — confirm & polish)
+- `blockMutation` aur `verifyMutation` already optimistic-friendly hain via `invalidateQueries`. Ek small fix: Realtime channel pe `profiles` UPDATE bhi `master-admins` query invalidate kare (abhi sirf `pending-admin-count` aur `admin-approvals` invalidate hota hai).
+- Add `queryClient.invalidateQueries({ queryKey: ['master-admins'] })` in the profiles realtime handler.
+- Verified ⭐ badge live update — same fix covers it (libraries channel already invalidates).
 
-**Fix in `StudentChatHub.tsx`:**
-- Top pe ek clean header row: `← back` + bold title **"Chats"** (text only, no pill) — same as WhatsApp.
-- Header ke neeche thin separator, phir options row: pills **General Chat · Market · Hub · Community · Requests** (rename "Chat" → "General Chat", baaki same).
-- Tabs strip neeche jaayegi, sticky background remains.
-- DM open hone par poora header + tabs hide (already working).
-
-### 3. Username/profile edit warning instantly disappear
-**Problem:** username set karne ke baad bhi "⚠️ Set your @username" warning kafi der tak dikhta hai.
-
-**Fix in `StudentProfile.tsx`:**
-- Save ke baad `refreshProfile()` ke saath `queryClient.setQueryData(['profile', user.id], …)` already hai — but warning condition `!(profile as any)?.username` AuthContext ke `profile` se aata hai. Issue: `refreshProfile` lock fast nahi chhodta.
-- Fix: save success ke turant baad `setEditMode(false)` se pehle ek local optimistic state set karunga (`justSavedUsername`) — warning banner uss flag ko bhi check karega so it hides instantly.
-- Avatar upload pe bhi same — already invalidate hota hai, par AuthContext profile force-refresh karunga via direct setProfile in context (ek chhota helper expose karunga).
-
-### 4. Scanner page pe right side "Scan QR Code" button
-**Problem:** scanner page pe scan trigger neeche bada button hai — user chahta hai header me right side compact button bhi ho.
-
-**Fix in `StudentScanner.tsx`:**
-- Header row me right side ek `<Button size="sm">📷 Scan</Button>` add karunga jo `setShowCamera(true)` call karta hai (sirf agar `activeMembership` exist karta ho).
-
-### 5. Explore "People" pill click → empty page bug
-**Root cause mil gaya:** `Explore.tsx` `navigate('/student/discover?type=people')` call karta hai, par actual route `App.tsx` me `/student/search` hai. Page 404/blank dikhta hai.
-
-**Fix:**
-- `Explore.tsx` me dono jagah (market mode pill + category chip) URL change karke `/student/search?type=people` karunga.
-- StudentSearch already `type=people` ko Instagram-style people grid se render karta hai — aur kuch nahi chahiye.
+### 5. Empty-state copy improvement (small)
+- Listings me `0 students` jaise jagah real-time count + friendly icon ("No students yet — share invite link" with copy button).
 
 ---
 
 ### Files changing
 ```text
-src/contexts/AuthContext.tsx        — single-role guard in activateRole
-src/pages/Auth.tsx                  — block signup if email already has different role
-src/pages/student/StudentMore.tsx   — remove role-switcher card
-src/pages/More.tsx                  — remove role-switcher card (if present)
-src/pages/student/StudentChatHub.tsx — proper "Chats" title row above tabs
-src/pages/student/StudentProfile.tsx — instant warning hide after username save
-src/pages/student/StudentScanner.tsx — header "Scan" button on the right
-src/pages/student/Explore.tsx       — fix People pill URL → /student/search?type=people
+src/pages/admin/MasterAdmin.tsx               — decline=delete, collapsible libs, realtime handler + master-admins, empty states
+src/components/master/AddListingWizard.tsx    — add Library/Coaching/PG/Hostel/School branch (libraries table insert)
 ```
 
 ### Out of scope
-- Notification UI (already redone last round).
-- Any DB migration — single-role rule enforce client-side only (existing dual-role accounts stay as-is unless user requests cleanup).
+- DB schema changes (using existing `business_type` enum on `libraries`).
+- Auth/login flow changes (single-role rule already in place).
+- Student-side UI (chat hub, profile, scanner — already done last round).
 
-Bas "go ahead" bolo, ek-ek karke clean apply karunga. 🙏
+Bas "go ahead" bolo, ek go me clean apply karunga. 🙏

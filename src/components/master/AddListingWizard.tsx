@@ -8,16 +8,17 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles, Home, Hotel, School, ArrowLeft, ArrowRight, Check, Loader2,
+  Sparkles, Home, Hotel, School, BookOpen, ArrowLeft, ArrowRight, Check, Loader2,
   MapPin, Info, Upload, GraduationCap, Clock, Link2, Plus, Trash2,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
-export type WizardCategory = 'coaching' | 'hostel' | 'pg' | 'school';
+export type WizardCategory = 'library' | 'coaching' | 'hostel' | 'pg' | 'school';
 
 const CATEGORIES: { key: WizardCategory; label: string; icon: any; desc: string }[] = [
+  { key: 'library', label: 'Library', icon: BookOpen, desc: 'Study library / reading hall' },
   { key: 'coaching', label: 'Coaching', icon: Sparkles, desc: 'JEE / NEET / UPSC / SSC' },
   { key: 'hostel', label: 'Hostel', icon: Hotel, desc: 'Student hostel rooms' },
   { key: 'pg', label: 'PG', icon: Home, desc: 'Paying guest accommodation' },
@@ -74,7 +75,8 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
     }
   }, [open, defaultCategory]);
 
-  const isCoaching = category === 'coaching' || category === 'school';
+  // Library/Coaching/School all save to `libraries` table (get full schedule + classes/streams form)
+  const isCoaching = category === 'coaching' || category === 'school' || category === 'library';
 
   const handleLogoUpload = async (file: File) => {
     if (!user) return;
