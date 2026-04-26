@@ -119,6 +119,14 @@ const StudentProfile = () => {
       // 3. Save to profile
       const { error: updErr } = await supabase.from('profiles').update({ avatar_url: urlData.publicUrl }).eq('user_id', user.id);
       if (updErr) throw updErr;
+      // Invalidate every place that shows this user's avatar/handle so others see the change immediately
+      queryClient.invalidateQueries({ queryKey: ['listing-poster'] });
+      queryClient.invalidateQueries({ queryKey: ['listing-owner'] });
+      queryClient.invalidateQueries({ queryKey: ['dm-partner'] });
+      queryClient.invalidateQueries({ queryKey: ['conv-profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['mkt-profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['community-profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['people-search'] });
       await refreshProfile();
       toast.success('Photo updated!');
     } catch (e: any) { toast.error(e.message); }
