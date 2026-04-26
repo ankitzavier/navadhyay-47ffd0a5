@@ -184,6 +184,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const activateRole = async (nextRole: UserRole) => {
     if (!user) return;
+    // Single-role rule: an email can only ever hold one role.
+    // If the user already has a different role, block — they must use a new email.
+    const { data: existingRoles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id);
+    const roles = (existingRoles || []).map((r: any) => r.role);
+    if (roles.length > 0 && !roles.includes(nextRole)) {
+      const { toast } = await import('sonner');
+      toast.error(`Yeh email pehle se "${roles[0]}" ke roop me registered hai. Naya role chahiye toh naya Gmail use karein.`);
+      return;
+    }
     await assignRole(nextRole);
     localStorage.setItem('navadhyay_active_role', nextRole);
     setRole(nextRole);
