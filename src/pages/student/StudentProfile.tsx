@@ -26,6 +26,8 @@ const StudentProfile = () => {
   const [editStep, setEditStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  // Optimistic local copy of just-saved username so the warning banner hides instantly
+  const [justSavedUsername, setJustSavedUsername] = useState<string | null>(null);
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [editForm, setEditForm] = useState({
     display_name: profile?.display_name || '',
