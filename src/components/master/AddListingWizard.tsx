@@ -75,7 +75,8 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
     }
   }, [open, defaultCategory]);
 
-  const isCoaching = category === 'coaching' || category === 'school';
+  // Library/Coaching/School all save to `libraries` table (get full schedule + classes/streams form)
+  const isCoaching = category === 'coaching' || category === 'school' || category === 'library';
 
   const handleLogoUpload = async (file: File) => {
     if (!user) return;
