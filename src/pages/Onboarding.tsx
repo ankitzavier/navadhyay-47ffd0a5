@@ -341,6 +341,26 @@ const Onboarding = () => {
                 </div>
                 <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
+                <div>
+                  <Label>Your @username (personal handle)</Label>
+                  <div className="relative mt-1">
+                    <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="yourname"
+                      value={adminUsername}
+                      onChange={(e) => setAdminUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase())}
+                      className="h-11 pl-9"
+                      maxLength={20}
+                    />
+                  </div>
+                  <p className="text-[10px] mt-1">
+                    {usernameStatus === 'checking' && <span className="text-muted-foreground">Checking…</span>}
+                    {usernameStatus === 'available' && adminUsername && <span className="text-green-600">✓ Available — navadhyay.app/u/{adminUsername}</span>}
+                    {usernameStatus === 'taken' && <span className="text-destructive">✗ Already taken</span>}
+                    {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
+                    {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
+                  </p>
+                </div>
                 <div><Label>Contact Phone</Label><Input type="tel" placeholder="+91 98765 43210" value={form.contact_phone} onChange={(e) => updateForm('contact_phone', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Short Tagline</Label><Input placeholder={`Brief tagline about your ${typeLabel.toLowerCase()}`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>About — Full Description</Label><Textarea placeholder={`Tell students everything about your ${typeLabel.toLowerCase()}: history, vision, what's special...`} value={form.about} onChange={(e) => updateForm('about', e.target.value)} className="mt-1 min-h-[100px]" /></div>
