@@ -426,8 +426,8 @@ const Explore = () => {
             </Button>
           </div>
 
-          {/* Marketplace mode picker */}
-          <div className="grid grid-cols-4 gap-1.5 mb-3 p-1 bg-muted rounded-2xl">
+          {/* Marketplace mode picker — compact horizontal pills */}
+          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-3 -mx-1 px-1">
             {MARKET_MODES.map(m => (
               <button
                 key={m.key}
@@ -438,12 +438,13 @@ const Explore = () => {
                   }
                   setMarketMode(m.key);
                 }}
-                className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  marketMode === m.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  marketMode === m.key
+                    ? 'bg-foreground text-background shadow-sm'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
                 }`}
               >
-                <div>{m.label}</div>
-                <div className="text-[9px] font-normal opacity-70">{m.hint}</div>
+                {m.label}
               </button>
             ))}
           </div>

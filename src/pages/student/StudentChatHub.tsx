@@ -399,7 +399,7 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
       sender_id: user.id,
       receiver_id: partnerId,
       text,
-      library_id: libraryId,
+      library_id: libraryId || null,
     });
     if (error) toast.error(error.message.includes('blocked') || error.code === '42501' ? 'You can no longer message this user' : 'Failed to send');
     else {

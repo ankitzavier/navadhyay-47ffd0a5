@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -16,6 +16,7 @@ const UserProfile = () => {
   const [profile, setProfile] = useState<any>(null);
   const [library, setLibrary] = useState<any>(null);
   const [listings, setListings] = useState<any[]>([]);
+  const listingsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -32,7 +33,7 @@ const UserProfile = () => {
 
       const [{ data: libs }, { data: lst }] = await Promise.all([
         supabase.from('libraries').select('*').eq('admin_id', prof.user_id).limit(1),
-        supabase.from('listings').select('*').eq('user_id', prof.user_id).order('created_at', { ascending: false }).limit(6),
+        supabase.from('listings').select('*').eq('user_id', prof.user_id).order('created_at', { ascending: false }),
       ]);
       setLibrary(libs?.[0] || null);
       setListings(lst || []);
@@ -41,24 +42,21 @@ const UserProfile = () => {
     load();
   }, [username]);
 
+  const isOwner = user?.id === profile?.user_id;
+  const hideAddress = !!profile?.hide_address && !isOwner;
+  const hidePersonal = !!profile?.hide_personal_details && !isOwner;
+
   const sendMessage = async () => {
     if (!user || !profile) return toast.error('Sign in first');
     if (user.id === profile.user_id) return toast.info('This is you');
-    // Find any library to attach the message to (use library if owner, else any)
-    let libId = library?.id;
-    if (!libId) {
-      const { data: l } = await supabase.from('libraries').select('id').limit(1).maybeSingle();
-      libId = l?.id;
-    }
-    if (!libId) return toast.error('Cannot start chat');
-    await supabase.from('messages').insert({
+    const { error } = await supabase.from('messages').insert({
       sender_id: user.id,
       receiver_id: profile.user_id,
-      library_id: libId,
-      text: `Hi @${profile.username}!`,
+      library_id: library?.id || null,
+      text: `Hi @${profile.username || 'there'}!`,
     });
+    if (error) return toast.error('Could not start chat');
     toast.success('Message sent');
-    // Open the conversation directly with this user
     navigate(`/student/chat-hub?to=${profile.user_id}`);
   };
 
@@ -70,6 +68,10 @@ const UserProfile = () => {
       navigator.clipboard.writeText(url);
       toast.success('Link copied!');
     }
+  };
+
+  const scrollToListings = () => {
+    listingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   if (loading) {
@@ -88,6 +90,9 @@ const UserProfile = () => {
       </div>
     );
   }
+
+  const showAddressBlock = !hideAddress && (profile.city || (profile.area || profile.mohalla));
+  const showPersonalBlock = !hidePersonal && (profile.college_name || profile.course);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -110,7 +115,7 @@ const UserProfile = () => {
             <p className="text-sm text-accent font-medium">@{profile.username}</p>
             {library && <Badge variant="secondary" className="mt-2">🏛️ Library Owner</Badge>}
 
-            {user?.id !== profile.user_id && (
+            {!isOwner && (
               <div className="flex justify-center gap-2 mt-4">
                 <Button onClick={sendMessage} className="gap-1.5 rounded-full px-5 h-10 font-semibold">
                   <MessageCircle className="w-4 h-4" /> Message
@@ -130,21 +135,38 @@ const UserProfile = () => {
             )}
 
             <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-border">
-              <div><p className="text-lg font-bold text-foreground">{listings.length}</p><p className="text-[10px] text-muted-foreground">Listings</p></div>
+              <button onClick={scrollToListings} className="text-center hover:bg-muted/40 rounded-lg py-1 transition-colors">
+                <p className="text-lg font-bold text-foreground">{listings.length}</p>
+                <p className="text-[10px] text-muted-foreground">Listings</p>
+              </button>
               <div><p className="text-lg font-bold text-foreground">{profile.referral_count || 0}</p><p className="text-[10px] text-muted-foreground">Referrals</p></div>
               <div><p className="text-lg font-bold text-foreground">{library ? 1 : 0}</p><p className="text-[10px] text-muted-foreground">Libraries</p></div>
             </div>
           </CardContent>
         </Card>
 
-        {(profile.city || profile.college_name || profile.course) && (
+        {(showPersonalBlock || showAddressBlock) && (
           <Card className="border-0 shadow-sm mb-4">
             <CardContent className="p-4 space-y-2">
-              {profile.college_name && <div className="flex items-center gap-2 text-sm"><GraduationCap className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.college_name}</span></div>}
-              {profile.course && <div className="flex items-center gap-2 text-sm"><BookOpen className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.course}</span></div>}
-              {profile.city && <div className="flex items-center gap-2 text-sm"><MapPin className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{[profile.mohalla, profile.area, profile.city].filter(Boolean).join(', ')}{profile.pin_code ? ` · ${profile.pin_code}` : ''}</span></div>}
+              {showPersonalBlock && profile.college_name && <div className="flex items-center gap-2 text-sm"><GraduationCap className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.college_name}</span></div>}
+              {showPersonalBlock && profile.course && <div className="flex items-center gap-2 text-sm"><BookOpen className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.course}</span></div>}
+              {showAddressBlock && (
+                <div className="flex items-center gap-2 text-sm">
+                  <MapPin className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-foreground">
+                    {[profile.mohalla, profile.area, profile.city].filter(Boolean).join(', ')}
+                    {profile.pin_code ? ` · ${profile.pin_code}` : ''}
+                  </span>
+                </div>
+              )}
             </CardContent>
           </Card>
+        )}
+
+        {(hideAddress || hidePersonal) && !isOwner && (
+          <p className="text-[11px] text-muted-foreground italic text-center mb-3">
+            🔒 Some details are hidden by this user
+          </p>
         )}
 
         {library && (
@@ -160,19 +182,26 @@ const UserProfile = () => {
         )}
 
         {listings.length > 0 && (
-          <div>
-            <h3 className="text-sm font-semibold text-foreground mb-2">Recent Listings</h3>
+          <div ref={listingsRef}>
+            <h3 className="text-sm font-semibold text-foreground mb-2">All Listings ({listings.length})</h3>
             <div className="space-y-2">
               {listings.map(l => (
-                <Card key={l.id} className="border-0 shadow-sm">
-                  <CardContent className="p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground truncate">{l.title}</p>
-                        <p className="text-[10px] text-muted-foreground">{l.type}{l.city ? ` · ${l.city}` : ''}</p>
-                      </div>
-                      {l.price && <span className="text-sm font-semibold text-foreground">₹{l.price}</span>}
+                <Card key={l.id} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition" onClick={() => navigate(`/student/listings/${l.id}`)}>
+                  <CardContent className="p-3 flex items-center gap-3">
+                    {(l.image_url || (l.image_urls && l.image_urls[0])) ? (
+                      <img src={l.image_url || l.image_urls[0]} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
+                    ) : (
+                      <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center text-2xl shrink-0">🛍️</div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground truncate">{l.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{l.type}{l.city ? ` · ${l.city}` : ''}</p>
                     </div>
+                    {l.price !== null && l.price !== undefined && (
+                      Number(l.price) === 0
+                        ? <Badge className="bg-emerald-600 text-white border-0 text-[10px]">FREE</Badge>
+                        : <span className="text-sm font-semibold text-foreground">₹{l.price}</span>
+                    )}
                   </CardContent>
                 </Card>
               ))}
