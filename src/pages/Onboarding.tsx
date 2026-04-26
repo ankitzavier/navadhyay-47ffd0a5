@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car, Camera, Utensils, Users as UsersIcon } from 'lucide-react';
+import { BookOpen, MapPin, Armchair, Clock, IndianRupee, ImagePlus, ArrowRight, ArrowLeft, Loader2, Tag, GraduationCap, Building2, Home, School, Sparkles, Wind, Wifi, Car, Camera, Utensils, Users as UsersIcon, AtSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -70,8 +70,11 @@ const Onboarding = () => {
   });
   const [images, setImages] = useState<File[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [adminUsername, setAdminUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
 
-  // Pre-fill from existing profile so admin doesn't re-type their address/contact
+  // Pre-fill from existing profile so admin doesn't re-type their address/contact.
+  // Only pre-fills empty local fields so we never clobber what the user just typed.
   useEffect(() => {
     if (!profile) return;
     setForm((f) => ({
@@ -82,7 +85,29 @@ const Onboarding = () => {
       area: f.area || (profile as any).area || '',
       mohalla: f.mohalla || (profile as any).mohalla || '',
     }));
+    if (!adminUsername && (profile as any)?.username) {
+      setAdminUsername(((profile as any).username || '').toLowerCase());
+    }
   }, [profile]);
+
+  // Live username availability
+  useEffect(() => {
+    const handle = adminUsername.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', handle)
+        .maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 300);
+    return () => clearTimeout(t);
+  }, [adminUsername, profile, user]);
 
   const updateForm = (key: string, value: any) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -221,14 +246,19 @@ const Onboarding = () => {
       }
 
       // Mark onboarding complete + sync key address fields back to profile
-      await supabase.from('profiles').update({
+      const cleanUsername = adminUsername.replace(/^@/, '').trim().toLowerCase() || null;
+      const profileUpdate: any = {
         onboarding_complete: true,
         display_name: form.owner_name || (profile as any)?.display_name || null,
         city: form.city || null,
         pin_code: form.pin_code || null,
         area: form.area || null,
         mohalla: form.mohalla || null,
-      } as any).eq('user_id', user.id);
+      };
+      if (cleanUsername && usernameStatus !== 'taken' && usernameStatus !== 'invalid') {
+        profileUpdate.username = cleanUsername;
+      }
+      await supabase.from('profiles').update(profileUpdate).eq('user_id', user.id);
       await refreshProfile();
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
@@ -311,6 +341,26 @@ const Onboarding = () => {
                 </div>
                 <div><Label>{typeLabel} Name *</Label><Input placeholder={`e.g., StudyZone ${typeLabel}`} value={form.name} onChange={(e) => updateForm('name', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Owner / Manager Name</Label><Input placeholder="Your name" value={form.owner_name} onChange={(e) => updateForm('owner_name', e.target.value)} className="h-11 mt-1" /></div>
+                <div>
+                  <Label>Your @username (personal handle)</Label>
+                  <div className="relative mt-1">
+                    <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="yourname"
+                      value={adminUsername}
+                      onChange={(e) => setAdminUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase())}
+                      className="h-11 pl-9"
+                      maxLength={20}
+                    />
+                  </div>
+                  <p className="text-[10px] mt-1">
+                    {usernameStatus === 'checking' && <span className="text-muted-foreground">Checking…</span>}
+                    {usernameStatus === 'available' && adminUsername && <span className="text-green-600">✓ Available — navadhyay.app/u/{adminUsername}</span>}
+                    {usernameStatus === 'taken' && <span className="text-destructive">✗ Already taken</span>}
+                    {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
+                    {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
+                  </p>
+                </div>
                 <div><Label>Contact Phone</Label><Input type="tel" placeholder="+91 98765 43210" value={form.contact_phone} onChange={(e) => updateForm('contact_phone', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>Short Tagline</Label><Input placeholder={`Brief tagline about your ${typeLabel.toLowerCase()}`} value={form.description} onChange={(e) => updateForm('description', e.target.value)} className="h-11 mt-1" /></div>
                 <div><Label>About — Full Description</Label><Textarea placeholder={`Tell students everything about your ${typeLabel.toLowerCase()}: history, vision, what's special...`} value={form.about} onChange={(e) => updateForm('about', e.target.value)} className="mt-1 min-h-[100px]" /></div>

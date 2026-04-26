@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLibrary } from '@/hooks/useLibrary';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -25,12 +26,14 @@ const STEPS = [
 
 const Settings = () => {
   const { data: library } = useLibrary();
+  const { user, profile, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [form, setForm] = useState({
     name: '', business_type: 'library',
     total_seats: 0, pricing_model: 'monthly',
@@ -38,25 +41,67 @@ const Settings = () => {
     opening_time: '06:00', closing_time: '22:00',
     description: '', google_maps_link: '',
     flat: '', area: '', city: '', pin_code: '',
+    admin_username: '',
+    admin_display_name: '',
   });
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Pre-fill from library + admin profile (only when our local field is still empty so we
+  // don't clobber edits the user has already typed).
   useEffect(() => {
     if (library) {
       const lib: any = library;
-      setForm({
-        name: lib.name || '', business_type: lib.business_type || 'library',
-        total_seats: lib.total_seats || 0, pricing_model: lib.pricing_model || 'monthly',
-        hourly_rate: Number(lib.hourly_rate) || 0, monthly_rate: Number(lib.monthly_rate) || 0,
-        opening_time: lib.opening_time || '06:00', closing_time: lib.closing_time || '22:00',
-        description: lib.description || '', google_maps_link: lib.google_maps_link || '',
-        flat: lib.address || '', area: lib.area || '', city: lib.city || '', pin_code: lib.pin_code || '',
-      });
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || lib.name || '',
+        business_type: prev.business_type !== 'library' ? prev.business_type : (lib.business_type || 'library'),
+        total_seats: prev.total_seats || lib.total_seats || 0,
+        pricing_model: prev.pricing_model !== 'monthly' ? prev.pricing_model : (lib.pricing_model || 'monthly'),
+        hourly_rate: prev.hourly_rate || Number(lib.hourly_rate) || 0,
+        monthly_rate: prev.monthly_rate || Number(lib.monthly_rate) || 0,
+        opening_time: prev.opening_time !== '06:00' ? prev.opening_time : (lib.opening_time || '06:00'),
+        closing_time: prev.closing_time !== '22:00' ? prev.closing_time : (lib.closing_time || '22:00'),
+        description: prev.description || lib.description || '',
+        google_maps_link: prev.google_maps_link || lib.google_maps_link || '',
+        flat: prev.flat || lib.address || '',
+        area: prev.area || lib.area || '',
+        city: prev.city || lib.city || '',
+        pin_code: prev.pin_code || lib.pin_code || '',
+      }));
       const libShifts = lib.shifts;
-      if (Array.isArray(libShifts) && libShifts.length > 0) setShifts(libShifts);
+      if (Array.isArray(libShifts) && libShifts.length > 0 && shifts.length === 0) setShifts(libShifts);
     }
   }, [library]);
+
+  useEffect(() => {
+    if (profile) {
+      setForm((prev) => ({
+        ...prev,
+        admin_username: prev.admin_username || (profile as any).username || '',
+        admin_display_name: prev.admin_display_name || profile.display_name || '',
+      }));
+    }
+  }, [profile]);
+
+  // Live username availability
+  useEffect(() => {
+    const handle = form.admin_username.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', handle)
+        .maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 300);
+    return () => clearTimeout(t);
+  }, [form.admin_username, profile, user]);
 
   const handleLogoUpload = async () => {
     if (!logoFile || !library) return;
@@ -102,6 +147,11 @@ const Settings = () => {
   const handleSave = async () => {
     if (!library) return;
     if (!validateStep(5)) return;
+    if (form.admin_username && (usernameStatus === 'taken' || usernameStatus === 'invalid' || usernameStatus === 'checking')) {
+      toast.error('Please pick a valid, available username');
+      setStep(1);
+      return;
+    }
     setLoading(true);
     const composedAddress = [form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ');
     const payload: any = {
@@ -115,6 +165,15 @@ const Settings = () => {
       shifts,
     };
     const { error } = await supabase.from('libraries').update(payload).eq('id', library.id);
+    // Save admin profile (username + display name) in the same flow
+    if (user) {
+      const cleanUsername = form.admin_username.replace(/^@/, '').trim().toLowerCase() || null;
+      await supabase.from('profiles').update({
+        username: cleanUsername,
+        display_name: form.admin_display_name || (profile as any)?.display_name || null,
+      } as any).eq('user_id', user.id);
+      await refreshProfile();
+    }
     setLoading(false);
     if (error) { toast.error(error.message); }
     else {
@@ -171,22 +230,74 @@ const Settings = () => {
                 <div>
                   <Label>Logo</Label>
                   <div className="flex items-center gap-3 mt-1">
-                    {currentLogoUrl ? (
-                      <img src={currentLogoUrl} alt="Logo" className="w-16 h-16 rounded-xl object-cover border border-border" />
-                    ) : (
-                      <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center"><ImagePlus className="w-6 h-6 text-muted-foreground" /></div>
-                    )}
-                    <div className="flex-1">
-                      <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                        className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground" />
-                      {logoFile && (
-                        <Button size="sm" className="mt-2 gap-1" onClick={handleLogoUpload} disabled={logoUploading}>
-                          {logoUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImagePlus className="w-3 h-3" />} Upload
+                    <label className="cursor-pointer relative shrink-0">
+                      {currentLogoUrl ? (
+                        <img src={currentLogoUrl} alt="Logo" className="w-20 h-20 rounded-2xl object-cover border-2 border-border" />
+                      ) : (
+                        <div className="w-20 h-20 rounded-2xl bg-muted flex flex-col items-center justify-center border-2 border-dashed border-border">
+                          <ImagePlus className="w-6 h-6 text-muted-foreground" />
+                          <span className="text-[9px] text-muted-foreground mt-0.5">Add</span>
+                        </div>
+                      )}
+                      {logoUploading && (
+                        <div className="absolute inset-0 rounded-2xl bg-background/70 flex items-center justify-center">
+                          <Loader2 className="w-5 h-5 animate-spin text-accent" />
+                        </div>
+                      )}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) { setLogoFile(f); setTimeout(() => handleLogoUpload(), 100); }
+                      }} />
+                    </label>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground">Tap photo to {currentLogoUrl ? 'change' : 'upload'}</p>
+                      <p className="text-[10px] text-muted-foreground">Square 512×512 looks best</p>
+                      {logoFile && !logoUploading && (
+                        <Button size="sm" className="mt-1.5 gap-1 h-7 text-xs" onClick={handleLogoUpload} disabled={logoUploading}>
+                          <ImagePlus className="w-3 h-3" /> Upload now
                         </Button>
                       )}
                     </div>
                   </div>
                 </div>
+
+                {/* Personal admin handle (shown like student profile) */}
+                <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-accent" />
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your personal handle</h3>
+                  </div>
+                  <div>
+                    <Label className="text-xs">Your name</Label>
+                    <Input
+                      value={form.admin_display_name}
+                      onChange={(e) => setForm({ ...form, admin_display_name: e.target.value })}
+                      placeholder="What should students call you?"
+                      className="mt-1 h-10"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Username (your @handle)</Label>
+                    <div className="relative mt-1">
+                      <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        value={form.admin_username}
+                        onChange={(e) => setForm({ ...form, admin_username: e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })}
+                        placeholder="yourname"
+                        className="pl-9 h-10"
+                        maxLength={20}
+                      />
+                    </div>
+                    <p className="text-[10px] mt-1">
+                      {usernameStatus === 'checking' && <span className="text-muted-foreground">Checking…</span>}
+                      {usernameStatus === 'available' && form.admin_username && <span className="text-green-600">✓ Available — navadhyay.app/u/{form.admin_username}</span>}
+                      {usernameStatus === 'taken' && <span className="text-destructive">✗ Already taken</span>}
+                      {usernameStatus === 'invalid' && <span className="text-destructive">3-20 chars, letters/numbers/underscore only</span>}
+                      {usernameStatus === 'idle' && <span className="text-muted-foreground">Public profile: navadhyay.app/u/yourname</span>}
+                    </p>
+                  </div>
+                </div>
+
                 <div>
                   <Label>Business Type</Label>
                   <Select value={form.business_type} onValueChange={(v) => setForm({ ...form, business_type: v })}>

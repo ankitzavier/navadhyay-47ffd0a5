@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { ArrowLeft, HelpCircle, Mail, MessageSquare } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 const FAQS = [
   { q: 'How do I join a library?', a: 'Open the library from Discover, tap "Register for Membership", fill in your details and pick a shift. The admin will approve your request.' },
@@ -22,6 +23,10 @@ const FAQS = [
 
 const HelpSupport = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { role } = useAuth();
+  const isAdminContext = role === 'admin' || location.pathname.startsWith('/admin');
+  const feedbackRoute = isAdminContext ? '/admin/feedback' : '/student/feedback';
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -61,7 +66,7 @@ const HelpSupport = () => {
         </Card>
 
         {/* Contact / Feedback */}
-        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/feedback')}>
+        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(feedbackRoute)}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
               <MessageSquare className="w-5 h-5 text-accent" />
@@ -89,7 +94,7 @@ const HelpSupport = () => {
 
         <p className="text-center text-xs text-muted-foreground mt-4">Made with ❤️ for students</p>
       </div>
-      <StudentBottomNav />
+      {!isAdminContext && <StudentBottomNav />}
     </div>
   );
 };
