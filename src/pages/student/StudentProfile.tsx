@@ -41,6 +41,8 @@ const StudentProfile = () => {
     pin_code: (profile as any)?.pin_code || '',
     mohalla: (profile as any)?.mohalla || '',
     area: (profile as any)?.area || '',
+    hide_address: !!(profile as any)?.hide_address,
+    hide_personal_details: !!(profile as any)?.hide_personal_details,
   });
 
   useEffect(() => {
@@ -58,6 +60,8 @@ const StudentProfile = () => {
       pin_code: (profile as any)?.pin_code || '',
       mohalla: (profile as any)?.mohalla || '',
       area: (profile as any)?.area || '',
+      hide_address: !!(profile as any)?.hide_address,
+      hide_personal_details: !!(profile as any)?.hide_personal_details,
     });
   }, [profile]);
 
@@ -169,6 +173,8 @@ const StudentProfile = () => {
       pin_code: editForm.pin_code || null,
       mohalla: editForm.mohalla || null,
       area: editForm.area || null,
+      hide_address: editForm.hide_address,
+      hide_personal_details: editForm.hide_personal_details,
     } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
@@ -511,6 +517,47 @@ const StudentProfile = () => {
             </CardContent>
           </Card>
         </motion.div>
+
+        {/* Privacy controls */}
+        <Card className="border-0 shadow-sm mb-2">
+          <CardContent className="p-4 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Shield className="w-4 h-4 text-accent" /> Privacy
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex-1 pr-3">
+                <p className="text-sm text-foreground">Hide my address</p>
+                <p className="text-[11px] text-muted-foreground">City, area & pin code won't show on your public profile</p>
+              </div>
+              <Switch
+                checked={editForm.hide_address}
+                onCheckedChange={async (v) => {
+                  setEditForm((f) => ({ ...f, hide_address: v }));
+                  if (!user) return;
+                  await supabase.from('profiles').update({ hide_address: v } as any).eq('user_id', user.id);
+                  await refreshProfile();
+                  toast.success(v ? 'Address hidden' : 'Address visible');
+                }}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex-1 pr-3">
+                <p className="text-sm text-foreground">Hide personal details</p>
+                <p className="text-[11px] text-muted-foreground">College & course won't show on your public profile</p>
+              </div>
+              <Switch
+                checked={editForm.hide_personal_details}
+                onCheckedChange={async (v) => {
+                  setEditForm((f) => ({ ...f, hide_personal_details: v }));
+                  if (!user) return;
+                  await supabase.from('profiles').update({ hide_personal_details: v } as any).eq('user_id', user.id);
+                  await refreshProfile();
+                  toast.success(v ? 'Details hidden' : 'Details visible');
+                }}
+              />
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Dark Mode */}
         <Card className="border-0 shadow-sm mb-2">
