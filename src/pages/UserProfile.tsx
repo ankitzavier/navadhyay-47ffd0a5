@@ -44,21 +44,14 @@ const UserProfile = () => {
   const sendMessage = async () => {
     if (!user || !profile) return toast.error('Sign in first');
     if (user.id === profile.user_id) return toast.info('This is you');
-    // Find any library to attach the message to (use library if owner, else any)
-    let libId = library?.id;
-    if (!libId) {
-      const { data: l } = await supabase.from('libraries').select('id').limit(1).maybeSingle();
-      libId = l?.id;
-    }
-    if (!libId) return toast.error('Cannot start chat');
-    await supabase.from('messages').insert({
+    const { error } = await supabase.from('messages').insert({
       sender_id: user.id,
       receiver_id: profile.user_id,
-      library_id: libId,
-      text: `Hi @${profile.username}!`,
+      library_id: library?.id || null,
+      text: `Hi @${profile.username || 'there'}!`,
     });
+    if (error) return toast.error('Could not start chat');
     toast.success('Message sent');
-    // Open the conversation directly with this user
     navigate(`/student/chat-hub?to=${profile.user_id}`);
   };
 
