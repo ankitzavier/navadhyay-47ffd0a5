@@ -103,6 +103,12 @@ const MasterAdmin = () => {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
         queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
+        // New admin / student signup → live update lists & stats
+        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+        queryClient.invalidateQueries({ queryKey: ['master-students'] });
+        queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [queryClient]);
