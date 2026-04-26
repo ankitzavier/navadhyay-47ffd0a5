@@ -8,16 +8,17 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles, Home, Hotel, School, ArrowLeft, ArrowRight, Check, Loader2,
+  Sparkles, Home, Hotel, School, BookOpen, ArrowLeft, ArrowRight, Check, Loader2,
   MapPin, Info, Upload, GraduationCap, Clock, Link2, Plus, Trash2,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
-export type WizardCategory = 'coaching' | 'hostel' | 'pg' | 'school';
+export type WizardCategory = 'library' | 'coaching' | 'hostel' | 'pg' | 'school';
 
 const CATEGORIES: { key: WizardCategory; label: string; icon: any; desc: string }[] = [
+  { key: 'library', label: 'Library', icon: BookOpen, desc: 'Study library / reading hall' },
   { key: 'coaching', label: 'Coaching', icon: Sparkles, desc: 'JEE / NEET / UPSC / SSC' },
   { key: 'hostel', label: 'Hostel', icon: Hotel, desc: 'Student hostel rooms' },
   { key: 'pg', label: 'PG', icon: Home, desc: 'Paying guest accommodation' },
