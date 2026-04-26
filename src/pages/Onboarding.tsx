@@ -73,7 +73,8 @@ const Onboarding = () => {
   const [adminUsername, setAdminUsername] = useState('');
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
 
-  // Pre-fill from existing profile so admin doesn't re-type their address/contact
+  // Pre-fill from existing profile so admin doesn't re-type their address/contact.
+  // Only pre-fills empty local fields so we never clobber what the user just typed.
   useEffect(() => {
     if (!profile) return;
     setForm((f) => ({
@@ -84,7 +85,29 @@ const Onboarding = () => {
       area: f.area || (profile as any).area || '',
       mohalla: f.mohalla || (profile as any).mohalla || '',
     }));
+    if (!adminUsername && (profile as any)?.username) {
+      setAdminUsername(((profile as any).username || '').toLowerCase());
+    }
   }, [profile]);
+
+  // Live username availability
+  useEffect(() => {
+    const handle = adminUsername.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', handle)
+        .maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 300);
+    return () => clearTimeout(t);
+  }, [adminUsername, profile, user]);
 
   const updateForm = (key: string, value: any) => setForm((prev) => ({ ...prev, [key]: value }));
 
