@@ -30,17 +30,20 @@ const StudentChatHub = () => {
   const queryPrefill = searchParams.get('prefill');
   const [activeTab, setActiveTab] = useState<Tab>(queryFromTo ? 'marketplace' : 'library');
   const [forcedPartner, setForcedPartner] = useState<string | null>(queryFromTo);
+  // Tracks whether any DM is currently open (either via URL or via tap-from-list)
+  const [dmOpen, setDmOpen] = useState<boolean>(!!queryFromTo);
 
   // Sync if URL changes (e.g., user re-navigates from another listing)
   useEffect(() => {
     if (queryFromTo) {
       setForcedPartner(queryFromTo);
       setActiveTab('marketplace');
+      setDmOpen(true);
     }
   }, [queryFromTo]);
 
-  // When forcedPartner is set, hide the hub header/tabs entirely so the chat fills the screen (WhatsApp-style)
-  const isFocusedDM = !!forcedPartner;
+  // When a DM is open we hide the tab strip entirely (WhatsApp-style, no double headers)
+  const isFocusedDM = dmOpen;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -81,8 +84,8 @@ const StudentChatHub = () => {
       )}
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
-        {activeTab === 'library' && <LibraryChatTab />}
-        {activeTab === 'marketplace' && <MarketplaceChatTab forcedPartner={forcedPartner} prefill={queryPrefill} onClearForced={() => setForcedPartner(null)} />}
+        {activeTab === 'library' && <LibraryChatTab onDmChange={setDmOpen} />}
+        {activeTab === 'marketplace' && <MarketplaceChatTab forcedPartner={forcedPartner} prefill={queryPrefill} onClearForced={() => { setForcedPartner(null); setDmOpen(false); }} onDmChange={setDmOpen} />}
         {activeTab === 'hub' && <MyHubTab />}
         {activeTab === 'community' && <CommunityTab />}
         {activeTab === 'requests' && <RequestsTab />}
@@ -92,7 +95,7 @@ const StudentChatHub = () => {
 };
 
 /* ====== LIBRARY CHAT TAB (admin-student only) ====== */
-const LibraryChatTab = () => {
+const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(null);
@@ -148,6 +151,8 @@ const LibraryChatTab = () => {
     return () => { supabase.removeChannel(channel); };
   }, [user, queryClient]);
 
+  useEffect(() => { onDmChange?.(!!selectedPartner); }, [selectedPartner, onDmChange]);
+
   if (selectedPartner) {
     const conv = conversations.find(c => c.partnerId === selectedPartner);
     return <DMChat partnerId={selectedPartner} libraryId={conv?.libraryId || ''} onBack={() => setSelectedPartner(null)} />;
@@ -169,7 +174,7 @@ const LibraryChatTab = () => {
 };
 
 /* ====== MARKETPLACE CHAT TAB ====== */
-const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced }: { forcedPartner: string | null; prefill: string | null; onClearForced: () => void }) => {
+const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange }: { forcedPartner: string | null; prefill: string | null; onClearForced: () => void; onDmChange?: (open: boolean) => void }) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(forcedPartner);
@@ -228,6 +233,8 @@ const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced }: { forcedP
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user, queryClient]);
+
+  useEffect(() => { onDmChange?.(!!selectedPartner); }, [selectedPartner, onDmChange]);
 
   if (selectedPartner) {
     const conv = conversations.find(c => c.partnerId === selectedPartner);

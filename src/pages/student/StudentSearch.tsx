@@ -60,7 +60,7 @@ const ListingPoster = ({ userId }: { userId: string }) => {
       const { data } = await supabase.from('profiles').select('username, display_name').eq('user_id', userId).maybeSingle();
       return data;
     },
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
     enabled: !!userId,
   });
   return <UsernameLabel username={data?.username} fallback={(data as any)?.display_name} className="mt-0.5" />;
@@ -607,6 +607,16 @@ const StudentSearch = () => {
                   </div>
                 )}
                 <div className="text-xs text-muted-foreground font-mono">Code: {selectedListing.access_code}</div>
+                <Button
+                  className="w-full gap-2 h-11 font-semibold"
+                  onClick={() => {
+                    const prefill = encodeURIComponent(`Hi! Is "${selectedListing.title}" still available?`);
+                    navigate(`/student/chat-hub?to=${selectedListing.user_id}&prefill=${prefill}`);
+                    setSelectedListing(null);
+                  }}
+                >
+                  <MessageCircle className="w-4 h-4" /> Chat with seller
+                </Button>
                 <Button variant="outline" className="w-full gap-2 text-green-600 border-green-200 hover:bg-green-50" onClick={() => {
                   const text = encodeURIComponent(`Check out "${selectedListing.title}" on Navadhyay!\n${selectedListing.description ? selectedListing.description + '\n' : ''}${selectedListing.price ? '💰 ₹' + selectedListing.price + '\n' : ''}${selectedListing.city ? '📍 ' + selectedListing.city + '\n' : ''}Code: ${selectedListing.access_code}`);
                   window.open(`https://wa.me/?text=${text}`, '_blank');

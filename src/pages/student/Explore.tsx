@@ -56,6 +56,7 @@ const ALIAS_TO_FILTER: Record<string, string> = {
 
 const CATEGORY_FILTERS = [
   { key: 'all', label: '🛍️ All' },
+  { key: 'people', label: '👥 People' },
   { key: 'library', label: '🏫 Library' },
   { key: 'hostel', label: '🏨 Hostel' },
   { key: 'pg', label: '🏠 PG' },
@@ -73,6 +74,7 @@ const MARKET_MODES = [
   { key: 'all', label: '🛍️ All', hint: 'Everything' },
   { key: 'student', label: '🎓 Student', hint: 'Peer posts' },
   { key: 'admin', label: '🏫 Business', hint: 'Verified businesses' },
+  { key: 'people', label: '👥 People', hint: 'Find users' },
 ] as const;
 
 const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
@@ -425,11 +427,17 @@ const Explore = () => {
           </div>
 
           {/* Marketplace mode picker */}
-          <div className="grid grid-cols-3 gap-1.5 mb-3 p-1 bg-muted rounded-2xl">
+          <div className="grid grid-cols-4 gap-1.5 mb-3 p-1 bg-muted rounded-2xl">
             {MARKET_MODES.map(m => (
               <button
                 key={m.key}
-                onClick={() => setMarketMode(m.key)}
+                onClick={() => {
+                  if (m.key === 'people') {
+                    navigate('/student/discover?type=people');
+                    return;
+                  }
+                  setMarketMode(m.key);
+                }}
                 className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all ${
                   marketMode === m.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -454,7 +462,10 @@ const Explore = () => {
             {CATEGORY_FILTERS.map(f => (
               <button
                 key={f.key}
-                onClick={() => setFilter(f.key)}
+                onClick={() => {
+                  if (f.key === 'people') { navigate('/student/discover?type=people'); return; }
+                  setFilter(f.key);
+                }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                   filter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                 }`}
