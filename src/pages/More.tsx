@@ -195,7 +195,7 @@ const More = () => {
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Legal</h2>
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-0 divide-y divide-border">
-            <Link to="/student/privacy" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
+            <Link to="/admin/privacy" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center"><Shield className="w-4 h-4 text-purple-600" /></div>
               <span className="text-sm font-medium text-foreground flex-1">Privacy Policy & Terms</span>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -215,10 +215,10 @@ const More = () => {
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </Link>
-            <Link to="/student/faq" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
+            <Link to="/admin/help" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Info className="w-4 h-4 text-accent" /></div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">FAQ</p>
+                <p className="text-sm font-medium text-foreground">FAQ & Help</p>
                 <p className="text-xs text-muted-foreground">Frequently asked questions</p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
