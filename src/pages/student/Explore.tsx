@@ -462,7 +462,10 @@ const Explore = () => {
             {CATEGORY_FILTERS.map(f => (
               <button
                 key={f.key}
-                onClick={() => setFilter(f.key)}
+                onClick={() => {
+                  if (f.key === 'people') { navigate('/student/discover?type=people'); return; }
+                  setFilter(f.key);
+                }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                   filter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                 }`}
