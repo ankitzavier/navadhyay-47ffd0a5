@@ -87,6 +87,8 @@ const MasterAdmin = () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
         queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
         queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+        queryClient.invalidateQueries({ queryKey: ['master-students'] });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => {
         queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
