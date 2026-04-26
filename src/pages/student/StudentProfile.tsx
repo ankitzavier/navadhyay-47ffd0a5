@@ -465,9 +465,9 @@ const StudentProfile = () => {
                 )}
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-semibold text-foreground truncate">{profile?.display_name || 'Student'}</h2>
-                  {(profile as any)?.username ? (
+                  {((profile as any)?.username || justSavedUsername) ? (
                     <button onClick={copyProfileLink} className="flex items-center gap-1 mt-0.5 text-xs text-accent font-medium hover:underline">
-                      <AtSign className="w-3 h-3" />{(profile as any).username}
+                      <AtSign className="w-3 h-3" />{(profile as any)?.username || justSavedUsername}
                       <Copy className="w-3 h-3 ml-1 opacity-60" />
                     </button>
                   ) : (
