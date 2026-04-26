@@ -488,12 +488,35 @@ const Onboarding = () => {
                 )}
 
                 <div>
-                  <Label>Photos (up to 3)</Label>
-                  <label className="flex flex-col items-center gap-2 mt-1 p-6 border-2 border-dashed rounded-lg cursor-pointer hover:border-accent transition-colors">
-                    <ImagePlus className="w-8 h-8 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">{images.length > 0 ? `${images.length} file(s) selected` : 'Click to upload'}</span>
-                    <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <Label>Photos (1–3 recommended)</Label>
+                    <span className="text-[10px] text-muted-foreground">{images.length}/3 · optional</span>
+                  </div>
+                  {images.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mt-2">
+                      {images.map((file, idx) => (
+                        <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted">
+                          <img src={URL.createObjectURL(file)} alt={`preview-${idx}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => removeImage(idx)}
+                            className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs font-bold flex items-center justify-center hover:bg-black"
+                            aria-label="Remove image"
+                          >×</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {images.length < 3 && (
+                    <label className="flex flex-col items-center gap-2 mt-2 p-5 border-2 border-dashed rounded-lg cursor-pointer hover:border-accent transition-colors">
+                      <ImagePlus className="w-7 h-7 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">
+                        {images.length === 0 ? 'Tap to add photos (max 5MB each)' : `Add ${3 - images.length} more`}
+                      </span>
+                      <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+                    </label>
+                  )}
+                  <p className="text-[10px] text-muted-foreground mt-1.5">You can skip — add photos later from settings.</p>
                 </div>
 
                 <div className="border-t border-border pt-4">
