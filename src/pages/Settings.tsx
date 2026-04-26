@@ -26,12 +26,14 @@ const STEPS = [
 
 const Settings = () => {
   const { data: library } = useLibrary();
+  const { user, profile, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [form, setForm] = useState({
     name: '', business_type: 'library',
     total_seats: 0, pricing_model: 'monthly',
@@ -39,25 +41,67 @@ const Settings = () => {
     opening_time: '06:00', closing_time: '22:00',
     description: '', google_maps_link: '',
     flat: '', area: '', city: '', pin_code: '',
+    admin_username: '',
+    admin_display_name: '',
   });
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Pre-fill from library + admin profile (only when our local field is still empty so we
+  // don't clobber edits the user has already typed).
   useEffect(() => {
     if (library) {
       const lib: any = library;
-      setForm({
-        name: lib.name || '', business_type: lib.business_type || 'library',
-        total_seats: lib.total_seats || 0, pricing_model: lib.pricing_model || 'monthly',
-        hourly_rate: Number(lib.hourly_rate) || 0, monthly_rate: Number(lib.monthly_rate) || 0,
-        opening_time: lib.opening_time || '06:00', closing_time: lib.closing_time || '22:00',
-        description: lib.description || '', google_maps_link: lib.google_maps_link || '',
-        flat: lib.address || '', area: lib.area || '', city: lib.city || '', pin_code: lib.pin_code || '',
-      });
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || lib.name || '',
+        business_type: prev.business_type !== 'library' ? prev.business_type : (lib.business_type || 'library'),
+        total_seats: prev.total_seats || lib.total_seats || 0,
+        pricing_model: prev.pricing_model !== 'monthly' ? prev.pricing_model : (lib.pricing_model || 'monthly'),
+        hourly_rate: prev.hourly_rate || Number(lib.hourly_rate) || 0,
+        monthly_rate: prev.monthly_rate || Number(lib.monthly_rate) || 0,
+        opening_time: prev.opening_time !== '06:00' ? prev.opening_time : (lib.opening_time || '06:00'),
+        closing_time: prev.closing_time !== '22:00' ? prev.closing_time : (lib.closing_time || '22:00'),
+        description: prev.description || lib.description || '',
+        google_maps_link: prev.google_maps_link || lib.google_maps_link || '',
+        flat: prev.flat || lib.address || '',
+        area: prev.area || lib.area || '',
+        city: prev.city || lib.city || '',
+        pin_code: prev.pin_code || lib.pin_code || '',
+      }));
       const libShifts = lib.shifts;
-      if (Array.isArray(libShifts) && libShifts.length > 0) setShifts(libShifts);
+      if (Array.isArray(libShifts) && libShifts.length > 0 && shifts.length === 0) setShifts(libShifts);
     }
   }, [library]);
+
+  useEffect(() => {
+    if (profile) {
+      setForm((prev) => ({
+        ...prev,
+        admin_username: prev.admin_username || (profile as any).username || '',
+        admin_display_name: prev.admin_display_name || profile.display_name || '',
+      }));
+    }
+  }, [profile]);
+
+  // Live username availability
+  useEffect(() => {
+    const handle = form.admin_username.replace(/^@/, '').trim().toLowerCase();
+    const current = ((profile as any)?.username || '').toLowerCase();
+    if (!handle) { setUsernameStatus('idle'); return; }
+    if (handle === current) { setUsernameStatus('available'); return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
+    setUsernameStatus('checking');
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('username', handle)
+        .maybeSingle();
+      setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
+    }, 300);
+    return () => clearTimeout(t);
+  }, [form.admin_username, profile, user]);
 
   const handleLogoUpload = async () => {
     if (!logoFile || !library) return;
