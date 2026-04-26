@@ -433,7 +433,7 @@ const Explore = () => {
                 key={m.key}
                 onClick={() => {
                   if (m.key === 'people') {
-                    navigate('/student/discover?type=people');
+                    navigate('/student/search?type=people');
                     return;
                   }
                   setMarketMode(m.key);
@@ -464,7 +464,7 @@ const Explore = () => {
               <button
                 key={f.key}
                 onClick={() => {
-                  if (f.key === 'people') { navigate('/student/discover?type=people'); return; }
+                  if (f.key === 'people') { navigate('/student/search?type=people'); return; }
                   setFilter(f.key);
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
