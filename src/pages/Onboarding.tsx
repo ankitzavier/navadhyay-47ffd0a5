@@ -70,6 +70,8 @@ const Onboarding = () => {
   });
   const [images, setImages] = useState<File[]>([]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [adminUsername, setAdminUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
 
   // Pre-fill from existing profile so admin doesn't re-type their address/contact
   useEffect(() => {
