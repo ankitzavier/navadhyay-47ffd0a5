@@ -348,6 +348,7 @@ export type Database = {
           description: string | null
           expense_date: string | null
           id: string
+          is_upcoming: boolean
           library_id: string
           title: string
         }
@@ -358,6 +359,7 @@ export type Database = {
           description?: string | null
           expense_date?: string | null
           id?: string
+          is_upcoming?: boolean
           library_id: string
           title: string
         }
@@ -368,6 +370,7 @@ export type Database = {
           description?: string | null
           expense_date?: string | null
           id?: string
+          is_upcoming?: boolean
           library_id?: string
           title?: string
         }
