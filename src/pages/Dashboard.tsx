@@ -122,7 +122,7 @@ const Dashboard = () => {
                 { icon: BarChart3, label: 'Analytics', color: 'text-purple-500', path: '/analytics' },
                 { icon: Bell, label: `Requests ${stats?.pendingRequests ? `(${stats.pendingRequests})` : ''}`, color: 'text-orange-500', path: '/membership-requests' },
                 { icon: Plus, label: 'Add Listing', color: 'text-emerald-500', path: '/admin/listings' },
-                { icon: MessageCircle, label: 'Browse', color: 'text-pink-500', path: '/student/search' },
+                { icon: Compass, label: 'Discover', color: 'text-pink-500', path: '/student/search' },
               ].map(({ icon: Icon, label, color, path }) => (
                 <Button key={label} variant="outline" className="h-20 md:h-24 flex-col gap-2 border-0 shadow-sm bg-card hover:shadow-md transition-shadow" onClick={() => navigate(path)}>
                   <Icon className={`w-5 h-5 ${color}`} />
