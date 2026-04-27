@@ -17,10 +17,18 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const isMorePage = location.pathname === '/more';
+  // Pages with their own back-arrow header — also drop the bottom nav so they feel like focused inner screens.
+  const INNER_PAGES = [
+    '/more', '/settings', '/admin/expenses', '/admin/listings', '/admin/chat', '/staff',
+    '/billing', '/admin/feedback', '/admin/help', '/admin/privacy', '/analytics',
+    '/attendance-history', '/membership-requests', '/seats', '/admin/master', '/admin/fee-list',
+    '/admin/manage-earn',
+  ];
+  const isInnerPage = INNER_PAGES.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
 
   if (isMobile) {
     return (
-      <div className="min-h-screen bg-background pb-20">
+      <div className={`min-h-screen bg-background ${isInnerPage ? '' : 'pb-20'}`}>
         {isMorePage && (
           <header className="sticky top-0 z-40 h-12 flex items-center px-2 bg-background/95 backdrop-blur-lg border-b border-border">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
@@ -29,7 +37,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
           </header>
         )}
         {children}
-        {!isMorePage && <BottomNav />}
+        {!isInnerPage && <BottomNav />}
       </div>
     );
   }

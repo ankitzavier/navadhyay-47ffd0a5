@@ -13,11 +13,13 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Search, Trash2, Eye, Copy, Loader2, MessageCircle, Plus } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Search, Trash2, Eye, Copy, Loader2, MessageCircle, Plus, Share2, BadgeCheck, CheckCircle2, MoreVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
 import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { FeedSkeletonList } from '@/components/ContentSkeleton';
+import { motion } from 'framer-motion';
 
 const CATEGORIES = [
   { value: 'notes_books', label: '📝 Books / Notes' },
@@ -94,6 +96,18 @@ const AdminListings = () => {
     toast.success('Listing deleted');
     queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
     if (selected?.id === id) setSelected(null);
+  };
+
+  const markSold = async (id: string) => {
+    const { error } = await supabase.from('listings').update({ sold_at: new Date().toISOString() } as any).eq('id', id);
+    if (error) return toast.error(error.message);
+    toast.success('Marked as sold ✅');
+    queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
+  };
+
+  const shareListing = (item: any) => {
+    const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   const copyCode = (code: string) => {
@@ -200,35 +214,63 @@ const AdminListings = () => {
               <div className="text-center py-16"><p className="text-muted-foreground">No listings found</p></div>
             ) : (
               <div className="space-y-3">
-                {filteredByCategory.map(l => (
-                  <Card key={l.id} className="border-0 shadow-sm">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                {filteredByCategory.map((l: any, i) => (
+                  <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                    <Card className={`border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow relative ${l.sold_at ? 'opacity-70' : ''}`} onClick={() => setSelected(l)}>
+                      {l.sold_at && (
+                        <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow flex items-center gap-1">
+                          <BadgeCheck className="w-3 h-3" /> SOLD
+                        </div>
+                      )}
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex-1 min-w-0 pr-2">
+                            <Badge variant="secondary" className="text-[10px] mb-1">{typeLabel(l.type)}</Badge>
                             <h3 className="font-semibold text-foreground truncate">{l.title}</h3>
-                            <Badge variant="secondary" className="text-[10px]">{typeLabel(l.type)}</Badge>
                           </div>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                            {l.access_code && (
-                              <span className="font-mono bg-muted px-1.5 py-0.5 rounded cursor-pointer hover:bg-accent/10" onClick={() => copyCode(l.access_code)}>
-                                Code: {l.access_code}
-                              </span>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                              <button className="p-1.5 rounded-lg hover:bg-muted">
+                                <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                              {!l.sold_at && (
+                                <DropdownMenuItem onClick={() => markSold(l.id)}>
+                                  <CheckCircle2 className="w-4 h-4 mr-2 text-green-600" /> Mark as Sold
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem onClick={() => setSelected(l)}>
+                                <Eye className="w-4 h-4 mr-2" /> View
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDelete(l.id)} className="text-destructive">
+                                <Trash2 className="w-4 h-4 mr-2" /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                        {l.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{l.description}</p>}
+                        <div className="flex items-center gap-2 text-[11px] text-muted-foreground mb-2 flex-wrap">
+                          {l.access_code && (
+                            <span className="font-mono bg-muted px-1.5 py-0.5 rounded cursor-pointer hover:bg-accent/10" onClick={(e) => { e.stopPropagation(); copyCode(l.access_code); }}>
+                              Code: {l.access_code}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                            {(l.price !== null && l.price !== undefined) && <span>{Number(l.price) === 0 ? 'Free 🎁' : `₹${l.price}`}</span>}
+                            {[l.area, l.city].filter(Boolean).length > 0 && (
+                              <span className="truncate">{[l.area, l.city].filter(Boolean).join(' · ')}</span>
                             )}
-                            {l.price && <span>₹{l.price}</span>}
-                            {l.city && <span>{l.city}</span>}
                           </div>
-                          {l.description && <p className="text-xs text-muted-foreground line-clamp-1">{l.description}</p>}
+                          <button onClick={(e) => { e.stopPropagation(); shareListing(l); }} className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-lg shrink-0">
+                            <Share2 className="w-3 h-3" /> Share
+                          </button>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSelected(l)}><Eye className="w-4 h-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(l.id)} disabled={deleting === l.id}>
-                            {deleting === l.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
                 ))}
               </div>
             )}

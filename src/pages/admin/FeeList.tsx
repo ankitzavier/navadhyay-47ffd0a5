@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,41 +6,42 @@ import { useLibrary } from '@/hooks/useLibrary';
 import AdminLayout from '@/components/AdminLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Loader2, CheckCircle, Clock, AlertCircle, Bell, User, Search, Save, X, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ArrowLeft, Loader2, CheckCircle, Clock, AlertCircle, Bell, User, Search, Save, X, Trash2, Receipt, Printer, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
 
 type StatusFilter = 'all' | 'paid' | 'pending' | 'overdue';
+
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 const FeeList = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: library } = useLibrary();
 
-  const months = useMemo(() => {
-    const arr: { value: string; label: string }[] = [];
-    const now = new Date();
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      arr.push({
-        value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-        label: d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
-      });
-    }
-    return arr;
+  const now = new Date();
+  const years = useMemo(() => {
+    const y = now.getFullYear();
+    return [y, y - 1, y - 2, y - 3, y - 4];
   }, []);
 
-  const [month, setMonth] = useState(months[0].value);
+  const [year, setYear] = useState<number>(now.getFullYear());
+  const [monthIdx, setMonthIdx] = useState<number>(now.getMonth()); // 0..11; -1 = All
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ amount: '', status: 'pending', description: '' });
   const [saving, setSaving] = useState(false);
+  const [receipt, setReceipt] = useState<any | null>(null);
+  const receiptRef = useRef<HTMLDivElement>(null);
+
+  const monthLabel = monthIdx < 0 ? `${year} (All months)` : `${MONTH_NAMES[monthIdx]} ${year}`;
 
   const { data: members } = useQuery({
     queryKey: ['fee-members', library?.id],
@@ -53,24 +54,22 @@ const FeeList = () => {
   });
 
   const { data: records, isLoading } = useQuery({
-    queryKey: ['fee-records', library?.id, month],
+    queryKey: ['fee-records', library?.id, year, monthIdx],
     queryFn: async () => {
       if (!library) return [];
-      const [year, m] = month.split('-').map(Number);
-      const start = new Date(year, m - 1, 1).toISOString();
-      const end = new Date(year, m, 1).toISOString();
+      const start = monthIdx < 0 ? new Date(year, 0, 1) : new Date(year, monthIdx, 1);
+      const end = monthIdx < 0 ? new Date(year + 1, 0, 1) : new Date(year, monthIdx + 1, 1);
       const { data } = await supabase.from('billing_records')
         .select('*')
         .eq('library_id', library.id)
-        .gte('created_at', start)
-        .lt('created_at', end)
+        .gte('created_at', start.toISOString())
+        .lt('created_at', end.toISOString())
         .order('created_at', { ascending: false });
       return data || [];
     },
     enabled: !!library,
   });
 
-  // Realtime
   useEffect(() => {
     if (!library) return;
     const channel = supabase.channel('fee-list-realtime')
@@ -82,7 +81,6 @@ const FeeList = () => {
     return () => { supabase.removeChannel(channel); };
   }, [library, queryClient]);
 
-  // Per-member summary for the selected month
   const memberRows = useMemo(() => {
     if (!members) return [];
     const byMember = new Map<string, any[]>();
@@ -98,7 +96,10 @@ const FeeList = () => {
       const overdue = recs.filter(r => r.status === 'overdue').reduce((s, r) => s + Number(r.amount), 0);
       const status: 'paid' | 'pending' | 'overdue' | 'none' =
         overdue > 0 ? 'overdue' : pending > 0 ? 'pending' : paid > 0 ? 'paid' : 'none';
-      return { ...m, recs, paid, pending, overdue, status };
+      // Months covered (for the year-view summary chips)
+      const paidMonths = Array.from(new Set(recs.filter(r => r.status === 'paid').map(r => new Date(r.created_at).getMonth()))).sort();
+      const pendingMonths = Array.from(new Set(recs.filter(r => r.status !== 'paid').map(r => new Date(r.created_at).getMonth()))).sort();
+      return { ...m, recs, paid, pending, overdue, status, paidMonths, pendingMonths };
     })
     .filter(r => statusFilter === 'all' || r.status === statusFilter)
     .filter(r => !search || r.name.toLowerCase().includes(search.toLowerCase()) || r.unique_code?.toLowerCase().includes(search.toLowerCase()));
@@ -107,11 +108,7 @@ const FeeList = () => {
   const selected = memberRows.find(r => r.id === selectedId);
 
   const startEdit = (record: any) => {
-    setEditForm({
-      amount: String(record.amount),
-      status: record.status,
-      description: record.description || '',
-    });
+    setEditForm({ amount: String(record.amount), status: record.status, description: record.description || '' });
     setEditing(true);
     (window as any).__editRecordId = record.id;
   };
@@ -145,12 +142,9 @@ const FeeList = () => {
     const amt = prompt(`Enter amount for ${status}:`);
     if (!amt) return;
     const { error } = await supabase.from('billing_records').insert({
-      library_id: library.id,
-      member_id: memberId,
-      amount: parseFloat(amt) || 0,
-      status,
-      billing_type: 'subscription',
-      description: `${months.find(m => m.value === month)?.label} fee`,
+      library_id: library.id, member_id: memberId,
+      amount: parseFloat(amt) || 0, status, billing_type: 'subscription',
+      description: `${monthLabel} fee`,
     });
     if (error) return toast.error(error.message);
     toast.success('Payment recorded');
@@ -161,9 +155,8 @@ const FeeList = () => {
     const { data: m } = await supabase.from('student_memberships').select('student_user_id').eq('library_id', library!.id).eq('unique_code', member.unique_code).maybeSingle();
     if (!m?.student_user_id) return toast.error('Student not linked to app');
     await supabase.from('notifications').insert({
-      user_id: m.student_user_id,
-      title: 'Fee Reminder',
-      message: `Please clear pending dues of ₹${member.pending} for ${months.find(x => x.value === month)?.label}.`,
+      user_id: m.student_user_id, title: 'Fee Reminder',
+      message: `Please clear pending dues of ₹${member.pending} for ${monthLabel}.`,
       type: 'billing',
     });
     toast.success('Reminder sent');
@@ -173,6 +166,40 @@ const FeeList = () => {
     paid: acc.paid + r.paid, pending: acc.pending + r.pending, overdue: acc.overdue + r.overdue,
   }), { paid: 0, pending: 0, overdue: 0 });
 
+  const counts = memberRows.reduce((acc, r) => ({
+    paid: acc.paid + (r.status === 'paid' ? 1 : 0),
+    pending: acc.pending + (r.status === 'pending' ? 1 : 0),
+    overdue: acc.overdue + (r.status === 'overdue' ? 1 : 0),
+  }), { paid: 0, pending: 0, overdue: 0 });
+
+  const printReceipt = () => {
+    const node = receiptRef.current;
+    if (!node) return;
+    const w = window.open('', '_blank', 'width=400,height=600');
+    if (!w) return;
+    w.document.write(`<html><head><title>Receipt</title><style>body{font-family:system-ui,sans-serif;margin:0;padding:20px;background:#fff;color:#000}</style></head><body>${node.innerHTML}</body></html>`);
+    w.document.close();
+    setTimeout(() => { w.print(); w.close(); }, 250);
+  };
+
+  const shareReceipt = async () => {
+    if (!receipt) return;
+    const url = `https://navadhyay.lovable.app/r/${receipt.id}`;
+    const text = `Payment Receipt — ${library?.name}\nAmount: ₹${receipt.amount}\nStatus: ${receipt.status}\nVerify: ${url}`;
+    if ((navigator as any).share) {
+      try { await (navigator as any).share({ title: 'Payment Receipt', text }); } catch {}
+    } else {
+      navigator.clipboard.writeText(text);
+      toast.success('Receipt details copied');
+    }
+  };
+
+  const monthChip = (idx: number, kind: 'paid' | 'pending') => (
+    <span key={`${kind}-${idx}`} className={`text-[10px] px-1.5 py-0.5 rounded-md ${kind === 'paid' ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400'}`}>
+      {MONTH_NAMES[idx]}
+    </span>
+  );
+
   return (
     <AdminLayout title="Fee List">
       <div className="max-w-5xl mx-auto px-4 py-6">
@@ -181,42 +208,55 @@ const FeeList = () => {
           <h1 className="text-xl font-bold text-foreground flex-1">Fee List</h1>
         </div>
 
-        {/* Sticky toolbar: month + status filters */}
+        {/* Year + Month toolbar */}
         <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pb-3 -mx-4 px-4 mb-3 border-b border-border">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Select value={month} onValueChange={setMonth}>
-              <SelectTrigger className="sm:w-56 h-10"><SelectValue /></SelectTrigger>
+          <div className="flex gap-2 mb-2">
+            <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
+              <SelectTrigger className="h-10 w-24"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
               </SelectContent>
             </Select>
-            <div className="flex gap-2 flex-1 overflow-x-auto">
-              <Button size="sm" variant={statusFilter === 'all' ? 'default' : 'outline'} className="h-9 shrink-0" onClick={() => setStatusFilter('all')}>All</Button>
-              <Button size="sm" variant={statusFilter === 'paid' ? 'default' : 'outline'} className={`h-9 shrink-0 ${statusFilter === 'paid' ? '' : 'text-green-600 border-green-600/30'}`} onClick={() => setStatusFilter('paid')}>
-                <CheckCircle className="w-3.5 h-3.5 mr-1" /> Paid
-              </Button>
-              <Button size="sm" variant={statusFilter === 'pending' ? 'default' : 'outline'} className={`h-9 shrink-0 ${statusFilter === 'pending' ? '' : 'text-yellow-600 border-yellow-600/30'}`} onClick={() => setStatusFilter('pending')}>
-                <Clock className="w-3.5 h-3.5 mr-1" /> Pending
-              </Button>
-              <Button size="sm" variant={statusFilter === 'overdue' ? 'default' : 'outline'} className={`h-9 shrink-0 ${statusFilter === 'overdue' ? '' : 'text-destructive border-destructive/30'}`} onClick={() => setStatusFilter('overdue')}>
-                <AlertCircle className="w-3.5 h-3.5 mr-1" /> Dues
-              </Button>
-            </div>
+            <Select value={String(monthIdx)} onValueChange={(v) => setMonthIdx(Number(v))}>
+              <SelectTrigger className="h-10 flex-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="-1">All months ({year})</SelectItem>
+                {MONTH_NAMES.map((m, i) => <SelectItem key={m} value={String(i)}>{m} {year}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
-          <div className="relative mt-2">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search by name or code..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10 h-9" />
           </div>
         </div>
 
-        {/* Totals (selected month, after filter) */}
+        {/* Big status cards (tap to filter) */}
         <div className="grid grid-cols-3 gap-2 mb-4">
-          <Card className="border-0 shadow-sm"><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Paid</p><p className="text-base font-bold text-green-600">₹{totals.paid}</p></CardContent></Card>
-          <Card className="border-0 shadow-sm"><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Pending</p><p className="text-base font-bold text-yellow-600">₹{totals.pending}</p></CardContent></Card>
-          <Card className="border-0 shadow-sm"><CardContent className="p-3 text-center"><p className="text-xs text-muted-foreground">Dues</p><p className="text-base font-bold text-destructive">₹{totals.overdue}</p></CardContent></Card>
+          {([
+            { key: 'paid' as const, label: 'Paid', amt: totals.paid, count: counts.paid, color: 'text-green-600', bg: 'bg-green-500/10', icon: CheckCircle },
+            { key: 'pending' as const, label: 'Pending', amt: totals.pending, count: counts.pending, color: 'text-yellow-600', bg: 'bg-yellow-500/10', icon: Clock },
+            { key: 'overdue' as const, label: 'Dues', amt: totals.overdue, count: counts.overdue, color: 'text-destructive', bg: 'bg-destructive/10', icon: AlertCircle },
+          ]).map(({ key, label, amt, count, color, bg, icon: Icon }) => (
+            <button key={key} onClick={() => setStatusFilter(statusFilter === key ? 'all' : key)}
+              className={`text-left rounded-2xl p-3 border-2 transition-all ${statusFilter === key ? 'border-accent shadow-md' : 'border-transparent shadow-sm bg-card'}`}>
+              <div className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center mb-1.5`}>
+                <Icon className={`w-4 h-4 ${color}`} />
+              </div>
+              <p className={`text-base font-bold ${color}`}>₹{amt}</p>
+              <p className="text-[10px] text-muted-foreground">{label} · {count} {count === 1 ? 'student' : 'students'}</p>
+            </button>
+          ))}
         </div>
 
-        {/* Vertical rows: name left, amounts right */}
+        {statusFilter !== 'all' && (
+          <div className="flex justify-between items-center mb-2">
+            <p className="text-xs text-muted-foreground">Showing <span className="font-semibold text-foreground">{statusFilter}</span> only · <span className="text-foreground">{monthLabel}</span></p>
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setStatusFilter('all')}>Clear filter</Button>
+          </div>
+        )}
+
+        {/* Member rows with colored left strip */}
         {isLoading ? (
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-accent" /></div>
         ) : memberRows.length === 0 ? (
@@ -225,21 +265,25 @@ const FeeList = () => {
           <div className="space-y-2 mb-4">
             {memberRows.map((r, i) => {
               const isOpen = selectedId === r.id;
+              const stripColor = r.status === 'paid' ? 'bg-green-500' : r.status === 'pending' ? 'bg-yellow-500' : r.status === 'overdue' ? 'bg-destructive' : 'bg-muted';
               return (
                 <motion.div key={r.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-                  <Card className={`border ${isOpen ? 'border-accent shadow-md' : 'border-transparent shadow-sm'} cursor-pointer transition-all`}
+                  <Card className={`border ${isOpen ? 'border-accent shadow-md' : 'border-transparent shadow-sm'} cursor-pointer transition-all overflow-hidden`}
                     onClick={() => { setSelectedId(isOpen ? null : r.id); setEditing(false); }}>
-                    <CardContent className="p-3 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0"><User className="w-5 h-5 text-accent" /></div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{r.name}</p>
-                        <p className="text-[10px] text-muted-foreground font-mono truncate">{r.unique_code}{r.shift_name ? ` · ${r.shift_name}` : ''}</p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        {r.paid > 0 && <p className="text-sm font-bold text-green-600 leading-tight">₹{r.paid} <span className="text-[9px] font-normal">paid</span></p>}
-                        {r.pending > 0 && <p className="text-sm font-bold text-yellow-600 leading-tight">₹{r.pending} <span className="text-[9px] font-normal">pending</span></p>}
-                        {r.overdue > 0 && <p className="text-sm font-bold text-destructive leading-tight">₹{r.overdue} <span className="text-[9px] font-normal">dues</span></p>}
-                        {r.status === 'none' && <p className="text-[10px] text-muted-foreground">No record</p>}
+                    <CardContent className="p-0 flex items-stretch">
+                      <div className={`w-1 ${stripColor}`} />
+                      <div className="flex-1 p-3 flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0"><User className="w-5 h-5 text-accent" /></div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">{r.name}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono truncate">{r.unique_code}{r.shift_name ? ` · ${r.shift_name}` : ''}</p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          {r.paid > 0 && <p className="text-sm font-bold text-green-600 leading-tight">₹{r.paid} <span className="text-[9px] font-normal">paid</span></p>}
+                          {r.pending > 0 && <p className="text-sm font-bold text-yellow-600 leading-tight">₹{r.pending} <span className="text-[9px] font-normal">pending</span></p>}
+                          {r.overdue > 0 && <p className="text-sm font-bold text-destructive leading-tight">₹{r.overdue} <span className="text-[9px] font-normal">dues</span></p>}
+                          {r.status === 'none' && <p className="text-[10px] text-muted-foreground">No record</p>}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -249,7 +293,7 @@ const FeeList = () => {
           </div>
         )}
 
-        {/* Inline summary for selected student */}
+        {/* Inline summary */}
         {selected && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
             <Card className="border-2 border-accent/30 shadow-lg">
@@ -262,31 +306,54 @@ const FeeList = () => {
                   <Button variant="ghost" size="icon" onClick={() => setSelectedId(null)}><X className="w-4 h-4" /></Button>
                 </div>
 
-                <div className="flex gap-2 mb-4">
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => addPayment(selected.id, 'paid')}><CheckCircle className="w-4 h-4 mr-1" /> + Paid</Button>
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => addPayment(selected.id, 'pending')}><Clock className="w-4 h-4 mr-1" /> + Dues</Button>
+                {/* Year-view: monthly clear/unclear chips */}
+                {monthIdx < 0 && (selected.paidMonths.length > 0 || selected.pendingMonths.length > 0) && (
+                  <div className="mb-3 space-y-1.5">
+                    {selected.paidMonths.length > 0 && (
+                      <div className="flex flex-wrap gap-1 items-center">
+                        <span className="text-[10px] font-semibold text-green-700 dark:text-green-400 uppercase tracking-wider mr-1">Paid:</span>
+                        {selected.paidMonths.map((m: number) => monthChip(m, 'paid'))}
+                      </div>
+                    )}
+                    {selected.pendingMonths.length > 0 && (
+                      <div className="flex flex-wrap gap-1 items-center">
+                        <span className="text-[10px] font-semibold text-yellow-700 dark:text-yellow-400 uppercase tracking-wider mr-1">Pending:</span>
+                        {selected.pendingMonths.map((m: number) => monthChip(m, 'pending'))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex gap-2 mb-4 flex-wrap">
+                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px]" onClick={() => addPayment(selected.id, 'paid')}><CheckCircle className="w-4 h-4 mr-1" /> + Paid</Button>
+                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px]" onClick={() => addPayment(selected.id, 'pending')}><Clock className="w-4 h-4 mr-1" /> + Dues</Button>
                   {selected.pending > 0 && (
                     <Button size="sm" variant="outline" onClick={() => sendReminder(selected)}><Bell className="w-4 h-4" /></Button>
                   )}
                 </div>
 
-                <h3 className="text-xs font-semibold text-muted-foreground mb-2">RECORDS THIS MONTH</h3>
+                <h3 className="text-xs font-semibold text-muted-foreground mb-2">RECORDS · {monthLabel}</h3>
                 {selected.recs.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-4">No records for this month</p>
+                  <p className="text-xs text-muted-foreground text-center py-4">No records for this period</p>
                 ) : (
                   <div className="space-y-2">
                     {selected.recs.map((rec: any) => {
                       const isPaid = rec.status === 'paid';
                       const isPending = rec.status === 'pending';
                       return (
-                        <div key={rec.id} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                        <div key={rec.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted/50">
                           <div className="min-w-0 flex-1">
                             <p className={`text-sm font-bold ${isPaid ? 'text-green-600' : isPending ? 'text-yellow-600' : 'text-destructive'}`}>₹{rec.amount}</p>
                             <p className="text-[10px] text-muted-foreground truncate">{rec.description || rec.billing_type}</p>
                             <p className={`text-[10px] ${isPaid ? 'text-green-600' : 'text-destructive'}`}>
-                              {new Date(rec.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                              {new Date(rec.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </p>
                           </div>
+                          {isPaid && (
+                            <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-accent" onClick={() => setReceipt({ ...rec, member: selected })}>
+                              <Receipt className="w-3.5 h-3.5" /> Receipt
+                            </Button>
+                          )}
                           <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => startEdit(rec)}>Edit</Button>
                           <Button size="sm" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteRecord(rec.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                         </div>
@@ -322,6 +389,46 @@ const FeeList = () => {
             </Card>
           </motion.div>
         )}
+
+        {/* Receipt Dialog */}
+        <Dialog open={!!receipt} onOpenChange={(o) => !o && setReceipt(null)}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader><DialogTitle>Payment Receipt</DialogTitle></DialogHeader>
+            {receipt && (
+              <>
+                <div ref={receiptRef} className="rounded-2xl border-2 border-dashed border-border p-5 bg-card text-center">
+                  <div className="flex items-center justify-center gap-2 mb-2">
+                    {(library as any)?.logo_url && <img src={(library as any).logo_url} alt="" className="w-10 h-10 rounded-lg object-cover" />}
+                    <h3 className="text-lg font-bold text-foreground">{library?.name || 'Library'}</h3>
+                  </div>
+                  {(library as any)?.address && <p className="text-[10px] text-muted-foreground mb-3">{(library as any).address}</p>}
+                  <div className="border-t border-dashed border-border my-3"></div>
+                  <p className="text-xs uppercase tracking-wider text-muted-foreground">Receipt</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">#{String(receipt.id).slice(0, 8).toUpperCase()}</p>
+
+                  <div className="text-left text-sm space-y-1.5 mt-4 mb-4">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Member</span><span className="font-medium text-foreground">{receipt.member?.name}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Code</span><span className="font-mono text-xs text-foreground">{receipt.member?.unique_code}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">For</span><span className="text-foreground">{receipt.description || monthLabel}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="text-foreground">{new Date(receipt.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span></div>
+                    <div className="flex justify-between pt-2 border-t border-border"><span className="font-semibold">Amount Paid</span><span className="font-bold text-green-600 text-lg">₹{receipt.amount}</span></div>
+                  </div>
+
+                  <div className="flex justify-center my-3">
+                    <div className="p-2 bg-white rounded-lg">
+                      <QRCodeSVG value={`https://navadhyay.lovable.app/r/${receipt.id}`} size={120} level="M" />
+                    </div>
+                  </div>
+                  <p className="text-[9px] text-muted-foreground">Scan to verify · navadhyay.lovable.app</p>
+                </div>
+                <div className="flex gap-2 mt-2">
+                  <Button variant="outline" className="flex-1 gap-2" onClick={printReceipt}><Printer className="w-4 h-4" /> Print</Button>
+                  <Button className="flex-1 gap-2" onClick={shareReceipt}><Share2 className="w-4 h-4" /> Share</Button>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
