@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
-  Send, User, MessageCircle, Megaphone, Loader2, Search, Inbox, Users,
+  Send, User, MessageCircle, Megaphone, Loader2, Search, Inbox, Users, ArrowLeft, Paperclip,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
