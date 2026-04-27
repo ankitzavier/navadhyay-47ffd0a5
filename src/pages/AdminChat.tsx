@@ -180,15 +180,16 @@ const LibraryChat = () => {
   const selectedConv = conversations?.find((c) => c.studentId === selectedStudent);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[calc(100vh-16rem)]">
-      <div className="md:col-span-1 overflow-y-auto space-y-2">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[calc(100vh-12rem)]">
+      {/* Conversation list — student-parity look */}
+      <div className={`${selectedStudent ? 'hidden md:flex' : 'flex'} md:col-span-1 flex-col overflow-y-auto`}>
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             value={userSearch}
             onChange={(e) => setUserSearch(e.target.value)}
             placeholder="Search @username or name..."
-            className="pl-10 h-10 rounded-xl"
+            className="pl-10 h-10 rounded-full bg-muted/50 border-0"
           />
         </div>
         {userSearch.length >= 2 && (
@@ -199,13 +200,13 @@ const LibraryChat = () => {
               <button
                 key={p.user_id}
                 onClick={() => { setSelectedStudent(p.user_id); setUserSearch(''); }}
-                className="w-full p-2 rounded-lg hover:bg-muted flex items-center gap-2 text-left"
+                className="w-full p-2 rounded-xl hover:bg-muted flex items-center gap-2 text-left"
               >
                 {p.avatar_url ? (
-                  <img src={p.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
+                  <img src={p.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-                    <User className="w-3.5 h-3.5 text-accent" />
+                  <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center">
+                    <User className="w-4 h-4 text-accent" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
@@ -216,91 +217,114 @@ const LibraryChat = () => {
             ))}
           </div>
         )}
-        <p className="text-xs text-muted-foreground mb-2">{conversations?.length || 0} conversations</p>
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider px-1 mb-1">{conversations?.length || 0} conversations</p>
         {!conversations || conversations.length === 0 ? (
           <div className="text-center py-12">
-            <MessageCircle className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+            <MessageCircle className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
             <p className="text-sm text-muted-foreground">No messages yet</p>
+            <p className="text-xs text-muted-foreground/70 mt-1">Search a user above to start chatting</p>
           </div>
-        ) : conversations.map((conv: any) => (
-          <Card
-            key={conv.studentId}
-            className={`border-0 shadow-sm transition-all cursor-pointer ${
-              selectedStudent === conv.studentId ? 'ring-2 ring-accent' : 'hover:shadow-md'
-            }`}
-            onClick={() => setSelectedStudent(conv.studentId)}
-          >
-            <CardContent className="p-3 flex items-center gap-3">
-              {conv.avatar ? (
-                <img src={conv.avatar} alt="" className="w-10 h-10 rounded-full object-cover" />
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
-                  <User className="w-4 h-4 text-accent" />
+        ) : (
+          <div className="space-y-1">
+            {conversations.map((conv: any) => (
+              <button
+                key={conv.studentId}
+                onClick={() => setSelectedStudent(conv.studentId)}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-colors ${
+                  selectedStudent === conv.studentId ? 'bg-accent/10' : 'hover:bg-muted/50'
+                }`}
+              >
+                {conv.avatar ? (
+                  <img src={conv.avatar} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                    <User className="w-5 h-5 text-accent" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-foreground truncate">{conv.name}</p>
+                    <span className="text-[10px] text-muted-foreground shrink-0">
+                      {conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}
+                    </span>
+                  </div>
+                  {conv.username && <p className="text-[10px] text-accent truncate">@{conv.username}</p>}
+                  <p className="text-xs text-muted-foreground truncate">{conv.lastMessage}</p>
                 </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{conv.name}</p>
-                {conv.username && <p className="text-[10px] text-accent truncate">@{conv.username}</p>}
-                <p className="text-xs text-muted-foreground truncate">{conv.lastMessage}</p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="md:col-span-2 flex flex-col bg-card rounded-2xl border border-border overflow-hidden">
+      {/* DM panel — WhatsApp-style */}
+      <div className={`${selectedStudent ? 'flex' : 'hidden md:flex'} md:col-span-2 flex-col bg-card rounded-2xl border border-border overflow-hidden`}>
         {!selectedStudent ? (
           <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <MessageCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+            <div className="text-center px-6">
+              <MessageCircle className="w-12 h-12 text-muted-foreground/40 mx-auto mb-3" />
               <p className="text-muted-foreground">Select a conversation or search a user above</p>
             </div>
           </div>
         ) : (
           <>
-            <div className="p-4 border-b border-border flex items-center gap-3">
+            {/* Sticky header */}
+            <div className="sticky top-0 z-10 px-3 py-2.5 border-b border-border flex items-center gap-2 bg-card/95 backdrop-blur">
+              <button onClick={() => setSelectedStudent(null)} className="md:hidden p-2 -ml-1 rounded-full hover:bg-muted">
+                <ArrowLeft className="w-5 h-5" />
+              </button>
               {selectedConv?.avatar ? (
-                <img src={selectedConv.avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
+                <img src={selectedConv.avatar} alt="" className="w-9 h-9 rounded-full object-cover" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center">
                   <User className="w-4 h-4 text-accent" />
                 </div>
               )}
-              <div className="text-left">
-                <p className="font-semibold text-foreground">{selectedConv?.name || 'User'}</p>
+              <div className="text-left min-w-0 flex-1">
+                <p className="font-semibold text-foreground text-sm truncate">{selectedConv?.name || 'User'}</p>
                 {(selectedConv as any)?.username && (
-                  <p className="text-[10px] text-accent">@{(selectedConv as any).username}</p>
+                  <p className="text-[10px] text-accent truncate">@{(selectedConv as any).username}</p>
                 )}
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {chatMessages?.map((msg: any) => (
-                <div key={msg.id} className={`flex ${msg.sender_id === user?.id ? 'justify-end' : 'justify-start'}`}>
-                  <div
-                    className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
-                      msg.sender_id === user?.id
-                        ? 'bg-accent text-accent-foreground rounded-br-md'
-                        : 'bg-muted text-foreground rounded-bl-md'
-                    }`}
-                  >
-                    <p>{msg.text}</p>
-                    <p className={`text-[10px] mt-1 ${msg.sender_id === user?.id ? 'text-accent-foreground/60' : 'text-muted-foreground'}`}>
-                      {msg.created_at ? new Date(msg.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}
-                    </p>
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2 bg-background/40">
+              {chatMessages?.map((msg: any) => {
+                const mine = msg.sender_id === user?.id;
+                return (
+                  <div key={msg.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                    <div
+                      className={`max-w-[78%] px-3.5 py-2 rounded-2xl text-sm shadow-sm ${
+                        mine
+                          ? 'bg-accent text-accent-foreground rounded-br-md'
+                          : 'bg-card border border-border text-foreground rounded-bl-md'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                      <p className={`text-[10px] mt-1 text-right ${mine ? 'text-accent-foreground/70' : 'text-muted-foreground'}`}>
+                        {msg.created_at ? new Date(msg.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               <div ref={messagesEndRef} />
             </div>
-            <div className="p-3 border-t border-border flex gap-2">
+
+            {/* Composer — pill style */}
+            <div className="p-3 border-t border-border flex items-center gap-2 bg-card">
+              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full text-muted-foreground" disabled>
+                <Paperclip className="w-4 h-4" />
+              </Button>
               <Input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Type a message..."
-                className="flex-1 h-11 rounded-xl"
+                placeholder="Message..."
+                className="flex-1 h-11 rounded-full bg-muted/50 border-0 px-4"
                 onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
               />
-              <Button size="icon" className="h-11 w-11 rounded-xl" onClick={sendMessage} disabled={sending || !message.trim()}>
+              <Button size="icon" className="h-11 w-11 rounded-full" onClick={sendMessage} disabled={sending || !message.trim()}>
                 <Send className="w-4 h-4" />
               </Button>
             </div>
