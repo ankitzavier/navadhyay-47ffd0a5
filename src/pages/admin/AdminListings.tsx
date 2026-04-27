@@ -98,6 +98,18 @@ const AdminListings = () => {
     if (selected?.id === id) setSelected(null);
   };
 
+  const markSold = async (id: string) => {
+    const { error } = await supabase.from('listings').update({ sold_at: new Date().toISOString() } as any).eq('id', id);
+    if (error) return toast.error(error.message);
+    toast.success('Marked as sold ✅');
+    queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
+  };
+
+  const shareListing = (item: any) => {
+    const text = encodeURIComponent(`Check out "${item.title}" on Navadhyay!\n${item.description ? item.description + '\n' : ''}${item.price ? '💰 ₹' + item.price + '\n' : ''}${item.city ? '📍 ' + item.city : ''}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+  };
+
   const copyCode = (code: string) => {
     navigator.clipboard.writeText(code);
     toast.success('Code copied!');
