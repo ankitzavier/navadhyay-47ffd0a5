@@ -9,6 +9,7 @@ import { burstConfetti } from '@/lib/confetti';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { queueSessionIncrement } from '@/lib/offlineStudy';
 
 const FOCUS_MIN = 25;
 const BREAK_MIN = 5;
@@ -226,13 +227,18 @@ const PlantTimer = () => {
       haptic([200, 100, 200, 100, 300]);
       toast.success('🌹 2-hour focus session complete! Achievement unlocked!', { duration: 5000 });
       setTimeout(() => setCelebrate(false), 4000);
-      // Persist to DB
+      // Persist to DB (or queue offline)
       if (user) {
-        supabase.from('profiles').update({ study_sessions: next } as any).eq('user_id', user.id)
-          .then(({ error }) => {
-            if (error) { console.error(error); setSynced(false); }
-            else setSynced(true);
-          });
+        if (!navigator.onLine) {
+          queueSessionIncrement();
+          setSynced(false);
+        } else {
+          supabase.from('profiles').update({ study_sessions: next } as any).eq('user_id', user.id)
+            .then(({ error }) => {
+              if (error) { console.error(error); queueSessionIncrement(); setSynced(false); }
+              else setSynced(true);
+            });
+        }
       }
     }
     if (state.phase !== 'done') finishedRef.current = false;

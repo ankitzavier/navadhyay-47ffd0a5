@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, BookOpen, Flame, TrendingUp, Clock, BarChart3, Target, Trophy, PartyPopper } from 'lucide-react';
+import { ArrowLeft, Plus, BookOpen, Flame, TrendingUp, Clock, BarChart3, Target, Trophy, PartyPopper, Timer, WifiOff, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,7 +17,7 @@ import { format, subDays, isToday, parseISO } from 'date-fns';
 // Full-page layout, no bottom nav
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { motion } from 'framer-motion';
-import PlantTimer from '@/components/student/PlantTimer';
+import { queueLog, getQueue, flushPending } from '@/lib/offlineStudy';
 
 const StudyTracker = () => {
   const { user, profile } = useAuth();
@@ -48,6 +48,36 @@ const StudyTracker = () => {
     enabled: !!user,
   });
 
+  const [pendingCount, setPendingCount] = useState<number>(() => getQueue().length);
+  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  // Online/offline + initial flush
+  useEffect(() => {
+    const onOnline = async () => {
+      setOnline(true);
+      if (!user) return;
+      const { logs } = await flushPending(user.id);
+      setPendingCount(getQueue().length);
+      if (logs > 0) {
+        queryClient.invalidateQueries({ queryKey: ['study-logs', user.id] });
+        toast.success(`${logs} offline log${logs > 1 ? 's' : ''} synced ☁︎`);
+      }
+    };
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    if (online && user) {
+      flushPending(user.id).then(({ logs }) => {
+        setPendingCount(getQueue().length);
+        if (logs > 0) queryClient.invalidateQueries({ queryKey: ['study-logs', user.id] });
+      });
+    }
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [user, queryClient, online]);
+
   const todayLog = useMemo(() => logs.find(l => l.date === format(new Date(), 'yyyy-MM-dd')), [logs]);
 
   const upsertMutation = useMutation({
@@ -55,17 +85,34 @@ const StudyTracker = () => {
       const h = parseFloat(hours);
       if (isNaN(h) || h < 0 || h > 24) throw new Error('Enter valid hours (0-24)');
       const today = format(new Date(), 'yyyy-MM-dd');
-      if (todayLog) {
-        const { error } = await supabase.from('study_logs').update({ hours: h, subject: subject || null, notes: notes || null }).eq('id', todayLog.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('study_logs').insert({ user_id: user!.id, date: today, hours: h, subject: subject || null, notes: notes || null });
-        if (error) throw error;
+      // If offline, queue and return offline marker
+      if (!navigator.onLine) {
+        queueLog({ date: today, hours: h, subject: subject || null, notes: notes || null });
+        return { offline: true };
+      }
+      try {
+        if (todayLog) {
+          const { error } = await supabase.from('study_logs').update({ hours: h, subject: subject || null, notes: notes || null }).eq('id', todayLog.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('study_logs').insert({ user_id: user!.id, date: today, hours: h, subject: subject || null, notes: notes || null });
+          if (error) throw error;
+        }
+        return { offline: false };
+      } catch (err) {
+        // Network failure → fall back to queue
+        queueLog({ date: today, hours: h, subject: subject || null, notes: notes || null });
+        return { offline: true };
       }
     },
-    onSuccess: () => {
+    onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['study-logs'] });
-      toast.success(todayLog ? 'Updated today\'s log!' : 'Study hours logged!');
+      if (res?.offline) {
+        toast.success('Saved offline ☁︎ — will sync when online');
+        setPendingCount(getQueue().length);
+      } else {
+        toast.success(todayLog ? "Updated today's log!" : 'Study hours logged!');
+      }
       setShowLogDialog(false);
       setHours(''); setSubject(''); setNotes('');
     },
@@ -87,23 +134,35 @@ const StudyTracker = () => {
     onError: (err: any) => toast.error(err.message),
   });
 
+  // Merge any locally queued (offline) logs so charts reflect them immediately.
+  const mergedLogs = useMemo(() => {
+    const queued = getQueue();
+    if (queued.length === 0) return logs;
+    const map = new Map<string, any>(logs.map(l => [l.date, l]));
+    for (const q of queued) {
+      const existing = map.get(q.date);
+      map.set(q.date, existing ? { ...existing, hours: q.hours, subject: q.subject, notes: q.notes } : { id: `local-${q.date}`, date: q.date, hours: q.hours, subject: q.subject, notes: q.notes });
+    }
+    return Array.from(map.values());
+  }, [logs, pendingCount]);
+
   const weeklyData = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) => {
       const d = subDays(new Date(), 6 - i);
       const dateStr = format(d, 'yyyy-MM-dd');
-      const log = logs.find(l => l.date === dateStr);
+      const log = mergedLogs.find(l => l.date === dateStr);
       return { day: format(d, 'EEE'), date: dateStr, hours: Number(log?.hours || 0), isToday: isToday(d) };
     });
-  }, [logs]);
+  }, [mergedLogs]);
 
   const monthlyData = useMemo(() => {
     return Array.from({ length: 30 }, (_, i) => {
       const d = subDays(new Date(), 29 - i);
       const dateStr = format(d, 'yyyy-MM-dd');
-      const log = logs.find(l => l.date === dateStr);
+      const log = mergedLogs.find(l => l.date === dateStr);
       return { day: format(d, 'd MMM'), hours: Number(log?.hours || 0) };
     });
-  }, [logs]);
+  }, [mergedLogs]);
 
   const stats = useMemo(() => {
     const weekHours = weeklyData.reduce((s, d) => s + d.hours, 0);
@@ -176,8 +235,32 @@ const StudyTracker = () => {
           </CardContent>
         </Card>
 
-        {/* 2-Hour Plant Timer */}
-        <PlantTimer />
+        {/* Focus Timer CTA — opens the standalone full-page experience */}
+        <Card
+          className="border-0 shadow-sm bg-gradient-to-r from-emerald-500/10 to-sky-500/10 cursor-pointer hover:shadow-md transition-shadow"
+          onClick={() => navigate('/student/study-timer')}
+        >
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
+              <Timer className="w-6 h-6 text-emerald-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Focus Timer 🌱</p>
+              <p className="text-[11px] text-muted-foreground">2-hour Pomodoro · grow your plant · works offline</p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+          </CardContent>
+        </Card>
+
+        {/* Offline status banner */}
+        {(!online || pendingCount > 0) && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs">
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span className="flex-1">
+              {!online ? 'Offline mode — your logs save locally' : `${pendingCount} log${pendingCount > 1 ? 's' : ''} waiting to sync`}
+            </span>
+          </div>
+        )}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

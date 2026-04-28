@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import AdminLayout from '@/components/AdminLayout';
 import CoachMark from '@/components/CoachMark';
-import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft, Camera } from 'lucide-react';
+import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft, Camera, ShieldCheck, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
@@ -24,7 +24,10 @@ const Scanner = () => {
   const mode = isEntryMode ? 'entry' : 'exit';
   const [scanResult, setScanResult] = useState<any>(null);
   const [manualCode, setManualCode] = useState('');
-  const [inputMode, setInputMode] = useState<'manual' | 'camera'>('manual');
+  const [inputMode, setInputMode] = useState<'manual' | 'camera' | 'verify'>('manual');
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verifyResult, setVerifyResult] = useState<any>(null);
+  const [verifying, setVerifying] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [showMasterQR, setShowMasterQR] = useState(false);
   const scannerRef = useRef<HTMLDivElement>(null);
@@ -109,17 +112,81 @@ const Scanner = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1"><ArrowLeft className="w-4 h-4" /> Back</Button>
         </div>
 
-        {/* Input Mode Toggle: Manual / Camera */}
-        <div className="flex gap-2 mb-4">
+        {/* Input Mode Toggle: Manual / Camera / Verify */}
+        <div className="grid grid-cols-3 gap-2 mb-4">
           <button onClick={() => setInputMode('manual')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${inputMode === 'manual' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-            <Keyboard className="w-4 h-4" /> Manual Code
+            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'manual' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <Keyboard className="w-4 h-4" /> Manual
           </button>
           <button onClick={() => setInputMode('camera')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium transition-all ${inputMode === 'camera' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-            <Camera className="w-4 h-4" /> Camera Scan
+            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'camera' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <Camera className="w-4 h-4" /> Camera
+          </button>
+          <button onClick={() => { setInputMode('verify'); setVerifyResult(null); }}
+            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'verify' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            <ShieldCheck className="w-4 h-4" /> Verify
           </button>
         </div>
+
+        {/* Verify Student Panel */}
+        {inputMode === 'verify' && (
+          <Card className="border-0 shadow-sm mb-4"><CardContent className="p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-accent" />
+              <p className="text-sm font-semibold text-foreground">Verify Student Identity</p>
+            </div>
+            <p className="text-[11px] text-muted-foreground">Read-only check — confirm if a student card is real.</p>
+            <div className="flex gap-2">
+              <Input value={verifyCode} onChange={(e) => setVerifyCode(e.target.value)} placeholder="Member code (e.g. ABCD-04-00001)" className="h-11 font-mono" />
+              <Button className="h-11 px-5" disabled={!verifyCode || verifying || !library} onClick={async () => {
+                if (!library) return;
+                setVerifying(true); setVerifyResult(null);
+                try {
+                  const { data: m } = await supabase.from('members').select('*').eq('unique_code', verifyCode.trim()).eq('library_id', library.id).maybeSingle();
+                  if (!m) { setVerifyResult({ ok: false, reason: 'No matching member found in this library' }); setVerifying(false); return; }
+                  const { data: s } = await supabase.from('students').select('*').eq('library_id', library.id).eq('mobile', m.phone).maybeSingle();
+                  const hasPhoto = !!s?.photo_url;
+                  const hasAadhaar = !!s?.aadhaar_url;
+                  const active = m.status === 'active';
+                  const fullyVerified = hasPhoto && hasAadhaar && active;
+                  setVerifyResult({ ok: true, member: m, student: s, hasPhoto, hasAadhaar, active, fullyVerified });
+                } catch (e: any) { setVerifyResult({ ok: false, reason: e.message }); }
+                setVerifying(false);
+              }}>{verifying ? '…' : 'Check'}</Button>
+            </div>
+            {verifyResult && (
+              <div className={`rounded-xl p-3 mt-2 ${verifyResult.ok ? (verifyResult.fullyVerified ? 'bg-green-500/5 border border-green-500/20' : 'bg-amber-500/5 border border-amber-500/20') : 'bg-destructive/5 border border-destructive/20'}`}>
+                {!verifyResult.ok ? (
+                  <div className="flex items-center gap-2 text-destructive text-sm"><XCircle className="w-4 h-4" /> {verifyResult.reason}</div>
+                ) : (
+                  <div className="flex gap-3">
+                    {verifyResult.student?.photo_url ? (
+                      <img src={verifyResult.student.photo_url} alt="" className="w-16 h-16 rounded-lg object-cover" />
+                    ) : (
+                      <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center text-[10px] text-muted-foreground">No photo</div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="font-semibold text-foreground truncate">{verifyResult.member.name}</p>
+                        {verifyResult.fullyVerified && <BadgeCheck className="w-4 h-4 text-green-600 shrink-0" />}
+                      </div>
+                      <p className="text-[10px] font-mono text-muted-foreground">#{verifyResult.member.unique_code}</p>
+                      {verifyResult.student?.father_name && <p className="text-[11px] text-muted-foreground">S/o {verifyResult.student.father_name}</p>}
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${verifyResult.active ? 'bg-green-500/10 text-green-700' : 'bg-muted text-muted-foreground'}`}>{verifyResult.active ? 'Active' : 'Inactive'}</span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${verifyResult.hasPhoto ? 'bg-green-500/10 text-green-700' : 'bg-muted text-muted-foreground'}`}>Photo {verifyResult.hasPhoto ? '✓' : '✗'}</span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${verifyResult.hasAadhaar ? 'bg-green-500/10 text-green-700' : 'bg-muted text-muted-foreground'}`}>Aadhaar {verifyResult.hasAadhaar ? '✓' : '✗'}</span>
+                      </div>
+                      <p className={`text-[11px] mt-1.5 font-medium ${verifyResult.fullyVerified ? 'text-green-700' : 'text-amber-700'}`}>
+                        {verifyResult.fullyVerified ? '✓ Verified real student' : '⚠ Unverified — missing documents'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent></Card>
+        )}
 
         {/* Entry/Exit Toggle */}
         <Card className="border-0 shadow-sm mb-4">

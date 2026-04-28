@@ -1270,6 +1270,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_member_code: { Args: { _library_id: string }; Returns: string }
       get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
       has_role: {
         Args: {

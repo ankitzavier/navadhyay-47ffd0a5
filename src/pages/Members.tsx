@@ -63,11 +63,23 @@ const Members = () => {
     mutationFn: async (data: typeof form) => {
       if (!library) throw new Error('No library');
       setUploading(true);
-      
-      const { data: newMember, error } = await supabase.from('members').insert({
+
+      // Generate structured member code: XXXX-MM-NNNNN
+      let structuredCode: string | null = null;
+      try {
+        const { data: codeRes } = await supabase.rpc('generate_member_code', { _library_id: library.id });
+        if (codeRes && typeof codeRes === 'string') structuredCode = codeRes;
+      } catch (e) {
+        // Fall back to random default if RPC fails
+      }
+
+      const insertPayload: any = {
         library_id: library.id, name: data.name, phone: data.phone,
         subscription_type: data.subscription_type,
-      }).select().single();
+      };
+      if (structuredCode) insertPayload.unique_code = structuredCode;
+
+      const { data: newMember, error } = await supabase.from('members').insert(insertPayload).select().single();
       if (error) throw error;
 
       setGeneratedCode(newMember.unique_code);
@@ -167,7 +179,7 @@ const Members = () => {
             <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add New {viewMode === 'library' ? 'Student' : 'Student'}</DialogTitle>
-                <DialogDescription>Fill in details. A unique ID will be auto-generated.</DialogDescription>
+                <DialogDescription>Fill in details. A unique ID like <span className="font-mono text-foreground">XXXX-MM-00001</span> will be auto-generated (4 letters of your library + month + sequence).</DialogDescription>
               </DialogHeader>
 
               {generatedCode ? (

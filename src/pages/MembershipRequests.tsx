@@ -83,16 +83,23 @@ const MembershipRequests = () => {
       };
       await supabase.from('student_memberships').update(updates).eq('id', selectedReq.id);
 
-      // Add as member
-      const { data: existingMember } = await supabase.from('members').select('id').eq('unique_code', selectedReq.unique_code).eq('library_id', library.id).maybeSingle();
+      // Add as member with structured code (XXXX-MM-NNNNN). Reuse if member already exists for this code.
+      const { data: existingMember } = await supabase.from('members').select('id, unique_code').eq('unique_code', selectedReq.unique_code).eq('library_id', library.id).maybeSingle();
       if (!existingMember) {
+        let structuredCode: string = selectedReq.unique_code;
+        try {
+          const { data: codeRes } = await supabase.rpc('generate_member_code', { _library_id: library.id });
+          if (codeRes && typeof codeRes === 'string') structuredCode = codeRes;
+        } catch {}
         await supabase.from('members').insert({
           library_id: library.id,
           name: addForm.name,
           phone: addForm.phone || 'N/A',
-          unique_code: selectedReq.unique_code,
+          unique_code: structuredCode,
           subscription_type: addForm.subscription_type,
         });
+        // Sync membership row to use the same structured code so attendance keeps working
+        await supabase.from('student_memberships').update({ unique_code: structuredCode } as any).eq('id', selectedReq.id);
       }
 
       // Also create student record with details
