@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, BookOpen, Flame, TrendingUp, Clock, BarChart3, Target, Trophy, PartyPopper } from 'lucide-react';
+import { ArrowLeft, Plus, BookOpen, Flame, TrendingUp, Clock, BarChart3, Target, Trophy, PartyPopper, Timer, WifiOff, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,7 +17,7 @@ import { format, subDays, isToday, parseISO } from 'date-fns';
 // Full-page layout, no bottom nav
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { motion } from 'framer-motion';
-import PlantTimer from '@/components/student/PlantTimer';
+import { queueLog, getQueue, flushPending } from '@/lib/offlineStudy';
 
 const StudyTracker = () => {
   const { user, profile } = useAuth();
