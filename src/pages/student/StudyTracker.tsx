@@ -134,23 +134,35 @@ const StudyTracker = () => {
     onError: (err: any) => toast.error(err.message),
   });
 
+  // Merge any locally queued (offline) logs so charts reflect them immediately.
+  const mergedLogs = useMemo(() => {
+    const queued = getQueue();
+    if (queued.length === 0) return logs;
+    const map = new Map<string, any>(logs.map(l => [l.date, l]));
+    for (const q of queued) {
+      const existing = map.get(q.date);
+      map.set(q.date, existing ? { ...existing, hours: q.hours, subject: q.subject, notes: q.notes } : { id: `local-${q.date}`, date: q.date, hours: q.hours, subject: q.subject, notes: q.notes });
+    }
+    return Array.from(map.values());
+  }, [logs, pendingCount]);
+
   const weeklyData = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) => {
       const d = subDays(new Date(), 6 - i);
       const dateStr = format(d, 'yyyy-MM-dd');
-      const log = logs.find(l => l.date === dateStr);
+      const log = mergedLogs.find(l => l.date === dateStr);
       return { day: format(d, 'EEE'), date: dateStr, hours: Number(log?.hours || 0), isToday: isToday(d) };
     });
-  }, [logs]);
+  }, [mergedLogs]);
 
   const monthlyData = useMemo(() => {
     return Array.from({ length: 30 }, (_, i) => {
       const d = subDays(new Date(), 29 - i);
       const dateStr = format(d, 'yyyy-MM-dd');
-      const log = logs.find(l => l.date === dateStr);
+      const log = mergedLogs.find(l => l.date === dateStr);
       return { day: format(d, 'd MMM'), hours: Number(log?.hours || 0) };
     });
-  }, [logs]);
+  }, [mergedLogs]);
 
   const stats = useMemo(() => {
     const weekHours = weeklyData.reduce((s, d) => s + d.hours, 0);
