@@ -223,8 +223,32 @@ const StudyTracker = () => {
           </CardContent>
         </Card>
 
-        {/* 2-Hour Plant Timer */}
-        <PlantTimer />
+        {/* Focus Timer CTA — opens the standalone full-page experience */}
+        <Card
+          className="border-0 shadow-sm bg-gradient-to-r from-emerald-500/10 to-sky-500/10 cursor-pointer hover:shadow-md transition-shadow"
+          onClick={() => navigate('/student/study-timer')}
+        >
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
+              <Timer className="w-6 h-6 text-emerald-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">Focus Timer 🌱</p>
+              <p className="text-[11px] text-muted-foreground">2-hour Pomodoro · grow your plant · works offline</p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+          </CardContent>
+        </Card>
+
+        {/* Offline status banner */}
+        {(!online || pendingCount > 0) && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs">
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span className="flex-1">
+              {!online ? 'Offline mode — your logs save locally' : `${pendingCount} log${pendingCount > 1 ? 's' : ''} waiting to sync`}
+            </span>
+          </div>
+        )}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
