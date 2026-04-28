@@ -48,6 +48,36 @@ const StudyTracker = () => {
     enabled: !!user,
   });
 
+  const [pendingCount, setPendingCount] = useState<number>(() => getQueue().length);
+  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  // Online/offline + initial flush
+  useEffect(() => {
+    const onOnline = async () => {
+      setOnline(true);
+      if (!user) return;
+      const { logs } = await flushPending(user.id);
+      setPendingCount(getQueue().length);
+      if (logs > 0) {
+        queryClient.invalidateQueries({ queryKey: ['study-logs', user.id] });
+        toast.success(`${logs} offline log${logs > 1 ? 's' : ''} synced ☁︎`);
+      }
+    };
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    if (online && user) {
+      flushPending(user.id).then(({ logs }) => {
+        setPendingCount(getQueue().length);
+        if (logs > 0) queryClient.invalidateQueries({ queryKey: ['study-logs', user.id] });
+      });
+    }
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [user, queryClient, online]);
+
   const todayLog = useMemo(() => logs.find(l => l.date === format(new Date(), 'yyyy-MM-dd')), [logs]);
 
   const upsertMutation = useMutation({
@@ -55,17 +85,34 @@ const StudyTracker = () => {
       const h = parseFloat(hours);
       if (isNaN(h) || h < 0 || h > 24) throw new Error('Enter valid hours (0-24)');
       const today = format(new Date(), 'yyyy-MM-dd');
-      if (todayLog) {
-        const { error } = await supabase.from('study_logs').update({ hours: h, subject: subject || null, notes: notes || null }).eq('id', todayLog.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('study_logs').insert({ user_id: user!.id, date: today, hours: h, subject: subject || null, notes: notes || null });
-        if (error) throw error;
+      // If offline, queue and return offline marker
+      if (!navigator.onLine) {
+        queueLog({ date: today, hours: h, subject: subject || null, notes: notes || null });
+        return { offline: true };
+      }
+      try {
+        if (todayLog) {
+          const { error } = await supabase.from('study_logs').update({ hours: h, subject: subject || null, notes: notes || null }).eq('id', todayLog.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('study_logs').insert({ user_id: user!.id, date: today, hours: h, subject: subject || null, notes: notes || null });
+          if (error) throw error;
+        }
+        return { offline: false };
+      } catch (err) {
+        // Network failure → fall back to queue
+        queueLog({ date: today, hours: h, subject: subject || null, notes: notes || null });
+        return { offline: true };
       }
     },
-    onSuccess: () => {
+    onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['study-logs'] });
-      toast.success(todayLog ? 'Updated today\'s log!' : 'Study hours logged!');
+      if (res?.offline) {
+        toast.success('Saved offline ☁︎ — will sync when online');
+        setPendingCount(getQueue().length);
+      } else {
+        toast.success(todayLog ? "Updated today's log!" : 'Study hours logged!');
+      }
       setShowLogDialog(false);
       setHours(''); setSubject(''); setNotes('');
     },
