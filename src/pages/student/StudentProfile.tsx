@@ -48,6 +48,10 @@ const StudentProfile = () => {
   });
 
   useEffect(() => {
+    // Don't overwrite the in-flight form while the user is editing —
+    // a stale profile snapshot would replace just-typed values and
+    // re-trigger the "set username" warning.
+    if (editMode) return;
     setEditForm({
       display_name: profile?.display_name || '',
       username: (profile as any)?.username || '',
@@ -65,7 +69,7 @@ const StudentProfile = () => {
       hide_address: !!(profile as any)?.hide_address,
       hide_personal_details: !!(profile as any)?.hide_personal_details,
     });
-  }, [profile]);
+  }, [profile, editMode]);
 
   const PRESET_GOALS = ['JEE', 'NEET', 'UPSC', 'SSC', 'Boards', 'Other'];
   const toggleGoal = (g: string) => {
