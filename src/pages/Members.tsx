@@ -179,7 +179,7 @@ const Members = () => {
             <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add New {viewMode === 'library' ? 'Student' : 'Student'}</DialogTitle>
-                <DialogDescription>Fill in details. A unique ID will be auto-generated.</DialogDescription>
+                <DialogDescription>Fill in details. A unique ID like <span className="font-mono text-foreground">XXXX-MM-00001</span> will be auto-generated (4 letters of your library + month + sequence).</DialogDescription>
               </DialogHeader>
 
               {generatedCode ? (
