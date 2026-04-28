@@ -56,6 +56,7 @@ const StudentNotes = React.lazy(() => import("./pages/student/StudentNotes"));
 const InviteFriends = React.lazy(() => import("./pages/student/InviteFriends"));
 const AboutNavadhyay = React.lazy(() => import("./pages/student/AboutNavadhyay"));
 const StudyTracker = React.lazy(() => import("./pages/student/StudyTracker"));
+const StudyTimer = React.lazy(() => import("./pages/student/StudyTimer"));
 const StudentChatHub = React.lazy(() => import("./pages/student/StudentChatHub"));
 const SendFeedback = React.lazy(() => import("./pages/admin/SendFeedback"));
 const FAQ = React.lazy(() => import("./pages/student/FAQ"));
@@ -257,6 +258,7 @@ const AppRoutes = () => {
       <Route path="/student/invite" element={<StudentRoute><InviteFriends /></StudentRoute>} />
       <Route path="/student/about" element={<StudentRoute><AboutNavadhyay /></StudentRoute>} />
       <Route path="/student/study-tracker" element={<StudentRoute><StudyTracker /></StudentRoute>} />
+      <Route path="/student/study-timer" element={<StudentRoute><StudyTimer /></StudentRoute>} />
       <Route path="/student/chat-hub" element={<StudentRoute><StudentChatHub /></StudentRoute>} />
       <Route path="/student/faq" element={<StudentRoute><FAQ /></StudentRoute>} />
       <Route path="/student/feedback" element={<StudentRoute><Feedback /></StudentRoute>} />
