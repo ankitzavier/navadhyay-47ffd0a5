@@ -178,6 +178,18 @@ const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
 
+// Permissive guard — any signed-in user (admin OR student) can access.
+// Used for cross-role discovery pages so teachers/admins can also browse
+// libraries, room rentals, and marketplace listings.
+const AuthedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { user, role, loading, profile } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!role) return <RoleSelection />;
+  if (profile?.is_blocked) return <Navigate to={role === 'admin' ? '/admin/pending' : '/student/home'} replace />;
+  return <SuspenseWrapper>{children}</SuspenseWrapper>;
+};
+
 const AdminOnboardingRoute = () => {
   const { user, role, loading: authLoading } = useAuth();
   const { data: library, isLoading: libLoading } = useLibrary();
