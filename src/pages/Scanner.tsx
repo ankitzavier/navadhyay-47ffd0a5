@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useLibrary } from '@/hooks/useLibrary';
@@ -13,6 +13,16 @@ import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, Arrow
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
+import {
+  cacheScannerMember,
+  cacheScannerMembers,
+  clearActiveScannerEntry,
+  getCachedScannerMember,
+  getPendingScannerEvents,
+  noteActiveScannerEntry,
+  queueOfflineScannerEvent,
+  syncOfflineScannerQueue,
+} from '@/lib/offlineScannerQueue';
 
 const Scanner = () => {
   const { data: library } = useLibrary();
@@ -32,8 +42,41 @@ const Scanner = () => {
   const [verifyNowTick, setVerifyNowTick] = useState(0);
   const [processing, setProcessing] = useState(false);
   const [showMasterQR, setShowMasterQR] = useState(false);
+  const [isOnline, setIsOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
+  const [scannerSyncing, setScannerSyncing] = useState(false);
+  const [lastScannerSyncAt, setLastScannerSyncAt] = useState<Date | null>(null);
   const scannerRef = useRef<HTMLDivElement>(null);
   const html5QrCodeRef = useRef<any>(null);
+
+  const refreshPendingCount = useCallback(() => {
+    setPendingOfflineCount(library ? getPendingScannerEvents(library.id).length : 0);
+  }, [library]);
+
+  const syncPendingScannerItems = useCallback(async () => {
+    if (!library || !navigator.onLine) return;
+    const pending = getPendingScannerEvents(library.id).length;
+    refreshPendingCount();
+    if (!pending) return;
+
+    setScannerSyncing(true);
+    try {
+      const result = await syncOfflineScannerQueue({
+        libraryId: library.id,
+        pricingModel: library.pricing_model,
+        hourlyRate: library.hourly_rate,
+      });
+      refreshPendingCount();
+      if (result.synced > 0) {
+        setLastScannerSyncAt(new Date());
+        toast.success(`${result.synced} offline scan${result.synced > 1 ? 's' : ''} synced`);
+        queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+        queryClient.invalidateQueries({ queryKey: ['seats'] });
+      }
+    } finally {
+      setScannerSyncing(false);
+    }
+  }, [library, queryClient, refreshPendingCount]);
 
   const runVerify = async () => {
     if (!library || !verifyCode.trim()) return;
@@ -76,18 +119,147 @@ const Scanner = () => {
     return `${hr}h ago`;
   };
 
+  const formatScannerSyncAgo = () => {
+    if (!lastScannerSyncAt) return null;
+    void verifyNowTick;
+    const sec = Math.max(0, Math.floor((Date.now() - lastScannerSyncAt.getTime()) / 1000));
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    return `${Math.floor(min / 60)}h ago`;
+  };
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    refreshPendingCount();
+  }, [refreshPendingCount]);
+
+  useEffect(() => {
+    if (!library || !isOnline) return;
+    supabase
+      .from('members')
+      .select('id, unique_code, name, phone, status')
+      .eq('library_id', library.id)
+      .limit(1000)
+      .then(({ data }) => {
+        if (!data?.length) return;
+        cacheScannerMembers(
+          data.map((member: any) => ({
+            libraryId: library.id,
+            memberId: member.id,
+            uniqueCode: member.unique_code,
+            name: member.name,
+            phone: member.phone,
+            status: member.status,
+          }))
+        );
+      });
+  }, [library, isOnline]);
+
+  useEffect(() => {
+    if (isOnline) {
+      syncPendingScannerItems();
+    }
+  }, [isOnline, syncPendingScannerItems]);
+
   const processCode = async (code: string) => {
     if (!library || processing) return;
     setProcessing(true);
     try {
-      const { data: member, error: memberErr } = await supabase.from('members').select('*').eq('unique_code', code).eq('library_id', library.id).maybeSingle();
-      if (memberErr || !member) { setScanResult({ success: false, message: 'Member not found' }); setProcessing(false); return; }
+      const normalizedCode = code.trim();
+      let member: any = null;
+
+      if (isOnline) {
+        const { data: onlineMember, error: memberErr } = await supabase
+          .from('members')
+          .select('*')
+          .eq('unique_code', normalizedCode)
+          .eq('library_id', library.id)
+          .maybeSingle();
+        if (memberErr) throw memberErr;
+        member = onlineMember;
+        if (member) {
+          cacheScannerMember({
+            libraryId: library.id,
+            memberId: member.id,
+            uniqueCode: member.unique_code,
+            name: member.name,
+            phone: member.phone,
+            status: member.status,
+          });
+        }
+      }
+
+      if (!member) {
+        const cachedMember = getCachedScannerMember(library.id, normalizedCode);
+        if (cachedMember) {
+          member = {
+            id: cachedMember.memberId,
+            unique_code: cachedMember.uniqueCode,
+            name: cachedMember.name,
+            phone: cachedMember.phone,
+            status: cachedMember.status,
+          };
+        }
+      }
+
+      if (!member) {
+        setScanResult({ success: false, message: isOnline ? 'Member not found' : 'Member not found in offline cache' });
+        setProcessing(false);
+        return;
+      }
+
+      if (!isOnline) {
+        const queued = queueOfflineScannerEvent({
+          action: mode,
+          libraryId: library.id,
+          memberId: member.id,
+          memberCode: member.unique_code,
+          memberName: member.name,
+        });
+
+        if (!queued.ok) {
+          setScanResult({
+            success: false,
+            message: queued.reason === 'already_active' ? `${member.name} already has an offline entry pending` : `${member.name} has no active offline session`,
+          });
+          setProcessing(false);
+          return;
+        }
+
+        refreshPendingCount();
+        if (mode === 'entry') setIsEntryMode(false);
+        const offlineDuration = queued.event.exitTime
+          ? Math.max(1, Math.round((new Date(queued.event.exitTime).getTime() - new Date(queued.event.entryTime).getTime()) / 60000))
+          : null;
+        setScanResult({
+          success: true,
+          message: `${member.name} ${mode === 'entry' ? 'saved offline for check-in' : 'saved offline for check-out'}`,
+          detail: mode === 'entry'
+            ? 'Will sync automatically when internet returns'
+            : `Will sync automatically • Duration ${Math.floor((offlineDuration || 0) / 60)}h ${(offlineDuration || 0) % 60}m`,
+        });
+        setProcessing(false);
+        return;
+      }
+
       if (mode === 'entry') {
         const { data: existing } = await supabase.from('attendance_logs').select('id').eq('member_id', member.id).is('exit_time', null).maybeSingle();
         if (existing) { setScanResult({ success: false, message: `${member.name} is already checked in` }); setProcessing(false); return; }
         const { data: seat } = await supabase.from('seats').select('*').eq('library_id', library.id).eq('is_occupied', false).limit(1).maybeSingle();
         await supabase.from('attendance_logs').insert({ member_id: member.id, library_id: library.id, seat_number: seat?.seat_number ?? null });
         if (seat) { await supabase.from('seats').update({ is_occupied: true, current_member_id: member.id }).eq('id', seat.id); }
+        noteActiveScannerEntry({ libraryId: library.id, memberId: member.id, memberCode: member.unique_code, memberName: member.name });
         setScanResult({ success: true, message: `${member.name} checked in`, detail: seat ? `Seat #${seat.seat_number}` : 'No seat assigned' });
         setIsEntryMode(false);
       } else {
@@ -96,6 +268,7 @@ const Scanner = () => {
         const now = new Date(); const entry = new Date(log.entry_time); const durationMinutes = Math.round((now.getTime() - entry.getTime()) / 60000);
         await supabase.from('attendance_logs').update({ exit_time: now.toISOString(), duration_minutes: durationMinutes }).eq('id', log.id);
         if (log.seat_number) { await supabase.from('seats').update({ is_occupied: false, current_member_id: null }).eq('library_id', library.id).eq('seat_number', log.seat_number); }
+        clearActiveScannerEntry(library.id, member.id);
         if (library.pricing_model !== 'monthly' && library.hourly_rate) {
           const hours = Math.ceil(durationMinutes / 60); const amount = hours * Number(library.hourly_rate);
           await supabase.from('billing_records').insert({ member_id: member.id, library_id: library.id, amount, billing_type: 'hourly', description: `${hours}h session` });
@@ -154,6 +327,42 @@ const Scanner = () => {
         <div className="hidden md:flex justify-between mb-4">
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1"><ArrowLeft className="w-4 h-4" /> Back</Button>
         </div>
+
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Scanner sync status</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {isOnline ? 'Online — scans sync instantly' : 'Offline — scans are being queued locally'}
+                </p>
+              </div>
+              <span className={`text-[10px] px-2.5 py-1 rounded-full ${isOnline ? 'bg-green-500/10 text-green-700' : 'bg-amber-500/10 text-amber-700'}`}>
+                {isOnline ? 'Online' : 'Offline'}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium text-foreground">{pendingOfflineCount} pending scan{pendingOfflineCount === 1 ? '' : 's'}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {scannerSyncing ? 'Syncing queued scans…' : lastScannerSyncAt ? `Last synced ${formatScannerSyncAgo()}` : 'No offline sync completed yet'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={syncPendingScannerItems}
+                disabled={!isOnline || scannerSyncing || pendingOfflineCount === 0}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${scannerSyncing ? 'animate-spin' : ''}`} />
+                Sync now
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Input Mode Toggle: Manual / Camera / Verify */}
         <div className="grid grid-cols-3 gap-2 mb-4">
