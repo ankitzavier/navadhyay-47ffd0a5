@@ -28,6 +28,8 @@ const Scanner = () => {
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyResult, setVerifyResult] = useState<any>(null);
   const [verifying, setVerifying] = useState(false);
+  const [verifyLastSyncedAt, setVerifyLastSyncedAt] = useState<Date | null>(null);
+  const [verifyNowTick, setVerifyNowTick] = useState(0);
   const [processing, setProcessing] = useState(false);
   const [showMasterQR, setShowMasterQR] = useState(false);
   const scannerRef = useRef<HTMLDivElement>(null);
