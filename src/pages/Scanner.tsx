@@ -328,6 +328,42 @@ const Scanner = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1"><ArrowLeft className="w-4 h-4" /> Back</Button>
         </div>
 
+        <Card className="border-0 shadow-sm mb-4">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-foreground">Scanner sync status</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {isOnline ? 'Online — scans sync instantly' : 'Offline — scans are being queued locally'}
+                </p>
+              </div>
+              <span className={`text-[10px] px-2.5 py-1 rounded-full ${isOnline ? 'bg-green-500/10 text-green-700' : 'bg-amber-500/10 text-amber-700'}`}>
+                {isOnline ? 'Online' : 'Offline'}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium text-foreground">{pendingOfflineCount} pending scan{pendingOfflineCount === 1 ? '' : 's'}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {scannerSyncing ? 'Syncing queued scans…' : lastScannerSyncAt ? `Last synced ${formatScannerSyncAgo()}` : 'No offline sync completed yet'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={syncPendingScannerItems}
+                disabled={!isOnline || scannerSyncing || pendingOfflineCount === 0}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${scannerSyncing ? 'animate-spin' : ''}`} />
+                Sync now
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Input Mode Toggle: Manual / Camera / Verify */}
         <div className="grid grid-cols-3 gap-2 mb-4">
           <button onClick={() => setInputMode('manual')}
