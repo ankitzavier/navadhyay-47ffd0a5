@@ -256,9 +256,9 @@ const AppRoutes = () => {
       <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
       <Route path="/student/scanner" element={<StudentRoute><StudentScanner /></StudentRoute>} />
       <Route path="/student/more" element={<StudentRoute><StudentMore /></StudentRoute>} />
-      <Route path="/student/library/:id" element={<StudentRoute><LibraryDetail /></StudentRoute>} />
-      <Route path="/student/listings" element={<StudentRoute><StudentListings /></StudentRoute>} />
-      <Route path="/student/listings/:id" element={<StudentRoute><ListingDetail /></StudentRoute>} />
+      <Route path="/student/library/:id" element={<AuthedRoute><LibraryDetail /></AuthedRoute>} />
+      <Route path="/student/listings" element={<AuthedRoute><StudentListings /></AuthedRoute>} />
+      <Route path="/student/listings/:id" element={<AuthedRoute><ListingDetail /></AuthedRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
       <Route path="/student/listings/under-review/:id" element={<StudentRoute><ListingUnderReview /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
