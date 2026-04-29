@@ -35,6 +35,47 @@ const Scanner = () => {
   const scannerRef = useRef<HTMLDivElement>(null);
   const html5QrCodeRef = useRef<any>(null);
 
+  const runVerify = async () => {
+    if (!library || !verifyCode.trim()) return;
+    setVerifying(true);
+    setVerifyResult(null);
+    try {
+      const { data: m } = await supabase.from('members').select('*').eq('unique_code', verifyCode.trim()).eq('library_id', library.id).maybeSingle();
+      if (!m) {
+        setVerifyResult({ ok: false, reason: 'No matching member found in this library' });
+      } else {
+        const { data: s } = await supabase.from('students').select('*').eq('library_id', library.id).eq('mobile', m.phone).maybeSingle();
+        const hasPhoto = !!s?.photo_url;
+        const hasAadhaar = !!s?.aadhaar_url;
+        const active = m.status === 'active';
+        const fullyVerified = hasPhoto && hasAadhaar && active;
+        setVerifyResult({ ok: true, member: m, student: s, hasPhoto, hasAadhaar, active, fullyVerified });
+      }
+      setVerifyLastSyncedAt(new Date());
+    } catch (e: any) {
+      setVerifyResult({ ok: false, reason: e.message || 'Verification failed' });
+    }
+    setVerifying(false);
+  };
+
+  // Live "synced N sec ago" ticker
+  useEffect(() => {
+    if (!verifyLastSyncedAt) return;
+    const t = setInterval(() => setVerifyNowTick((v) => v + 1), 1000);
+    return () => clearInterval(t);
+  }, [verifyLastSyncedAt]);
+
+  const formatSyncedAgo = () => {
+    if (!verifyLastSyncedAt) return null;
+    void verifyNowTick;
+    const sec = Math.max(0, Math.floor((Date.now() - verifyLastSyncedAt.getTime()) / 1000));
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    return `${hr}h ago`;
+  };
+
   const processCode = async (code: string) => {
     if (!library || processing) return;
     setProcessing(true);
