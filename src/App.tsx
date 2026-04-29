@@ -251,7 +251,7 @@ const AppRoutes = () => {
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
-      <Route path="/student/search" element={<StudentRoute><StudentSearch /></StudentRoute>} />
+      <Route path="/student/search" element={<AuthedRoute><StudentSearch /></AuthedRoute>} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
       <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
       <Route path="/student/scanner" element={<StudentRoute><StudentScanner /></StudentRoute>} />
