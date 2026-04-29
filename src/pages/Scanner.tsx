@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import AdminLayout from '@/components/AdminLayout';
 import CoachMark from '@/components/CoachMark';
-import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft, Camera, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { ScanLine, LogIn, LogOut, CheckCircle2, XCircle, Keyboard, QrCode, ArrowLeft, Camera, ShieldCheck, BadgeCheck, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
@@ -28,10 +28,53 @@ const Scanner = () => {
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyResult, setVerifyResult] = useState<any>(null);
   const [verifying, setVerifying] = useState(false);
+  const [verifyLastSyncedAt, setVerifyLastSyncedAt] = useState<Date | null>(null);
+  const [verifyNowTick, setVerifyNowTick] = useState(0);
   const [processing, setProcessing] = useState(false);
   const [showMasterQR, setShowMasterQR] = useState(false);
   const scannerRef = useRef<HTMLDivElement>(null);
   const html5QrCodeRef = useRef<any>(null);
+
+  const runVerify = async () => {
+    if (!library || !verifyCode.trim()) return;
+    setVerifying(true);
+    setVerifyResult(null);
+    try {
+      const { data: m } = await supabase.from('members').select('*').eq('unique_code', verifyCode.trim()).eq('library_id', library.id).maybeSingle();
+      if (!m) {
+        setVerifyResult({ ok: false, reason: 'No matching member found in this library' });
+      } else {
+        const { data: s } = await supabase.from('students').select('*').eq('library_id', library.id).eq('mobile', m.phone).maybeSingle();
+        const hasPhoto = !!s?.photo_url;
+        const hasAadhaar = !!s?.aadhaar_url;
+        const active = m.status === 'active';
+        const fullyVerified = hasPhoto && hasAadhaar && active;
+        setVerifyResult({ ok: true, member: m, student: s, hasPhoto, hasAadhaar, active, fullyVerified });
+      }
+      setVerifyLastSyncedAt(new Date());
+    } catch (e: any) {
+      setVerifyResult({ ok: false, reason: e.message || 'Verification failed' });
+    }
+    setVerifying(false);
+  };
+
+  // Live "synced N sec ago" ticker
+  useEffect(() => {
+    if (!verifyLastSyncedAt) return;
+    const t = setInterval(() => setVerifyNowTick((v) => v + 1), 1000);
+    return () => clearInterval(t);
+  }, [verifyLastSyncedAt]);
+
+  const formatSyncedAgo = () => {
+    if (!verifyLastSyncedAt) return null;
+    void verifyNowTick;
+    const sec = Math.max(0, Math.floor((Date.now() - verifyLastSyncedAt.getTime()) / 1000));
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    return `${hr}h ago`;
+  };
 
   const processCode = async (code: string) => {
     if (!library || processing) return;
@@ -137,23 +180,33 @@ const Scanner = () => {
             </div>
             <p className="text-[11px] text-muted-foreground">Read-only check — confirm if a student card is real.</p>
             <div className="flex gap-2">
-              <Input value={verifyCode} onChange={(e) => setVerifyCode(e.target.value)} placeholder="Member code (e.g. ABCD-04-00001)" className="h-11 font-mono" />
-              <Button className="h-11 px-5" disabled={!verifyCode || verifying || !library} onClick={async () => {
-                if (!library) return;
-                setVerifying(true); setVerifyResult(null);
-                try {
-                  const { data: m } = await supabase.from('members').select('*').eq('unique_code', verifyCode.trim()).eq('library_id', library.id).maybeSingle();
-                  if (!m) { setVerifyResult({ ok: false, reason: 'No matching member found in this library' }); setVerifying(false); return; }
-                  const { data: s } = await supabase.from('students').select('*').eq('library_id', library.id).eq('mobile', m.phone).maybeSingle();
-                  const hasPhoto = !!s?.photo_url;
-                  const hasAadhaar = !!s?.aadhaar_url;
-                  const active = m.status === 'active';
-                  const fullyVerified = hasPhoto && hasAadhaar && active;
-                  setVerifyResult({ ok: true, member: m, student: s, hasPhoto, hasAadhaar, active, fullyVerified });
-                } catch (e: any) { setVerifyResult({ ok: false, reason: e.message }); }
-                setVerifying(false);
-              }}>{verifying ? '…' : 'Check'}</Button>
+              <Input
+                value={verifyCode}
+                onChange={(e) => setVerifyCode(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && verifyCode && !verifying) runVerify(); }}
+                placeholder="Member code (e.g. ABCD-04-00001)"
+                className="h-11 font-mono"
+              />
+              <Button className="h-11 px-5" disabled={!verifyCode || verifying || !library} onClick={runVerify}>
+                {verifying ? '…' : 'Check'}
+              </Button>
             </div>
+            {(verifyLastSyncedAt || verifying) && (
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
+                <span>
+                  {verifying ? 'Syncing…' : `Last synced: ${formatSyncedAgo()}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={runVerify}
+                  disabled={verifying || !verifyCode || !library}
+                  className="inline-flex items-center gap-1 text-accent hover:text-accent/80 disabled:opacity-40 disabled:cursor-not-allowed font-medium"
+                >
+                  <RefreshCw className={`w-3 h-3 ${verifying ? 'animate-spin' : ''}`} />
+                  Retry verification
+                </button>
+              </div>
+            )}
             {verifyResult && (
               <div className={`rounded-xl p-3 mt-2 ${verifyResult.ok ? (verifyResult.fullyVerified ? 'bg-green-500/5 border border-green-500/20' : 'bg-amber-500/5 border border-amber-500/20') : 'bg-destructive/5 border border-destructive/20'}`}>
                 {!verifyResult.ok ? (

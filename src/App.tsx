@@ -178,6 +178,18 @@ const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
 
+// Permissive guard — any signed-in user (admin OR student) can access.
+// Used for cross-role discovery pages so teachers/admins can also browse
+// libraries, room rentals, and marketplace listings.
+const AuthedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { user, role, loading, profile } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!role) return <RoleSelection />;
+  if (profile?.is_blocked) return <Navigate to={role === 'admin' ? '/admin/pending' : '/student/home'} replace />;
+  return <SuspenseWrapper>{children}</SuspenseWrapper>;
+};
+
 const AdminOnboardingRoute = () => {
   const { user, role, loading: authLoading } = useAuth();
   const { data: library, isLoading: libLoading } = useLibrary();
@@ -239,14 +251,14 @@ const AppRoutes = () => {
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
-      <Route path="/student/search" element={<StudentRoute><StudentSearch /></StudentRoute>} />
+      <Route path="/student/search" element={<AuthedRoute><StudentSearch /></AuthedRoute>} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
       <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
       <Route path="/student/scanner" element={<StudentRoute><StudentScanner /></StudentRoute>} />
       <Route path="/student/more" element={<StudentRoute><StudentMore /></StudentRoute>} />
-      <Route path="/student/library/:id" element={<StudentRoute><LibraryDetail /></StudentRoute>} />
-      <Route path="/student/listings" element={<StudentRoute><StudentListings /></StudentRoute>} />
-      <Route path="/student/listings/:id" element={<StudentRoute><ListingDetail /></StudentRoute>} />
+      <Route path="/student/library/:id" element={<AuthedRoute><LibraryDetail /></AuthedRoute>} />
+      <Route path="/student/listings" element={<AuthedRoute><StudentListings /></AuthedRoute>} />
+      <Route path="/student/listings/:id" element={<AuthedRoute><ListingDetail /></AuthedRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
       <Route path="/student/listings/under-review/:id" element={<StudentRoute><ListingUnderReview /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />

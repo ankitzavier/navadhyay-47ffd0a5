@@ -48,34 +48,23 @@ export const flushPending = async (userId: string): Promise<{ logs: number; sess
   let pushedLogs = 0;
   let pushedSessions = 0;
 
-  // Flush logs
+  // Flush logs — single-query upsert keyed on (user_id, date) so duplicates can't happen
   const q = read();
   for (const log of q) {
     try {
-      // Upsert by (user_id, date)
-      const { data: existing } = await supabase
+      const { error } = await supabase
         .from('study_logs')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('date', log.date)
-        .maybeSingle();
-      if (existing) {
-        const { error } = await supabase.from('study_logs').update({
-          hours: log.hours,
-          subject: log.subject || null,
-          notes: log.notes || null,
-        }).eq('id', existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('study_logs').insert({
-          user_id: userId,
-          date: log.date,
-          hours: log.hours,
-          subject: log.subject || null,
-          notes: log.notes || null,
-        });
-        if (error) throw error;
-      }
+        .upsert(
+          {
+            user_id: userId,
+            date: log.date,
+            hours: log.hours,
+            subject: log.subject || null,
+            notes: log.notes || null,
+          },
+          { onConflict: 'user_id,date' }
+        );
+      if (error) throw error;
       removeFromQueue(log.date);
       pushedLogs++;
     } catch {
