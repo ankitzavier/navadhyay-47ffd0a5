@@ -246,6 +246,13 @@ const StaffManagement = () => {
                 </Select>
               </div>
               <div><Label>Phone</Label><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="Phone number" className="mt-1" type="tel" /></div>
+              <div>
+                <Label>Monthly Pay (₹)</Label>
+                <div className="relative mt-1">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                  <Input type="number" inputMode="decimal" value={form.monthly_pay} onChange={e => setForm({ ...form, monthly_pay: e.target.value })} placeholder="e.g. 8000" className="pl-7" />
+                </div>
+              </div>
               <div><Label>Address</Label><Textarea value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Full address" className="mt-1" rows={2} /></div>
               <Button className="w-full" onClick={addStaff} disabled={saving || !form.name.trim()}>
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Staff'}
