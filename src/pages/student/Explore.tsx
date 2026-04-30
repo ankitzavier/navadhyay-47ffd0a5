@@ -559,6 +559,15 @@ const Explore = () => {
     </>
   );
 
+  if (isAdmin) {
+    // Admins see Discover as a clean overlay — only the heading + back button, no student bottom nav.
+    return (
+      <div className="min-h-screen bg-background">
+        {inner}
+      </div>
+    );
+  }
+
   return (
     <StudentDesktopShell>
       <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
