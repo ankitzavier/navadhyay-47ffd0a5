@@ -21,8 +21,10 @@ const StaffManagement = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: '', role: 'staff', phone: '', address: '' });
+  const [form, setForm] = useState({ name: '', role: 'staff', phone: '', address: '', monthly_pay: '' });
   const [saving, setSaving] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [search, setSearch] = useState('');
 
   const { data: staff, isLoading } = useQuery({
     queryKey: ['staff', library?.id],
