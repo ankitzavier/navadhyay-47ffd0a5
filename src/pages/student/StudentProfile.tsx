@@ -79,6 +79,16 @@ const StudentProfile = () => {
     }));
   };
 
+  // Realtime: own profile updates from any device sync instantly
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`profile-self-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `user_id=eq.${user.id}` },
+        () => { refreshProfile(); queryClient.invalidateQueries({ queryKey: ['profile', user.id] }); })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user, refreshProfile, queryClient]);
+
   // Live username uniqueness check (exact match, debounced)
   useEffect(() => {
     const handle = editForm.username.replace(/^@/, '').trim().toLowerCase();

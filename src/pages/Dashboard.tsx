@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useLibrary } from '@/hooks/useLibrary';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,6 +15,7 @@ import NotificationBell from '@/components/NotificationBell';
 const Dashboard = () => {
   const { data: library, isLoading: libLoading } = useLibrary();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: stats } = useQuery({
     queryKey: ['dashboard-stats', library?.id],
@@ -42,6 +44,24 @@ const Dashboard = () => {
     enabled: !!library,
     refetchInterval: 30000,
   });
+
+  // Realtime: dashboard auto-updates when attendance/members/billing/memberships change
+  useEffect(() => {
+    if (!library) return;
+    const ch = supabase.channel(`dashboard-realtime-${library.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_logs', filter: `library_id=eq.${library.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['dashboard-stats', library.id] }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: `library_id=eq.${library.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['dashboard-stats', library.id] }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'billing_records', filter: `library_id=eq.${library.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['dashboard-stats', library.id] }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'student_memberships', filter: `library_id=eq.${library.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['dashboard-stats', library.id] }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'seats', filter: `library_id=eq.${library.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['dashboard-stats', library.id] }))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [library, queryClient]);
 
   if (libLoading) {
     return <AdminLayout title="Dashboard"><div className="max-w-6xl mx-auto px-4 py-6"><StatsSkeleton /></div></AdminLayout>;

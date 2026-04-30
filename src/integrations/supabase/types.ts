@@ -1026,6 +1026,7 @@ export type Database = {
           created_at: string | null
           id: string
           library_id: string
+          monthly_pay: number | null
           name: string
           phone: string | null
           role: string
@@ -1036,6 +1037,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           library_id: string
+          monthly_pay?: number | null
           name: string
           phone?: string | null
           role?: string
@@ -1046,6 +1048,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           library_id?: string
+          monthly_pay?: number | null
           name?: string
           phone?: string | null
           role?: string

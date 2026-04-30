@@ -40,6 +40,9 @@ const FeeList = () => {
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState<any | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+  const [payDialog, setPayDialog] = useState<{ memberId: string; status: 'paid' | 'pending'; memberName: string } | null>(null);
+  const [payForm, setPayForm] = useState({ amount: '', note: '', date: new Date().toISOString().slice(0, 10) });
+  const [savingPay, setSavingPay] = useState(false);
 
   const monthLabel = monthIdx < 0 ? `${year} (All months)` : `${MONTH_NAMES[monthIdx]} ${year}`;
 
@@ -137,17 +140,28 @@ const FeeList = () => {
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
   };
 
-  const addPayment = async (memberId: string, status: 'paid' | 'pending') => {
-    if (!library) return;
-    const amt = prompt(`Enter amount for ${status}:`);
-    if (!amt) return;
+  const openPayDialog = (memberId: string, status: 'paid' | 'pending', memberName: string) => {
+    setPayForm({ amount: '', note: '', date: new Date().toISOString().slice(0, 10) });
+    setPayDialog({ memberId, status, memberName });
+  };
+
+  const submitPayment = async () => {
+    if (!library || !payDialog) return;
+    const amount = parseFloat(payForm.amount);
+    if (!amount || amount <= 0) { toast.error('Enter a valid amount'); return; }
+    setSavingPay(true);
+    const created = new Date(payForm.date);
+    created.setHours(new Date().getHours(), new Date().getMinutes());
     const { error } = await supabase.from('billing_records').insert({
-      library_id: library.id, member_id: memberId,
-      amount: parseFloat(amt) || 0, status, billing_type: 'subscription',
-      description: `${monthLabel} fee`,
-    });
+      library_id: library.id, member_id: payDialog.memberId,
+      amount, status: payDialog.status, billing_type: 'subscription',
+      description: payForm.note || `${monthLabel} fee`,
+      created_at: created.toISOString(),
+    } as any);
+    setSavingPay(false);
     if (error) return toast.error(error.message);
-    toast.success('Payment recorded');
+    toast.success(payDialog.status === 'paid' ? '✓ Payment recorded' : 'Dues added');
+    setPayDialog(null);
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
   };
 
@@ -325,8 +339,8 @@ const FeeList = () => {
                 )}
 
                 <div className="flex gap-2 mb-4 flex-wrap">
-                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px]" onClick={() => addPayment(selected.id, 'paid')}><CheckCircle className="w-4 h-4 mr-1" /> + Paid</Button>
-                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px]" onClick={() => addPayment(selected.id, 'pending')}><Clock className="w-4 h-4 mr-1" /> + Dues</Button>
+                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px] border-green-500/40 text-green-700 hover:bg-green-500/10" onClick={() => openPayDialog(selected.id, 'paid', selected.name)}><CheckCircle className="w-4 h-4 mr-1" /> + Paid</Button>
+                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px] border-yellow-500/40 text-yellow-700 hover:bg-yellow-500/10" onClick={() => openPayDialog(selected.id, 'pending', selected.name)}><Clock className="w-4 h-4 mr-1" /> + Dues</Button>
                   {selected.pending > 0 && (
                     <Button size="sm" variant="outline" onClick={() => sendReminder(selected)}><Bell className="w-4 h-4" /></Button>
                   )}
@@ -426,6 +440,70 @@ const FeeList = () => {
                   <Button className="flex-1 gap-2" onClick={shareReceipt}><Share2 className="w-4 h-4" /> Share</Button>
                 </div>
               </>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Payment / Dues Dialog */}
+        <Dialog open={!!payDialog} onOpenChange={(o) => !o && setPayDialog(null)}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {payDialog?.status === 'paid' ? (
+                  <><CheckCircle className="w-5 h-5 text-green-600" /> Record Payment</>
+                ) : (
+                  <><Clock className="w-5 h-5 text-yellow-600" /> Add Dues</>
+                )}
+              </DialogTitle>
+            </DialogHeader>
+            {payDialog && (
+              <div className="space-y-4 mt-1">
+                <div className="rounded-xl bg-muted/40 px-3 py-2.5">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Student</p>
+                  <p className="text-sm font-semibold text-foreground">{payDialog.memberName}</p>
+                  <p className="text-[11px] text-muted-foreground">{monthLabel}</p>
+                </div>
+                <div>
+                  <Label className="text-xs">Amount (₹) *</Label>
+                  <div className="relative mt-1">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                    <Input
+                      type="number" inputMode="decimal" autoFocus
+                      value={payForm.amount}
+                      onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                      placeholder="e.g. 500"
+                      className="pl-7 h-11 text-base font-semibold"
+                      onKeyDown={(e) => { if (e.key === 'Enter' && payForm.amount) submitPayment(); }}
+                    />
+                  </div>
+                  <div className="flex gap-1.5 mt-2 flex-wrap">
+                    {[100, 200, 500, 1000, 1500].map(v => (
+                      <button key={v} type="button" onClick={() => setPayForm({ ...payForm, amount: String(v) })}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted text-muted-foreground hover:bg-accent/15 hover:text-accent transition">
+                        ₹{v}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Date</Label>
+                  <Input type="date" value={payForm.date} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} className="mt-1 h-10" />
+                </div>
+                <div>
+                  <Label className="text-xs">Note (optional)</Label>
+                  <Input value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} placeholder={`${monthLabel} fee`} className="mt-1 h-10" />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button variant="outline" className="flex-1" onClick={() => setPayDialog(null)} disabled={savingPay}>Cancel</Button>
+                  <Button
+                    className={`flex-1 ${payDialog.status === 'paid' ? 'bg-green-600 hover:bg-green-600/90 text-white' : 'bg-yellow-600 hover:bg-yellow-600/90 text-white'}`}
+                    onClick={submitPayment}
+                    disabled={savingPay || !payForm.amount}
+                  >
+                    {savingPay ? <Loader2 className="w-4 h-4 animate-spin" /> : payDialog.status === 'paid' ? 'Save Payment' : 'Save Dues'}
+                  </Button>
+                </div>
+              </div>
             )}
           </DialogContent>
         </Dialog>

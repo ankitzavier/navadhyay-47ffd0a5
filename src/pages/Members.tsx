@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -49,6 +49,26 @@ const Members = () => {
     },
     enabled: !!library,
   });
+
+  // Realtime: refresh members + memberships + attendance instantly
+  useEffect(() => {
+    if (!library) return;
+    const ch = supabase.channel(`members-realtime-${library.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: `library_id=eq.${library.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ['members', library.id] }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_logs', filter: `library_id=eq.${library.id}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['members', library.id] });
+          queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+        })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'student_memberships', filter: `library_id=eq.${library.id}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['members', library.id] });
+          queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+        })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [library, queryClient]);
 
   const uploadFile = async (file: File, folder: string) => {
     const ext = file.name.split('.').pop();

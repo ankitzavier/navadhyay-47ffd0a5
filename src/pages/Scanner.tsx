@@ -450,21 +450,23 @@ const Scanner = () => {
           </CardContent></Card>
         )}
 
-        {/* Entry/Exit Toggle */}
-        <Card className="border-0 shadow-sm mb-4">
+        {/* Entry/Exit Toggle — clear color cue (green/red strip), no extra labels */}
+        <Card className={`border-0 shadow-sm mb-4 overflow-hidden transition-colors ${isEntryMode ? 'ring-1 ring-green-500/30' : 'ring-1 ring-destructive/30'}`}>
+          <div className={`h-1.5 ${isEntryMode ? 'bg-green-500' : 'bg-destructive'}`} />
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                {isEntryMode ? <LogIn className="w-5 h-5 text-green-500" /> : <LogOut className="w-5 h-5 text-destructive" />}
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isEntryMode ? 'bg-green-500/10 text-green-600' : 'bg-destructive/10 text-destructive'}`}>
+                  {isEntryMode ? <LogIn className="w-5 h-5" /> : <LogOut className="w-5 h-5" />}
+                </div>
                 <div>
-                  <p className="font-medium text-foreground text-sm">{isEntryMode ? 'Entry Mode' : 'Exit Mode'}</p>
+                  <p className={`font-semibold text-sm ${isEntryMode ? 'text-green-700 dark:text-green-400' : 'text-destructive'}`}>
+                    {isEntryMode ? 'Entry Mode' : 'Exit Mode'}
+                  </p>
                   <p className="text-[10px] text-muted-foreground">{isEntryMode ? 'Scanning for check-in' : 'Scanning for check-out'}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Label className="text-xs text-muted-foreground">{isEntryMode ? 'Entry' : 'Exit'}</Label>
-                <Switch checked={!isEntryMode} onCheckedChange={(checked) => { setIsEntryMode(!checked); setScanResult(null); }} />
-              </div>
+              <Switch checked={!isEntryMode} onCheckedChange={(checked) => { setIsEntryMode(!checked); setScanResult(null); }} />
             </div>
           </CardContent>
         </Card>
@@ -497,7 +499,13 @@ const Scanner = () => {
             <div className="flex gap-2">
               <Input value={manualCode} onChange={(e) => setManualCode(e.target.value)} placeholder="e.g., a1b2c3d4" className="h-12 font-mono"
                 onKeyDown={(e) => { if (e.key === 'Enter' && manualCode) processCode(manualCode); }} />
-              <Button className="h-12 px-6" onClick={() => { if (manualCode) processCode(manualCode); }} disabled={processing || !manualCode}>Go</Button>
+              <Button
+                className={`h-12 px-6 text-white ${isEntryMode ? 'bg-green-600 hover:bg-green-600/90' : 'bg-destructive hover:bg-destructive/90'}`}
+                onClick={() => { if (manualCode) processCode(manualCode); }}
+                disabled={processing || !manualCode}
+              >
+                {isEntryMode ? 'Check In' : 'Check Out'}
+              </Button>
             </div>
           </CardContent></Card>
         )}

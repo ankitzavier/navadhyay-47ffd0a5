@@ -11,6 +11,7 @@ import UsernameLabel from '@/components/UsernameLabel';
 import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useAuth } from '@/contexts/AuthContext';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
@@ -101,6 +102,8 @@ const Explore = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
 
   const initialFilter = (() => {
     const q = searchParams.get('filter');
@@ -555,6 +558,15 @@ const Explore = () => {
       </div>
     </>
   );
+
+  if (isAdmin) {
+    // Admins see Discover as a clean overlay — only the heading + back button, no student bottom nav.
+    return (
+      <div className="min-h-screen bg-background">
+        {inner}
+      </div>
+    );
+  }
 
   return (
     <StudentDesktopShell>
