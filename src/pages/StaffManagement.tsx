@@ -119,34 +119,113 @@ const StaffManagement = () => {
             <p className="text-muted-foreground">No staff added yet</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {staff.map((s: any) => (
-              <Card key={s.id} className="border-0 shadow-sm">
-                <CardContent className="p-4 flex items-start justify-between">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-sm font-bold text-accent shrink-0">
-                      {s.name[0].toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground text-sm">{s.name}</p>
-                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                        <Badge className={`text-[10px] border-0 ${roleColors[s.role] || roleColors.staff}`}>{s.role}</Badge>
-                      </div>
-                      {s.phone && (
-                        <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-1"><Phone className="w-2.5 h-2.5" />{s.phone}</p>
-                      )}
-                      {s.address && (
-                        <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{s.address}</p>
-                      )}
-                    </div>
+          <>
+            {/* Summary + monthly payment chart */}
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <Card className="border-0 shadow-sm">
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Users className="w-4 h-4 text-accent" />
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Total staff</p>
                   </div>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => deleteStaff(s.id)}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <p className="text-2xl font-bold text-foreground">{staff.length}</p>
                 </CardContent>
               </Card>
-            ))}
-          </div>
+              <Card className="border-0 shadow-sm">
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <IndianRupee className="w-4 h-4 text-green-600" />
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Monthly payout</p>
+                  </div>
+                  <p className="text-2xl font-bold text-green-600">₹{totalMonthlyPay.toLocaleString('en-IN')}</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card className="border-0 shadow-sm mb-4">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-semibold text-foreground">Last 6 months</p>
+                  <p className="text-[10px] text-muted-foreground">Hires & payout</p>
+                </div>
+                <div className="h-40">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', fontSize: 12 }}
+                        formatter={(v: any, name: string) => name === 'pay' ? [`₹${v}`, 'Payout'] : [v, 'Hires']} />
+                      <Bar dataKey="pay" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="hires" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Filters */}
+            <div className="space-y-2 mb-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, phone, role…" className="pl-10 h-9" />
+              </div>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                {([
+                  { key: 'all', label: `All (${staff.length})` },
+                  { key: 'teacher', label: `👨‍🏫 Teacher (${roleCounts.teacher || 0})` },
+                  { key: 'manager', label: `👔 Manager (${roleCounts.manager || 0})` },
+                  { key: 'receptionist', label: `🖥️ Reception (${roleCounts.receptionist || 0})` },
+                  { key: 'staff', label: `👤 Staff (${roleCounts.staff || 0})` },
+                ]).map(c => (
+                  <button key={c.key} onClick={() => setRoleFilter(c.key)}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                      roleFilter === c.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                    }`}>{c.label}</button>
+                ))}
+              </div>
+            </div>
+
+            {filteredStaff.length === 0 ? (
+              <div className="text-center py-10">
+                <p className="text-sm text-muted-foreground">No staff match this filter</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredStaff.map((s: any) => (
+                  <Card key={s.id} className="border-0 shadow-sm">
+                    <CardContent className="p-4 flex items-start justify-between">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-sm font-bold text-accent shrink-0">
+                          {s.name[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-foreground text-sm">{s.name}</p>
+                            <Badge className={`text-[10px] border-0 ${roleColors[s.role] || roleColors.staff}`}>{s.role}</Badge>
+                          </div>
+                          {s.monthly_pay != null && (
+                            <p className="text-xs font-semibold text-green-600 flex items-center gap-0.5 mt-0.5">
+                              <IndianRupee className="w-3 h-3" />{Number(s.monthly_pay).toLocaleString('en-IN')}/mo
+                            </p>
+                          )}
+                          {s.phone && (
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-1"><Phone className="w-2.5 h-2.5" />{s.phone}</p>
+                          )}
+                          {s.address && (
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{s.address}</p>
+                          )}
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 shrink-0" onClick={() => deleteStaff(s.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
