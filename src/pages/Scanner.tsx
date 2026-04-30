@@ -499,7 +499,13 @@ const Scanner = () => {
             <div className="flex gap-2">
               <Input value={manualCode} onChange={(e) => setManualCode(e.target.value)} placeholder="e.g., a1b2c3d4" className="h-12 font-mono"
                 onKeyDown={(e) => { if (e.key === 'Enter' && manualCode) processCode(manualCode); }} />
-              <Button className="h-12 px-6" onClick={() => { if (manualCode) processCode(manualCode); }} disabled={processing || !manualCode}>Go</Button>
+              <Button
+                className={`h-12 px-6 text-white ${isEntryMode ? 'bg-green-600 hover:bg-green-600/90' : 'bg-destructive hover:bg-destructive/90'}`}
+                onClick={() => { if (manualCode) processCode(manualCode); }}
+                disabled={processing || !manualCode}
+              >
+                {isEntryMode ? 'Check In' : 'Check Out'}
+              </Button>
             </div>
           </CardContent></Card>
         )}
