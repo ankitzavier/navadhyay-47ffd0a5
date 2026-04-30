@@ -40,6 +40,9 @@ const FeeList = () => {
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState<any | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+  const [payDialog, setPayDialog] = useState<{ memberId: string; status: 'paid' | 'pending'; memberName: string } | null>(null);
+  const [payForm, setPayForm] = useState({ amount: '', note: '', date: new Date().toISOString().slice(0, 10) });
+  const [savingPay, setSavingPay] = useState(false);
 
   const monthLabel = monthIdx < 0 ? `${year} (All months)` : `${MONTH_NAMES[monthIdx]} ${year}`;
 
