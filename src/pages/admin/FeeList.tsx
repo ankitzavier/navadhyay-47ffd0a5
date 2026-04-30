@@ -443,6 +443,70 @@ const FeeList = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Payment / Dues Dialog */}
+        <Dialog open={!!payDialog} onOpenChange={(o) => !o && setPayDialog(null)}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {payDialog?.status === 'paid' ? (
+                  <><CheckCircle className="w-5 h-5 text-green-600" /> Record Payment</>
+                ) : (
+                  <><Clock className="w-5 h-5 text-yellow-600" /> Add Dues</>
+                )}
+              </DialogTitle>
+            </DialogHeader>
+            {payDialog && (
+              <div className="space-y-4 mt-1">
+                <div className="rounded-xl bg-muted/40 px-3 py-2.5">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Student</p>
+                  <p className="text-sm font-semibold text-foreground">{payDialog.memberName}</p>
+                  <p className="text-[11px] text-muted-foreground">{monthLabel}</p>
+                </div>
+                <div>
+                  <Label className="text-xs">Amount (₹) *</Label>
+                  <div className="relative mt-1">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                    <Input
+                      type="number" inputMode="decimal" autoFocus
+                      value={payForm.amount}
+                      onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                      placeholder="e.g. 500"
+                      className="pl-7 h-11 text-base font-semibold"
+                      onKeyDown={(e) => { if (e.key === 'Enter' && payForm.amount) submitPayment(); }}
+                    />
+                  </div>
+                  <div className="flex gap-1.5 mt-2 flex-wrap">
+                    {[100, 200, 500, 1000, 1500].map(v => (
+                      <button key={v} type="button" onClick={() => setPayForm({ ...payForm, amount: String(v) })}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted text-muted-foreground hover:bg-accent/15 hover:text-accent transition">
+                        ₹{v}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Date</Label>
+                  <Input type="date" value={payForm.date} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} className="mt-1 h-10" />
+                </div>
+                <div>
+                  <Label className="text-xs">Note (optional)</Label>
+                  <Input value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} placeholder={`${monthLabel} fee`} className="mt-1 h-10" />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button variant="outline" className="flex-1" onClick={() => setPayDialog(null)} disabled={savingPay}>Cancel</Button>
+                  <Button
+                    className={`flex-1 ${payDialog.status === 'paid' ? 'bg-green-600 hover:bg-green-600/90 text-white' : 'bg-yellow-600 hover:bg-yellow-600/90 text-white'}`}
+                    onClick={submitPayment}
+                    disabled={savingPay || !payForm.amount}
+                  >
+                    {savingPay ? <Loader2 className="w-4 h-4 animate-spin" /> : payDialog.status === 'paid' ? 'Save Payment' : 'Save Dues'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
