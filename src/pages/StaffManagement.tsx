@@ -39,15 +39,47 @@ const StaffManagement = () => {
     if (!library || !form.name.trim()) return;
     setSaving(true);
     const { error } = await supabase.from('staff').insert({
-      library_id: library.id, name: form.name, role: form.role, phone: form.phone || null, address: form.address || null,
+      library_id: library.id, name: form.name, role: form.role,
+      phone: form.phone || null, address: form.address || null,
+      monthly_pay: form.monthly_pay ? parseFloat(form.monthly_pay) : null,
     } as any);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success('Staff added!');
     setShowAdd(false);
-    setForm({ name: '', role: 'staff', phone: '', address: '' });
+    setForm({ name: '', role: 'staff', phone: '', address: '', monthly_pay: '' });
     queryClient.invalidateQueries({ queryKey: ['staff'] });
   };
+
+  const filteredStaff = useMemo(() => {
+    let list = staff || [];
+    if (roleFilter !== 'all') list = list.filter((s: any) => s.role === roleFilter);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((s: any) => s.name?.toLowerCase().includes(q) || s.phone?.includes(q) || s.role?.toLowerCase().includes(q));
+    }
+    return list;
+  }, [staff, roleFilter, search]);
+
+  // Monthly hires & payment chart (last 6 months)
+  const chartData = useMemo(() => {
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(); d.setMonth(d.getMonth() - (5 - i)); d.setDate(1);
+      return { key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString('en-IN', { month: 'short' }), hires: 0, pay: 0 };
+    });
+    (staff || []).forEach((s: any) => {
+      const d = new Date(s.created_at);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const slot = months.find(m => m.key === key);
+      if (slot) { slot.hires += 1; slot.pay += Number(s.monthly_pay || 0); }
+    });
+    return months;
+  }, [staff]);
+
+  const totalMonthlyPay = (staff || []).reduce((s: number, x: any) => s + Number(x.monthly_pay || 0), 0);
+  const roleCounts = (staff || []).reduce((acc: Record<string, number>, s: any) => {
+    acc[s.role] = (acc[s.role] || 0) + 1; return acc;
+  }, {});
 
   const deleteStaff = async (id: string) => {
     const { error } = await supabase.from('staff').delete().eq('id', id);
