@@ -15,6 +15,7 @@ import NotificationBell from '@/components/NotificationBell';
 const Dashboard = () => {
   const { data: library, isLoading: libLoading } = useLibrary();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: stats } = useQuery({
     queryKey: ['dashboard-stats', library?.id],
