@@ -30,7 +30,6 @@ const More = () => {
   const [listingSaving, setListingSaving] = useState(false);
 
   const menuItems = [
-    { icon: Compass, label: 'Discover', path: '/student/search', desc: 'Browse marketplace listings' },
     { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Revenue, growth & P&L insights' },
