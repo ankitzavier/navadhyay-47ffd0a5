@@ -339,8 +339,8 @@ const FeeList = () => {
                 )}
 
                 <div className="flex gap-2 mb-4 flex-wrap">
-                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px]" onClick={() => addPayment(selected.id, 'paid')}><CheckCircle className="w-4 h-4 mr-1" /> + Paid</Button>
-                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px]" onClick={() => addPayment(selected.id, 'pending')}><Clock className="w-4 h-4 mr-1" /> + Dues</Button>
+                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px] border-green-500/40 text-green-700 hover:bg-green-500/10" onClick={() => openPayDialog(selected.id, 'paid', selected.name)}><CheckCircle className="w-4 h-4 mr-1" /> + Paid</Button>
+                  <Button size="sm" variant="outline" className="flex-1 min-w-[110px] border-yellow-500/40 text-yellow-700 hover:bg-yellow-500/10" onClick={() => openPayDialog(selected.id, 'pending', selected.name)}><Clock className="w-4 h-4 mr-1" /> + Dues</Button>
                   {selected.pending > 0 && (
                     <Button size="sm" variant="outline" onClick={() => sendReminder(selected)}><Bell className="w-4 h-4" /></Button>
                   )}
