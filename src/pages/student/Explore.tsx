@@ -102,6 +102,8 @@ const Explore = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
 
   const initialFilter = (() => {
     const q = searchParams.get('filter');
