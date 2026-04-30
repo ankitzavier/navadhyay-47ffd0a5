@@ -140,17 +140,28 @@ const FeeList = () => {
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
   };
 
-  const addPayment = async (memberId: string, status: 'paid' | 'pending') => {
-    if (!library) return;
-    const amt = prompt(`Enter amount for ${status}:`);
-    if (!amt) return;
+  const openPayDialog = (memberId: string, status: 'paid' | 'pending', memberName: string) => {
+    setPayForm({ amount: '', note: '', date: new Date().toISOString().slice(0, 10) });
+    setPayDialog({ memberId, status, memberName });
+  };
+
+  const submitPayment = async () => {
+    if (!library || !payDialog) return;
+    const amount = parseFloat(payForm.amount);
+    if (!amount || amount <= 0) { toast.error('Enter a valid amount'); return; }
+    setSavingPay(true);
+    const created = new Date(payForm.date);
+    created.setHours(new Date().getHours(), new Date().getMinutes());
     const { error } = await supabase.from('billing_records').insert({
-      library_id: library.id, member_id: memberId,
-      amount: parseFloat(amt) || 0, status, billing_type: 'subscription',
-      description: `${monthLabel} fee`,
-    });
+      library_id: library.id, member_id: payDialog.memberId,
+      amount, status: payDialog.status, billing_type: 'subscription',
+      description: payForm.note || `${monthLabel} fee`,
+      created_at: created.toISOString(),
+    } as any);
+    setSavingPay(false);
     if (error) return toast.error(error.message);
-    toast.success('Payment recorded');
+    toast.success(payDialog.status === 'paid' ? '✓ Payment recorded' : 'Dues added');
+    setPayDialog(null);
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
   };
 
