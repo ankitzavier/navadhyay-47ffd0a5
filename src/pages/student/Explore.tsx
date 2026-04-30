@@ -11,6 +11,7 @@ import UsernameLabel from '@/components/UsernameLabel';
 import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useAuth } from '@/contexts/AuthContext';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
