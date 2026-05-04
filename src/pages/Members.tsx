@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AdminLayout from '@/components/AdminLayout';
 import { ListSkeleton } from '@/components/ListSkeleton';
 import CoachMark from '@/components/CoachMark';
-import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft, BookOpen, GraduationCap, FileText, CreditCard, Copy, Camera, IndianRupee, IdCard } from 'lucide-react';
+import MemberProfileSheet from '@/components/admin/MemberProfileSheet';
+import { UserPlus, Search, Phone, QrCode, Trash2, Edit, Loader2, ArrowLeft, BookOpen, GraduationCap, FileText, CreditCard, Copy, Camera, IndianRupee, IdCard, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { QRCodeSVG } from 'qrcode.react';
 
@@ -25,6 +26,8 @@ const Members = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [qrMember, setQrMember] = useState<any>(null);
   const [editMember, setEditMember] = useState<any>(null);
+  const [profileMember, setProfileMember] = useState<any>(null);
+  const [profileTab, setProfileTab] = useState<'profile' | 'chat'>('profile');
   const [viewMode] = useState<'library' | 'coaching'>(() => 
     (library?.business_type === 'coaching' ? 'coaching' : 'library')
   );
@@ -328,7 +331,11 @@ const Members = () => {
         ) : (
           <div className="space-y-3">
             {filtered.map((member) => (
-              <Card key={member.id} className="border-0 shadow-sm">
+              <Card
+                key={member.id}
+                className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => { setProfileTab('profile'); setProfileMember(member); }}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
@@ -337,14 +344,17 @@ const Members = () => {
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${member.status === 'active' ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'}`}>{member.status}</span>
                         <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent">{member.subscription_type}</span>
-                        <button onClick={() => copyCode(member.unique_code)} className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono hover:text-foreground transition-colors">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); copyCode(member.unique_code); }}
+                          className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono hover:text-foreground transition-colors"
+                        >
                           #{member.unique_code} <Copy className="w-3 h-3" />
                         </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setProfileTab('chat'); setProfileMember(member); }} aria-label="Chat"><MessageCircle className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setQrMember(member)}><QrCode className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditMember(member)}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(member.id); }}><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </div>
