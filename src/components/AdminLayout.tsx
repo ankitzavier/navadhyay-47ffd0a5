@@ -6,6 +6,7 @@ import { AdminSidebar } from '@/components/AdminSidebar';
 import BottomNav from '@/components/BottomNav';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ADMIN_INNER_PAGES, isInnerPath } from '@/lib/innerPages';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -18,13 +19,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
   const location = useLocation();
   const isMorePage = location.pathname === '/more';
   // Pages with their own back-arrow header — also drop the bottom nav so they feel like focused inner screens.
-  const INNER_PAGES = [
-    '/more', '/settings', '/admin/expenses', '/admin/listings', '/admin/chat', '/staff',
-    '/billing', '/admin/feedback', '/admin/help', '/admin/privacy', '/analytics',
-    '/attendance-history', '/membership-requests', '/seats', '/admin/master', '/admin/fee-list',
-    '/admin/manage-earn',
-  ];
-  const isInnerPage = INNER_PAGES.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
+  const isInnerPage = isInnerPath(location.pathname, ADMIN_INNER_PAGES);
 
   if (isMobile) {
     return (
