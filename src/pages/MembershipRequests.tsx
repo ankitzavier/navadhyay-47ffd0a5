@@ -23,8 +23,26 @@ const MembershipRequests = () => {
   const navigate = useNavigate();
   const [addStudentDialog, setAddStudentDialog] = useState(false);
   const [selectedReq, setSelectedReq] = useState<any>(null);
+  const [profileMember, setProfileMember] = useState<any>(null);
+  const [profileTab, setProfileTab] = useState<'profile' | 'chat'>('profile');
   const [addForm, setAddForm] = useState({ name: '', phone: '', subscription_type: 'monthly', batch: '', payment_now: '', dues: '' });
   const [addLoading, setAddLoading] = useState(false);
+
+  const openMemberProfile = async (req: any, tab: 'profile' | 'chat' = 'profile') => {
+    if (!library) return;
+    const { data } = await supabase
+      .from('members')
+      .select('*')
+      .eq('library_id', library.id)
+      .eq('unique_code', req.unique_code)
+      .maybeSingle();
+    if (data) {
+      setProfileTab(tab);
+      setProfileMember(data);
+    } else {
+      toast.error('Member record not found yet');
+    }
+  };
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['membership-requests', library?.id],
