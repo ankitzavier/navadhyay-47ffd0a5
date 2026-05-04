@@ -4,6 +4,7 @@ import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { isStudentPrimaryTab } from '@/lib/innerPages';
 
 const navItems = [
   { icon: Home, label: 'Home', path: '/student/home' },
@@ -13,23 +14,12 @@ const navItems = [
   { icon: MoreHorizontal, label: 'More', path: '/student/more' },
 ];
 
-// Only show bottom nav on the 5 primary tabs. Inner pages (more sub-pages,
-// chat, profile, listings detail, etc.) get a focused header instead.
-const PRIMARY_TABS = [
-  '/student/home',
-  '/student/search',
-  '/student/scanner',
-  '/student/my-library',
-  '/student/more',
-];
-
 const StudentBottomNav = () => {
   const location = useLocation();
   const visible = useScrollDirection();
   const { user } = useAuth();
 
-  const isPrimaryTab = PRIMARY_TABS.includes(location.pathname);
-  if (!isPrimaryTab) return null;
+  if (!isStudentPrimaryTab(location.pathname)) return null;
 
   // Unread message count
   const { data: unreadCount = 0 } = useQuery({

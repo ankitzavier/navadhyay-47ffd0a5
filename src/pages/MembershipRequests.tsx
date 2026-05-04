@@ -11,7 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
-import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft, MapPin, GraduationCap, MessageCircle, BookOpen, UserPlus } from 'lucide-react';
+import MemberProfileSheet from '@/components/admin/MemberProfileSheet';
+import { CheckCircle, XCircle, Loader2, UserCheck, Clock, ArrowLeft, MapPin, GraduationCap, MessageCircle, BookOpen, UserPlus, ChevronRight } from 'lucide-react';
 import UsernameLabel from '@/components/UsernameLabel';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -22,8 +23,26 @@ const MembershipRequests = () => {
   const navigate = useNavigate();
   const [addStudentDialog, setAddStudentDialog] = useState(false);
   const [selectedReq, setSelectedReq] = useState<any>(null);
+  const [profileMember, setProfileMember] = useState<any>(null);
+  const [profileTab, setProfileTab] = useState<'profile' | 'chat'>('profile');
   const [addForm, setAddForm] = useState({ name: '', phone: '', subscription_type: 'monthly', batch: '', payment_now: '', dues: '' });
   const [addLoading, setAddLoading] = useState(false);
+
+  const openMemberProfile = async (req: any, tab: 'profile' | 'chat' = 'profile') => {
+    if (!library) return;
+    const { data } = await supabase
+      .from('members')
+      .select('*')
+      .eq('library_id', library.id)
+      .eq('unique_code', req.unique_code)
+      .maybeSingle();
+    if (data) {
+      setProfileTab(tab);
+      setProfileMember(data);
+    } else {
+      toast.error('Member record not found yet');
+    }
+  };
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['membership-requests', library?.id],
@@ -218,27 +237,48 @@ const MembershipRequests = () => {
               <>
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">History</h2>
                 <div className="space-y-2">
-                  {processed.map((req: any) => (
-                    <Card key={req.id} className="border-0 shadow-sm opacity-75">
-                      <CardContent className="p-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground overflow-hidden">
-                              {req.profile?.avatar_url
-                                ? <img src={req.profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                                : (req.profile?.display_name || 'S')[0].toUpperCase()}
+                  {processed.map((req: any) => {
+                    const clickable = req.status === 'approved';
+                    return (
+                      <Card
+                        key={req.id}
+                        className={`border-0 shadow-sm ${clickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'opacity-75'}`}
+                        onClick={clickable ? () => openMemberProfile(req, 'profile') : undefined}
+                      >
+                        <CardContent className="p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground overflow-hidden shrink-0">
+                                {req.profile?.avatar_url
+                                  ? <img src={req.profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                                  : (req.profile?.display_name || 'S')[0].toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">{req.profile?.display_name || 'Student'}</p>
+                                <UsernameLabel username={req.profile?.username} />
+                                {req.profile?.class_name && <p className="text-[10px] text-muted-foreground">{req.profile.class_name} {req.profile.course ? `· ${req.profile.course}` : ''}</p>}
+                              </div>
                             </div>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium text-foreground truncate">{req.profile?.display_name || 'Student'}</p>
-                              <UsernameLabel username={req.profile?.username} />
-                              {req.profile?.class_name && <p className="text-[10px] text-muted-foreground">{req.profile.class_name} {req.profile.course ? `· ${req.profile.course}` : ''}</p>}
+                            <div className="flex items-center gap-1 shrink-0">
+                              <Badge variant={req.status === 'approved' ? 'default' : 'destructive'} className="text-[10px]">{req.status}</Badge>
+                              {clickable && (
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7"
+                                  onClick={(e) => { e.stopPropagation(); openMemberProfile(req, 'chat'); }}
+                                  aria-label="Chat"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                </Button>
+                              )}
+                              {clickable && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
                             </div>
                           </div>
-                          <Badge variant={req.status === 'approved' ? 'default' : 'destructive'} className="text-[10px]">{req.status}</Badge>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -284,6 +324,14 @@ const MembershipRequests = () => {
             </div>
           </DialogContent>
         </Dialog>
+
+        <MemberProfileSheet
+          open={!!profileMember}
+          onOpenChange={(o) => { if (!o) setProfileMember(null); }}
+          member={profileMember}
+          libraryId={library?.id}
+          initialTab={profileTab}
+        />
       </div>
     </AdminLayout>
   );
