@@ -324,6 +324,14 @@ const MembershipRequests = () => {
             </div>
           </DialogContent>
         </Dialog>
+
+        <MemberProfileSheet
+          open={!!profileMember}
+          onOpenChange={(o) => { if (!o) setProfileMember(null); }}
+          member={profileMember}
+          libraryId={library?.id}
+          initialTab={profileTab}
+        />
       </div>
     </AdminLayout>
   );
