@@ -237,27 +237,48 @@ const MembershipRequests = () => {
               <>
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">History</h2>
                 <div className="space-y-2">
-                  {processed.map((req: any) => (
-                    <Card key={req.id} className="border-0 shadow-sm opacity-75">
-                      <CardContent className="p-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground overflow-hidden">
-                              {req.profile?.avatar_url
-                                ? <img src={req.profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                                : (req.profile?.display_name || 'S')[0].toUpperCase()}
+                  {processed.map((req: any) => {
+                    const clickable = req.status === 'approved';
+                    return (
+                      <Card
+                        key={req.id}
+                        className={`border-0 shadow-sm ${clickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'opacity-75'}`}
+                        onClick={clickable ? () => openMemberProfile(req, 'profile') : undefined}
+                      >
+                        <CardContent className="p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground overflow-hidden shrink-0">
+                                {req.profile?.avatar_url
+                                  ? <img src={req.profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                                  : (req.profile?.display_name || 'S')[0].toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">{req.profile?.display_name || 'Student'}</p>
+                                <UsernameLabel username={req.profile?.username} />
+                                {req.profile?.class_name && <p className="text-[10px] text-muted-foreground">{req.profile.class_name} {req.profile.course ? `· ${req.profile.course}` : ''}</p>}
+                              </div>
                             </div>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium text-foreground truncate">{req.profile?.display_name || 'Student'}</p>
-                              <UsernameLabel username={req.profile?.username} />
-                              {req.profile?.class_name && <p className="text-[10px] text-muted-foreground">{req.profile.class_name} {req.profile.course ? `· ${req.profile.course}` : ''}</p>}
+                            <div className="flex items-center gap-1 shrink-0">
+                              <Badge variant={req.status === 'approved' ? 'default' : 'destructive'} className="text-[10px]">{req.status}</Badge>
+                              {clickable && (
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7"
+                                  onClick={(e) => { e.stopPropagation(); openMemberProfile(req, 'chat'); }}
+                                  aria-label="Chat"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                </Button>
+                              )}
+                              {clickable && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
                             </div>
                           </div>
-                          <Badge variant={req.status === 'approved' ? 'default' : 'destructive'} className="text-[10px]">{req.status}</Badge>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               </>
             )}
