@@ -13,14 +13,14 @@ import RoleSelection from "@/components/RoleSelection";
 import LaunchBanner from "@/components/LaunchBanner";
 import React, { Suspense } from "react";
 
-// Eager-loaded core pages
+// Eager-loaded lightweight entry pages
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
-import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 
 // Lazy-loaded pages
+const Dashboard = React.lazy(() => import("./pages/Dashboard"));
 const Members = React.lazy(() => import("./pages/Members"));
 const Scanner = React.lazy(() => import("./pages/Scanner"));
 const Billing = React.lazy(() => import("./pages/Billing"));
