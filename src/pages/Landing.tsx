@@ -194,16 +194,12 @@ const Landing = () => {
       {/* Hero */}
       <header className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-primary/10" />
-        <motion.div
+        <div
           aria-hidden
-          animate={{ x: [0, 40, 0], y: [0, 20, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute top-10 -left-40 w-[28rem] h-[28rem] bg-accent/15 rounded-full blur-3xl"
         />
-        <motion.div
+        <div
           aria-hidden
-          animate={{ x: [0, -30, 0], y: [0, -20, 0] }}
-          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute bottom-0 -right-40 w-[32rem] h-[32rem] bg-primary/15 rounded-full blur-3xl"
         />
         <div className="relative max-w-6xl mx-auto px-4 pt-16 pb-20 md:pt-24 md:pb-32">
