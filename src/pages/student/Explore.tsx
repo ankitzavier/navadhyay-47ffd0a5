@@ -227,6 +227,7 @@ const Explore = () => {
           id: r.id,
           kind: 'listing',
           title: r.title,
+          description: r.description,
           subType: r.type,
           price: r.price,
           city: r.city,
