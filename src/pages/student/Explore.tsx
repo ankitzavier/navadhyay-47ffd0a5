@@ -22,6 +22,7 @@ interface FeedItem {
   id: string;
   kind: FeedKind;
   title: string;
+  description?: string | null;
   subType?: string | null;          // listing.type, library.business_type, etc.
   price: number | null;
   city: string | null;
