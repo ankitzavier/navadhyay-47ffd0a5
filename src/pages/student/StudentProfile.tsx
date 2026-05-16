@@ -8,13 +8,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera, AlertTriangle } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, ArrowRight, HelpCircle, ChevronRight, Info, AtSign, Copy, Camera } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { BadgeGrid } from '@/components/BadgeSystem';
 import { useQueryClient } from '@tanstack/react-query';
 
 const StudentProfile = () => {
