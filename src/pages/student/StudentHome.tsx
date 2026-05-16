@@ -338,29 +338,6 @@ const StudentHome = () => {
         </div>
       </div>
 
-      {/* Profile Completion */}
-      {profileCompletion < 100 && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="px-4 mt-3 max-w-5xl mx-auto">
-          <Card className="border-0 shadow-sm cursor-pointer" onClick={() => navigate('/student/profile')}>
-            <CardContent className="p-3 flex items-center gap-3">
-              <div className="relative w-10 h-10 shrink-0">
-                <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
-                  <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="hsl(var(--muted))" strokeWidth="3" />
-                  <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="hsl(var(--accent))" strokeWidth="3"
-                    strokeDasharray={`${profileCompletion}, 100`} strokeLinecap="round" />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-accent">{profileCompletion}%</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-foreground">Complete your profile</p>
-                <p className="text-[10px] text-muted-foreground">Add details for personalized recommendations</p>
-              </div>
-              <span className="text-xs text-accent font-medium shrink-0">Edit →</span>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
-
       {/* Daily Quote & Tip */}
       <div className="px-4 mt-3 max-w-5xl mx-auto space-y-2">
         <Card className="border-0 shadow-sm bg-gradient-to-r from-accent/5 to-accent/10">
