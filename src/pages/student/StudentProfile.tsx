@@ -8,13 +8,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, Sparkles, ArrowRight, HelpCircle, ChevronRight, Info, Award, AtSign, Copy, Camera, AlertTriangle } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, ArrowRight, HelpCircle, ChevronRight, Info, AtSign, Copy, Camera } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { BadgeGrid } from '@/components/BadgeSystem';
 import { useQueryClient } from '@tanstack/react-query';
 
 const StudentProfile = () => {
@@ -448,25 +447,6 @@ const StudentProfile = () => {
           <h1 className="text-xl font-bold text-foreground">Profile</h1>
         </div>
 
-        {/* Prominent username call-out when missing */}
-        {!(profile as any)?.username && !justSavedUsername && (
-          <motion.button
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={() => { setEditMode(true); setEditStep(1); }}
-            className="w-full mb-4 p-3 rounded-xl bg-amber-500/10 border-2 border-amber-500/30 text-left flex items-center gap-3 hover:bg-amber-500/15 transition"
-          >
-            <div className="w-9 h-9 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">⚠️ Set your @username</p>
-              <p className="text-[11px] text-muted-foreground">So friends can find you and you can share your profile link</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </motion.button>
-        )}
-
         {/* Profile Card */}
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="border-0 shadow-md mb-6">
@@ -492,55 +472,14 @@ const StudentProfile = () => {
                 </div>
                 <Button variant="outline" size="icon" onClick={() => setEditMode(true)}><Edit2 className="w-4 h-4" /></Button>
               </div>
-              {profileDetails.length > 0 ? (
-                <div className="space-y-3">
-                  {profileDetails.map(d => (
-                    <div key={d.label} className="p-4 rounded-xl bg-muted/50">
-                      <p className="text-xs text-muted-foreground">{d.label}</p>
-                      <p className="font-medium text-foreground">{d.value}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-4 rounded-xl bg-accent/5 text-center">
-                  <p className="text-sm text-muted-foreground">No details added yet</p>
-                  <Button variant="link" className="text-accent text-xs mt-1" onClick={() => setEditMode(true)}>Add your details →</Button>
-                </div>
-              )}
             </CardContent>
           </Card>
         </motion.div>
 
-        {/* Badges */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-          <div className="mb-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Award className="w-4 h-4 text-accent" />
-              <h3 className="text-sm font-semibold text-foreground">Badges & Achievements</h3>
-            </div>
-            <BadgeGrid />
-          </div>
-        </motion.div>
-
-        {/* Motivational */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <Card className="border-0 shadow-sm mb-4 bg-accent/5">
-            <CardContent className="p-4 flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-accent shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-foreground">Navadhyay helps students grow</p>
-                <p className="text-xs text-muted-foreground mt-1">Find ebooks, connect locally, and discover opportunities. Your journey to success starts here! 🚀</p>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Privacy controls */}
-        <Card className="border-0 shadow-sm mb-2">
+        {/* Privacy */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-2 px-1">Privacy</h2>
+        <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-4 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Shield className="w-4 h-4 text-accent" /> Privacy
-            </div>
             <div className="flex items-center justify-between">
               <div className="flex-1 pr-3">
                 <p className="text-sm text-foreground">Hide my address</p>
@@ -576,8 +515,9 @@ const StudentProfile = () => {
           </CardContent>
         </Card>
 
-        {/* Dark Mode */}
-        <Card className="border-0 shadow-sm mb-2">
+        {/* General */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-2 px-1">General</h2>
+        <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Moon className="w-4 h-4 text-foreground" /></div>
@@ -587,38 +527,26 @@ const StudentProfile = () => {
           </CardContent>
         </Card>
 
-        {/* About Navadhyay */}
+        {/* About */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-2 px-1">About</h2>
         <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/about')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Info className="w-4 h-4 text-foreground" /></div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">About Navadhyay</p>
-              <p className="text-xs text-muted-foreground">Learn about our mission</p>
-            </div>
+            <p className="flex-1 text-sm font-medium text-foreground">About Navadhyay</p>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
         </Card>
-
-        {/* Help & Support */}
         <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/help')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><HelpCircle className="w-4 h-4 text-foreground" /></div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Help & Support</p>
-              <p className="text-xs text-muted-foreground">Get help with your account</p>
-            </div>
+            <p className="flex-1 text-sm font-medium text-foreground">Help & Support</p>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
         </Card>
-
-        {/* Privacy & Terms */}
         <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/privacy')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"><Shield className="w-4 h-4 text-foreground" /></div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Privacy & Terms</p>
-              <p className="text-xs text-muted-foreground">Read our policies</p>
-            </div>
+            <p className="flex-1 text-sm font-medium text-foreground">Privacy & Terms</p>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
         </Card>

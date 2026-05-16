@@ -257,7 +257,7 @@ const StudentScanner = () => {
           </motion.div>
         )}
       </div>
-      <StudentBottomNav />
+      {!showCamera && <StudentBottomNav />}
     </div>
   );
 };
