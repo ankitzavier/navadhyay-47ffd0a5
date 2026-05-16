@@ -540,11 +540,16 @@ const Explore = () => {
                     )}
                   </div>
                   <div className="p-2.5">
-                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight min-h-[2.5rem]">{it.title}</p>
-                    {it.user_id && <PosterHandle userId={it.user_id} />}
-                    {(it.price !== null && it.price !== undefined && Number(it.price) > 0) && (
-                      <p className="text-sm font-bold text-accent mt-1">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
+                    {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
+                      <p className="text-sm font-bold text-accent">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
+                    ) : it.price !== null && Number(it.price) === 0 ? (
+                      <p className="text-sm font-bold text-emerald-600">Free 🎁</p>
+                    ) : null}
+                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight mt-0.5">{it.title}</p>
+                    {it.description && (
+                      <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{it.description}</p>
                     )}
+                    {it.user_id && <PosterHandle userId={it.user_id} />}
                     {(it.area || it.city) && (
                       <p className="text-[10px] text-muted-foreground mt-0.5 truncate">📍 {[it.area, it.city].filter(Boolean).join(', ')}</p>
                     )}
