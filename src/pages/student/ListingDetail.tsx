@@ -137,7 +137,7 @@ const ListingDetail = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-10">
       {/* Top bar */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
@@ -258,41 +258,43 @@ const ListingDetail = () => {
               </CardContent>
             </Card>
           )}
+
+          {/* Inline action buttons — below the listing content */}
+          {!isOwner && (
+            <div className="space-y-2 pt-2">
+              <Button
+                className="w-full gap-1.5 h-12 font-semibold"
+                onClick={() => {
+                  const prefill = encodeURIComponent(`Hi! Is "${listing.title}" still available?`);
+                  navigate(`/student/chat-hub?to=${listing.user_id}&prefill=${prefill}`);
+                }}
+              >
+                <MessageCircle className="w-4 h-4" /> Chat with seller
+              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  className="gap-1.5 h-11 font-semibold border-green-500/40 text-green-600 hover:bg-green-500/10"
+                  onClick={() => {
+                    const text = `Check this out on Navadhyay: ${listing.title}`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + window.location.href)}`, '_blank');
+                  }}
+                >
+                  <Share2 className="w-4 h-4" /> WhatsApp
+                </Button>
+                <Button variant="outline" className="gap-1.5 h-11 font-semibold" onClick={share}>
+                  <Share2 className="w-4 h-4" /> Share
+                </Button>
+              </div>
+              {!hideContact && listing.contact && (
+                <Button variant="outline" className="w-full h-11 gap-1.5 font-semibold" onClick={() => window.open(`tel:${listing.contact}`)}>
+                  <Phone className="w-4 h-4" /> Call seller
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Sticky bottom CTA — Flipkart-style */}
-      {!isOwner && (
-        <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border p-3 z-20">
-          <div className="max-w-lg mx-auto flex gap-2">
-            <Button
-              className="flex-1 gap-1.5 h-12 font-semibold"
-              onClick={() => {
-                // Open DM with seller, prefill listing reference
-                const prefill = encodeURIComponent(`Hi! Is "${listing.title}" still available?`);
-                navigate(`/student/chat-hub?to=${listing.user_id}&prefill=${prefill}`);
-              }}
-            >
-              <MessageCircle className="w-4 h-4" /> Chat with seller
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-1 gap-1.5 h-12 font-semibold border-green-500/40 text-green-600 hover:bg-green-500/10"
-              onClick={() => {
-                const text = `Check this out on Navadhyay: ${listing.title}`;
-                window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + window.location.href)}`, '_blank');
-              }}
-            >
-              <Share2 className="w-4 h-4" /> WhatsApp
-            </Button>
-            {!hideContact && listing.contact && (
-              <Button variant="outline" className="h-12 gap-1.5" onClick={() => window.open(`tel:${listing.contact}`)} aria-label="Call">
-                <Phone className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Fullscreen lightbox */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
