@@ -379,6 +379,9 @@ const Explore = () => {
   const onRefresh = useCallback(async () => { await fetchAll(); }, [fetchAll]);
   const { isRefreshing, pullDistance } = usePullToRefresh(onRefresh);
 
+  // Retain scroll position when returning from a detail page
+  useScrollRestoration('explore', !loading && items.length > 0);
+
   // Poster handle lookup (only for listings)
   const PosterHandle = ({ userId }: { userId: string }) => {
     const { data } = useQuery({
