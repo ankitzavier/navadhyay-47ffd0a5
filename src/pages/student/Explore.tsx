@@ -11,7 +11,9 @@ import UsernameLabel from '@/components/UsernameLabel';
 import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useAuth } from '@/contexts/AuthContext';
+import LazyImage from '@/components/LazyImage';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
@@ -512,7 +514,7 @@ const Explore = () => {
                 >
                   <div className="aspect-square bg-muted relative">
                     {it.image ? (
-                      <img src={it.image} alt={it.title} className="w-full h-full object-cover" loading="lazy" />
+                      <LazyImage src={it.image} alt={it.title} className="w-full h-full" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl">{badge.emoji}</div>
                     )}
