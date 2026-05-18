@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
+import { fetchUserProfile, userProfileQueryKey } from '@/lib/userProfileQuery';
 
 interface UsernameLabelProps {
   username?: string | null;
@@ -13,11 +15,11 @@ interface UsernameLabelProps {
 /**
  * Tiny @handle label shown under user avatars across the app.
  * Muted 10px text. Tappable when a username exists — navigates to /u/:username.
- * If no username and a fallback is provided, renders the fallback as muted text
- * (non-clickable) so cards always show *who* posted them.
+ * Prefetches the profile on hover / mousedown so navigation feels instant.
  */
 const UsernameLabel = ({ username, fallback, className, prefix = true, clickable = true }: UsernameLabelProps) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   if (!username) {
     if (!fallback) return null;
@@ -34,11 +36,23 @@ const UsernameLabel = ({ username, fallback, className, prefix = true, clickable
     return <span className={cn('block text-[10px] text-muted-foreground truncate', className)}>{text}</span>;
   }
 
+  const prefetch = () => {
+    queryClient.prefetchQuery({
+      queryKey: userProfileQueryKey(username),
+      queryFn: () => fetchUserProfile(username),
+      staleTime: 2 * 60_000,
+    });
+  };
+
   return (
     <button
       type="button"
+      onMouseEnter={prefetch}
+      onTouchStart={prefetch}
+      onFocus={prefetch}
       onClick={(e) => {
         e.stopPropagation();
+        prefetch();
         navigate(`/u/${username}`);
       }}
       className={cn(
