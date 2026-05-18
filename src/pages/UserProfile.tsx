@@ -11,23 +11,7 @@ import LazyImage from '@/components/LazyImage';
 import { ArrowLeft, MessageCircle, MapPin, GraduationCap, BookOpen, Library as LibraryIcon, Share2, User } from 'lucide-react';
 import { toast } from 'sonner';
 
-export const userProfileQueryKey = (username: string) => ['user-profile', username.toLowerCase().replace(/^@/, '')];
-
-export async function fetchUserProfile(username: string) {
-  const clean = username.replace(/^@/, '');
-  const { data: prof } = await supabase
-    .from('profiles')
-    .select('*')
-    .ilike('username', clean)
-    .maybeSingle();
-  if (!prof) return { profile: null, library: null, listings: [] as any[] };
-
-  const [{ data: libs }, { data: lst }] = await Promise.all([
-    supabase.from('libraries').select('*').eq('admin_id', prof.user_id).limit(1),
-    supabase.from('listings').select('*').eq('user_id', prof.user_id).order('created_at', { ascending: false }),
-  ]);
-  return { profile: prof, library: libs?.[0] || null, listings: (lst || []) as any[] };
-}
+import { fetchUserProfile, userProfileQueryKey } from '@/lib/userProfileQuery';
 
 const UserProfile = () => {
   const { username } = useParams<{ username: string }>();

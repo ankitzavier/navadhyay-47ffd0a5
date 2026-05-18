@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { fetchUserProfile, userProfileQueryKey } from '@/pages/UserProfile';
+import { fetchUserProfile, userProfileQueryKey } from '@/lib/userProfileQuery';
 
 interface UsernameLabelProps {
   username?: string | null;
