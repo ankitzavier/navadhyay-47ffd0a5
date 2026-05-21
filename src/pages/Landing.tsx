@@ -3,18 +3,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   ArrowRight, ArrowUpRight, Shield, Loader2, Mail, Menu, X, Moon, Sun,
-  BookOpen, Building2, ScanLine, BarChart3, Sparkles, Quote,
+  Building2, ScanLine, BarChart3, Sparkles, Quote, Compass, Wallet, BookOpen,
 } from 'lucide-react';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useTheme } from '@/contexts/ThemeContext';
-import heroImg from '@/assets/hero-students.jpg';
 import featDiscoverImg from '@/assets/feature-discover.jpg';
 import featQrImg from '@/assets/feature-qr-scan.jpg';
 import featMarketImg from '@/assets/feature-marketplace.jpg';
 import hostelPgImg from '@/assets/hostel-pg.jpg';
+import MarkerErase from '@/components/landing/MarkerErase';
+import AISearchBar from '@/components/landing/AISearchBar';
+import RotatingCharacters from '@/components/landing/RotatingCharacters';
+import FloatingAIButton from '@/components/landing/FloatingAIButton';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
@@ -100,6 +103,12 @@ const Eyebrow = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
+const howSteps = [
+  { icon: Compass, kicker: 'Find', title: 'Discover by pincode', body: 'Libraries, PGs, coaching — all hyper-local to you.' },
+  { icon: BookOpen, kicker: 'Book', title: 'Reserve your seat', body: 'Real-time seat map. Pay only when you sit.' },
+  { icon: Wallet, kicker: 'Earn', title: 'Sell notes, earn extra', body: 'Side income from notes, tuitions and tasks.' },
+];
+
 const studentEditorial = [
   { kicker: 'Discovery', title: 'A library, mapped to your pincode.', body: 'Real-time seat availability, verified ratings, and a quiet corner you didn\'t know existed — three streets away.', img: featDiscoverImg },
   { kicker: 'Marketplace', title: 'Notes, rooms, tuitions — peer to peer.', body: 'Buy and sell what students actually need. No phone numbers exchanged. Just listings, chat, and trust.', img: featMarketImg },
@@ -135,11 +144,10 @@ const Landing = () => {
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 h-16 flex items-center justify-between">
           <button onClick={() => navigate('/')} className="flex items-baseline gap-2">
             <span className="font-display text-2xl italic tracking-tight">Navadhyay</span>
-            <span className="hidden sm:block text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">— est. 2025</span>
           </button>
 
           <div className="hidden md:flex items-center gap-8 text-sm">
-            <button onClick={() => scrollTo('vision')} className="text-muted-foreground hover:text-foreground transition-colors">Vision</button>
+            <button onClick={() => scrollTo('how')} className="text-muted-foreground hover:text-foreground transition-colors">How it works</button>
             <button onClick={() => scrollTo('students')} className="text-muted-foreground hover:text-foreground transition-colors">For Students</button>
             <button onClick={() => scrollTo('owners')} className="text-muted-foreground hover:text-foreground transition-colors">For Owners</button>
             <button onClick={() => scrollTo('contact')} className="text-muted-foreground hover:text-foreground transition-colors">Contact</button>
@@ -167,7 +175,7 @@ const Landing = () => {
               className="md:hidden border-t border-border bg-background overflow-hidden">
               <div className="px-6 py-5 space-y-3">
                 {[
-                  ['vision', 'Vision'], ['students', 'For Students'], ['owners', 'For Owners'], ['contact', 'Contact'],
+                  ['how', 'How it works'], ['students', 'For Students'], ['owners', 'For Owners'], ['contact', 'Contact'],
                 ].map(([id, label]) => (
                   <button key={id} onClick={() => scrollTo(id)} className="block w-full text-left font-display text-2xl italic">{label}</button>
                 ))}
@@ -181,47 +189,51 @@ const Landing = () => {
         </AnimatePresence>
       </nav>
 
-      {/* ===== HERO — Magazine cover ===== */}
+      {/* ===== HERO ===== */}
       <header className="relative overflow-hidden bg-gradient-hero">
+        <div className="absolute inset-0 noise-overlay opacity-[0.04] pointer-events-none" />
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 pt-10 md:pt-16 pb-14 md:pb-20">
-          {/* Masthead row */}
-          <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.35em] text-muted-foreground border-b border-border/60 pb-4 mb-10 md:mb-14">
-            <span>Volume I · Issue 01</span>
-            <span className="hidden sm:block">The Student Ecosystem</span>
-            <span>Made in India</span>
-          </div>
-
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            {/* Left: feature article */}
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left: headline + AI bar */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}
+              initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
               className="lg:col-span-7"
             >
-              <Eyebrow>The cover story</Eyebrow>
-              <h1 className="font-display mt-6 text-[2.75rem] sm:text-6xl lg:text-[5.5rem] leading-[0.95] tracking-tight text-balance">
-                Where every <em className="not-italic text-accent">student</em>,
-                <br />
-                every <em className="font-medium italic">library</em>,
-                <br />
-                meets at last.
-              </h1>
-              <p className="mt-8 max-w-xl text-lg text-muted-foreground leading-relaxed">
-                Navadhyay is a single, quiet super-app for the Indian student — discovering libraries, hostels and tutors by pincode — and the operator running them.
-              </p>
-
-              <div className="mt-10 flex flex-wrap items-center gap-3">
-                <Button size="lg" onClick={() => goToAuth('Start reading')}
-                  className="h-12 px-7 rounded-full bg-gradient-indigo border-0 shadow-luxe gap-2 text-base">
-                  Start reading the story <ArrowRight className="w-4 h-4" />
-                </Button>
-                <Button size="lg" variant="ghost" onClick={() => scrollTo('students')}
-                  className="h-12 px-6 rounded-full text-base gap-2 hover:bg-foreground/5">
-                  Browse the issue
-                </Button>
+              <div className="inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.35em] text-accent">
+                <Sparkles className="w-3 h-3" /> Now with Navadhyay AI
               </div>
 
-              {/* Byline stats */}
-              <div className="mt-12 grid grid-cols-3 max-w-md border-t border-border/60 pt-6">
+              <h1 className="font-display mt-5 text-[2.5rem] sm:text-6xl lg:text-[5rem] leading-[0.98] tracking-tight text-balance">
+                Your study seat.
+                <br />
+                Your side income.
+                <br />
+                <MarkerErase color="hsl(var(--accent))" className="pr-2">
+                  <em className="not-italic">One app.</em>
+                </MarkerErase>
+              </h1>
+
+              <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
+                Library dhundo, seat book karo, aur free time me kamao — sab ek hi jagah.
+              </p>
+
+              {/* AI search bar — primary CTA */}
+              <div id="hero-ai" className="mt-7 max-w-xl">
+                <AISearchBar />
+              </div>
+
+              {/* Secondary CTAs */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <button onClick={() => goToAuth('Sign in')} className="text-foreground font-medium hover:text-accent transition-colors inline-flex items-center gap-1">
+                  Sign in <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => scrollTo('students')} className="text-muted-foreground hover:text-foreground transition-colors">Browse libraries</button>
+                <button onClick={() => scrollTo('owners')} className="text-muted-foreground hover:text-foreground transition-colors">For owners</button>
+              </div>
+
+              {/* Stats */}
+              <div className="mt-10 grid grid-cols-3 max-w-md border-t border-border/60 pt-6">
                 <div>
                   <div className="font-display text-3xl"><Counter to={120} suffix="+" /></div>
                   <div className="text-[0.65rem] uppercase tracking-[0.25em] text-muted-foreground mt-1">Libraries</div>
@@ -231,66 +243,69 @@ const Landing = () => {
                   <div className="text-[0.65rem] uppercase tracking-[0.25em] text-muted-foreground mt-1">Students</div>
                 </div>
                 <div>
-                  <div className="font-display text-3xl"><Counter to={32} suffix=" pin" /></div>
+                  <div className="font-display text-3xl"><Counter to={32} /></div>
                   <div className="text-[0.65rem] uppercase tracking-[0.25em] text-muted-foreground mt-1">Cities</div>
                 </div>
               </div>
             </motion.div>
 
-            {/* Right: cover image stack */}
+            {/* Right: rotating mini characters */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 30 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
-              className="lg:col-span-5 relative"
+              initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8, delay: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
+              className="lg:col-span-5"
             >
-              <div className="relative aspect-[4/5] w-full">
-                <div className="absolute -inset-6 bg-gradient-indigo opacity-20 blur-3xl rounded-full" />
-                <div className="relative h-full w-full overflow-hidden rounded-sm border border-border shadow-luxe">
-                  <img src={heroImg} alt="Students studying" className="h-full w-full object-cover grayscale-[20%] contrast-[1.05]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-6">
-                    <div className="text-[0.65rem] uppercase tracking-[0.35em] text-background/80 dark:text-foreground/80 mb-2">Featured</div>
-                    <div className="font-display italic text-2xl text-background dark:text-foreground">"A library found me, before I found it."</div>
-                  </div>
-                </div>
-                {/* Floating label tag */}
-                <div className="absolute -left-4 top-10 hidden md:block rotate-[-6deg] bg-card border border-border px-4 py-2 rounded-sm shadow-soft">
-                  <div className="text-[0.6rem] uppercase tracking-[0.3em] text-muted-foreground">Cover</div>
-                  <div className="font-display italic text-lg">No. 01</div>
-                </div>
-              </div>
+              <RotatingCharacters />
             </motion.div>
           </div>
         </div>
       </header>
 
-      {/* ===== VISION / LETTER FROM EDITOR ===== */}
-      <section id="vision" className="border-y border-border/60 bg-secondary/40">
-        <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28 grid md:grid-cols-12 gap-10">
-          <div className="md:col-span-4">
-            <Eyebrow>Editor's note</Eyebrow>
-            <h2 className="font-display text-4xl md:text-5xl italic mt-4 leading-tight">A quieter way to find your place to study.</h2>
+      {/* ===== HOW IT WORKS ===== */}
+      <section id="how" className="border-y border-border/60 bg-secondary/40">
+        <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
+          <div className="flex items-end justify-between mb-12 border-b border-border/60 pb-5">
+            <div>
+              <Eyebrow>How it works</Eyebrow>
+              <h2 className="font-display text-4xl md:text-6xl mt-3 leading-none">
+                Find. Book.{' '}
+                <MarkerErase color="hsl(var(--accent))" delay={1.2}>
+                  <em className="not-italic">Earn.</em>
+                </MarkerErase>
+              </h2>
+            </div>
           </div>
-          <div className="md:col-span-7 md:col-start-6 space-y-5 text-lg leading-relaxed text-muted-foreground">
-            <p className="first-letter:font-display first-letter:text-7xl first-letter:float-left first-letter:mr-3 first-letter:leading-[0.85] first-letter:text-foreground first-letter:italic">
-              Indian students don't lack ambition — they lack infrastructure. The library two lanes away, the hostel with one quiet window, the tutor whose batch never fills — none of it is searchable, none of it talks to each other.
-            </p>
-            <p>
-              Navadhyay is built for that gap. A single super-app, hyper-local by pincode, privacy-first by design — and equally a daily tool for the operator running the library, the PG, the coaching centre.
-            </p>
-            <p className="text-foreground font-display italic text-xl">— Made in India, for the next generation of Indian students.</p>
+          <div className="grid md:grid-cols-3 gap-6 md:gap-8">
+            {howSteps.map(({ icon: Icon, kicker, title, body }, i) => (
+              <motion.div
+                key={kicker}
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+                className="bg-card border border-border rounded-2xl p-6 shadow-soft"
+              >
+                <div className="flex items-center justify-between mb-6">
+                  <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-accent" strokeWidth={1.75} />
+                  </div>
+                  <span className="font-display italic text-2xl text-muted-foreground/50">0{i + 1}</span>
+                </div>
+                <div className="text-[0.65rem] uppercase tracking-[0.3em] text-accent mb-2">{kicker}</div>
+                <h3 className="font-display text-2xl leading-tight mb-2">{title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ===== FOR STUDENTS — magazine feature spreads ===== */}
+      {/* ===== FOR STUDENTS ===== */}
       <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
         <div className="flex items-end justify-between mb-14 border-b border-border/60 pb-6">
           <div>
             <Eyebrow>For students</Eyebrow>
             <h2 className="font-display text-5xl md:text-7xl mt-3 leading-none">The student section.</h2>
           </div>
-          <div className="hidden md:block text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Three features inside →</div>
+          <div className="hidden md:block text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Three features →</div>
         </div>
 
         <div className="space-y-20 md:space-y-28">
@@ -314,7 +329,7 @@ const Landing = () => {
                 <div className="text-[0.65rem] uppercase tracking-[0.35em] text-accent mb-3">{s.kicker}</div>
                 <h3 className="font-display text-4xl md:text-5xl leading-[1.05] mb-5">{s.title}</h3>
                 <p className="text-lg text-muted-foreground leading-relaxed">{s.body}</p>
-                <button onClick={() => navigate('/auth')} className="mt-6 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/40 pb-1 hover:border-foreground transition-colors">
+                <button onClick={() => goToAuth('Open the app')} className="mt-6 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/40 pb-1 hover:border-foreground transition-colors">
                   Read more inside the app <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -334,13 +349,13 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ===== FOR OWNERS — column layout ===== */}
+      {/* ===== FOR OWNERS ===== */}
       <section id="owners" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
         <div className="grid md:grid-cols-12 gap-10 mb-14 items-end">
           <div className="md:col-span-7">
             <Eyebrow>For owners</Eyebrow>
             <h2 className="font-display text-5xl md:text-7xl mt-3 leading-[1.0]">
-              Run the library<br/>like a business, <em className="italic">not</em> a register.
+              Run the library<br />like a business, <em className="italic">not</em> a register.
             </h2>
           </div>
           <p className="md:col-span-4 md:col-start-9 text-muted-foreground text-lg leading-relaxed">
@@ -348,7 +363,6 @@ const Landing = () => {
           </p>
         </div>
 
-        {/* Magazine 4-column grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-border">
           {ownerColumns.map(({ icon: Icon, title, body }, i) => (
             <motion.div
@@ -367,7 +381,6 @@ const Landing = () => {
           ))}
         </div>
 
-        {/* PG/coaching subline */}
         <div className="mt-16 grid md:grid-cols-2 gap-8 items-center bg-secondary/40 border border-border rounded-sm p-8 md:p-12">
           <div>
             <Eyebrow>Also inside</Eyebrow>
@@ -380,24 +393,43 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ===== CTA STRIP ===== */}
-      <section id="contact" className="relative overflow-hidden border-y border-border bg-gradient-hero">
-        <div className="max-w-[1100px] mx-auto px-6 md:px-10 py-20 md:py-28 text-center">
-          <Eyebrow>Subscribe</Eyebrow>
-          <h2 className="font-display text-5xl md:text-7xl mt-4 leading-[1.0] text-balance">
-            Your next chapter, <em className="italic bg-gradient-indigo bg-clip-text text-transparent">opens here.</em>
+      {/* ===== CLOSING — "Turn the page" (dark canvas, reversed marker erase) ===== */}
+      <section id="contact" className="relative overflow-hidden bg-primary text-primary-foreground">
+        {/* drifting indigo glows */}
+        <motion.div
+          className="absolute -top-32 -left-20 w-[420px] h-[420px] rounded-full bg-accent/30 blur-3xl"
+          animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute -bottom-32 -right-20 w-[480px] h-[480px] rounded-full bg-accent/20 blur-3xl"
+          animate={{ x: [0, -50, 0], y: [0, -30, 0] }}
+          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <div className="absolute inset-0 noise-overlay opacity-[0.08] pointer-events-none" />
+
+        <div className="relative max-w-[1100px] mx-auto px-6 md:px-10 py-24 md:py-32 text-center">
+          <div className="inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.4em] text-primary-foreground/60">
+            <span className="h-px w-8 bg-primary-foreground/40" /> Chapter II
+          </div>
+
+          <h2 className="font-display mt-5 text-5xl md:text-7xl leading-[1.0] text-balance">
+            <MarkerErase color="hsl(var(--accent))" direction="rtl" delay={0.6}>
+              <em className="not-italic">Turn the page.</em>
+            </MarkerErase>
           </h2>
-          <p className="mt-6 text-lg text-muted-foreground max-w-xl mx-auto">
-            Free for students, free for early operators. Install the app, set your pincode, find your seat.
+          <p className="mt-6 text-lg text-primary-foreground/70 max-w-xl mx-auto font-display italic">
+            Your next chapter opens here.
           </p>
+
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" onClick={() => goToAuth('Subscribe')}
-              className="h-12 px-8 rounded-full bg-gradient-indigo border-0 shadow-luxe gap-2 text-base">
-              Open Navadhyay <ArrowRight className="w-4 h-4" />
+            <Button size="lg" onClick={() => goToAuth('Start reading')}
+              className="h-12 px-8 rounded-full bg-accent text-accent-foreground hover:bg-accent/90 border-0 shadow-luxe gap-2 text-base">
+              Start reading <ArrowRight className="w-4 h-4" />
             </Button>
-            <Button size="lg" variant="ghost" onClick={() => scrollTo('vision')}
-              className="h-12 px-6 rounded-full text-base hover:bg-foreground/5">
-              Read the vision
+            <Button size="lg" variant="ghost" onClick={() => scrollTo('how')}
+              className="h-12 px-6 rounded-full text-base text-primary-foreground hover:bg-primary-foreground/10">
+              How it works
             </Button>
           </div>
         </div>
@@ -409,7 +441,7 @@ const Landing = () => {
           <div className="md:col-span-5">
             <div className="font-display text-3xl italic">Navadhyay</div>
             <p className="mt-4 text-sm text-muted-foreground max-w-sm leading-relaxed">
-              A magazine-shaped super-app for Indian students and the people who serve them. Pincode-local. Privacy-first.
+              A quiet super-app for Indian students and the people who serve them. Pincode-local. Privacy-first.
             </p>
             <div className="mt-6"><MasterAdminLogin /></div>
           </div>
@@ -419,13 +451,13 @@ const Landing = () => {
               <ul className="space-y-2.5">
                 <li><button onClick={() => scrollTo('students')} className="hover:text-accent">For students</button></li>
                 <li><button onClick={() => scrollTo('owners')} className="hover:text-accent">For owners</button></li>
-                <li><button onClick={() => navigate('/auth')} className="hover:text-accent">Sign in</button></li>
+                <li><button onClick={() => goToAuth('Sign in')} className="hover:text-accent">Sign in</button></li>
               </ul>
             </div>
             <div>
               <div className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground mb-4">Company</div>
               <ul className="space-y-2.5">
-                <li><button onClick={() => scrollTo('vision')} className="hover:text-accent">Vision</button></li>
+                <li><button onClick={() => scrollTo('how')} className="hover:text-accent">How it works</button></li>
                 <li><a href="mailto:hello@navadhyay.in" className="hover:text-accent">Contact</a></li>
               </ul>
             </div>
@@ -441,11 +473,13 @@ const Landing = () => {
         <div className="border-t border-border">
           <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-6 flex flex-wrap items-center justify-between gap-3 text-[0.7rem] uppercase tracking-[0.3em] text-muted-foreground">
             <span>© {new Date().getFullYear()} Navadhyay</span>
-            <span>Vol. I · Issue 01</span>
             <span>Made in India</span>
           </div>
         </div>
       </footer>
+
+      {/* Floating AI assistant */}
+      <FloatingAIButton />
     </div>
   );
 };

@@ -1,64 +1,84 @@
-## Goal
+# Landing page rebuild — premium, animated, AI-first
 
-Bring the admin and student shells into the same "inner-page" pattern, give every inner student screen a slim back header (with the bottom nav hidden), make the admin "+ Student / Member" card open a chat-and-edit-friendly profile sheet after approval, and switch new member codes to a richer date-encoded format.
+## What changes (top to bottom)
 
----
+### 1. Hero section — full rebuild
+- **New headline (Cormorant display, balanced)**: "Your study seat. Your side income. **One app.**"
+- **Marker-scribble erase animation** on the highlighted word ("One app.")
+  - SVG `<path>` of a hand-drawn highlighter strip sits over the word
+  - On mount, `pathLength` animates from 1 → 0 (left → right wipe) using framer-motion
+  - Word underneath fades from muted → full color as patti erases
+  - Repeats every ~6s on loop, so user always sees the effect
+- **Sub-headline**: short Hinglish line — "Library dhundo, seat book karo, aur free time me kamao."
+- **AI Search Bar (replaces the static "Open app" CTA as primary focal point)**
+  - Rounded pill input: `Ask Navadhyay AI — "PG near Patna 800001 under ₹4000"`
+  - Sparkles icon left, send button right (gradient-indigo)
+  - On submit → toast "Taking you in…" → navigates to `/auth` with the query saved to `localStorage` (`pending_ai_query`) so post-login we can route to Explore with prefilled search
+  - Secondary ghost links below: "Sign in · Browse libraries · For owners"
+- **3 rotating mini characters** (right column on desktop, below search on mobile)
+  - Replace the single `hero-students.jpg`
+  - Three small SVG/Lottie-style scenes that cycle every 3.5s with framer-motion AnimatePresence (fade + slight slide):
+    1. **Student** — reading at a desk, lamp glow pulse
+    2. **Library owner** — standing by a seat grid with a QR badge
+    3. **PG owner** — holding a "Room available" sign
+  - Each scene gets a one-line caption that swaps with it ("For students" / "For library owners" / "For PG & coaching owners")
+  - Built as inline SVG components with simple keyframe animations (no external Lottie dependency)
 
-## 1. Shared inner-page convention
+### 2. Structure (re-ordered for clarity)
+```
+1. Sticky masthead (logo, Sign in, Open app)
+2. HERO — headline + marker erase + AI search + rotating characters
+3. Trust strip — animated counters (Libraries · Students · Cities)
+4. "How it works" — 3 steps with marker underlines (Find → Book → Earn)
+5. For Students — feature spread (discovery, marketplace, study tools)
+6. For Owners — 4-card grid (QR attendance, analytics, seat map, billing)
+7. AI helper preview — screenshot of in-app AI chat with sample Q&A
+8. Closing chapter — REBUILT (see #4 below)
+9. Footer with hidden Shield icon (master admin) — keep as-is
+```
 
-Create a single source of truth so both shells stay consistent.
+### 3. Floating AI chat icon (global on landing)
+- Bottom-right floating button, `bg-gradient-indigo`, `shadow-luxe`, MessageCircle icon with a soft pulsing ring
+- Sits above LaunchBanner z-index conflicts (z-50)
+- Tap → opens a bottom sheet (mobile) / popover (desktop) with the same AI input as hero; submit routes to `/auth` with query saved
+- Tooltip on first 4 sec: "Ask anything →"
+- Hides when user scrolls past the hero AI bar (so it doesn't duplicate), reappears after scrolling past the features
 
-- New file `src/lib/innerPages.ts`:
-  - Export `ADMIN_INNER_PAGES` (current list in `AdminLayout.tsx`).
-  - Export `STUDENT_INNER_PAGES` and `STUDENT_PRIMARY_TABS` (the 5 tabs already in `StudentBottomNav.tsx`).
-  - Export helper `isInnerPath(pathname, list)` that matches exact path or `path + '/'` prefix (mirrors current admin logic).
-- Update `src/components/AdminLayout.tsx` to import `ADMIN_INNER_PAGES` + `isInnerPath` instead of the inline array.
-- Update `src/components/StudentBottomNav.tsx` to import `STUDENT_PRIMARY_TABS` and use the same `isInnerPath` so admin and student treat "primary vs. inner" the same way.
+### 4. Closing "next chapter" section — new feeling
+- Drop the current purple gradient text block
+- New treatment: **dark canvas** (`bg-primary` in light mode flips to deep indigo), with a single line in serif:
+  - "Turn the page." then beneath in smaller Karla: "Your next chapter opens here."
+- Same **marker-erase** effect over "Turn the page." — but reversed direction (right → left) so it feels like a different beat from the hero
+- Single CTA pill: "Start reading →" (goes to /auth)
+- Subtle animated noise overlay + slow-drifting indigo glow blobs for premium feel
+- No purple gradient text anywhere (user disliked it)
 
-## 2. Slim student inner-page header
+### 5. Heading text cleanup
+- Remove generic phrasing like "Find your library." / "Volume I · Issue 01" masthead
+- Replace eyebrows with concrete value props: "Discovery", "Earning", "Study tools", "For owners"
+- Every section heading is short (3–5 words), serif, with one marker-erase accent word
 
-Add a reusable header so every student inner page (profile, notes, listings, chat, leaderboard, earn, help, privacy, about, study tracker/timer, library detail, listing detail, create-listing, scanner, search-results sub pages, etc.) gets a consistent 48px bar.
+## Technical details
 
-- New `src/components/student/StudentInnerHeader.tsx`:
-  - Sticky `top-0 z-40 h-12`, `bg-background/95 backdrop-blur`, border bottom.
-  - Left: back `ArrowLeft` button → `navigate(-1)`.
-  - Center/left text: optional `title` prop.
-  - Right slot for optional actions (passed as children).
-- Wire it into the student inner pages that currently roll their own header (`StudentMore`, `StudentProfile`, `StudentNotes`, `Leaderboard`, `EarnMoney`, `HelpSupport`, `PrivacyTerms`, `AboutNavadhyay`, `Feedback`, `FAQ`, `InviteFriends`, `LibraryDetail`, `ListingDetail`, `StudentListings`, `StudentChat`, `StudentChatHub`, `StudyTracker`, `StudyTimer`). Replace just the existing back-arrow row, leave page bodies untouched.
-- Bottom nav stays hidden on these pages because they're not in `STUDENT_PRIMARY_TABS` (already true).
+**New files**
+- `src/components/landing/MarkerErase.tsx` — wraps any text node, paints SVG highlighter strip over it, animates `pathLength` on a loop (props: `color`, `direction`, `loop`)
+- `src/components/landing/RotatingCharacters.tsx` — AnimatePresence cycler with 3 inline SVG scenes + captions
+- `src/components/landing/AISearchBar.tsx` — pill input with sparkles + send, stores query to localStorage, navigates to `/auth`
+- `src/components/landing/FloatingAIButton.tsx` — bottom-right FAB with bottom-sheet/popover
+- `src/components/landing/scenes/SceneStudent.tsx`, `SceneLibraryOwner.tsx`, `ScenePgOwner.tsx` — small animated SVG illustrations (pure SVG + framer-motion, no external assets so it stays lightweight)
 
-## 3. Admin: open student profile + chat from the "+ Student" card
+**Edited**
+- `src/pages/Landing.tsx` — replace hero, restructure sections, drop `heroImg` import, drop "Volume I · Issue 01" masthead, swap closing section
+- `src/index.css` — add `.marker-stroke` utility (stroke style for the SVG patti)
 
-Once a membership request is approved (or a member already exists), tapping the member card should open a profile/chat sheet so the admin can edit details and start a conversation.
+**Kept untouched**
+- Auth flow (`goToAuth` helper stays, just wired to new buttons + AI submit)
+- Hidden Shield → master admin in footer
+- LaunchBanner, NotificationBell, all other app pages
 
-- In `src/pages/MembershipRequests.tsx` and `src/pages/Members.tsx`:
-  - Make each approved-member card clickable.
-  - On click open a new shared `MemberProfileSheet` dialog/sheet:
-    - **Header**: avatar, name, `unique_code` (copyable), subscription status badge, "Chat" button.
-    - **Edit tab**: inline edit of name, phone, batch/shift, subscription type, dues — saves to `members` table (admin RLS already allows update).
-    - **Chat tab**: embed the existing 1-to-1 chat thread (reuse the message list/composer from `AdminChat.tsx`) scoped to `sender_id = admin`, `receiver_id = student_user_id`. The "Chat" button in the header switches to this tab.
-  - Wire realtime invalidation (already in Members.tsx) so updates reflect instantly.
-- New file: `src/components/admin/MemberProfileSheet.tsx` containing the above (uses `Sheet` from shadcn for mobile-friendly slide-up).
+## Out of scope (will not touch)
+- Real AI backend wiring — the AI search just routes to /auth with the query saved; we can wire it to the existing `ai-chat` edge function in a follow-up if you want actual responses on landing
+- Other pages (Auth, StudentHome, etc.) — only Landing rebuild this round
 
-## 4. Structured unique-code generator
-
-Replace the current `XXXX-MM-NNNNN` format with: **4-letter library prefix + YY + MM + DD + 3-digit serial** (e.g. `NAVA260504001`).
-
-- New migration replacing `public.generate_member_code`:
-  - Prefix: 4 uppercase letters from library name (pad with `X`).
-  - Append `to_char(now(), 'YYMMDD')`.
-  - Per-library + per-day sequence: `count(*) + 1` of members whose `unique_code` starts with `prefix || YYMMDD`, padded to 3 digits.
-  - Total length: 4 + 6 + 3 = **13 chars**, no separators (clean for QR + display).
-- Existing `members.unique_code` defaults stay (random fallback) so old members are unaffected; only new inserts get the new format via the RPC call already wired in `Members.tsx` and `MembershipRequests.tsx`.
-
-## Technical notes
-
-- Files added: `src/lib/innerPages.ts`, `src/components/student/StudentInnerHeader.tsx`, `src/components/admin/MemberProfileSheet.tsx`, one new migration for `generate_member_code`.
-- Files edited: `src/components/AdminLayout.tsx`, `src/components/StudentBottomNav.tsx`, `src/pages/Members.tsx`, `src/pages/MembershipRequests.tsx`, plus the ~15 student inner pages listed in §2 (header swap only).
-- No schema changes beyond the function replacement; RLS unchanged.
-- Realtime channels already in place on `members` / `student_memberships` / `messages` — the new sheet just consumes them.
-
-## Out of scope (call out, not building)
-
-- Reworking the chat composer UI itself — we reuse what `AdminChat.tsx` already renders.
-- Backfilling old member codes to the new format.
+## Open follow-up (optional)
+If you want the landing AI bar to **actually answer** (not just redirect), I can wire it to a new public edge function `landing-ai` that gives a one-shot answer with a "Sign in to continue" CTA below. Tell me and I'll add it in the next pass.
