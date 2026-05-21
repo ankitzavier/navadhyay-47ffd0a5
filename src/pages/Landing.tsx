@@ -391,7 +391,7 @@ const Landing = () => {
             Free for students, free for early operators. Install the app, set your pincode, find your seat.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" onClick={() => navigate('/auth')}
+            <Button size="lg" onClick={() => goToAuth('Subscribe')}
               className="h-12 px-8 rounded-full bg-gradient-indigo border-0 shadow-luxe gap-2 text-base">
               Open Navadhyay <ArrowRight className="w-4 h-4" />
             </Button>
