@@ -214,9 +214,10 @@ const StudentProfile = () => {
     } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
+    const mergedProfile = { ...(profile as any), ...editForm, username: cleanUsername || null };
     // Optimistically prime the per-user profile cache so feeds see the new handle instantly,
     // then invalidate so any in-flight queries refetch fresh data.
-    queryClient.setQueryData(['profile', user.id], { ...(profile as any), ...editForm, username: cleanUsername || null });
+    queryClient.setQueryData(['profile', user.id], mergedProfile);
     queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
     // Broad invalidation — every list/feed/chat that shows this user updates instantly for everyone
     queryClient.invalidateQueries({ queryKey: ['listing-poster'] });
@@ -227,6 +228,7 @@ const StudentProfile = () => {
     queryClient.invalidateQueries({ queryKey: ['community-profiles'] });
     queryClient.invalidateQueries({ queryKey: ['people-search'] });
     await refreshProfile();
+    setEditForm(mergedProfile);
     if (cleanUsername) setJustSavedUsername(cleanUsername);
     sessionStorage.removeItem(PROFILE_DRAFT_STORAGE_KEY);
     toast.success('Profile updated!');
