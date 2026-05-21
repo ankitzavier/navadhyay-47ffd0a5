@@ -122,6 +122,11 @@ const Landing = () => {
     setMenu(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
+  const goToAuth = (label = 'Opening the app') => {
+    setMenu(false);
+    toast.success(`${label} — taking you to sign in…`);
+    navigate('/auth');
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/30">
@@ -141,8 +146,8 @@ const Landing = () => {
             <button onClick={toggleTheme} className="p-2 -m-2 text-muted-foreground hover:text-foreground transition-colors" aria-label="Toggle theme">
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/auth')}>Sign in</Button>
-            <Button size="sm" className="rounded-full gap-1.5 bg-gradient-indigo border-0" onClick={() => navigate('/auth')}>
+            <Button variant="ghost" size="sm" onClick={() => goToAuth('Sign in')}>Sign in</Button>
+            <Button size="sm" className="rounded-full gap-1.5 bg-gradient-indigo border-0" onClick={() => goToAuth('Open the app')}>
               Open the app <ArrowUpRight className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -167,8 +172,8 @@ const Landing = () => {
                   <button key={id} onClick={() => scrollTo(id)} className="block w-full text-left font-display text-2xl italic">{label}</button>
                 ))}
                 <div className="pt-3 grid grid-cols-2 gap-2">
-                  <Button variant="outline" onClick={() => { setMenu(false); navigate('/auth'); }}>Sign in</Button>
-                  <Button className="bg-gradient-indigo border-0" onClick={() => { setMenu(false); navigate('/auth'); }}>Open app</Button>
+                  <Button variant="outline" onClick={() => goToAuth('Sign in')}>Sign in</Button>
+                  <Button className="bg-gradient-indigo border-0" onClick={() => goToAuth('Open the app')}>Open app</Button>
                 </div>
               </div>
             </motion.div>
@@ -194,7 +199,7 @@ const Landing = () => {
             >
               <Eyebrow>The cover story</Eyebrow>
               <h1 className="font-display mt-6 text-[2.75rem] sm:text-6xl lg:text-[5.5rem] leading-[0.95] tracking-tight text-balance">
-                Where every <em className="not-italic bg-gradient-indigo bg-clip-text text-transparent">student</em>,
+                Where every <em className="not-italic text-accent">student</em>,
                 <br />
                 every <em className="font-medium italic">library</em>,
                 <br />
@@ -205,7 +210,7 @@ const Landing = () => {
               </p>
 
               <div className="mt-10 flex flex-wrap items-center gap-3">
-                <Button size="lg" onClick={() => navigate('/auth')}
+                <Button size="lg" onClick={() => goToAuth('Start reading')}
                   className="h-12 px-7 rounded-full bg-gradient-indigo border-0 shadow-luxe gap-2 text-base">
                   Start reading the story <ArrowRight className="w-4 h-4" />
                 </Button>
@@ -386,7 +391,7 @@ const Landing = () => {
             Free for students, free for early operators. Install the app, set your pincode, find your seat.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" onClick={() => navigate('/auth')}
+            <Button size="lg" onClick={() => goToAuth('Subscribe')}
               className="h-12 px-8 rounded-full bg-gradient-indigo border-0 shadow-luxe gap-2 text-base">
               Open Navadhyay <ArrowRight className="w-4 h-4" />
             </Button>
