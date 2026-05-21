@@ -517,7 +517,13 @@ const Explore = () => {
                 >
                   <div className="aspect-square bg-muted relative">
                     {it.image ? (
-                      <LazyImage src={it.image} alt={it.title} className="w-full h-full" />
+                      <LazyImage
+                        src={it.image}
+                        alt={it.title}
+                        className="w-full h-full"
+                        imgClassName="select-none"
+                        sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                      />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl">{badge.emoji}</div>
                     )}
