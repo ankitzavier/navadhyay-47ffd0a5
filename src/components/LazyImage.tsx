@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 interface LazyImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   fallbackClassName?: string;
+  imgClassName?: string;
 }
 
-const LazyImage = ({ className, fallbackClassName, src, alt, ...props }: LazyImageProps) => {
+const LazyImage = ({ className, fallbackClassName, imgClassName, src, alt, sizes, loading, decoding, ...props }: LazyImageProps) => {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    setError(false);
+  }, [src]);
 
   if (!src || error) {
     return (
@@ -27,13 +33,15 @@ const LazyImage = ({ className, fallbackClassName, src, alt, ...props }: LazyIma
       <img
         src={src}
         alt={alt || ''}
-        loading="lazy"
+        loading={loading ?? 'lazy'}
+        decoding={decoding ?? 'async'}
+        sizes={sizes}
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
         className={cn(
-          'w-full h-full object-cover transition-opacity duration-500',
+          'w-full h-full object-cover transition-opacity duration-500 will-change-auto',
           loaded ? 'opacity-100' : 'opacity-0'
-        )}
+        , imgClassName)}
         {...props}
       />
     </div>
