@@ -194,7 +194,7 @@ const Landing = () => {
             >
               <Eyebrow>The cover story</Eyebrow>
               <h1 className="font-display mt-6 text-[2.75rem] sm:text-6xl lg:text-[5.5rem] leading-[0.95] tracking-tight text-balance">
-                Where every <em className="not-italic bg-gradient-indigo bg-clip-text text-transparent">student</em>,
+                Where every <em className="not-italic text-accent">student</em>,
                 <br />
                 every <em className="font-medium italic">library</em>,
                 <br />
