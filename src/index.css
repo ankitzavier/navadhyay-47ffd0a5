@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Karla:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,35 +6,42 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 220 30% 12%;
+    /* Midnight Indigo — Light surface variant */
+    --background: 230 30% 98%;
+    --foreground: 240 60% 8%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 30% 12%;
+    --card-foreground: 240 60% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 30% 12%;
+    --popover-foreground: 240 60% 8%;
 
-    --primary: 220 40% 13%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 240 60% 8%;            /* #0a0a1a */
+    --primary-foreground: 230 30% 98%;
 
-    --secondary: 214 32% 91%;
-    --secondary-foreground: 220 30% 12%;
+    --secondary: 234 40% 94%;
+    --secondary-foreground: 240 60% 8%;
 
-    --muted: 214 32% 95%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 234 30% 95%;
+    --muted-foreground: 234 14% 40%;
 
-    --accent: 217 91% 60%;
+    --accent: 243 75% 59%;             /* #4f46e5 electric indigo */
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 60%;
+    --border: 234 24% 90%;
+    --input: 234 24% 90%;
+    --ring: 243 75% 59%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
+
+    /* Premium gradients & glow */
+    --gradient-hero: radial-gradient(ellipse at top, hsl(243 75% 59% / 0.18), transparent 60%), linear-gradient(180deg, hsl(230 30% 98%), hsl(234 40% 96%));
+    --gradient-indigo: linear-gradient(135deg, hsl(243 75% 59%), hsl(258 70% 50%));
+    --shadow-luxe: 0 30px 80px -30px hsl(243 75% 30% / 0.35);
+    --shadow-soft: 0 10px 40px -15px hsl(240 60% 10% / 0.15);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -43,46 +50,62 @@
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-ring: 243 75% 59%;
 
-    --success: 142 71% 45%;
+    --success: 152 60% 40%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
   }
 
   .dark {
-    --background: 220 30% 6%;
-    --foreground: 210 40% 98%;
-    --card: 220 30% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 220 30% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 220 30% 6%;
-    --secondary: 217 32% 18%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 32% 18%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 91% 60%;
+    /* Midnight Indigo — true dark, the hero palette */
+    --background: 240 60% 5%;          /* near #0a0a1a */
+    --foreground: 230 40% 96%;
+
+    --card: 240 45% 9%;                /* near #141432 */
+    --card-foreground: 230 40% 96%;
+
+    --popover: 240 50% 7%;
+    --popover-foreground: 230 40% 96%;
+
+    --primary: 243 75% 65%;
+    --primary-foreground: 240 60% 5%;
+
+    --secondary: 240 38% 14%;
+    --secondary-foreground: 230 40% 96%;
+
+    --muted: 240 35% 13%;
+    --muted-foreground: 234 20% 70%;
+
+    --accent: 243 75% 65%;             /* indigo glow */
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 32% 18%;
-    --input: 217 32% 18%;
-    --ring: 217 91% 60%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+
+    --destructive: 0 70% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 35% 16%;
+    --input: 240 35% 16%;
+    --ring: 243 75% 65%;
+
+    --gradient-hero: radial-gradient(ellipse at top, hsl(243 75% 50% / 0.35), transparent 55%), radial-gradient(ellipse at bottom right, hsl(258 70% 40% / 0.25), transparent 60%), linear-gradient(180deg, hsl(240 60% 5%), hsl(240 50% 4%));
+    --gradient-indigo: linear-gradient(135deg, hsl(243 75% 65%), hsl(258 70% 55%));
+    --shadow-luxe: 0 40px 100px -30px hsl(243 75% 30% / 0.55);
+    --shadow-soft: 0 10px 40px -15px hsl(240 60% 0% / 0.6);
+
+    --sidebar-background: 240 50% 7%;
+    --sidebar-foreground: 230 40% 96%;
+    --sidebar-primary: 243 75% 65%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-    --success: 142 71% 45%;
+    --sidebar-accent: 240 38% 14%;
+    --sidebar-accent-foreground: 230 40% 96%;
+    --sidebar-border: 240 35% 16%;
+    --sidebar-ring: 243 75% 65%;
+
+    --success: 152 60% 50%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 240 60% 5%;
   }
 }
 
@@ -93,6 +116,37 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Karla', system-ui, sans-serif;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+    font-feature-settings: 'liga', 'dlig';
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Cormorant Garamond', serif;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .bg-gradient-hero {
+    background: var(--gradient-hero);
+  }
+  .bg-gradient-indigo {
+    background: var(--gradient-indigo);
+  }
+  .shadow-luxe {
+    box-shadow: var(--shadow-luxe);
+  }
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+  .noise-overlay {
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/></svg>");
   }
 }
