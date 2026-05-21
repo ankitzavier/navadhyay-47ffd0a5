@@ -210,7 +210,7 @@ const Landing = () => {
               </p>
 
               <div className="mt-10 flex flex-wrap items-center gap-3">
-                <Button size="lg" onClick={() => navigate('/auth')}
+                <Button size="lg" onClick={() => goToAuth('Start reading')}
                   className="h-12 px-7 rounded-full bg-gradient-indigo border-0 shadow-luxe gap-2 text-base">
                   Start reading the story <ArrowRight className="w-4 h-4" />
                 </Button>
