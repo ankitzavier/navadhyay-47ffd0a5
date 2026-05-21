@@ -320,7 +320,7 @@ const ListingDetail = () => {
                      <LazyImage
                        src={p}
                        alt={`${listing.title} ${i + 1}`}
-                       className="max-h-[80vh] w-full"
+                       className="h-[80vh] w-full"
                        imgClassName="object-contain rounded-lg"
                        sizes="90vw"
                      />
