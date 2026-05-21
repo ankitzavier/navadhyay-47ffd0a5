@@ -122,6 +122,11 @@ const Landing = () => {
     setMenu(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
+  const goToAuth = (label = 'Opening the app') => {
+    setMenu(false);
+    toast.success(`${label} — taking you to sign in…`);
+    navigate('/auth');
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/30">
