@@ -172,8 +172,8 @@ const Landing = () => {
                   <button key={id} onClick={() => scrollTo(id)} className="block w-full text-left font-display text-2xl italic">{label}</button>
                 ))}
                 <div className="pt-3 grid grid-cols-2 gap-2">
-                  <Button variant="outline" onClick={() => { setMenu(false); navigate('/auth'); }}>Sign in</Button>
-                  <Button className="bg-gradient-indigo border-0" onClick={() => { setMenu(false); navigate('/auth'); }}>Open app</Button>
+                  <Button variant="outline" onClick={() => goToAuth('Sign in')}>Sign in</Button>
+                  <Button className="bg-gradient-indigo border-0" onClick={() => goToAuth('Open the app')}>Open app</Button>
                 </div>
               </div>
             </motion.div>
