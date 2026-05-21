@@ -16,6 +16,8 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 
+const PROFILE_DRAFT_STORAGE_KEY = 'navadhyay_student_profile_draft';
+
 const StudentProfile = () => {
   const { profile, user, signOut, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
@@ -46,6 +48,8 @@ const StudentProfile = () => {
     hide_personal_details: !!(profile as any)?.hide_personal_details,
   });
 
+  const draftPayload = JSON.stringify(editForm);
+
   useEffect(() => {
     // Don't overwrite the in-flight form while the user is editing —
     // a stale profile snapshot would replace just-typed values and
@@ -69,6 +73,23 @@ const StudentProfile = () => {
       hide_personal_details: !!(profile as any)?.hide_personal_details,
     });
   }, [profile, editMode]);
+
+  useEffect(() => {
+    if (!editMode) return;
+    const rawDraft = sessionStorage.getItem(PROFILE_DRAFT_STORAGE_KEY);
+    if (!rawDraft) return;
+    try {
+      const parsedDraft = JSON.parse(rawDraft);
+      setEditForm((current) => ({ ...current, ...parsedDraft }));
+    } catch {
+      sessionStorage.removeItem(PROFILE_DRAFT_STORAGE_KEY);
+    }
+  }, [editMode]);
+
+  useEffect(() => {
+    if (!editMode) return;
+    sessionStorage.setItem(PROFILE_DRAFT_STORAGE_KEY, draftPayload);
+  }, [editMode, draftPayload]);
 
   const PRESET_GOALS = ['JEE', 'NEET', 'UPSC', 'SSC', 'Boards', 'Other'];
   const toggleGoal = (g: string) => {
@@ -193,9 +214,10 @@ const StudentProfile = () => {
     } as any).eq('user_id', user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
+    const mergedProfile = { ...(profile as any), ...editForm, username: cleanUsername || null };
     // Optimistically prime the per-user profile cache so feeds see the new handle instantly,
     // then invalidate so any in-flight queries refetch fresh data.
-    queryClient.setQueryData(['profile', user.id], { ...(profile as any), ...editForm, username: cleanUsername || null });
+    queryClient.setQueryData(['profile', user.id], mergedProfile);
     queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
     // Broad invalidation — every list/feed/chat that shows this user updates instantly for everyone
     queryClient.invalidateQueries({ queryKey: ['listing-poster'] });
@@ -206,7 +228,9 @@ const StudentProfile = () => {
     queryClient.invalidateQueries({ queryKey: ['community-profiles'] });
     queryClient.invalidateQueries({ queryKey: ['people-search'] });
     await refreshProfile();
+    setEditForm(mergedProfile);
     if (cleanUsername) setJustSavedUsername(cleanUsername);
+    sessionStorage.removeItem(PROFILE_DRAFT_STORAGE_KEY);
     toast.success('Profile updated!');
     setEditMode(false);
     setEditStep(1);
