@@ -146,8 +146,8 @@ const Landing = () => {
             <button onClick={toggleTheme} className="p-2 -m-2 text-muted-foreground hover:text-foreground transition-colors" aria-label="Toggle theme">
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/auth')}>Sign in</Button>
-            <Button size="sm" className="rounded-full gap-1.5 bg-gradient-indigo border-0" onClick={() => navigate('/auth')}>
+            <Button variant="ghost" size="sm" onClick={() => goToAuth('Sign in')}>Sign in</Button>
+            <Button size="sm" className="rounded-full gap-1.5 bg-gradient-indigo border-0" onClick={() => goToAuth('Open the app')}>
               Open the app <ArrowUpRight className="w-3.5 h-3.5" />
             </Button>
           </div>
