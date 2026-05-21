@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Flag, Loader2, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import LazyImage from '@/components/LazyImage';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
@@ -161,7 +162,13 @@ const ListingDetail = () => {
                 className="block w-full"
                 aria-label="Open photo"
               >
-                <img src={photos[0]} alt={listing.title} className="w-full aspect-square object-cover" />
+                <LazyImage
+                  src={photos[0]}
+                  alt={listing.title}
+                  className="w-full aspect-square"
+                  loading="eager"
+                  sizes="(max-width: 768px) 100vw, 42rem"
+                />
               </button>
             ) : (
               <Carousel>
@@ -173,7 +180,13 @@ const ListingDetail = () => {
                         className="block w-full"
                         aria-label={`Open photo ${i + 1}`}
                       >
-                        <img src={p} alt={`${listing.title} ${i + 1}`} className="w-full aspect-square object-cover" />
+                         <LazyImage
+                           src={p}
+                           alt={`${listing.title} ${i + 1}`}
+                           className="w-full aspect-square"
+                           loading={i === 0 ? 'eager' : 'lazy'}
+                           sizes="(max-width: 768px) 100vw, 42rem"
+                         />
                       </button>
                     </CarouselItem>
                   ))}
@@ -304,7 +317,13 @@ const ListingDetail = () => {
               <CarouselContent>
                 {photos.map((p, i) => (
                   <CarouselItem key={i} className="flex items-center justify-center">
-                    <img src={p} alt={`${listing.title} ${i + 1}`} className="max-h-[80vh] w-auto object-contain rounded-lg" />
+                     <LazyImage
+                       src={p}
+                       alt={`${listing.title} ${i + 1}`}
+                       className="max-h-[80vh] w-full"
+                       imgClassName="object-contain rounded-lg"
+                       sizes="90vw"
+                     />
                   </CarouselItem>
                 ))}
               </CarouselContent>
