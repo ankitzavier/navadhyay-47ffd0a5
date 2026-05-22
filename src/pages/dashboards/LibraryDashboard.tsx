@@ -64,45 +64,51 @@ const LibraryDashboard = ({ library }: { library: any }) => {
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-6">
         <DashboardHeader title={library?.name || 'Library'} subtitle="Real-time overview of your library" />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard vector={VecUsers} value={stats?.activeUsers ?? 0} label="Active Now" tint="text-accent bg-accent/10" delay={0} />
-          <StatCard vector={VecSeat} value={`${(stats?.totalSeats ?? 0) - (stats?.occupied ?? 0)} / ${stats?.totalSeats ?? 0}`} label="Seats Free" tint="text-green-500 bg-green-500/10" delay={0.05} />
-          <StatCard vector={VecRupee} value={`₹${stats?.revenue ?? 0}`} label="Today's Revenue" tint="text-orange-500 bg-orange-500/10" delay={0.1} />
-          <StatCard vector={VecTrend} value={stats?.totalMembers ?? 0} label="Total Members" tint="text-blue-500 bg-blue-500/10" delay={0.15} />
-        </div>
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Main column */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <StatCard vector={VecUsers} value={stats?.activeUsers ?? 0} label="Active Now" tint="text-accent bg-accent/10" delay={0} />
+              <StatCard vector={VecSeat} value={`${(stats?.totalSeats ?? 0) - (stats?.occupied ?? 0)} / ${stats?.totalSeats ?? 0}`} label="Seats Free" tint="text-green-500 bg-green-500/10" delay={0.05} />
+              <StatCard vector={VecRupee} value={`₹${stats?.revenue ?? 0}`} label="Today's Revenue" tint="text-orange-500 bg-orange-500/10" delay={0.1} />
+              <StatCard vector={VecTrend} value={stats?.totalMembers ?? 0} label="Total Members" tint="text-blue-500 bg-blue-500/10" delay={0.15} />
+            </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <div>
-            <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Quick Actions</h2>
-            <div className="grid grid-cols-3 gap-3">
-              <QuickActionTile vector={VecPlus} label="Add Member" to="/members?action=add" tint="text-accent" />
-              <QuickActionTile vector={VecScan} label="Scan Entry" to="/scanner?mode=entry" tint="text-green-500" />
-              <QuickActionTile vector={VecLogOut} label="Scan Exit" to="/scanner?mode=exit" tint="text-destructive" />
-              <QuickActionTile vector={VecCalendar} label="Attendance" to="/attendance-history" tint="text-blue-500" />
-              <QuickActionTile vector={VecChart} label="Analytics" to="/analytics" tint="text-purple-500" />
-              <QuickActionTile vector={VecBell} label={`Requests${stats?.pendingRequests ? ` (${stats.pendingRequests})` : ''}`} to="/membership-requests" tint="text-orange-500" />
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Quick Actions</h2>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                <QuickActionTile vector={VecPlus} label="Add Member" to="/members?action=add" tint="text-accent" />
+                <QuickActionTile vector={VecScan} label="Scan Entry" to="/scanner?mode=entry" tint="text-green-500" />
+                <QuickActionTile vector={VecLogOut} label="Scan Exit" to="/scanner?mode=exit" tint="text-destructive" />
+                <QuickActionTile vector={VecCalendar} label="Attendance" to="/attendance-history" tint="text-blue-500" />
+                <QuickActionTile vector={VecChart} label="Analytics" to="/analytics" tint="text-purple-500" />
+                <QuickActionTile vector={VecBell} label={`Requests${stats?.pendingRequests ? ` (${stats.pendingRequests})` : ''}`} to="/membership-requests" tint="text-orange-500" />
+              </div>
             </div>
           </div>
 
-          <Card className="border-0 shadow-sm">
-            <CardContent className="p-4 md:p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Today's Peak Hours</h3>
-              <div className="h-48 md:h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={stats?.peakData ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="hour" tick={{ fontSize: 10 }} interval={2} stroke="hsl(var(--muted-foreground))" />
-                    <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                    <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
-                    <Bar dataKey="count" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          {/* Side column */}
+          <div className="space-y-6">
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-4 md:p-5">
+                <h3 className="text-sm font-semibold text-foreground mb-4">Today's Peak Hours</h3>
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={stats?.peakData ?? []}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} interval={2} stroke="hsl(var(--muted-foreground))" />
+                      <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
+                      <Bar dataKey="count" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
 
-        <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Membership Request" />
+            <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Membership Request" />
+          </div>
+        </div>
       </div>
     </AdminLayout>
   );

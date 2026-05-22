@@ -76,50 +76,54 @@ const CoachingDashboard = ({ library }: { library: any }) => {
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-6">
         <DashboardHeader title={library?.name || 'Coaching Center'} subtitle="Students, batches & fees in one view" />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard vector={VecCap} value={stats?.students ?? 0} label="Total Students" tint="text-accent bg-accent/10" />
-          <StatCard vector={VecBatch} value={stats?.activeBatches ?? 0} label="Active Batches" tint="text-blue-500 bg-blue-500/10" delay={0.05} />
-          <StatCard vector={VecRupee} value={`₹${stats?.feesCollected ?? 0}`} label="Fees This Month" tint="text-green-500 bg-green-500/10" delay={0.1} />
-          <StatCard vector={VecBook} value={stats?.pendingFees ?? 0} label="Pending Fees" tint="text-orange-500 bg-orange-500/10" delay={0.15} />
-        </div>
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <StatCard vector={VecCap} value={stats?.students ?? 0} label="Total Students" tint="text-accent bg-accent/10" />
+              <StatCard vector={VecBatch} value={stats?.activeBatches ?? 0} label="Active Batches" tint="text-blue-500 bg-blue-500/10" delay={0.05} />
+              <StatCard vector={VecRupee} value={`₹${stats?.feesCollected ?? 0}`} label="Fees This Month" tint="text-green-500 bg-green-500/10" delay={0.1} />
+              <StatCard vector={VecBook} value={stats?.pendingFees ?? 0} label="Pending Fees" tint="text-orange-500 bg-orange-500/10" delay={0.15} />
+            </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <div>
-            <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Quick Actions</h2>
-            <div className="grid grid-cols-3 gap-3">
-              <QuickActionTile vector={VecPlus} label="Add Student" to="/members?action=add" tint="text-accent" />
-              <QuickActionTile vector={VecScan} label="Take Attendance" to="/scanner?mode=entry" tint="text-green-500" />
-              <QuickActionTile vector={VecChalkboard} label="Batches" to="/settings" tint="text-blue-500" />
-              <QuickActionTile vector={VecRupee} label="Fees" to="/billing" tint="text-orange-500" />
-              <QuickActionTile vector={VecChart} label="Analytics" to="/analytics" tint="text-purple-500" />
-              <QuickActionTile vector={VecCalendar} label="Attendance Log" to="/attendance-history" tint="text-pink-500" />
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Quick Actions</h2>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                <QuickActionTile vector={VecPlus} label="Add Student" to="/members?action=add" tint="text-accent" />
+                <QuickActionTile vector={VecScan} label="Take Attendance" to="/scanner?mode=entry" tint="text-green-500" />
+                <QuickActionTile vector={VecChalkboard} label="Batches" to="/settings" tint="text-blue-500" />
+                <QuickActionTile vector={VecRupee} label="Fees" to="/billing" tint="text-orange-500" />
+                <QuickActionTile vector={VecChart} label="Analytics" to="/analytics" tint="text-purple-500" />
+                <QuickActionTile vector={VecCalendar} label="Attendance Log" to="/attendance-history" tint="text-pink-500" />
+              </div>
             </div>
           </div>
 
-          <Card className="border-0 shadow-sm">
-            <CardContent className="p-4 md:p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4">Today's Attendance by Batch</h3>
-              <div className="h-48 md:h-56">
-                {(stats?.batchData ?? []).length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-xs text-muted-foreground">No batch attendance yet today</div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={stats?.batchData ?? []}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="batch" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                      <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                      <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
-                      <Bar dataKey="total" fill="hsl(var(--muted))" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="present" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          <div className="space-y-6">
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-4 md:p-5">
+                <h3 className="text-sm font-semibold text-foreground mb-4">Today's Attendance by Batch</h3>
+                <div className="h-48">
+                  {(stats?.batchData ?? []).length === 0 ? (
+                    <div className="h-full flex items-center justify-center text-xs text-muted-foreground">No batch attendance yet today</div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={stats?.batchData ?? []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis dataKey="batch" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                        <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                        <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
+                        <Bar dataKey="total" fill="hsl(var(--muted))" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="present" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
 
-        <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Admission Request" />
+            <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Admission Request" />
+          </div>
+        </div>
       </div>
     </AdminLayout>
   );

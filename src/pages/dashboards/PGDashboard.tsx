@@ -71,54 +71,58 @@ const PGDashboard = ({ library }: { library: any }) => {
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-6">
         <DashboardHeader title={library?.name || `${label} Dashboard`} subtitle={`Manage your ${label.toLowerCase()} — beds, tenants & rent`} />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard vector={VecBed} value={`${stats?.occupied ?? 0} / ${stats?.totalBeds ?? 0}`} label="Beds Occupied" tint="text-accent bg-accent/10" />
-          <StatCard vector={VecKey} value={stats?.vacant ?? 0} label="Vacant Beds" tint="text-green-500 bg-green-500/10" delay={0.05} />
-          <StatCard vector={VecRupee} value={`₹${stats?.revenue ?? 0}`} label="This Month Rent" tint="text-orange-500 bg-orange-500/10" delay={0.1} />
-          <StatCard vector={VecUsers} value={stats?.tenants ?? 0} label="Active Tenants" tint="text-blue-500 bg-blue-500/10" delay={0.15} />
-        </div>
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <StatCard vector={VecBed} value={`${stats?.occupied ?? 0} / ${stats?.totalBeds ?? 0}`} label="Beds Occupied" tint="text-accent bg-accent/10" />
+              <StatCard vector={VecKey} value={stats?.vacant ?? 0} label="Vacant Beds" tint="text-green-500 bg-green-500/10" delay={0.05} />
+              <StatCard vector={VecRupee} value={`₹${stats?.revenue ?? 0}`} label="This Month Rent" tint="text-orange-500 bg-orange-500/10" delay={0.1} />
+              <StatCard vector={VecUsers} value={stats?.tenants ?? 0} label="Active Tenants" tint="text-blue-500 bg-blue-500/10" delay={0.15} />
+            </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <div>
-            <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Quick Actions</h2>
-            <div className="grid grid-cols-3 gap-3">
-              <QuickActionTile vector={VecPlus} label="Add Tenant" to="/members?action=add" tint="text-accent" />
-              <QuickActionTile vector={VecHouse} label="Bed Map" to="/seats" tint="text-blue-500" />
-              <QuickActionTile vector={VecRupee} label="Rent / Billing" to="/billing" tint="text-orange-500" />
-              <QuickActionTile vector={VecCalendar} label="Attendance" to="/attendance-history" tint="text-green-500" />
-              <QuickActionTile vector={VecChart} label="Analytics" to="/analytics" tint="text-purple-500" />
-              <QuickActionTile vector={VecBell} label={`Requests${stats?.pendingRequests ? ` (${stats.pendingRequests})` : ''}`} to="/membership-requests" tint="text-orange-500" />
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Quick Actions</h2>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                <QuickActionTile vector={VecPlus} label="Add Tenant" to="/members?action=add" tint="text-accent" />
+                <QuickActionTile vector={VecHouse} label="Bed Map" to="/seats" tint="text-blue-500" />
+                <QuickActionTile vector={VecRupee} label="Rent / Billing" to="/billing" tint="text-orange-500" />
+                <QuickActionTile vector={VecCalendar} label="Attendance" to="/attendance-history" tint="text-green-500" />
+                <QuickActionTile vector={VecChart} label="Analytics" to="/analytics" tint="text-purple-500" />
+                <QuickActionTile vector={VecBell} label={`Requests${stats?.pendingRequests ? ` (${stats.pendingRequests})` : ''}`} to="/membership-requests" tint="text-orange-500" />
+              </div>
             </div>
           </div>
 
-          <Card className="border-0 shadow-sm">
-            <CardContent className="p-4 md:p-5">
-              <div className="flex items-baseline justify-between mb-4">
-                <h3 className="text-sm font-semibold text-foreground">Tenant Growth (6 months)</h3>
-                <span className="text-xs text-muted-foreground">Occupancy {occupancyPct}%</span>
-              </div>
-              <div className="h-48 md:h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={stats?.trend ?? []}>
-                    <defs>
-                      <linearGradient id="pgGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.5} />
-                        <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="month" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                    <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                    <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
-                    <Area type="monotone" dataKey="tenants" stroke="hsl(var(--accent))" fill="url(#pgGrad)" strokeWidth={2} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          <div className="space-y-6">
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-4 md:p-5">
+                <div className="flex items-baseline justify-between mb-4">
+                  <h3 className="text-sm font-semibold text-foreground">Tenant Growth (6 months)</h3>
+                  <span className="text-xs text-muted-foreground">{occupancyPct}%</span>
+                </div>
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={stats?.trend ?? []}>
+                      <defs>
+                        <linearGradient id="pgGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.5} />
+                          <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="month" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
+                      <Area type="monotone" dataKey="tenants" stroke="hsl(var(--accent))" fill="url(#pgGrad)" strokeWidth={2} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
 
-        <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Tenant Request" />
+            <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Tenant Request" />
+          </div>
+        </div>
       </div>
     </AdminLayout>
   );
