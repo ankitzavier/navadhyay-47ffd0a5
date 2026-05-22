@@ -425,16 +425,19 @@ const StudentHome = () => {
           {/* Sell & Earn */}
           <div>
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">💰 Sell & Earn</h2>
-            <div className="grid grid-cols-4 gap-3">
-              {sellEarnItems.map(({ icon: Icon, label, color, type }, i) => (
-                <motion.button key={type} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                  onClick={() => navigate(`/student/create-listing?type=${type}`)}
-                  className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
-                  <span className="text-[11px] font-medium text-foreground text-center leading-tight">{label}</span>
-                </motion.button>
-              ))}
-            </div>
+            <ScrollArea className="w-full whitespace-nowrap md:overflow-visible">
+              <div className="flex gap-3 pb-2 md:flex-wrap">
+                {sellEarnItems.map(({ icon: Icon, label, color, type }, i) => (
+                  <motion.button key={type} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+                    onClick={() => navigate(`/student/create-listing?type=${type}`)}
+                    className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95 min-w-[76px]">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+                    <span className="text-[11px] font-medium text-foreground text-center leading-tight whitespace-nowrap">{label}</span>
+                  </motion.button>
+                ))}
+              </div>
+              <ScrollBar orientation="horizontal" className="md:hidden" />
+            </ScrollArea>
           </div>
 
           {/* Nearby Libraries */}
