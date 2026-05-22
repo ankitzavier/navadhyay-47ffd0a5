@@ -37,7 +37,6 @@ const More = () => {
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
     { icon: UserCog, label: 'Staff Management', path: '/staff', desc: 'Add teachers, managers & staff' },
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
-    { icon: ClipboardList, label: 'My Listings', path: '/admin/listings', desc: 'Manage your listings' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
   ];
