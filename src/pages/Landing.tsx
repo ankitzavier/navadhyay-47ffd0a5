@@ -18,6 +18,10 @@ import MarkerErase from '@/components/landing/MarkerErase';
 import AISearchBar from '@/components/landing/AISearchBar';
 import RotatingCharacters from '@/components/landing/RotatingCharacters';
 import FloatingAIButton from '@/components/landing/FloatingAIButton';
+import LocationModeButtons from '@/components/landing/LocationModeButtons';
+import HowItWorksStrip from '@/components/landing/HowItWorksStrip';
+import ForOwnersCards from '@/components/landing/ForOwnersCards';
+import FeatureTilesGrid from '@/components/landing/FeatureTilesGrid';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
@@ -218,8 +222,16 @@ const Landing = () => {
                 Library dhundo, seat book karo, aur free time me kamao — sab ek hi jagah.
               </p>
 
-              {/* AI search bar — primary CTA */}
-              <div id="hero-ai" className="mt-7 max-w-xl">
+              {/* Location mode — primary CTA, no signup needed */}
+              <div className="mt-7">
+                <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-2.5">
+                  Kahaan dhundna hai?
+                </div>
+                <LocationModeButtons />
+              </div>
+
+              {/* AI search bar — secondary, ask anything */}
+              <div id="hero-ai" className="mt-5 max-w-xl">
                 <AISearchBar />
               </div>
 
@@ -260,6 +272,16 @@ const Landing = () => {
           </div>
         </div>
       </header>
+
+      {/* ===== STUDENT JOURNEY (6 animated steps) ===== */}
+      <HowItWorksStrip />
+
+      {/* ===== FEATURES GRID (6 animated tiles) ===== */}
+      <FeatureTilesGrid />
+
+      {/* ===== FOR OWNERS — animated 3-type cards ===== */}
+      <ForOwnersCards />
+
 
       {/* ===== HOW IT WORKS ===== */}
       <section id="how" className="border-y border-border/60 bg-secondary/40">
