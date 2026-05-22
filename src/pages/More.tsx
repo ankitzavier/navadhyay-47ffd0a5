@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock, UserCog } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock, UserCog, CalendarClock, Compass, Home, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -32,6 +32,7 @@ const More = () => {
   const menuItems = [
     { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
+    { icon: CalendarClock, label: 'Timetable', path: '/admin/timetable', desc: 'See all shifts / batches in one view' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Revenue, growth & P&L insights' },
     { icon: Clock, label: 'Upcoming Payments', path: '/billing', desc: 'Pending dues & reminders' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
@@ -39,6 +40,13 @@ const More = () => {
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
+  ];
+
+  const quickBrowse = [
+    { icon: Home, label: 'PG', path: '/student/listings?type=pg', color: 'from-blue-500 to-cyan-500' },
+    { icon: BookOpen, label: 'Hostel', path: '/student/listings?type=hostel', color: 'from-purple-500 to-pink-500' },
+    { icon: GraduationCap, label: 'Teachers', path: '/student/listings?type=staff', color: 'from-orange-500 to-red-500' },
+    { icon: Compass, label: 'Explore', path: '/student/search', color: 'from-emerald-500 to-teal-500' },
   ];
 
   const { data: notices } = useQuery({
@@ -141,6 +149,26 @@ const More = () => {
             ) : <p className="text-xs text-muted-foreground">No notices sent yet</p>}
           </CardContent>
         </Card>
+
+        {/* Quick Browse — Owner-side discovery: PG, Hostel, Teachers, Explore */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <Compass className="w-3.5 h-3.5" /> Quick Browse
+        </h2>
+        <div className="grid grid-cols-4 gap-2 mb-5">
+          {quickBrowse.map(({ icon: Icon, label, path, color }) => (
+            <Link key={label} to={path}>
+              <Card className="border-0 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5">
+                <CardContent className="p-3 flex flex-col items-center gap-1.5">
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow-sm`}>
+                    <Icon className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-[11px] font-medium text-foreground">{label}</span>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+
 
         {/* Menu Items */}
         <div className="space-y-2 mb-6">

@@ -40,6 +40,7 @@ const Seats = () => {
   const [addCount, setAddCount] = useState('');
   const [selectedForDelete, setSelectedForDelete] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'available' | 'occupied' | 'reserved'>('all');
 
   const { data: seats, isLoading } = useQuery({
     queryKey: ['seats', library?.id],
@@ -208,22 +209,29 @@ const Seats = () => {
           </Card>
         )}
 
-        {/* Color Legend with Counts */}
+        {/* Filter Tabs — All / Available / Occupied / Reserved */}
         <Card className="border-0 shadow-sm mb-4">
-          <CardContent className="p-3">
-            <div className="flex items-center gap-3 text-xs flex-wrap">
-              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-green-500/10 transition-colors">
-                <div className="w-3.5 h-3.5 rounded bg-green-500" />
-                <span className="text-foreground font-medium">Available ({available})</span>
-              </button>
-              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-destructive/10 transition-colors">
-                <div className="w-3.5 h-3.5 rounded bg-destructive" />
-                <span className="text-foreground font-medium">Occupied ({occupied})</span>
-              </button>
-              <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-yellow-500/10 transition-colors">
-                <div className="w-3.5 h-3.5 rounded bg-yellow-500" />
-                <span className="text-foreground font-medium">Reserved ({reserved})</span>
-              </button>
+          <CardContent className="p-2">
+            <div className="grid grid-cols-4 gap-1">
+              {([
+                { key: 'all', label: 'All', count: total, dot: 'bg-foreground' },
+                { key: 'available', label: 'Available', count: available, dot: 'bg-green-500' },
+                { key: 'occupied', label: 'Occupied', count: occupied, dot: 'bg-destructive' },
+                { key: 'reserved', label: 'Reserved', count: reserved, dot: 'bg-yellow-500' },
+              ] as const).map(t => (
+                <button
+                  key={t.key}
+                  onClick={() => setFilter(t.key)}
+                  className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
+                    filter === t.key ? 'bg-accent/15 text-accent ring-1 ring-accent/30' : 'text-muted-foreground hover:bg-muted/60'
+                  }`}>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${t.dot}`} />
+                    <span>{t.label}</span>
+                  </div>
+                  <span className="text-[10px] font-mono opacity-80">{t.count}</span>
+                </button>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -234,7 +242,15 @@ const Seats = () => {
           <EmptyState icon={Armchair} title="No seats configured" description="Use 'Manage' to add seats" />
         ) : (
           <div className="grid grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2">
-            {seats.map((seat, i) => (
+            {seats
+              .filter(s => {
+                if (filter === 'all') return true;
+                if (filter === 'available') return !s.is_occupied && !s.current_member_id;
+                if (filter === 'occupied') return s.is_occupied;
+                if (filter === 'reserved') return !s.is_occupied && s.current_member_id;
+                return true;
+              })
+              .map((seat, i) => (
               <Tooltip key={seat.id}>
                 <TooltipTrigger asChild>
                   <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.01 }}

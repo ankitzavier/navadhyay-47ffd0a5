@@ -65,6 +65,7 @@ const FeeList = React.lazy(() => import("./pages/admin/FeeList"));
 const UserProfile = React.lazy(() => import("./pages/UserProfile"));
 const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
 const AdminPending = React.lazy(() => import("./pages/AdminPending"));
+const Timetable = React.lazy(() => import("./pages/admin/Timetable"));
 const Explore = React.lazy(() => import("./pages/student/Explore"));
 const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
@@ -246,6 +247,7 @@ const AppRoutes = () => {
       <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
       <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
+      <Route path="/admin/timetable" element={<AdminRoute><Timetable /></AdminRoute>} />
       <Route path="/admin/pending" element={user ? <SuspenseWrapper><AdminPending /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
       <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
 

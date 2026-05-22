@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 
-interface Shift { name: string; start: string; end: string; }
+interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
 
 const STEPS = [
   { id: 1, label: 'Identity', icon: BookOpen, hint: 'Logo, name & type' },
@@ -69,8 +69,9 @@ const Settings = () => {
         city: prev.city || lib.city || '',
         pin_code: prev.pin_code || lib.pin_code || '',
       }));
-      const libShifts = lib.shifts;
-      if (Array.isArray(libShifts) && libShifts.length > 0 && shifts.length === 0) setShifts(libShifts);
+      const isCoaching = (lib.business_type || 'library') === 'coaching';
+      const libSlots = isCoaching ? lib.batches : lib.shifts;
+      if (Array.isArray(libSlots) && libSlots.length > 0 && shifts.length === 0) setShifts(libSlots);
     }
   }, [library]);
 
@@ -154,6 +155,7 @@ const Settings = () => {
     }
     setLoading(true);
     const composedAddress = [form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ');
+    const isCoaching = form.business_type === 'coaching';
     const payload: any = {
       name: form.name, business_type: form.business_type,
       total_seats: form.total_seats, pricing_model: form.pricing_model,
@@ -162,8 +164,13 @@ const Settings = () => {
       description: form.description || null, google_maps_link: form.google_maps_link || null,
       address: composedAddress || null, area: form.area || null,
       city: form.city || null, pin_code: form.pin_code || null,
-      shifts,
     };
+    if (isCoaching) {
+      payload.batches = shifts;
+      payload.shifts = [];
+    } else {
+      payload.shifts = shifts;
+    }
     const { error } = await supabase.from('libraries').update(payload).eq('id', library.id);
     // Save admin profile (username + display name) in the same flow
     if (user) {
@@ -342,12 +349,20 @@ const Settings = () => {
                   ) : (
                     <div className="space-y-2">
                       {shifts.map((shift, i) => (
-                        <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl bg-muted/50">
-                          <Input value={shift.name} onChange={(e) => updateShift(i, 'name', e.target.value)} className="h-9 flex-1 text-sm" />
-                          <Input type="time" value={shift.start} onChange={(e) => updateShift(i, 'start', e.target.value)} className="h-9 w-24" />
-                          <span className="text-xs text-muted-foreground">to</span>
-                          <Input type="time" value={shift.end} onChange={(e) => updateShift(i, 'end', e.target.value)} className="h-9 w-24" />
-                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => removeShift(i)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                        <div key={i} className="p-2.5 rounded-xl bg-muted/50 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Input value={shift.name} onChange={(e) => updateShift(i, 'name', e.target.value)} className="h-9 flex-1 text-sm" placeholder={`${shiftLabel} name`} />
+                            <Input type="time" value={shift.start} onChange={(e) => updateShift(i, 'start', e.target.value)} className="h-9 w-24" />
+                            <span className="text-xs text-muted-foreground">to</span>
+                            <Input type="time" value={shift.end} onChange={(e) => updateShift(i, 'end', e.target.value)} className="h-9 w-24" />
+                            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => removeShift(i)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                          </div>
+                          {form.business_type === 'coaching' && (
+                            <div className="grid grid-cols-2 gap-2">
+                              <Input value={shift.subject || ''} onChange={(e) => updateShift(i, 'subject' as any, e.target.value)} className="h-9 text-sm" placeholder="Subject (e.g. Maths)" />
+                              <Input type="number" value={shift.price ?? ''} onChange={(e) => updateShift(i, 'price' as any, e.target.value)} className="h-9 text-sm" placeholder="Price ₹/mo" />
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

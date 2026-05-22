@@ -28,9 +28,9 @@ const Members = () => {
   const [editMember, setEditMember] = useState<any>(null);
   const [profileMember, setProfileMember] = useState<any>(null);
   const [profileTab, setProfileTab] = useState<'profile' | 'chat'>('profile');
-  const [viewMode] = useState<'library' | 'coaching'>(() => 
-    (library?.business_type === 'coaching' ? 'coaching' : 'library')
-  );
+  const viewMode: 'library' | 'coaching' = library?.business_type === 'coaching' ? 'coaching' : 'library';
+  const libShifts: Array<{ name: string; start?: string; end?: string }> = Array.isArray((library as any)?.shifts) ? (library as any).shifts : [];
+  const libBatches: Array<{ name: string; subject?: string; start?: string; end?: string; price?: number | string }> = Array.isArray((library as any)?.batches) ? (library as any).batches : [];
   const [form, setForm] = useState({
     name: '', phone: '', subscription_type: 'monthly',
     address: '', father_name: '', college_name: '', course: '', class_name: '',
@@ -99,6 +99,7 @@ const Members = () => {
       const insertPayload: any = {
         library_id: library.id, name: data.name, phone: data.phone,
         subscription_type: data.subscription_type,
+        shift_name: data.batch || null,
       };
       if (structuredCode) insertPayload.unique_code = structuredCode;
 
@@ -244,29 +245,78 @@ const Members = () => {
                   <div><Label>Father's Name</Label><Input value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="mt-1" placeholder="Father's name" /></div>
                   <div><Label>Full Address</Label><Textarea value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1" placeholder="Complete address with pin code" rows={2} /></div>
 
-                  {/* Academic Info */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><Label>College / School</Label><Input value={form.college_name} onChange={(e) => setForm({ ...form, college_name: e.target.value })} className="mt-1" placeholder="Institution" /></div>
-                    <div><Label>Course</Label><Input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="mt-1" placeholder="e.g., B.Tech" /></div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><Label>Class / Year</Label><Input value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className="mt-1" placeholder="e.g., 2nd Year" /></div>
+                  {/* Academic Info — only for library mode (coaching skips college/course) */}
+                  {viewMode === 'library' && (
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div><Label>College / School</Label><Input value={form.college_name} onChange={(e) => setForm({ ...form, college_name: e.target.value })} className="mt-1" placeholder="Institution" /></div>
+                        <div><Label>Course</Label><Input value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="mt-1" placeholder="e.g., B.Tech" /></div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div><Label>Class / Year</Label><Input value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className="mt-1" placeholder="e.g., 2nd Year" /></div>
+                        <div>
+                          <Label>Subscription</Label>
+                          <Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}>
+                            <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="daily">Daily</SelectItem>
+                              <SelectItem value="monthly">Monthly</SelectItem>
+                              <SelectItem value="yearly">Yearly</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Shift dropdown for LIBRARY */}
+                  {viewMode === 'library' && libShifts.length > 0 && (
                     <div>
-                      <Label>Subscription</Label>
-                      <Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}>
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                      <Label>Shift</Label>
+                      <Select value={form.batch} onValueChange={(v) => setForm({ ...form, batch: v })}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Choose shift timing" /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="daily">Daily</SelectItem>
-                          <SelectItem value="monthly">Monthly</SelectItem>
-                          <SelectItem value="yearly">Yearly</SelectItem>
+                          {libShifts.map((s, i) => (
+                            <SelectItem key={i} value={s.name}>{s.name} {s.start && s.end ? `· ${s.start} - ${s.end}` : ''}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Coaching-specific */}
+                  {/* Batch dropdown for COACHING (name + subject + price) */}
                   {viewMode === 'coaching' && (
-                    <div><Label>Batch</Label><Input value={form.batch} onChange={(e) => setForm({ ...form, batch: e.target.value })} className="mt-1" placeholder="e.g., Morning Batch, 10AM-12PM" /></div>
+                    <>
+                      <div>
+                        <Label>Batch *</Label>
+                        {libBatches.length > 0 ? (
+                          <Select value={form.batch} onValueChange={(v) => setForm({ ...form, batch: v })}>
+                            <SelectTrigger className="mt-1"><SelectValue placeholder="Select a batch" /></SelectTrigger>
+                            <SelectContent>
+                              {libBatches.map((b, i) => (
+                                <SelectItem key={i} value={b.name}>
+                                  {b.name}{b.subject ? ` · ${b.subject}` : ''}{b.price ? ` · ₹${b.price}` : ''}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input value={form.batch} onChange={(e) => setForm({ ...form, batch: e.target.value })} className="mt-1" placeholder="Add batches in Settings first" />
+                        )}
+                        <p className="text-[10px] text-muted-foreground mt-1">Manage batches in <span className="text-accent">Library Settings → Hours & Batches</span></p>
+                      </div>
+                      <div>
+                        <Label>Subscription</Label>
+                        <Select value={form.subscription_type} onValueChange={(v) => setForm({ ...form, subscription_type: v })}>
+                          <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="daily">Daily</SelectItem>
+                            <SelectItem value="monthly">Monthly</SelectItem>
+                            <SelectItem value="yearly">Yearly</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </>
                   )}
 
                   {/* Payment Info */}
@@ -284,11 +334,11 @@ const Members = () => {
                     </div>
                   </div>
 
-                  {/* Document Uploads */}
+                  {/* Document Uploads — Mandatory */}
                   <div className="space-y-3 pt-2 border-t border-border">
-                    <p className="text-sm font-medium text-foreground">Documents</p>
+                    <p className="text-sm font-medium text-foreground">Documents <span className="text-destructive">*</span> <span className="text-[10px] text-muted-foreground font-normal">(required for verification)</span></p>
                     <div>
-                      <Label className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-muted-foreground" /> Payment Receipt</Label>
+                      <Label className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-muted-foreground" /> Payment Receipt *</Label>
                       <div className="mt-1">
                         <input type="file" accept="image/*,.pdf" onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
                           className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80" />
@@ -296,7 +346,7 @@ const Members = () => {
                       {receiptFile && <p className="text-[10px] text-green-600 mt-1">✓ {receiptFile.name}</p>}
                     </div>
                     <div>
-                      <Label className="flex items-center gap-2"><FileText className="w-4 h-4 text-muted-foreground" /> Aadhaar Card</Label>
+                      <Label className="flex items-center gap-2"><FileText className="w-4 h-4 text-muted-foreground" /> Aadhaar Card *</Label>
                       <div className="mt-1">
                         <input type="file" accept="image/*,.pdf" onChange={(e) => setAadhaarFile(e.target.files?.[0] || null)}
                           className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80" />
@@ -305,7 +355,11 @@ const Members = () => {
                     </div>
                   </div>
 
-                  <Button className="w-full" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || uploading || !form.name || !form.phone}>
+                  <Button className="w-full" onClick={() => {
+                    if (!receiptFile || !aadhaarFile) { toast.error('Payment receipt and Aadhaar are required'); return; }
+                    if (viewMode === 'coaching' && !form.batch) { toast.error('Please select a batch'); return; }
+                    addMutation.mutate(form);
+                  }} disabled={addMutation.isPending || uploading || !form.name || !form.phone}>
                     {(addMutation.isPending || uploading) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                     {(addMutation.isPending || uploading) ? 'Adding...' : 'Add Student'}
                   </Button>
