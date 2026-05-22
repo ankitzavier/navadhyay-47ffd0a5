@@ -28,9 +28,9 @@ const Members = () => {
   const [editMember, setEditMember] = useState<any>(null);
   const [profileMember, setProfileMember] = useState<any>(null);
   const [profileTab, setProfileTab] = useState<'profile' | 'chat'>('profile');
-  const [viewMode] = useState<'library' | 'coaching'>(() => 
-    (library?.business_type === 'coaching' ? 'coaching' : 'library')
-  );
+  const viewMode: 'library' | 'coaching' = library?.business_type === 'coaching' ? 'coaching' : 'library';
+  const libShifts: Array<{ name: string; start?: string; end?: string }> = Array.isArray((library as any)?.shifts) ? (library as any).shifts : [];
+  const libBatches: Array<{ name: string; subject?: string; start?: string; end?: string; price?: number | string }> = Array.isArray((library as any)?.batches) ? (library as any).batches : [];
   const [form, setForm] = useState({
     name: '', phone: '', subscription_type: 'monthly',
     address: '', father_name: '', college_name: '', course: '', class_name: '',
