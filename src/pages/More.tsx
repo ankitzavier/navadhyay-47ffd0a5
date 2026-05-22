@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
 import { Link } from 'react-router-dom';
-import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock, UserCog } from 'lucide-react';
+import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock, UserCog, CalendarClock, Compass, Home, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -32,6 +32,7 @@ const More = () => {
   const menuItems = [
     { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
+    { icon: CalendarClock, label: 'Timetable', path: '/admin/timetable', desc: 'See all shifts / batches in one view' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics', desc: 'Revenue, growth & P&L insights' },
     { icon: Clock, label: 'Upcoming Payments', path: '/billing', desc: 'Pending dues & reminders' },
     { icon: ClipboardList, label: 'Attendance History', path: '/attendance-history', desc: 'Check-in/out logs' },
@@ -39,6 +40,13 @@ const More = () => {
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
+  ];
+
+  const quickBrowse = [
+    { icon: Home, label: 'PG', path: '/student/listings?type=pg', color: 'from-blue-500 to-cyan-500' },
+    { icon: BookOpen, label: 'Hostel', path: '/student/listings?type=hostel', color: 'from-purple-500 to-pink-500' },
+    { icon: GraduationCap, label: 'Teachers', path: '/student/listings?type=staff', color: 'from-orange-500 to-red-500' },
+    { icon: Compass, label: 'Explore', path: '/student/search', color: 'from-emerald-500 to-teal-500' },
   ];
 
   const { data: notices } = useQuery({
