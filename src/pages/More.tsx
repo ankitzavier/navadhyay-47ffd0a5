@@ -150,6 +150,26 @@ const More = () => {
           </CardContent>
         </Card>
 
+        {/* Quick Browse — Owner-side discovery: PG, Hostel, Teachers, Explore */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <Compass className="w-3.5 h-3.5" /> Quick Browse
+        </h2>
+        <div className="grid grid-cols-4 gap-2 mb-5">
+          {quickBrowse.map(({ icon: Icon, label, path, color }) => (
+            <Link key={label} to={path}>
+              <Card className="border-0 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5">
+                <CardContent className="p-3 flex flex-col items-center gap-1.5">
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow-sm`}>
+                    <Icon className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-[11px] font-medium text-foreground">{label}</span>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+
+
         {/* Menu Items */}
         <div className="space-y-2 mb-6">
           {menuItems.map(({ icon: Icon, label, path, desc }) => (
