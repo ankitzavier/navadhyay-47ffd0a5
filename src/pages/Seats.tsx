@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import AdminLayout from '@/components/AdminLayout';
 import EmptyState from '@/components/EmptyState';
-import { Armchair, Loader2, Plus, User, ArrowLeft, Download, RefreshCw, Trash2, Settings2 } from 'lucide-react';
+import { Armchair, Loader2, Plus, User, ArrowLeft, Download, RefreshCw, Trash2, Settings2, LayoutGrid } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
@@ -40,6 +40,7 @@ const Seats = () => {
   const [addCount, setAddCount] = useState('');
   const [selectedForDelete, setSelectedForDelete] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'available' | 'occupied' | 'reserved'>('all');
 
   const { data: seats, isLoading } = useQuery({
     queryKey: ['seats', library?.id],
