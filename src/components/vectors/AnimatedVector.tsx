@@ -10,23 +10,27 @@ interface Props {
 /**
  * Wrapper for inline animated SVG vectors.
  * Children should be motion.* svg elements using currentColor.
+ * Renders at full opacity by default so icons are always visible even
+ * if motion animations are interrupted by route transitions.
  */
 export const AnimatedVector = ({ children, size = 28, className }: Props) => (
-  <motion.svg
+  <svg
     width={size}
     height={size}
     viewBox="0 0 48 48"
     fill="none"
-    initial={{ opacity: 0, scale: 0.85 }}
-    animate={{ opacity: 1, scale: 1 }}
-    transition={{ duration: 0.45, ease: 'easeOut' }}
     className={className}
+    style={{ overflow: 'visible' }}
   >
     {children}
-  </motion.svg>
+  </svg>
 );
 
+// Path draws from 0 -> 1 but immediately settles to 1 if motion is skipped.
 export const drawTransition = (delay = 0) => ({
-  pathLength: { duration: 1.1, ease: 'easeOut' as const, delay },
-  opacity: { duration: 0.3, delay },
+  pathLength: { duration: 0.9, ease: 'easeOut' as const, delay },
+  opacity: { duration: 0.25, delay },
 });
+
+// Re-export motion for convenience inside vector files.
+export { motion };
