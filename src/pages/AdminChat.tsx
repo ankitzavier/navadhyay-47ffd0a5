@@ -57,7 +57,6 @@ const AdminChat = () => {
 
   const tabs = [
     { key: 'primary' as Tab, icon: MessageCircle, label: 'Primary' },
-    { key: 'broadcast' as Tab, icon: Megaphone, label: 'Broadcast' },
     { key: 'community' as Tab, icon: Users, label: 'Community' },
     { key: 'requests' as Tab, icon: Inbox, label: 'Requests', badge: pendingCount },
   ];
