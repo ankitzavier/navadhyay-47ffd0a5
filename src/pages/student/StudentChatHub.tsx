@@ -48,36 +48,37 @@ const StudentChatHub = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {!isFocusedDM && (
-        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-lg border-b border-border">
-          {/* Title row — back arrow + bold "Chats" title (WhatsApp-style) */}
-          <div className="max-w-2xl mx-auto px-3 pt-2.5 pb-1.5 flex items-center gap-2">
+        <div className="sticky top-0 z-30 bg-card/95 backdrop-blur-lg border-b border-border">
+          {/* Compact WhatsApp-style header: back + title + (placeholder action) */}
+          <div className="max-w-2xl mx-auto px-2 h-12 flex items-center gap-1">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 -ml-2 rounded-full hover:bg-muted shrink-0"
+              className="p-2 rounded-full hover:bg-muted shrink-0"
               aria-label="Back"
             >
               <ArrowLeft className="w-5 h-5 text-foreground" />
             </button>
-            <h1 className="text-lg font-bold text-foreground">Chats</h1>
+            <h1 className="text-base font-bold text-foreground flex-1">Chats</h1>
           </div>
-          {/* Options row — pills below the title */}
-          <div className="max-w-2xl mx-auto px-3 pb-2.5">
-            <div className="overflow-x-auto scrollbar-hide -mx-1 px-1">
-              <div className="flex gap-2 w-max">
+          {/* Underline tabs */}
+          <div className="max-w-2xl mx-auto">
+            <div className="overflow-x-auto scrollbar-hide">
+              <div className="flex gap-1 px-2 w-max border-b border-border/40">
                 {tabs.map(({ key, icon: Icon, label }) => {
                   const active = activeTab === key;
                   return (
                     <button
                       key={key}
                       onClick={() => setActiveTab(key)}
-                      className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                        active
-                          ? 'bg-foreground text-background shadow-sm'
-                          : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                      className={`relative flex items-center gap-1.5 px-3 h-10 text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                        active ? 'text-accent' : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <Icon className="w-4 h-4" />
                       {label}
+                      {active && (
+                        <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-accent rounded-full" />
+                      )}
                     </button>
                   );
                 })}
@@ -86,6 +87,7 @@ const StudentChatHub = () => {
           </div>
         </div>
       )}
+
 
       <div className="max-w-2xl mx-auto w-full flex-1 flex flex-col">
         {activeTab === 'library' && <LibraryChatTab onDmChange={setDmOpen} />}
@@ -271,32 +273,34 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
   const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
 
   return (
-    <div className="space-y-1 p-4">
+    <div className="divide-y divide-border/40">
       {conversations.map((conv, i) => {
         const p = getProfile(conv.partnerId);
         return (
           <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-            className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors">
-            <button onClick={(e) => { e.stopPropagation(); if (p?.username) navigate(`/u/${p.username}`); }} className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
-              {p?.avatar_url ? <img src={p.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <User className="w-5 h-5 text-accent" />}
+            className="flex items-center gap-3 px-3 py-3 hover:bg-muted/40 transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); if (p?.username) navigate(`/u/${p.username}`); }} className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
+              {p?.avatar_url ? <img src={p.avatar_url} className="w-12 h-12 rounded-full object-cover" alt="" /> : <User className="w-6 h-6 text-accent" />}
             </button>
             <button onClick={() => onSelect(conv.partnerId)} className="flex-1 min-w-0 text-left cursor-pointer">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-foreground truncate">{p?.display_name || 'User'}</p>
-                <span className="text-[10px] text-muted-foreground">{conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}</span>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-foreground truncate">{p?.display_name || 'User'}</p>
+                <span className="text-[10px] text-muted-foreground shrink-0">{conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}</span>
               </div>
-              {p?.username && <p className="text-[10px] text-accent truncate">@{p.username}</p>}
-              <p className="text-xs text-muted-foreground truncate">{conv.lastMsg}</p>
+              <div className="flex items-center justify-between gap-2 mt-0.5">
+                <p className="text-xs text-muted-foreground truncate">{conv.lastMsg}</p>
+                {conv.unread > 0 && (
+                  <Badge className="bg-accent text-accent-foreground text-[10px] h-5 min-w-[20px] flex items-center justify-center rounded-full shrink-0">{conv.unread}</Badge>
+                )}
+              </div>
             </button>
-            {conv.unread > 0 && (
-              <Badge className="bg-accent text-accent-foreground text-[10px] h-5 min-w-[20px] flex items-center justify-center rounded-full">{conv.unread}</Badge>
-            )}
           </motion.div>
         );
       })}
     </div>
   );
 };
+
 
 /* ====== DM CHAT VIEW ====== */
 const IMG_PREFIX = '[img]';

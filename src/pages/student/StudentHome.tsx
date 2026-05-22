@@ -1,6 +1,10 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, Building2, Home, User, GraduationCap, PenLine, DoorOpen, Wrench, MessageCircle, Users, StickyNote, CheckCircle2, UserPlus, CalendarCheck, Flame, Lightbulb, Timer, Trophy, Coins, AlertTriangle, BarChart3, Megaphone } from 'lucide-react';
+import { Search, User, MessageCircle, CheckCircle2, Flame, Lightbulb, Trophy, Coins, AlertTriangle, Megaphone } from 'lucide-react';
+import {
+  VecBook, VecHouse, VecBed, VecCap, VecPencil, VecDoor, VecTool,
+  VecNote, VecChat, VecTimer, VecChart, VecCommunity, VecCalendar, VecUsers,
+} from '@/components/vectors';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import OnboardingTour from '@/components/OnboardingTour';
 import StudentOnboarding from '@/components/student/StudentOnboarding';
@@ -23,29 +27,30 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
 
 const categories = [
-  { icon: BookOpen, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
-  { icon: Building2, label: 'Hostels', color: 'bg-green-500/10 text-green-600', path: '/student/search?type=hostel' },
-  { icon: Home, label: 'PG / Rooms', color: 'bg-orange-500/10 text-orange-600', path: '/student/search?type=pg' },
-  { icon: GraduationCap, label: 'Coaching', color: 'bg-blue-500/10 text-blue-600', path: '/student/search?type=coaching' },
-  { icon: PenLine, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', path: '/student/search?type=notes' },
-  { icon: CalendarCheck, label: 'Booking', color: 'bg-pink-500/10 text-pink-600', path: '' },
-  { icon: UserPlus, label: 'Find Partner', color: 'bg-teal-500/10 text-teal-600', path: '/student/search?type=find_partner' },
+  { icon: VecBook, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
+  { icon: VecHouse, label: 'Hostels', color: 'bg-green-500/10 text-green-600', path: '/student/search?type=hostel' },
+  { icon: VecBed, label: 'PG / Rooms', color: 'bg-orange-500/10 text-orange-600', path: '/student/search?type=pg' },
+  { icon: VecCap, label: 'Coaching', color: 'bg-blue-500/10 text-blue-600', path: '/student/search?type=coaching' },
+  { icon: VecPencil, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', path: '/student/search?type=notes' },
+  { icon: VecCalendar, label: 'Booking', color: 'bg-pink-500/10 text-pink-600', path: '' },
+  { icon: VecUsers, label: 'Find Partner', color: 'bg-teal-500/10 text-teal-600', path: '/student/search?type=find_partner' },
 ];
 
 const sellEarnItems = [
-  { icon: GraduationCap, label: 'Home Tuition', color: 'bg-blue-500/10 text-blue-600', type: 'home_tuition' },
-  { icon: PenLine, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', type: 'notes_books' },
-  { icon: DoorOpen, label: 'Room Rent', color: 'bg-orange-500/10 text-orange-600', type: 'room_rent' },
-  { icon: Wrench, label: 'Service', color: 'bg-green-500/10 text-green-600', type: 'service' },
+  { icon: VecCap, label: 'Home Tuition', color: 'bg-blue-500/10 text-blue-600', type: 'home_tuition' },
+  { icon: VecPencil, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', type: 'notes_books' },
+  { icon: VecDoor, label: 'Room Rent', color: 'bg-orange-500/10 text-orange-600', type: 'room_rent' },
+  { icon: VecTool, label: 'Service', color: 'bg-green-500/10 text-green-600', type: 'service' },
 ];
 
 const studentTools = [
-  { icon: StickyNote, label: 'Notes', color: 'bg-yellow-500/10 text-yellow-600', action: 'notes' },
-  { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
-  { icon: Timer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: 'timer' },
-  { icon: BarChart3, label: 'Study Tracker', color: 'bg-teal-500/10 text-teal-600', action: 'tracker' },
-  { icon: Users, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
+  { icon: VecNote, label: 'Notes', color: 'bg-yellow-500/10 text-yellow-600', action: 'notes' },
+  { icon: VecChat, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
+  { icon: VecTimer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: 'timer' },
+  { icon: VecChart, label: 'Study Tracker', color: 'bg-teal-500/10 text-teal-600', action: 'tracker' },
+  { icon: VecCommunity, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
 ];
+
 
 const dailyQuotes = [
   "📖 \"The expert in anything was once a beginner.\" – Helen Hayes",
@@ -452,7 +457,7 @@ const StudentHome = () => {
                   <motion.div key={lib.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
                     className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
                     onClick={() => navigate(`/student/library/${lib.id}`)}>
-                    <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0"><BookOpen className="w-4 h-4 text-accent" /></div>
+                    <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0"><VecBook className="w-5 h-5 text-accent" /></div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{lib.name}</p>
                       <p className="text-[11px] text-muted-foreground truncate">{lib.address}</p>
@@ -478,7 +483,7 @@ const StudentHome = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><BookOpen className="w-5 h-5 text-accent" /></div>
+                            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><VecBook className="w-5 h-5 text-accent" /></div>
                             <div>
                               <p className="font-semibold text-sm text-foreground">{m.libraries?.name}</p>
                               <p className="text-xs text-muted-foreground">{m.libraries?.address || 'Library'}</p>

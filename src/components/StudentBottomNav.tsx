@@ -1,17 +1,17 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, ScanLine, BookOpen, MoreHorizontal, MessageCircle } from 'lucide-react';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isStudentPrimaryTab } from '@/lib/innerPages';
+import { VecHome, VecCompass, VecScanCenter, VecBook, VecDots } from '@/components/vectors';
 
 const navItems = [
-  { icon: Home, label: 'Home', path: '/student/home' },
-  { icon: Search, label: 'Discover', path: '/student/search' },
-  { icon: ScanLine, label: 'Scanner', path: '/student/scanner', prominent: true },
-  { icon: BookOpen, label: 'My Hub', path: '/student/my-library' },
-  { icon: MoreHorizontal, label: 'More', path: '/student/more' },
+  { icon: VecHome, label: 'Home', path: '/student/home' },
+  { icon: VecCompass, label: 'Discover', path: '/student/search' },
+  { icon: VecScanCenter, label: 'Scanner', path: '/student/scanner', prominent: true },
+  { icon: VecBook, label: 'My Hub', path: '/student/my-library' },
+  { icon: VecDots, label: 'More', path: '/student/more' },
 ];
 
 const StudentBottomNav = () => {
@@ -21,7 +21,6 @@ const StudentBottomNav = () => {
 
   if (!isStudentPrimaryTab(location.pathname)) return null;
 
-  // Unread message count
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['unread-count', user?.id],
     queryFn: async () => {
