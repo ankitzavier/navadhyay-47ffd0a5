@@ -40,7 +40,8 @@ const Timetable = () => {
             icon={CalendarClock}
             title={`No ${label.toLowerCase()}s yet`}
             description={`Add ${label.toLowerCase()}s in Library Settings to see your timetable here.`}
-            action={<Link to="/settings"><Button size="sm">Open Settings</Button></Link>}
+            actionLabel="Open Settings"
+            onAction={() => navigate('/settings')}
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
