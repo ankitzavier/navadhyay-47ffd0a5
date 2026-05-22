@@ -18,6 +18,10 @@ import MarkerErase from '@/components/landing/MarkerErase';
 import AISearchBar from '@/components/landing/AISearchBar';
 import RotatingCharacters from '@/components/landing/RotatingCharacters';
 import FloatingAIButton from '@/components/landing/FloatingAIButton';
+import LocationModeButtons from '@/components/landing/LocationModeButtons';
+import HowItWorksStrip from '@/components/landing/HowItWorksStrip';
+import ForOwnersCards from '@/components/landing/ForOwnersCards';
+import FeatureTilesGrid from '@/components/landing/FeatureTilesGrid';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
