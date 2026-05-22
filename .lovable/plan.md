@@ -1,84 +1,82 @@
-# Landing page rebuild — premium, animated, AI-first
+## Goal
+Split the admin Dashboard into three role-specific variants based on `libraries.business_type` (Library, PG/Hostel, Coaching) and replace static lucide icons in stat cards & quick actions with small animated SVG vectors.
 
-## What changes (top to bottom)
+## Detection
+- Use existing `useLibrary()` → `library.business_type`.
+- Map: `library` → LibraryDashboard, `pg` | `hostel` → PGDashboard, `coaching` → CoachingDashboard.
+- Fallback: if missing/unknown → LibraryDashboard (current behavior).
 
-### 1. Hero section — full rebuild
-- **New headline (Cormorant display, balanced)**: "Your study seat. Your side income. **One app.**"
-- **Marker-scribble erase animation** on the highlighted word ("One app.")
-  - SVG `<path>` of a hand-drawn highlighter strip sits over the word
-  - On mount, `pathLength` animates from 1 → 0 (left → right wipe) using framer-motion
-  - Word underneath fades from muted → full color as patti erases
-  - Repeats every ~6s on loop, so user always sees the effect
-- **Sub-headline**: short Hinglish line — "Library dhundo, seat book karo, aur free time me kamao."
-- **AI Search Bar (replaces the static "Open app" CTA as primary focal point)**
-  - Rounded pill input: `Ask Navadhyay AI — "PG near Patna 800001 under ₹4000"`
-  - Sparkles icon left, send button right (gradient-indigo)
-  - On submit → toast "Taking you in…" → navigates to `/auth` with the query saved to `localStorage` (`pending_ai_query`) so post-login we can route to Explore with prefilled search
-  - Secondary ghost links below: "Sign in · Browse libraries · For owners"
-- **3 rotating mini characters** (right column on desktop, below search on mobile)
-  - Replace the single `hero-students.jpg`
-  - Three small SVG/Lottie-style scenes that cycle every 3.5s with framer-motion AnimatePresence (fade + slight slide):
-    1. **Student** — reading at a desk, lamp glow pulse
-    2. **Library owner** — standing by a seat grid with a QR badge
-    3. **PG owner** — holding a "Room available" sign
-  - Each scene gets a one-line caption that swaps with it ("For students" / "For library owners" / "For PG & coaching owners")
-  - Built as inline SVG components with simple keyframe animations (no external Lottie dependency)
-
-### 2. Structure (re-ordered for clarity)
+## File structure
 ```
-1. Sticky masthead (logo, Sign in, Open app)
-2. HERO — headline + marker erase + AI search + rotating characters
-3. Trust strip — animated counters (Libraries · Students · Cities)
-4. "How it works" — 3 steps with marker underlines (Find → Book → Earn)
-5. For Students — feature spread (discovery, marketplace, study tools)
-6. For Owners — 4-card grid (QR attendance, analytics, seat map, billing)
-7. AI helper preview — screenshot of in-app AI chat with sample Q&A
-8. Closing chapter — REBUILT (see #4 below)
-9. Footer with hidden Shield icon (master admin) — keep as-is
+src/pages/Dashboard.tsx                  ← thin router: picks variant by business_type
+src/pages/dashboards/LibraryDashboard.tsx
+src/pages/dashboards/PGDashboard.tsx
+src/pages/dashboards/CoachingDashboard.tsx
+src/pages/dashboards/_shared/
+  ├── DashboardHeader.tsx       (title + NotificationBell + Messages/Settings)
+  ├── StatCard.tsx              (uses AnimatedVector instead of <Icon/>)
+  ├── QuickActionTile.tsx       (animated vector tile)
+  └── PendingRequestsBanner.tsx
+src/components/vectors/                  ← inline animated SVGs (framer-motion)
+  ├── VecSeat.tsx, VecRupee.tsx, VecUsers.tsx, VecTrend.tsx
+  ├── VecScan.tsx, VecBell.tsx, VecCalendar.tsx, VecChart.tsx
+  ├── VecBed.tsx, VecKey.tsx, VecBroom.tsx          (PG-specific)
+  └── VecChalkboard.tsx, VecBatch.tsx, VecBook.tsx  (coaching-specific)
 ```
+Each vector is a small inline SVG with a subtle framer-motion loop (draw-on stroke, gentle float, or pulse) — no lucide.
 
-### 3. Floating AI chat icon (global on landing)
-- Bottom-right floating button, `bg-gradient-indigo`, `shadow-luxe`, MessageCircle icon with a soft pulsing ring
-- Sits above LaunchBanner z-index conflicts (z-50)
-- Tap → opens a bottom sheet (mobile) / popover (desktop) with the same AI input as hero; submit routes to `/auth` with query saved
-- Tooltip on first 4 sec: "Ask anything →"
-- Hides when user scrolls past the hero AI bar (so it doesn't duplicate), reappears after scrolling past the features
+## Variant content
 
-### 4. Closing "next chapter" section — new feeling
-- Drop the current purple gradient text block
-- New treatment: **dark canvas** (`bg-primary` in light mode flips to deep indigo), with a single line in serif:
-  - "Turn the page." then beneath in smaller Karla: "Your next chapter opens here."
-- Same **marker-erase** effect over "Turn the page." — but reversed direction (right → left) so it feels like a different beat from the hero
-- Single CTA pill: "Start reading →" (goes to /auth)
-- Subtle animated noise overlay + slow-drifting indigo glow blobs for premium feel
-- No purple gradient text anywhere (user disliked it)
+### LibraryDashboard (keeps current data shape)
+- Stats: Active Now (seat), Seats Free (armchair vector), Today's Revenue (rupee), Total Members (users).
+- Quick actions: Add Member, Scan Entry, Scan Exit, Attendance, Analytics, Requests, Add Listing.
+- Chart: Today's Peak Hours (existing).
 
-### 5. Heading text cleanup
-- Remove generic phrasing like "Find your library." / "Volume I · Issue 01" masthead
-- Replace eyebrows with concrete value props: "Discovery", "Earning", "Study tools", "For owners"
-- Every section heading is short (3–5 words), serif, with one marker-erase accent word
+### PGDashboard
+- Stats: Occupied Beds `occupied/total_seats`, Vacant Beds, This Month Revenue (sum paid billing this month), Active Tenants (members active).
+- Quick actions: Add Tenant, Room/Bed Map (`/seats`), Billing, Maintenance Requests (reuse `/membership-requests` for now), Analytics, Add Listing.
+- Chart: Monthly occupancy trend (last 6 months from `members.created_at`).
+- Vectors: bed, key, rupee, users.
 
-## Technical details
+### CoachingDashboard
+- Stats: Total Students (members active), Active Batches (`libraries.batches` array length), This Month Fees Collected, Pending Fees (overdue billing count).
+- Quick actions: Add Student, Take Attendance (`/scanner?mode=entry`), Batches/Subjects (`/settings`), Fee Collection (`/billing`), Analytics, Requests, Add Listing.
+- Chart: Attendance by batch today (group `attendance_logs` joined with members→batch).
+- Vectors: chalkboard, batch group, book, rupee.
 
-**New files**
-- `src/components/landing/MarkerErase.tsx` — wraps any text node, paints SVG highlighter strip over it, animates `pathLength` on a loop (props: `color`, `direction`, `loop`)
-- `src/components/landing/RotatingCharacters.tsx` — AnimatePresence cycler with 3 inline SVG scenes + captions
-- `src/components/landing/AISearchBar.tsx` — pill input with sparkles + send, stores query to localStorage, navigates to `/auth`
-- `src/components/landing/FloatingAIButton.tsx` — bottom-right FAB with bottom-sheet/popover
-- `src/components/landing/scenes/SceneStudent.tsx`, `SceneLibraryOwner.tsx`, `ScenePgOwner.tsx` — small animated SVG illustrations (pure SVG + framer-motion, no external assets so it stays lightweight)
+## Animated vector pattern
+Each `Vec*.tsx` exports a component:
+```tsx
+<motion.svg viewBox="0 0 48 48" ...>
+  <motion.path
+    d="..."
+    stroke="currentColor" fill="none" strokeWidth={2}
+    initial={{ pathLength: 0, opacity: 0 }}
+    animate={{ pathLength: 1, opacity: 1 }}
+    transition={{ duration: 1.2, ease: 'easeOut' }}
+  />
+  {/* secondary element with subtle loop: y bounce / scale pulse */}
+</motion.svg>
+```
+Colors via `currentColor` so `StatCard` can tint with `text-accent` etc. No emoji, no lucide in stat tiles/quick actions. (Sidebar nav & headers keep lucide — change is scoped to Dashboard surface.)
 
-**Edited**
-- `src/pages/Landing.tsx` — replace hero, restructure sections, drop `heroImg` import, drop "Volume I · Issue 01" masthead, swap closing section
-- `src/index.css` — add `.marker-stroke` utility (stroke style for the SVG patti)
+## Routing & layout
+- `Dashboard.tsx` becomes:
+```tsx
+const { data: library, isLoading } = useLibrary();
+if (isLoading) return <AdminLayout>…skeleton…</AdminLayout>;
+const t = library?.business_type;
+if (t === 'pg' || t === 'hostel') return <PGDashboard library={library}/>;
+if (t === 'coaching') return <CoachingDashboard library={library}/>;
+return <LibraryDashboard library={library}/>;
+```
+- Each variant renders inside the existing `<AdminLayout>` (preserves sidebar/bottom nav).
+- No changes to routes, no DB migration (business_type already exists).
 
-**Kept untouched**
-- Auth flow (`goToAuth` helper stays, just wired to new buttons + AI submit)
-- Hidden Shield → master admin in footer
-- LaunchBanner, NotificationBell, all other app pages
+## Out of scope (ask before doing)
+- New dedicated DB fields (rooms, beds, batches schema)
+- Touching sidebar nav items per role
+- Onboarding flow changes
 
-## Out of scope (will not touch)
-- Real AI backend wiring — the AI search just routes to /auth with the query saved; we can wire it to the existing `ai-chat` edge function in a follow-up if you want actual responses on landing
-- Other pages (Auth, StudentHome, etc.) — only Landing rebuild this round
-
-## Open follow-up (optional)
-If you want the landing AI bar to **actually answer** (not just redirect), I can wire it to a new public edge function `landing-ai` that gives a one-shot answer with a "Sign in to continue" CTA below. Tell me and I'll add it in the next pass.
+## Runtime error note
+The current `getBoundingClientRect` null error from the landing `FloatingAIButton` IntersectionObserver will be fixed quietly during this change (guard the ref before observing).
