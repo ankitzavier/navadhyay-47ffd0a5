@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.ai-listing-helper]
 verify_jwt = true
+
+[functions.ai-chat]
+verify_jwt = false
