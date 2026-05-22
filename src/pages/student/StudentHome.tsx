@@ -457,7 +457,7 @@ const StudentHome = () => {
                   <motion.div key={lib.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
                     className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border cursor-pointer hover:shadow-sm transition-shadow"
                     onClick={() => navigate(`/student/library/${lib.id}`)}>
-                    <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0"><BookOpen className="w-4 h-4 text-accent" /></div>
+                    <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0"><VecBook className="w-5 h-5 text-accent" /></div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{lib.name}</p>
                       <p className="text-[11px] text-muted-foreground truncate">{lib.address}</p>
@@ -483,7 +483,7 @@ const StudentHome = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><BookOpen className="w-5 h-5 text-accent" /></div>
+                            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><VecBook className="w-5 h-5 text-accent" /></div>
                             <div>
                               <p className="font-semibold text-sm text-foreground">{m.libraries?.name}</p>
                               <p className="text-xs text-muted-foreground">{m.libraries?.address || 'Library'}</p>
