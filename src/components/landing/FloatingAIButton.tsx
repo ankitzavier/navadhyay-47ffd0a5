@@ -16,14 +16,22 @@ const FloatingAIButton = () => {
 
   // Hide while hero AI bar is on screen, reappear after scrolling past it
   useEffect(() => {
-    const hero = document.getElementById('hero-ai');
-    if (!hero) return;
-    const io = new IntersectionObserver(
-      ([e]) => setHidden(e.isIntersecting),
-      { threshold: 0.1 }
-    );
-    io.observe(hero);
-    return () => io.disconnect();
+    let io: IntersectionObserver | null = null;
+    let cancelled = false;
+    const attach = () => {
+      if (cancelled) return;
+      const hero = document.getElementById('hero-ai');
+      if (!hero) { window.setTimeout(attach, 200); return; }
+      try {
+        io = new IntersectionObserver(
+          ([e]) => setHidden(!!e?.isIntersecting),
+          { threshold: 0.1 }
+        );
+        io.observe(hero);
+      } catch { /* noop */ }
+    };
+    attach();
+    return () => { cancelled = true; if (io) io.disconnect(); };
   }, []);
 
   return (
