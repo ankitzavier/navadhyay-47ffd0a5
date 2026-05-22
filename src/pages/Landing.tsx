@@ -273,6 +273,16 @@ const Landing = () => {
         </div>
       </header>
 
+      {/* ===== STUDENT JOURNEY (6 animated steps) ===== */}
+      <HowItWorksStrip />
+
+      {/* ===== FEATURES GRID (6 animated tiles) ===== */}
+      <FeatureTilesGrid />
+
+      {/* ===== FOR OWNERS — animated 3-type cards ===== */}
+      <ForOwnersCards />
+
+
       {/* ===== HOW IT WORKS ===== */}
       <section id="how" className="border-y border-border/60 bg-secondary/40">
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
