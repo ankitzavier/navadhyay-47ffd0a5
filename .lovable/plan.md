@@ -1,110 +1,87 @@
-
 ## Goal
+Three focused upgrades on the student side:
+1. Replace static Lucide icons on Home & bottom nav with **animated SVG vectors** (using existing `AnimatedVector` pattern).
+2. Rebuild **ChatHub mobile UI** to feel WhatsApp-style (compact header, sticky tabs, message-thread bubbles already done).
+3. Replace the floating **`+`** button with an **AI Assistant FAB** (primary, large) + small `+` attached for create-listing.
 
-Landing page ko aisa banana hai ki **first impression strong** ho. Pin-code wala confusing flow hata ke seedha **2 buttons (Near Me / All India)**, aur **6 animated vector sections** add karna jo student + owner dono ko clearly samjhayein ki app kya karta hai. Google Maps key abhi skip — sirf browser GPS use karenge.
-
----
-
-## 1. Location flow — Near Me vs All India
-
-Pin-code input ko replace karenge ek **2-button hero CTA** se:
-
-```text
-┌──────────────────────────────┐
-│   📍 Near Me    🌐 All India │
-└──────────────────────────────┘
-```
-
-- **Near Me** → browser ka `navigator.geolocation` use karke lat/long lega, `sessionStorage` me save (`discovery_mode = "nearby"`, `user_coords = {lat,lng}`), aur student ko `/student/explore?mode=nearby` pe le jayega. Listings ko Haversine formula se sort karenge (closest first, ~5–10 km radius).
-- **All India** → `discovery_mode = "all"` set karega, sab listings dikhayega newest-first.
-- Agar GPS deny ho jaaye → toast: "Location off hai — All India mode chalu kar diya" + auto fallback.
-- Existing `pin_code` filter UI (MarketplaceSearchBar) ko hum **chhupayenge nahi** — woh advanced filter sheet ke andar hi rahega, sirf landing pe primary entry simple ho jayega.
-
-**Note**: Google Maps API key ki abhi zaroorat nahi. Browser geolocation free hai. Agar baad me address autocomplete / map view chahiye to tab Maps connector add karenge.
+No DB or backend changes. All work is presentation-layer + one new edge-function call (reusing existing `ai-chat` function).
 
 ---
 
-## 2. Six animated sections on Landing
+## 1. Animated icons across home
 
-Existing hero ke baad teen naye scroll sections add karenge, sab `framer-motion` + naye SVG vectors (`src/components/vectors/`) ka use karenge.
+**New vectors needed** (add to `src/components/vectors/index.tsx`, follow existing `motion.path` + `drawTransition` pattern, use `currentColor` so existing `text-accent`/`text-blue-600` classes still tint them):
 
-### A. "How it works" — Student journey (6 steps)
+- `VecPencil` — Notes & Books (pencil drawing a line)
+- `VecDoor` — Room Rent (door swinging open)
+- `VecTool` — Service (wrench rotating slightly)
+- `VecNote` — sticky-note (page fold animates)
+- `VecChat` — chat bubble with typing dots
+- `VecTimer` — clock with sweeping hand
+- `VecCommunity` — three avatar circles popping in
+- `VecHome` — house outline + roof draw-in (for bottom nav Home)
+- `VecCompass` — Discover (needle rotating)
+- `VecHub` — open book (already have `VecBook` — reuse)
+- `VecDots` — More (3 dots bouncing)
 
-Horizontal scrollable strip (desktop par grid):
+**Wire them up**:
+- `src/pages/student/StudentHome.tsx` — replace `icon: BookOpen` etc. in `categories`, `sellEarnItems`, `studentTools` arrays with the new vector components. Render `<Icon className="w-6 h-6" />` instead of the lucide pattern.
+- `src/components/StudentBottomNav.tsx` — swap `Home/Search/ScanLine/BookOpen/MoreHorizontal` for animated counterparts. Scanner stays as the prominent center button (keep `VecScan` already in vectors file).
 
-| Step | Vector | Label |
-|------|--------|-------|
-| 1 | `VecSearch` | Search nearby library |
-| 2 | `VecHouse` | Visit & choose |
-| 3 | `VecSeat` | Book your seat |
-| 4 | `VecScan` | QR attendance |
-| 5 | `VecChart` | Track study hours |
-| 6 | `VecRupee` | Earn while studying |
-
-Har step ek card, hover/in-view pe vector animate hota hai (path-draw stagger).
-
-### B. "For Business Owners" — 3 animated cards
-
-| Vector | Type | Tagline |
-|--------|------|---------|
-| `VecBook` (large) | **Library** | Seats, members, fees, QR — sab ek jagah |
-| `VecBed` (large) | **PG / Hostel** | Rooms, beds, rent reminders |
-| `VecChalkboard` (large) | **Coaching** | Batches, students, attendance |
-
-Glassmorphism cards, hover pe lift + glow.
-
-### C. "Powerful features" — 6 animated tiles grid (2×3 mobile, 3×2 desktop)
-
-| Vector | Feature |
-|--------|---------|
-| `VecBell` | Real-time notifications |
-| `VecCalendar` | Smart attendance calendar |
-| `VecTrend` | Analytics & growth |
-| `VecBatch` | Community chat |
-| `VecCap` | Study tools (Pomodoro, AI) |
-| `VecKey` | Secure & private |
-
-### D. Stats counter (already exists) — sirf har stat ke saath chhota animated vector add karenge (Users, Libraries, Cities, Hours studied).
+Existing `BROWSE` row already uses `VecBook/VecHouse/VecBed/VecCap` would also fit — for consistency we move those into `categories` too.
 
 ---
 
-## 3. Files to change
+## 2. ChatHub WhatsApp-style polish
 
-```text
-src/pages/Landing.tsx              ← hero CTA buttons + 3 naye sections
-src/components/landing/
-  ├─ LocationModeButtons.tsx       ← NEW: Near Me / All India
-  ├─ HowItWorksStrip.tsx           ← NEW: 6-step student journey
-  ├─ ForOwnersCards.tsx            ← NEW: 3 business-type cards
-  └─ FeatureTilesGrid.tsx          ← NEW: 6 animated feature tiles
-src/components/vectors/index.tsx   ← add VecSearch icon (rest reuse)
-src/pages/student/Explore.tsx      ← read discovery_mode + user_coords, sort by distance
-src/lib/geo.ts                     ← NEW: tiny Haversine helper
-```
-
-No DB / backend changes. No new dependencies.
+`src/pages/student/StudentChatHub.tsx`:
+- **Header** — single row: back arrow + "Chats" title + search icon (right). Drop the extra padded second row.
+- **Tabs** — convert pill row into thinner sticky segmented strip (`h-10`, underline-on-active instead of full pill fill). Sticky just below header.
+- **Conversation list** — full-bleed rows (remove the `p-4` outer padding, use `divide-y divide-border/40`), 14px avatar gap, time top-right, unread badge bottom-right, single-line preview.
+- **Empty states** — already exist, just smaller illustration.
+- Inside DM view: no second header bar (already handled by `isFocusedDM`), keep input docked at bottom with `pb-[env(safe-area-inset-bottom)]`.
 
 ---
 
-## 4. Google Maps API key — kya hoga add karne ke baad?
+## 3. AI Assistant FAB (replaces `+`)
 
-Aap abhi **"Sirf pincode/text"** chuna hai — bilkul sahi. Agar future me Maps key add karein to ye faayde milenge:
+Rewrite `src/components/FloatingChatButton.tsx`:
+- Big circular **AI button** (56×56) bottom-right, gradient bg, `Sparkles` icon, gentle pulse ring.
+- Small **`+` chip** (28×28) sitting on its top-left corner, opens `/student/create-listing` (preserves old behavior).
+- Tap AI button → opens a bottom-sheet chat panel (reuse the existing `FloatingAIButton.tsx` UX in `src/components/landing/`, but with student-specific system prompt).
 
-1. **GPS auto-detect** zyada accurate (cell tower fallback) — abhi browser GPS bhi kaam karta hai, bas indoor pe slow.
-2. **Address autocomplete** — onboarding me city/area type karte hi suggestions.
-3. **Map view** — listings ko pins ke saath map pe dikhana.
-4. **Distance/ETA** — "2.3 km away, 8 min walk".
+**New file**: `src/components/student/StudentAIAssistant.tsx`
+- Bottom-sheet dialog with chat thread + suggestion chips:
+  - "Find me a library under ₹800"
+  - "Best PG in my city"
+  - "Explain photosynthesis"
+  - "Help me make a study plan"
+- Calls existing `supabase/functions/ai-chat` edge function (already deployed) with a system prompt focused on study help + Navadhyay discovery guidance.
+- Markdown rendering via `react-markdown` (already in project).
+- If AI returns a suggested route (e.g. "/student/search?type=library"), surface a "Open" button.
 
-Cost: Google ka $200/month free credit kaafi hai ~28k requests tak. Jab traffic badhe tab add kar lenge — abhi pure free flow rakhenge.
+`StudentHome.tsx` keeps `<FloatingChatButton />` import — file is just rewritten.
 
 ---
 
-## Technical details (developer-only)
+## Technical notes (for reference)
 
-- Geolocation call ek `useLocationMode()` hook me wrap, retry + permission state handle.
-- Haversine: `R=6371`, returns km. Listings me `pin_code` ke aas-paas ka centroid use karenge agar lat/lng nahi hai (basic fallback — accurate nahi, but landing demo ke liye OK).
-- Animations: `useInView` + `motion.path` `pathLength: 0→1`, stagger 0.1s per step.
-- Sab naye sections `prefers-reduced-motion` respect karenge.
-- Hero ki existing `AISearchBar` + `RotatingCharacters` rahegi, sirf neeche 2 buttons add honge.
+- Vectors use `viewBox="0 0 48 48"` and `currentColor` — drop-in compatible with existing tile color classes.
+- No package installs.
+- Edge function `ai-chat` already supports streaming SSE; reuse the streaming pattern from `FloatingAIButton.tsx`.
+- Bottom nav animated icons must still respect `useScrollDirection` hide/show and active color via `currentColor`.
+- AI FAB hides itself when keyboard/DM is open (use existing `isStudentPrimaryTab` check from `innerPages.ts`).
 
-Confirm karo to implementation start karu.
+---
+
+## Files touched
+
+Created:
+- `src/components/student/StudentAIAssistant.tsx`
+
+Edited:
+- `src/components/vectors/index.tsx` (add ~11 new animated vectors)
+- `src/components/FloatingChatButton.tsx` (AI primary + small `+`)
+- `src/components/StudentBottomNav.tsx` (animated icons)
+- `src/pages/student/StudentHome.tsx` (swap tile icons in 3 rows)
+- `src/pages/student/StudentChatHub.tsx` (header + tabs + list polish)
