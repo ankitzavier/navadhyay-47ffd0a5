@@ -2,18 +2,48 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const StudentMore = () => {
-  const { signOut, profile } = useAuth();
+  const { signOut, profile, user } = useAuth();
   const navigate = useNavigate();
+
+  const { data: stats } = useQuery({
+    queryKey: ['student-more-stats', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const [listingsRes, membershipsRes, logsRes] = await Promise.all([
+        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('user_id', user!.id),
+        supabase.from('student_memberships').select('id', { count: 'exact', head: true }).eq('student_user_id', user!.id).eq('status', 'approved'),
+        supabase.from('attendance_logs').select('entry_time').order('entry_time', { ascending: false }).limit(60),
+      ]);
+      const days = new Set((logsRes.data || []).map(l => new Date(l.entry_time).toISOString().split('T')[0]));
+      let streak = 0;
+      for (let i = 0; i < 30; i++) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        if (days.has(d.toISOString().split('T')[0])) streak++;
+        else if (i > 0) break;
+      }
+      return {
+        listings: listingsRes.count ?? 0,
+        libraries: membershipsRes.count ?? 0,
+        streak,
+      };
+    },
+  });
 
   const tools = [
     { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => navigate('/student/notes') },
     { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
     { icon: Coins, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/earn') },
   ];
+
+  const p = profile as any;
+  const goals = (p?.goals || []) as string[];
+  const goalLabel: Record<string, string> = { jee: 'JEE', neet: 'NEET', upsc: 'UPSC', bank: 'Bank/SSC', boards: 'Boards', study: 'Self-study' };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -23,23 +53,69 @@ const StudentMore = () => {
           <h1 className="text-xl font-bold text-foreground">More</h1>
         </div>
 
-        {/* Library card (if student is a member of one) — placeholder shows profile */}
-        <Link to="/student/profile">
-          <Card className="border-0 shadow-sm mb-4">
-            <CardContent className="p-4 flex items-center gap-3">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-12 h-12 rounded-full object-cover" />
-              ) : (
-                <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-5 h-5 text-accent" /></div>
-              )}
-              <div className="flex-1">
-                <p className="font-semibold text-foreground">{profile?.display_name || 'Student'}</p>
-                <p className="text-xs text-muted-foreground">{(profile as any)?.username ? `@${(profile as any).username}` : 'View & edit your profile'}</p>
+        {/* Identity / Profile card — mirrors admin's library card */}
+        <Link to="/student/profile" className="block mb-6">
+          <Card className="border-0 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <CardContent className="p-0">
+              <div className="p-4 flex items-center gap-4 border-b border-border">
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0" />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-accent flex items-center justify-center shrink-0">
+                    <User className="w-7 h-7 text-accent-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-bold text-foreground truncate">{profile?.display_name || 'Student'}</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                    {p?.username ? `@${p.username}` : 'Tap to complete profile'}
+                    {p?.city ? ` · ${p.city}` : ''}
+                  </p>
+                  <p className="text-[10px] text-accent mt-0.5">Tap to edit</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+
+              {/* Stats strip */}
+              <div className="grid grid-cols-3 divide-x divide-border">
+                <div className="p-3 flex flex-col items-center">
+                  <div className="flex items-center gap-1 text-warning"><Flame className="w-3.5 h-3.5" /><span className="text-base font-bold text-foreground">{stats?.streak ?? 0}</span></div>
+                  <span className="text-[10px] text-muted-foreground mt-0.5">Day streak</span>
+                </div>
+                <div className="p-3 flex flex-col items-center">
+                  <div className="flex items-center gap-1 text-accent"><BookOpen className="w-3.5 h-3.5" /><span className="text-base font-bold text-foreground">{stats?.libraries ?? 0}</span></div>
+                  <span className="text-[10px] text-muted-foreground mt-0.5">Libraries</span>
+                </div>
+                <div className="p-3 flex flex-col items-center">
+                  <div className="flex items-center gap-1 text-orange-500"><Trophy className="w-3.5 h-3.5" /><span className="text-base font-bold text-foreground">{stats?.listings ?? 0}</span></div>
+                  <span className="text-[10px] text-muted-foreground mt-0.5">Listings</span>
+                </div>
+              </div>
+
+              {/* Chip strip */}
+              {(goals.length > 0 || p?.class_name || p?.course || p?.pin_code) && (
+                <div className="p-4 pt-3 border-t border-border">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">About you</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {goals.slice(0, 2).map(g => (
+                      <span key={g} className="text-[11px] bg-accent/10 text-accent px-2.5 py-1 rounded-full flex items-center gap-1">
+                        <GraduationCap className="w-3 h-3" /> {goalLabel[g] || g}
+                      </span>
+                    ))}
+                    {p?.class_name && <span className="text-[11px] bg-muted text-muted-foreground px-2.5 py-1 rounded-full">Class {p.class_name}</span>}
+                    {p?.course && <span className="text-[11px] bg-muted text-muted-foreground px-2.5 py-1 rounded-full">{p.course}</span>}
+                    {p?.pin_code && (
+                      <span className="text-[11px] bg-muted text-muted-foreground px-2.5 py-1 rounded-full flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {p.pin_code}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </Link>
+
 
         {/* Tools */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Tools</h2>
