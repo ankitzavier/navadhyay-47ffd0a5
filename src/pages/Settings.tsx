@@ -349,12 +349,20 @@ const Settings = () => {
                   ) : (
                     <div className="space-y-2">
                       {shifts.map((shift, i) => (
-                        <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl bg-muted/50">
-                          <Input value={shift.name} onChange={(e) => updateShift(i, 'name', e.target.value)} className="h-9 flex-1 text-sm" />
-                          <Input type="time" value={shift.start} onChange={(e) => updateShift(i, 'start', e.target.value)} className="h-9 w-24" />
-                          <span className="text-xs text-muted-foreground">to</span>
-                          <Input type="time" value={shift.end} onChange={(e) => updateShift(i, 'end', e.target.value)} className="h-9 w-24" />
-                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => removeShift(i)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                        <div key={i} className="p-2.5 rounded-xl bg-muted/50 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Input value={shift.name} onChange={(e) => updateShift(i, 'name', e.target.value)} className="h-9 flex-1 text-sm" placeholder={`${shiftLabel} name`} />
+                            <Input type="time" value={shift.start} onChange={(e) => updateShift(i, 'start', e.target.value)} className="h-9 w-24" />
+                            <span className="text-xs text-muted-foreground">to</span>
+                            <Input type="time" value={shift.end} onChange={(e) => updateShift(i, 'end', e.target.value)} className="h-9 w-24" />
+                            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-destructive" onClick={() => removeShift(i)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                          </div>
+                          {form.business_type === 'coaching' && (
+                            <div className="grid grid-cols-2 gap-2">
+                              <Input value={shift.subject || ''} onChange={(e) => updateShift(i, 'subject' as any, e.target.value)} className="h-9 text-sm" placeholder="Subject (e.g. Maths)" />
+                              <Input type="number" value={shift.price ?? ''} onChange={(e) => updateShift(i, 'price' as any, e.target.value)} className="h-9 text-sm" placeholder="Price ₹/mo" />
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
