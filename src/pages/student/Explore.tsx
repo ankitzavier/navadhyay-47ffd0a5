@@ -439,37 +439,23 @@ const Explore = () => {
             </Button>
           </div>
 
-          {/* Marketplace mode picker — compact horizontal pills */}
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-3 -mx-1 px-1">
-            {MARKET_MODES.map(m => (
-              <button
-                key={m.key}
-                onClick={() => {
-                  if (m.key === 'people') {
-                    navigate('/student/search?type=people');
-                    return;
-                  }
-                  setMarketMode(m.key);
-                }}
-                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                  marketMode === m.key
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Pro search bar (shared) */}
+          {/* Pro search bar (shared) — poster type lives inside the filter sheet now */}
           <MarketplaceSearchBar
             value={filters}
-            onChange={setFilters}
+            onChange={(next) => {
+              // "People" jumps to dedicated search page
+              if (next.posterType === 'people' && filters.posterType !== 'people') {
+                navigate('/student/search?type=people');
+                return;
+              }
+              setFilters(next);
+            }}
             persistKey="explore-filters"
             placeholder="Search books, rooms, libraries…"
             resultCount={items.length}
+            onAskNaina={() => setNaviOpen(true)}
           />
+
 
           {/* Category chips */}
           <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
