@@ -218,11 +218,12 @@ const Explore = () => {
       let rows = (data || []) as any[];
 
       // Marketplace mode filter on poster role
-      if (marketMode === 'student' && adminUserIds.length) {
+      if (posterType === 'student' && adminUserIds.length) {
         rows = rows.filter(r => !adminUserIds.includes(r.user_id));
-      } else if (marketMode === 'admin' && adminUserIds.length) {
+      } else if (posterType === 'admin' && adminUserIds.length) {
         rows = rows.filter(r => adminUserIds.includes(r.user_id));
       }
+
 
       for (const r of rows) {
         const photo = (r.image_urls && r.image_urls[0]) || r.image_url || null;
