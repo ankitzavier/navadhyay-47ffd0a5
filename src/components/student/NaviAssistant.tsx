@@ -361,11 +361,14 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-5 h-5" />}
               </button>
               <input
+                ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Naina se puchho — kya dhundh rahe ho?"
+                autoFocus
                 className="flex-1 bg-muted rounded-full px-4 h-11 text-sm outline-none border border-transparent focus:border-accent transition-colors"
               />
+
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
