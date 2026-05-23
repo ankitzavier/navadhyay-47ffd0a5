@@ -77,7 +77,7 @@ const Onboarding = () => {
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
     setUsernameStatus('checking');
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('profiles').select('user_id').eq('username', handle).maybeSingle();
+      const { data } = await supabase.from('profiles_public').select('user_id').eq('username', handle).maybeSingle();
       setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
     }, 300);
     return () => clearTimeout(t);
@@ -173,7 +173,7 @@ const Onboarding = () => {
         area: area || null,
       };
       if (cleanUsername && usernameStatus === 'available') profileUpdate.username = cleanUsername;
-      await supabase.from('profiles').update(profileUpdate).eq('user_id', user.id);
+      await supabase.from('profiles_public').update(profileUpdate).eq('user_id', user.id);
       await refreshProfile();
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });

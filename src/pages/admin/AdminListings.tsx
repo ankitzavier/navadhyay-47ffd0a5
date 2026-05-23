@@ -73,7 +73,7 @@ const AdminListings = () => {
       const { data } = await supabase.from('messages').select('*').eq('receiver_id', user.id).order('created_at', { ascending: false }).limit(50);
       if (!data) return [];
       const senderIds = [...new Set(data.map(d => d.sender_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', senderIds);
+      const { data: profiles } = await supabase.from('profiles_public').select('user_id, display_name, avatar_url, username').in('user_id', senderIds);
       const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
       return data.map(d => ({ ...d, sender: profileMap.get(d.sender_id) }));
     },

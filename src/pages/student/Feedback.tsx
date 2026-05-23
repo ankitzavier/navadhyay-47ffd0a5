@@ -44,7 +44,7 @@ const Feedback = () => {
       //    Fallback: just rely on the community_messages row being visible in master admin dashboard.
       try {
         const { data: masters } = await supabase
-          .from('profiles')
+          .from('profiles_public')
           .select('user_id')
           .eq('username', 'ankitzavier');
         if (masters?.length) {

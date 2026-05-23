@@ -39,7 +39,7 @@ const JoinWorkspace = () => {
 
       const [{ data: lib }, { data: prof }] = await Promise.all([
         supabase.from('libraries').select('id, name, business_type').eq('id', (inv as any).library_id).maybeSingle(),
-        supabase.from('profiles').select('display_name, username').eq('user_id', (inv as any).owner_id).maybeSingle(),
+        supabase.from('profiles_public').select('display_name, username').eq('user_id', (inv as any).owner_id).maybeSingle(),
       ]);
       setLibrary(lib);
       setOwnerProfile(prof);

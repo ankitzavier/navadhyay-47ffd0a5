@@ -69,7 +69,7 @@ const LibraryDetail = () => {
       // Fetch profile names + usernames
       if (data && data.length > 0) {
         const userIds = [...new Set(data.map((r: any) => r.user_id))];
-        const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, username').in('user_id', userIds);
+        const { data: profiles } = await supabase.from('profiles_public').select('user_id, display_name, username').in('user_id', userIds);
         const profileMap: Record<string, { name: string; username: string | null }> = {};
         profiles?.forEach((p: any) => { profileMap[p.user_id] = { name: p.display_name || 'Student', username: p.username || null }; });
         return data.map((r: any) => ({ ...r, display_name: profileMap[r.user_id]?.name || 'Student', username: profileMap[r.user_id]?.username || null }));

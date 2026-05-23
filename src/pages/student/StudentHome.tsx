@@ -205,7 +205,7 @@ const StudentHome = () => {
       const senderIds = [...new Set(data.map(m => m.sender_id))];
       const libIds = [...new Set(data.map(m => m.library_id))];
       const [profilesRes, libsRes] = await Promise.all([
-        supabase.from('profiles').select('user_id, display_name').in('user_id', senderIds),
+        supabase.from('profiles_public').select('user_id, display_name').in('user_id', senderIds),
         supabase.from('libraries').select('id, name').in('id', libIds),
       ]);
       return data.map(m => ({
@@ -251,7 +251,7 @@ const StudentHome = () => {
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from('profiles').update({
+    const { error } = await supabase.from('profiles_public').update({
       display_name: onboardingForm.display_name || profile?.display_name,
       class_name: onboardingForm.class_name || null,
       course: onboardingForm.course || null,

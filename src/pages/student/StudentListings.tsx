@@ -42,7 +42,7 @@ const StudentListings = () => {
       if (!data?.length) return [];
       const senderIds = Array.from(new Set(data.map((m: any) => m.sender_id)));
       const { data: profiles } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, username, display_name, avatar_url')
         .in('user_id', senderIds);
       const pmap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
