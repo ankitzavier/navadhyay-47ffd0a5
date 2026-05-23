@@ -251,7 +251,7 @@ const StudentHome = () => {
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from('profiles_public').update({
+    const { error } = await supabase.from('profiles').update({
       display_name: onboardingForm.display_name || profile?.display_name,
       class_name: onboardingForm.class_name || null,
       course: onboardingForm.course || null,

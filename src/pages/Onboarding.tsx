@@ -173,7 +173,7 @@ const Onboarding = () => {
         area: area || null,
       };
       if (cleanUsername && usernameStatus === 'available') profileUpdate.username = cleanUsername;
-      await supabase.from('profiles_public').update(profileUpdate).eq('user_id', user.id);
+      await supabase.from('profiles').update(profileUpdate).eq('user_id', user.id);
       await refreshProfile();
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });

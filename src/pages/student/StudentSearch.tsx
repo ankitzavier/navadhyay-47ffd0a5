@@ -174,7 +174,7 @@ const StudentSearch = () => {
     queryKey: ['people-search', debouncedQuery],
     queryFn: async () => {
       const q = debouncedQuery.trim().replace(/^@/, '');
-      let req = supabase.from('profiles_public').select('user_id, display_name, avatar_url, username, city').not('username', 'is', null).limit(40);
+      let req = supabase.from('profiles_public').select('user_id, display_name, avatar_url, username').not('username', 'is', null).limit(40);
       if (q.length >= 2) {
         req = req.or(`username.ilike.%${q}%,display_name.ilike.%${q}%,city.ilike.%${q}%`);
       }
