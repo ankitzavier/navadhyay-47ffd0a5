@@ -116,8 +116,8 @@ const Explore = () => {
   })();
 
   // Top-level state
-  const [marketMode, setMarketMode] = useState<typeof MARKET_MODES[number]['key']>('all');
   const [filter, setFilter] = useState(initialFilter);
+  const [naviOpen, setNaviOpen] = useState(false);
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
   const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
