@@ -126,6 +126,7 @@ const Explore = () => {
   const pinCode = filters.pinCode;
   const areaQ = filters.area;
   const priceRange = filters.priceRange;
+  const posterType = filters.posterType;
   const verifiedOnly = filters.verifiedOnly;
   const hasPhotoOnly = filters.hasPhotoOnly;
   const postedWithin = filters.postedWithin;
