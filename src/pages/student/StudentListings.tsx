@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import AskNaviBar from '@/components/student/AskNaviBar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -117,6 +118,9 @@ const StudentListings = () => {
             <Plus className="w-4 h-4" /> New
           </Button>
         </div>
+
+        {/* Navi — marketplace AI shopping assistant */}
+        <AskNaviBar placeholder="Ask Navi — books, notes, coaching kit dhundo…" />
 
         {/* Toggle: My Listings / Inquiries */}
         <div className="flex gap-2 mb-4">
