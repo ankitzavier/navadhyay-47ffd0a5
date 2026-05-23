@@ -68,6 +68,10 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
       send(initialQuery);
     }
     if (!open) firedInitial.current = false;
+    if (open) {
+      // Land directly on the composer so the user can type / paste immediately
+      setTimeout(() => inputRef.current?.focus(), 60);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialQuery]);
 
