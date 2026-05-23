@@ -186,7 +186,7 @@ const AuthedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading, profile } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (profile?.is_blocked) return <Navigate to={role === 'admin' ? '/admin/pending' : '/student/home'} replace />;
   return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
