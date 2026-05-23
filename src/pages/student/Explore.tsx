@@ -177,11 +177,11 @@ const Explore = () => {
     }
 
     // Marketplace mode trims entities further
-    if (marketMode === 'student') {
+    if (posterType === 'student') {
       fetchLibraries = false; fetchHostels = false; fetchPgs = false;
     }
     return { fetchListings, fetchLibraries, fetchHostels, fetchPgs, listingTypes };
-  }, [filter, marketMode]);
+  }, [filter, posterType]);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
