@@ -99,7 +99,7 @@ const Leaderboard = () => {
         .gt('study_sessions', 0)
         .order('study_sessions', { ascending: false })
         .limit(50);
-      return (data || []) as FocusEntry[];
+      return ((data || []) as unknown) as FocusEntry[];
     },
   });
 
