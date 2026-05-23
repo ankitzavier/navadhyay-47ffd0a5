@@ -120,7 +120,7 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   return <>{children}</>;
 };
 
