@@ -180,6 +180,24 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
               <SheetTitle>Refine results</SheetTitle>
             </SheetHeader>
             <div className="space-y-5 py-4">
+              {/* Poster type segmented */}
+              <div>
+                <Label className="text-xs mb-2 block">Show posts from</Label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {POSTER_OPTIONS.map((o) => (
+                    <button
+                      key={o.key}
+                      onClick={() => update({ posterType: o.key })}
+                      className={`px-2 py-2 rounded-lg text-[11px] font-semibold border-2 transition ${
+                        value.posterType === o.key ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground'
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Location */}
               <div className="space-y-3">
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-muted-foreground">Location</p>
