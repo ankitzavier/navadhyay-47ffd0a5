@@ -14,7 +14,7 @@ const FloatingChatButton = () => {
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ delay: 0.4, type: 'spring' }}
-        className="fixed bottom-20 right-4 z-40 flex flex-col items-center gap-3"
+        className="fixed bottom-28 right-4 z-40 flex flex-col items-center gap-3"
       >
         {/* Create listing — SAME size as Naina, easy to tap */}
         <button
