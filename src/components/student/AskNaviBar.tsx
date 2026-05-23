@@ -7,7 +7,7 @@ interface Props {
   placeholder?: string;
 }
 
-const AskNaviBar = ({ placeholder = 'Ask Navi — books, notes, coaching kit…' }: Props) => {
+const AskNaviBar = ({ placeholder = 'Ask Naina — books, notes, library, hostel…' }: Props) => {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [initial, setInitial] = useState<string | undefined>(undefined);
@@ -44,7 +44,7 @@ const AskNaviBar = ({ placeholder = 'Ask Navi — books, notes, coaching kit…'
             type="submit"
             className="shrink-0 inline-flex items-center justify-center rounded-xl bg-accent text-accent-foreground h-9 px-3 text-xs font-semibold hover:opacity-90 gap-1"
           >
-            Navi <ArrowRight className="w-3 h-3" />
+            Naina <ArrowRight className="w-3 h-3" />
           </button>
         </form>
       </motion.div>

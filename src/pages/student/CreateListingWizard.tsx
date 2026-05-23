@@ -23,7 +23,6 @@ const CATEGORIES: Category[] = [
   { value: 'notes_books', label: 'Books / Notes', emoji: '📚', placeholder: 'e.g. Class 12 Physics NCERT (good condition)' },
   { value: 'room_rent', label: 'Room / Roommate', emoji: '🪑', placeholder: 'e.g. 1 seat in 2BHK near campus' },
   { value: 'home_tuition', label: 'Tuition / Service', emoji: '🎓', placeholder: 'e.g. Maths home tuition (10th–12th)' },
-  { value: 'coaching', label: 'Coaching Center', emoji: '🏫', placeholder: 'e.g. JEE coaching — small batch, weekend tests' },
   { value: 'find_partner', label: 'Find study partner', emoji: '🤝', placeholder: 'e.g. UPSC partner — daily 6 hr at library' },
 ];
 

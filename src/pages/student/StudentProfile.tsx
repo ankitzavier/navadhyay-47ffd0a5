@@ -181,15 +181,15 @@ const StudentProfile = () => {
       return;
     }
     setSaving(true);
-    // Check uniqueness if changed (exact match)
-    const currentUsername = ((profile as any)?.username || '').toLowerCase();
-    if (cleanUsername && cleanUsername !== currentUsername) {
+    // Check uniqueness — exclude own row so re-saving the same username always works
+    if (cleanUsername) {
       const { data: existing } = await supabase
         .from('profiles')
         .select('user_id')
         .eq('username', cleanUsername)
+        .neq('user_id', user.id)
         .maybeSingle();
-      if (existing && existing.user_id !== user.id) {
+      if (existing) {
         setSaving(false);
         toast.error('Username already taken');
         return;
