@@ -35,6 +35,7 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const firedInitial = useRef(false);
 
   // Load history once
@@ -67,6 +68,10 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
       send(initialQuery);
     }
     if (!open) firedInitial.current = false;
+    if (open) {
+      // Land directly on the composer so the user can type / paste immediately
+      setTimeout(() => inputRef.current?.focus(), 60);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialQuery]);
 
@@ -228,8 +233,9 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
               >
                 <History className="w-5 h-5" />
               </button>
-              <button onClick={onClose} className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted" aria-label="Close">
-                <X className="w-5 h-5" />
+              <button onClick={onClose} className="flex items-center gap-1 px-2.5 h-9 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted text-xs font-semibold" aria-label="Close Naina" title="Close">
+                <X className="w-4 h-4" />
+                <span className="hidden xs:inline sm:inline">Close</span>
               </button>
             </div>
           </div>
@@ -355,11 +361,14 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-5 h-5" />}
               </button>
               <input
+                ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Naina se puchho — kya dhundh rahe ho?"
+                autoFocus
                 className="flex-1 bg-muted rounded-full px-4 h-11 text-sm outline-none border border-transparent focus:border-accent transition-colors"
               />
+
               <button
                 type="submit"
                 disabled={busy || !input.trim()}

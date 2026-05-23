@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, X, Star, Camera } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Star, Camera, Compass, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+
+export type PosterType = 'all' | 'student' | 'admin' | 'people';
 
 export type SortKey = 'newest' | 'price_asc' | 'price_desc' | 'most_reviewed';
 export type PostedWithinKey = 'any' | '24h' | '7d' | '30d';
@@ -21,6 +23,7 @@ export interface MarketplaceFilters {
   hasPhotoOnly: boolean;
   postedWithin: PostedWithinKey;
   sortBy: SortKey;
+  posterType: PosterType;
 }
 
 export const DEFAULT_FILTERS: MarketplaceFilters = {
@@ -33,7 +36,15 @@ export const DEFAULT_FILTERS: MarketplaceFilters = {
   hasPhotoOnly: false,
   postedWithin: 'any',
   sortBy: 'newest',
+  posterType: 'all',
 };
+
+const POSTER_OPTIONS: { key: PosterType; label: string }[] = [
+  { key: 'all', label: '🛍️ All' },
+  { key: 'student', label: '🎓 Student' },
+  { key: 'admin', label: '🏫 Business' },
+  { key: 'people', label: '👥 People' },
+];
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'newest', label: 'Newest' },
@@ -56,9 +67,11 @@ interface Props {
   persistKey?: string;
   placeholder?: string;
   resultCount?: number;
+  /** Optional Naina shortcut shown next to the filter button */
+  onAskNaina?: () => void;
 }
 
-const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Search…', resultCount }: Props) => {
+const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Search…', resultCount, onAskNaina }: Props) => {
   const [filterOpen, setFilterOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState(value.query);
 
@@ -109,6 +122,8 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
     chips.push({ key: 'posted', label: `🕒 ${POSTED_OPTIONS.find(o => o.key === value.postedWithin)!.label}`, clear: () => update({ postedWithin: 'any' }) });
   if (value.sortBy !== 'newest')
     chips.push({ key: 'sort', label: `↕ ${SORT_OPTIONS.find(o => o.key === value.sortBy)!.label}`, clear: () => update({ sortBy: 'newest' }) });
+  if (value.posterType !== 'all')
+    chips.push({ key: 'poster', label: POSTER_OPTIONS.find(o => o.key === value.posterType)!.label, clear: () => update({ posterType: 'all' }) });
 
   const reset = () => {
     onChange({ ...DEFAULT_FILTERS });
@@ -139,7 +154,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
         </div>
         <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl relative">
+            <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl relative shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
               {chips.length > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[9px] font-bold flex items-center justify-center">
@@ -148,11 +163,41 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
               )}
             </Button>
           </SheetTrigger>
+          {onAskNaina && (
+            <button
+              type="button"
+              onClick={onAskNaina}
+              aria-label="Ask Naina"
+              title="Ask Naina — your shopping assistant"
+              className="relative h-11 w-11 rounded-2xl bg-gradient-to-br from-accent to-accent/70 text-accent-foreground shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+            >
+              <Compass className="w-4 h-4" />
+              <Sparkles className="w-2.5 h-2.5 absolute top-1.5 right-1.5 text-accent-foreground/90" />
+            </button>
+          )}
           <SheetContent side="bottom" className="rounded-t-3xl max-h-[85vh] overflow-y-auto">
             <SheetHeader>
               <SheetTitle>Refine results</SheetTitle>
             </SheetHeader>
             <div className="space-y-5 py-4">
+              {/* Poster type segmented */}
+              <div>
+                <Label className="text-xs mb-2 block">Show posts from</Label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {POSTER_OPTIONS.map((o) => (
+                    <button
+                      key={o.key}
+                      onClick={() => update({ posterType: o.key })}
+                      className={`px-2 py-2 rounded-lg text-[11px] font-semibold border-2 transition ${
+                        value.posterType === o.key ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted-foreground'
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Location */}
               <div className="space-y-3">
                 <p className="text-[11px] uppercase tracking-wide font-semibold text-muted-foreground">Location</p>

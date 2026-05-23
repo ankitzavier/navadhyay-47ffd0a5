@@ -9,6 +9,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import UsernameLabel from '@/components/UsernameLabel';
 import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
+import NaviAssistant from '@/components/student/NaviAssistant';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -115,8 +116,8 @@ const Explore = () => {
   })();
 
   // Top-level state
-  const [marketMode, setMarketMode] = useState<typeof MARKET_MODES[number]['key']>('all');
   const [filter, setFilter] = useState(initialFilter);
+  const [naviOpen, setNaviOpen] = useState(false);
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
   const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
@@ -125,6 +126,7 @@ const Explore = () => {
   const pinCode = filters.pinCode;
   const areaQ = filters.area;
   const priceRange = filters.priceRange;
+  const posterType = filters.posterType;
   const verifiedOnly = filters.verifiedOnly;
   const hasPhotoOnly = filters.hasPhotoOnly;
   const postedWithin = filters.postedWithin;
@@ -175,11 +177,11 @@ const Explore = () => {
     }
 
     // Marketplace mode trims entities further
-    if (marketMode === 'student') {
+    if (posterType === 'student') {
       fetchLibraries = false; fetchHostels = false; fetchPgs = false;
     }
     return { fetchListings, fetchLibraries, fetchHostels, fetchPgs, listingTypes };
-  }, [filter, marketMode]);
+  }, [filter, posterType]);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -216,11 +218,12 @@ const Explore = () => {
       let rows = (data || []) as any[];
 
       // Marketplace mode filter on poster role
-      if (marketMode === 'student' && adminUserIds.length) {
+      if (posterType === 'student' && adminUserIds.length) {
         rows = rows.filter(r => !adminUserIds.includes(r.user_id));
-      } else if (marketMode === 'admin' && adminUserIds.length) {
+      } else if (posterType === 'admin' && adminUserIds.length) {
         rows = rows.filter(r => adminUserIds.includes(r.user_id));
       }
+
 
       for (const r of rows) {
         const photo = (r.image_urls && r.image_urls[0]) || r.image_url || null;
@@ -361,7 +364,7 @@ const Explore = () => {
 
     setItems(out);
     setLoading(false);
-  }, [debounced, entityToggles, city, pinCode, areaQ, priceRange, verifiedOnly, hasPhotoOnly, postedWithin, sortBy, marketMode, adminUserIds, filter]);
+  }, [debounced, entityToggles, city, pinCode, areaQ, priceRange, verifiedOnly, hasPhotoOnly, postedWithin, sortBy, posterType, adminUserIds, filter]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -436,37 +439,23 @@ const Explore = () => {
             </Button>
           </div>
 
-          {/* Marketplace mode picker — compact horizontal pills */}
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-3 -mx-1 px-1">
-            {MARKET_MODES.map(m => (
-              <button
-                key={m.key}
-                onClick={() => {
-                  if (m.key === 'people') {
-                    navigate('/student/search?type=people');
-                    return;
-                  }
-                  setMarketMode(m.key);
-                }}
-                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                  marketMode === m.key
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Pro search bar (shared) */}
+          {/* Pro search bar (shared) — poster type lives inside the filter sheet now */}
           <MarketplaceSearchBar
             value={filters}
-            onChange={setFilters}
+            onChange={(next) => {
+              // "People" jumps to dedicated search page
+              if (next.posterType === 'people' && filters.posterType !== 'people') {
+                navigate('/student/search?type=people');
+                return;
+              }
+              setFilters(next);
+            }}
             persistKey="explore-filters"
             placeholder="Search books, rooms, libraries…"
             resultCount={items.length}
+            onAskNaina={() => setNaviOpen(true)}
           />
+
 
           {/* Category chips */}
           <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
@@ -582,6 +571,7 @@ const Explore = () => {
     return (
       <div className="min-h-screen bg-background">
         {inner}
+        <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
       </div>
     );
   }
@@ -592,6 +582,7 @@ const Explore = () => {
         {inner}
         <StudentBottomNav />
       </div>
+      <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
     </StudentDesktopShell>
   );
 };
