@@ -9,6 +9,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
 import UsernameLabel from '@/components/UsernameLabel';
 import MarketplaceSearchBar, { DEFAULT_FILTERS, type MarketplaceFilters } from '@/components/MarketplaceSearchBar';
+import NaviAssistant from '@/components/student/NaviAssistant';
 import { motion } from 'framer-motion';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
