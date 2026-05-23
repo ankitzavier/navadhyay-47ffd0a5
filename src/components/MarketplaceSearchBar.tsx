@@ -122,6 +122,8 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
     chips.push({ key: 'posted', label: `🕒 ${POSTED_OPTIONS.find(o => o.key === value.postedWithin)!.label}`, clear: () => update({ postedWithin: 'any' }) });
   if (value.sortBy !== 'newest')
     chips.push({ key: 'sort', label: `↕ ${SORT_OPTIONS.find(o => o.key === value.sortBy)!.label}`, clear: () => update({ sortBy: 'newest' }) });
+  if (value.posterType !== 'all')
+    chips.push({ key: 'poster', label: POSTER_OPTIONS.find(o => o.key === value.posterType)!.label, clear: () => update({ posterType: 'all' }) });
 
   const reset = () => {
     onChange({ ...DEFAULT_FILTERS });
