@@ -84,12 +84,21 @@ const Auth = () => {
     setLoading(true);
     try {
       if (authMode === 'signup') {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email, password,
           options: { data: { full_name: name, city }, emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        toast.success('Check your email to verify your account!');
+        // Auto-confirm is enabled, so a session should be returned. If not, try sign-in.
+        if (!data.session) {
+          const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
+          if (signInErr) {
+            toast.success('Account created! Please log in.');
+            setAuthMode('login');
+            return;
+          }
+        }
+        toast.success('Welcome to Navadhyay!');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
