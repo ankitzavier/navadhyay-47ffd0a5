@@ -30,7 +30,6 @@ const categories = [
   { icon: VecBook, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
   { icon: VecHouse, label: 'Hostels', color: 'bg-green-500/10 text-green-600', path: '/student/search?type=hostel' },
   { icon: VecBed, label: 'PG / Rooms', color: 'bg-orange-500/10 text-orange-600', path: '/student/search?type=pg' },
-  { icon: VecCap, label: 'Coaching', color: 'bg-blue-500/10 text-blue-600', path: '/student/search?type=coaching' },
   { icon: VecPencil, label: 'Notes & Books', color: 'bg-purple-500/10 text-purple-600', path: '/student/search?type=notes' },
   { icon: VecCalendar, label: 'Booking', color: 'bg-pink-500/10 text-pink-600', path: '' },
   { icon: VecUsers, label: 'Find Partner', color: 'bg-teal-500/10 text-teal-600', path: '/student/search?type=find_partner' },

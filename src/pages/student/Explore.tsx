@@ -67,7 +67,7 @@ const CATEGORY_FILTERS = [
   { key: 'notes_books', label: '📚 Books' },
   { key: 'room_rent', label: '🪑 Rooms' },
   { key: 'home_tuition', label: '🎓 Tuition' },
-  { key: 'coaching', label: '🏫 Coaching' },
+  
   { key: 'service', label: '🔧 Services' },
   { key: 'find_partner', label: '🤝 Partner' },
   { key: 'free', label: '🎁 Free' },
