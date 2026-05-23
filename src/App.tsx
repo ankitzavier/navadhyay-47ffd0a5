@@ -130,7 +130,7 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (authLoading) return <RouteSkeleton />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
 
   // Master admin bypasses approval gate
