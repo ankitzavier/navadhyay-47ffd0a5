@@ -1276,6 +1276,7 @@ export type Database = {
           created_at: string | null
           display_name: string | null
           is_verified: boolean | null
+          study_sessions: number | null
           user_id: string | null
           username: string | null
         }
@@ -1304,6 +1305,7 @@ export type Database = {
           created_at: string
           display_name: string
           is_verified: boolean
+          study_sessions: number
           user_id: string
           username: string
         }[]
