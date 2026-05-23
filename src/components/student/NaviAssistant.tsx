@@ -35,6 +35,7 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const firedInitial = useRef(false);
 
   // Load history once
