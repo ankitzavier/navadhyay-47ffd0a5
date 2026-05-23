@@ -233,8 +233,9 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
               >
                 <History className="w-5 h-5" />
               </button>
-              <button onClick={onClose} className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted" aria-label="Close">
-                <X className="w-5 h-5" />
+              <button onClick={onClose} className="flex items-center gap-1 px-2.5 h-9 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted text-xs font-semibold" aria-label="Close Naina" title="Close">
+                <X className="w-4 h-4" />
+                <span className="hidden xs:inline sm:inline">Close</span>
               </button>
             </div>
           </div>
