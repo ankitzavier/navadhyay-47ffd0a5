@@ -196,7 +196,7 @@ const AdminOnboardingRoute = () => {
   const { data: library, isLoading: libLoading } = useLibrary();
   if (authLoading || libLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
   if (library) return <Navigate to="/dashboard" replace />;
   return <Onboarding />;
