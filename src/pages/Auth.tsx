@@ -31,11 +31,29 @@ const Auth = () => {
   useEffect(() => {
     const ref = searchParams.get('ref');
     if (ref) localStorage.setItem('navadhyay_referral', ref);
+    const modeParam = searchParams.get('mode');
+    if (modeParam === 'login' || modeParam === 'signup' || modeParam === 'reset') {
+      setAuthMode(modeParam);
+    }
     const roleParam = searchParams.get('role');
     if (roleParam === 'admin' || roleParam === 'student') {
       setSelectedRole(roleParam);
     }
   }, [searchParams]);
+
+  const handleBack = () => {
+    if (authMode === 'reset') {
+      setAuthMode('login');
+      return;
+    }
+
+    if (authMode === 'signup' && selectedRole) {
+      setSelectedRole(null);
+      return;
+    }
+
+    navigate('/');
+  };
 
   const handleGoogleSignIn = async () => {
     if (selectedRole) {
@@ -125,7 +143,7 @@ const Auth = () => {
   };
 
   // Step 1: Role selection (only for first-time signup)
-  if (!selectedRole) {
+  if (authMode === 'signup' && !selectedRole) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 relative">
         <button onClick={() => navigate('/')} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
@@ -195,7 +213,7 @@ const Auth = () => {
   // Step 2: Auth form
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 relative">
-      <button onClick={() => setSelectedRole(null)} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
+      <button onClick={handleBack} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
         <ArrowLeft className="w-5 h-5 text-foreground" />
       </button>
 
@@ -207,7 +225,13 @@ const Auth = () => {
           </div>
           <h1 className="text-2xl font-bold text-foreground">Navadhyay</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {selectedRole === 'student' ? '🎓 Student Account' : '🏢 Admin / Owner Account'}
+            {selectedRole === 'student'
+              ? '🎓 Student Account'
+              : selectedRole === 'admin'
+                ? '🏢 Admin / Owner Account'
+                : authMode === 'reset'
+                  ? 'Reset your password'
+                  : 'Sign in to continue'}
           </p>
         </div>
 
@@ -226,7 +250,7 @@ const Auth = () => {
             </div>
 
             {/* Google button */}
-            <Button onClick={handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
+            <Button onClick={!selectedRole && authMode !== 'signup' ? handleQuickGoogleSignIn : handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                 <>
                   <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
