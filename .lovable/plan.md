@@ -1,58 +1,95 @@
+# Plan: Google Maps "Near Me" + Navi AI Shopping Assistant
 
-## Admin Onboarding — 4 Steps (restructured)
+## Part 1 — Google Maps Connector (Lovable Managed)
 
-Frontend-only refactor of `src/pages/Onboarding.tsx`. No DB migration (all fields already exist on `libraries`).
+Connect the **Google Maps Platform** connector via `standard_connectors--connect`. Since published URL is `https://navadhyay.lovable.app`, the managed key works out-of-the-box. No setup or billing required.
 
----
+### Where Google Maps will be used
 
-### Step 1 — Identity & Business
-- **Library Name** (`name`)
-- **Library Handle / @username** (stored on owner's `profiles.username`, live availability check like student onboarding)
-- **Tagline** (short one-liner — reuse `description` first line, or store at top of `description`)
-- **Description** (long about — `about`)
-- **Business Type** — single-select chips: Library / Coaching / PG / Hostel / School (`business_type`)
+1. **Landing page → "Near Me" button** (`LocationModeButtons.tsx`)
+   - Already requests geolocation. Now uses Maps reverse-geocoding to convert lat/lng → city + pin code so user lands directly on relevant local results.
 
-### Step 2 — Facilities & Pricing
-- **Preset chips** (tap to add): AC, Non-AC, Fan, WiFi, Charging Point, Drinking Water, Locker, Reading Light, Cabin, Flex Chair, Books, Printer
-- **"+ Add custom"** button for anything else
-- Each added row inline edits: `name`, `quantity`, `price (₹)`
-- Stored in existing `libraries.amenities text[]` using `"name|qty|price"` encoding (parser util in `src/lib/facilities.ts`)
-- Note: Seat count / shifts / timing **removed** from onboarding (moved to Timetable & Seats pages)
+2. **Student Search/Explore** (`StudentSearch.tsx`, `Explore.tsx`)
+   - Add **"Sort by distance"** toggle. When geolocation granted, compute distance for every library/PG/coaching using their stored `latitude`/`longitude` (Haversine — already exists in `src/lib/geo.ts`).
+   - Show "1.2 km away" chip on each card.
 
-### Step 3 — Contact & Address
-- **Contact Number** (`contact_phone`)
-- **WhatsApp Number** (new local-only — store in `contact_phone` as `"phone|whatsapp"` OR reuse `website` field temporarily; simplest: append to `description` metadata. **Decision: store both in `contact_phone` as JSON string `{"phone":"...","whatsapp":"..."}`** — keeps schema unchanged)
-- **Full Address** (`address`)
-- **City** (`city`)
-- **Pin Code** (`pin_code`)
-- **Area / Mohalla** (`area`)
-- **Google Maps link** (`google_maps_link`) — at the bottom
+3. **Library Detail page** (`LibraryDetail.tsx`)
+   - Add **embedded Google Map preview** (Maps JS API using `VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY`) with marker on library.
+   - Add **"Open in Google Maps"** button → `https://maps.google.com/?q=lat,lng`.
 
-### Step 4 — Library Photos (up to 3, with crop)
-- Upload up to **3 images** for showcase (`images text[]`)
-- Each upload opens **square/landscape crop dialog** (new `ImageCropDialog` using `react-easy-crop`)
-- Cropped Blob uploaded to `library-images` bucket
-- Also includes **Logo** field at top of this step with **square (1:1) crop** → `logo_url`
-- Thumbnails with remove button
+4. **Admin Onboarding + Settings** (`Onboarding.tsx`, `Settings.tsx`)
+   - Add **Places autocomplete** (`AutocompleteSuggestion.fetchAutocompleteSuggestions`) for address input.
+   - On select → auto-fill `address`, `city`, `pin_code`, `latitude`, `longitude`.
+   - Small map preview with draggable marker for fine-tuning location.
+
+### Technical notes
+- Browser key (`VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY`) → Maps JS + Places autocomplete in frontend.
+- Server-side geocoding/reverse-geocoding → new edge function `geo-lookup` calling the Maps gateway (`https://connector-gateway.lovable.dev/google_maps`).
+- Maps JS loaded async with `callback=initMap`, using `google.maps.Marker` (not AdvancedMarkerElement — needs no `mapId`).
 
 ---
 
-## New / changed files
+## Part 2 — "Navi" AI Shopping Assistant
 
-**Created**
-- `src/components/ImageCropDialog.tsx` — reusable cropper (1:1 / 4:3 / 16:9 aspect prop) using `react-easy-crop`
-- `src/lib/facilities.ts` — encode/decode `"name|qty|price"` helpers
-- `src/components/admin/FacilitiesEditor.tsx` — preset chips + custom add + inline qty/price rows
+Replace the current `FloatingChatButton` (which opens generic `StudentAIAssistant`) with **Navi** — a smart marketplace shopping assistant specialized in finding books, notes, coaching kits, PG/library nearby. Tagline: *"Navi — Navadhyay ka apna navigator"*.
 
-**Edited**
-- `src/pages/Onboarding.tsx` — rewrite admin flow to 4 steps above (keep student onboarding untouched)
-- `src/pages/Settings.tsx` — mirror new structure (logo crop, facilities editor, contact JSON, photos with crop)
-- `package.json` — add `react-easy-crop`
+### Entry points (both as requested)
+
+1. **Floating button (redesigned)** — globally on student pages.
+   - Main button: 🧭 compass icon + "Navi" label chip on hover.
+   - Small `+` chip stays for "Create Listing" (same position as today).
+
+2. **Marketplace top bar** — on `StudentListings.tsx` (Marketplace page) add a prominent **"Ask Navi — kya dhundh rahe ho?"** search bar at the very top, above the listings grid. Tap → opens Navi assistant pre-loaded with marketplace context.
+
+### What Navi can do
+
+- **Find products**: "10th class physics notes ₹200 ke andar" → searches `listings` table by category/price/keywords, returns top 3 cards inline in chat with "View" buttons.
+- **Find places**: "Library near me under ₹800" → uses pin_code + geolocation to filter and recommend.
+- **Recommend**: based on user's profile (city, study goals, recent searches) suggests trending books/notes nearby.
+- **Smart navigation**: ends responses with `[GO:/path]` line (existing pattern) for one-tap deeplink to listing/library/coaching detail.
+
+### Personal context passed to Navi (full context — as you confirmed)
+
+The new edge function `navi-chat` will fetch and inject into the system prompt:
+- Profile: `display_name`, `city`, `pin_code`, `study_level`, `goals`
+- Membership: active library name + plan (if any)
+- Recent activity: last 5 viewed listings, study streak
+- Location: lat/lng from session if granted
+
+This makes recommendations feel personal — e.g. *"Rohit, tumhare Patna 800001 me 3 libraries hain UPSC ke liye, sabse close 0.8 km par hai…"*.
+
+### Backend
+- New edge function: `supabase/functions/navi-chat/index.ts` (streams via Lovable AI Gateway, model `google/gemini-3-flash-preview`).
+- Reads authenticated user via JWT, queries profile + listings server-side (no client trust), supports tool-calling later for structured listing search.
+
+### Files to create/edit
+
+**New**
+- `supabase/functions/navi-chat/index.ts` — streaming AI with personal context
+- `supabase/functions/geo-lookup/index.ts` — geocode/reverse-geocode via Maps gateway
+- `src/components/student/NaviAssistant.tsx` — new marketplace-focused assistant (replaces StudentAIAssistant for this entry)
+- `src/components/student/NaviFloatingButton.tsx` — compass-themed FAB
+- `src/components/student/AskNaviBar.tsx` — top search bar for Marketplace
+- `src/components/maps/MapPreview.tsx` — reusable embedded map
+- `src/components/maps/PlacesAutocomplete.tsx` — Places (New) input
+
+**Edit**
+- `src/components/landing/LocationModeButtons.tsx` — reverse-geocode after geolocation
+- `src/pages/student/StudentListings.tsx` — add AskNaviBar at top
+- `src/pages/student/StudentSearch.tsx` + `Explore.tsx` — distance sort + chips
+- `src/pages/student/LibraryDetail.tsx` — embedded map + Open in Maps
+- `src/pages/Onboarding.tsx`, `src/pages/Settings.tsx` — Places autocomplete
+- Replace `FloatingChatButton` import in student layouts with `NaviFloatingButton`
+
+### Order of execution
+1. Connect Google Maps connector (you'll get the picker prompt).
+2. Create `navi-chat` + `geo-lookup` edge functions.
+3. Build Navi UI (floating button + AskNaviBar + assistant panel).
+4. Wire Maps into Library Detail, Search/Explore, Onboarding, Settings.
+5. Test geolocation + distance sort + Navi recommendations end-to-end.
 
 ---
 
-## Technical notes
-- `contact_phone` storage: keep backward-compat. Read = try `JSON.parse`, fall back to plain string. Write = always JSON `{phone, whatsapp}`.
-- Crop output: 800×800 (logo) / 1200×900 (photos) JPEG @ 0.85 quality via canvas.
-- Progress bar: 4 dots matching step.
-- All other onboarding requests from earlier (member sheet docs tab, Quick Browse teachers/students, add-student seat sync) are **out of scope** for this turn — handled in follow-up.
+**Naam confirmed: "Navi"** 🧭 — short, brandable (Navadhyay + Navigator), easy to say in Hindi & English.
+
+Ready ho toh "Approve" karo, main implementation start kar dunga (Google Maps connect ka picker sabse pehle aayega).
