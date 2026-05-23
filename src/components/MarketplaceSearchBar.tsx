@@ -23,6 +23,7 @@ export interface MarketplaceFilters {
   hasPhotoOnly: boolean;
   postedWithin: PostedWithinKey;
   sortBy: SortKey;
+  posterType: PosterType;
 }
 
 export const DEFAULT_FILTERS: MarketplaceFilters = {
@@ -35,7 +36,15 @@ export const DEFAULT_FILTERS: MarketplaceFilters = {
   hasPhotoOnly: false,
   postedWithin: 'any',
   sortBy: 'newest',
+  posterType: 'all',
 };
+
+const POSTER_OPTIONS: { key: PosterType; label: string }[] = [
+  { key: 'all', label: '🛍️ All' },
+  { key: 'student', label: '🎓 Student' },
+  { key: 'admin', label: '🏫 Business' },
+  { key: 'people', label: '👥 People' },
+];
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'newest', label: 'Newest' },
