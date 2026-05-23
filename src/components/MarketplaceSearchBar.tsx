@@ -67,9 +67,11 @@ interface Props {
   persistKey?: string;
   placeholder?: string;
   resultCount?: number;
+  /** Optional Naina shortcut shown next to the filter button */
+  onAskNaina?: () => void;
 }
 
-const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Search…', resultCount }: Props) => {
+const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Search…', resultCount, onAskNaina }: Props) => {
   const [filterOpen, setFilterOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState(value.query);
 
