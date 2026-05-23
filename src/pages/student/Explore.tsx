@@ -364,7 +364,7 @@ const Explore = () => {
 
     setItems(out);
     setLoading(false);
-  }, [debounced, entityToggles, city, pinCode, areaQ, priceRange, verifiedOnly, hasPhotoOnly, postedWithin, sortBy, marketMode, adminUserIds, filter]);
+  }, [debounced, entityToggles, city, pinCode, areaQ, priceRange, verifiedOnly, hasPhotoOnly, postedWithin, sortBy, posterType, adminUserIds, filter]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
