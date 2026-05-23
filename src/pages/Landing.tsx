@@ -445,7 +445,7 @@ const Landing = () => {
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" onClick={() => goToAuth('Start reading')}
+            <Button size="lg" onClick={() => goToAuth('signup', 'Start reading')}
               className="h-12 px-8 rounded-full bg-accent text-accent-foreground hover:bg-accent/90 border-0 shadow-luxe gap-2 text-base">
               Start reading <ArrowRight className="w-4 h-4" />
             </Button>
@@ -473,7 +473,7 @@ const Landing = () => {
               <ul className="space-y-2.5">
                 <li><button onClick={() => scrollTo('students')} className="hover:text-accent">For students</button></li>
                 <li><button onClick={() => scrollTo('owners')} className="hover:text-accent">For owners</button></li>
-                <li><button onClick={() => goToAuth('Sign in')} className="hover:text-accent">Sign in</button></li>
+                <li><button onClick={() => goToAuth('login', 'Sign in')} className="hover:text-accent">Sign in</button></li>
               </ul>
             </div>
             <div>
