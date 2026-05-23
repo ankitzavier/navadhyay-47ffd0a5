@@ -571,6 +571,7 @@ const Explore = () => {
     return (
       <div className="min-h-screen bg-background">
         {inner}
+        <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
       </div>
     );
   }
