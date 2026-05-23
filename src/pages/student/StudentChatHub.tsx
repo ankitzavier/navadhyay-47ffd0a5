@@ -137,7 +137,7 @@ const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }
     queryKey: ['conv-profiles', partnerIds.join(',')],
     queryFn: async () => {
       if (!partnerIds.length) return [];
-      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', partnerIds);
+      const { data } = await supabase.from('profiles_public').select('user_id, display_name, avatar_url, username').in('user_id', partnerIds);
       return data || [];
     },
     enabled: partnerIds.length > 0,
@@ -220,7 +220,7 @@ const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange 
     queryKey: ['mkt-profiles', partnerIds.join(',')],
     queryFn: async () => {
       if (!partnerIds.length) return [];
-      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username').in('user_id', partnerIds);
+      const { data } = await supabase.from('profiles_public').select('user_id, display_name, avatar_url, username').in('user_id', partnerIds);
       return data || [];
     },
     enabled: partnerIds.length > 0,
@@ -321,7 +321,7 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
   const { data: partnerProfile } = useQuery({
     queryKey: ['dm-partner', partnerId],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('display_name, avatar_url, username').eq('user_id', partnerId).maybeSingle();
+      const { data } = await supabase.from('profiles_public').select('display_name, avatar_url, username').eq('user_id', partnerId).maybeSingle();
       return data;
     },
   });
@@ -587,7 +587,7 @@ const CommunityTab = () => {
     queryKey: ['community-profiles', userIds.join(',')],
     queryFn: async () => {
       if (!userIds.length) return [];
-      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', userIds);
+      const { data } = await supabase.from('profiles_public').select('user_id, display_name, avatar_url').in('user_id', userIds);
       return data || [];
     },
     enabled: userIds.length > 0,

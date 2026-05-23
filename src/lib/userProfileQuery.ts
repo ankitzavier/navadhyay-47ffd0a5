@@ -6,7 +6,7 @@ export const userProfileQueryKey = (username: string) =>
 export async function fetchUserProfile(username: string) {
   const clean = username.replace(/^@/, '');
   const { data: prof } = await supabase
-    .from('profiles')
+    .from('profiles_public')
     .select('*')
     .ilike('username', clean)
     .maybeSingle();

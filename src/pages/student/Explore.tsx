@@ -387,7 +387,7 @@ const Explore = () => {
     const { data } = useQuery({
       queryKey: ['listing-poster', userId],
       queryFn: async (): Promise<ProfileMini | null> => {
-        const { data } = await supabase.from('profiles').select('user_id, username, display_name').eq('user_id', userId).maybeSingle();
+        const { data } = await supabase.from('profiles_public').select('user_id, username, display_name').eq('user_id', userId).maybeSingle();
         return (data as any) || null;
       },
       enabled: !!userId,

@@ -44,7 +44,7 @@ const ListingDetail = () => {
   const { data: owner } = useQuery({
     queryKey: ['listing-owner', listing?.user_id],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('display_name, username, avatar_url').eq('user_id', listing!.user_id).maybeSingle();
+      const { data } = await supabase.from('profiles_public').select('display_name, username, avatar_url').eq('user_id', listing!.user_id).maybeSingle();
       return data;
     },
     enabled: !!listing?.user_id,

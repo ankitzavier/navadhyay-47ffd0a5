@@ -77,7 +77,7 @@ const Onboarding = () => {
     if (!/^[a-z0-9_]{3,20}$/.test(handle)) { setUsernameStatus('invalid'); return; }
     setUsernameStatus('checking');
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('profiles').select('user_id').eq('username', handle).maybeSingle();
+      const { data } = await supabase.from('profiles_public').select('user_id').eq('username', handle).maybeSingle();
       setUsernameStatus(data && data.user_id !== user?.id ? 'taken' : 'available');
     }, 300);
     return () => clearTimeout(t);

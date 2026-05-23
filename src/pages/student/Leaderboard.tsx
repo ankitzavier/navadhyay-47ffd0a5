@@ -73,7 +73,7 @@ const Leaderboard = () => {
       (smRows || []).forEach((s: any) => { userByKey[`${s.library_id}:${s.unique_code}`] = s.student_user_id; });
       const userIds = [...new Set(Object.values(userByKey))];
       const { data: profiles } = userIds.length
-        ? await supabase.from('profiles').select('user_id, username').in('user_id', userIds)
+        ? await supabase.from('profiles_public').select('user_id, username').in('user_id', userIds)
         : { data: [] as any[] };
       const usernameByUser: Record<string, string> = {};
       (profiles || []).forEach((p: any) => { if (p.username) usernameByUser[p.user_id] = p.username; });
@@ -94,7 +94,7 @@ const Leaderboard = () => {
     queryKey: ['focus-leaderboard'],
     queryFn: async () => {
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, display_name, username, avatar_url, study_sessions')
         .gt('study_sessions', 0)
         .order('study_sessions', { ascending: false })

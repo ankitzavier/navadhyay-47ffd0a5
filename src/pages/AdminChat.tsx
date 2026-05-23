@@ -92,7 +92,7 @@ const LibraryChat = () => {
     queryFn: async () => {
       const q = userSearch.trim().replace(/^@/, '');
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, display_name, avatar_url, username')
         .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
         .limit(10);
@@ -118,7 +118,7 @@ const LibraryChat = () => {
       const ids = Array.from(map.keys());
       if (ids.length === 0) return [];
       const { data: profiles } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, display_name, avatar_url, username')
         .in('user_id', ids);
       return ids.map((id) => ({
@@ -382,7 +382,7 @@ const OwnerBroadcastChannel = () => {
       const ids = (mem || []).map((m: any) => m.member_id);
       if (ids.length === 0) return [];
       const { data: profiles } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, display_name, avatar_url, username')
         .in('user_id', ids);
       return (mem || []).map((m: any) => ({
@@ -413,7 +413,7 @@ const OwnerBroadcastChannel = () => {
     queryFn: async () => {
       const q = inviteSearch.trim().replace(/^@/, '');
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, display_name, avatar_url, username')
         .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
         .limit(10);
@@ -644,7 +644,7 @@ const CommunityFeed = () => {
     enabled: userIds.length > 0,
     queryFn: async () => {
       const { data } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('user_id, display_name, avatar_url')
         .in('user_id', userIds);
       return data || [];

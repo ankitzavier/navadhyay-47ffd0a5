@@ -57,7 +57,7 @@ const ListingPoster = ({ userId }: { userId: string }) => {
   const { data } = useQuery({
     queryKey: ['listing-poster', userId],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('username, display_name').eq('user_id', userId).maybeSingle();
+      const { data } = await supabase.from('profiles_public').select('username, display_name').eq('user_id', userId).maybeSingle();
       return data;
     },
     staleTime: 30_000,
@@ -174,7 +174,7 @@ const StudentSearch = () => {
     queryKey: ['people-search', debouncedQuery],
     queryFn: async () => {
       const q = debouncedQuery.trim().replace(/^@/, '');
-      let req = supabase.from('profiles').select('user_id, display_name, avatar_url, username, city').not('username', 'is', null).limit(40);
+      let req = supabase.from('profiles_public').select('user_id, display_name, avatar_url, username').not('username', 'is', null).limit(40);
       if (q.length >= 2) {
         req = req.or(`username.ilike.%${q}%,display_name.ilike.%${q}%,city.ilike.%${q}%`);
       }
