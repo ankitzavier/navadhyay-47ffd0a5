@@ -120,7 +120,7 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   return <>{children}</>;
 };
 
@@ -130,7 +130,7 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (authLoading) return <RouteSkeleton />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
 
   // Master admin bypasses approval gate
@@ -163,7 +163,7 @@ const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading, profile } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (role !== 'student') return <Navigate to="/dashboard" replace />;
   if (profile?.is_blocked) return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -186,7 +186,7 @@ const AuthedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading, profile } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (profile?.is_blocked) return <Navigate to={role === 'admin' ? '/admin/pending' : '/student/home'} replace />;
   return <SuspenseWrapper>{children}</SuspenseWrapper>;
 };
@@ -196,7 +196,7 @@ const AdminOnboardingRoute = () => {
   const { data: library, isLoading: libLoading } = useLibrary();
   if (authLoading || libLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
   if (library) return <Navigate to="/dashboard" replace />;
   return <Onboarding />;
@@ -212,7 +212,7 @@ const AppRoutes = () => {
   const isMaster = user?.email === MASTER_EMAIL;
 
   const getRedirect = () => {
-    if (!role) return <RoleSelection />;
+    if (!role) return <Navigate to="/select-role" replace />;
     if (isMaster) return <Navigate to="/master-admin" replace />;
     if (role === 'student') return <Navigate to="/student/home" replace />;
     return <Navigate to="/dashboard" replace />;
@@ -220,10 +220,12 @@ const AppRoutes = () => {
 
   return (
     <Routes>
-      <Route path="/" element={user ? getRedirect() : <Landing />} />
-      <Route path="/auth" element={user ? getRedirect() : <Auth />} />
+      <Route path="/" element={user && role ? getRedirect() : <Landing />} />
+      <Route path="/auth" element={user && role ? getRedirect() : <Auth />} />
+      <Route path="/select-role" element={user ? (role ? getRedirect() : <RoleSelection />) : <Navigate to="/auth" replace />} />
       <Route path="/reset-password" element={<SuspenseWrapper><ResetPassword /></SuspenseWrapper>} />
       <Route path="/onboarding" element={<AdminOnboardingRoute />} />
+
 
       {/* Admin */}
       <Route path="/dashboard" element={<AdminRoute><Dashboard /></AdminRoute>} />
