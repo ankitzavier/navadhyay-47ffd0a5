@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import MapPreview from '@/components/maps/MapPreview';
 import UsernameLabel from '@/components/UsernameLabel';
 import { ArrowLeft, MapPin, Clock, IndianRupee, Armchair, Loader2, CheckCircle, Navigation, Star, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -145,7 +146,17 @@ const LibraryDetail = () => {
                 </div>
               )}
 
-              {/* Google Maps Directions */}
+              {/* Live Google Maps preview (Embed API) */}
+              {(library.address || library.city) && (
+                <MapPreview
+                  query={[library.name, library.address, library.city, (library as any).pin_code]
+                    .filter(Boolean)
+                    .join(', ')}
+                  height={180}
+                />
+              )}
+
+              {/* Custom directions link (admin-provided) */}
               {library.google_maps_link && (
                 <a href={library.google_maps_link} target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent/10 text-accent text-sm font-medium hover:bg-accent/20 transition-colors w-fit">

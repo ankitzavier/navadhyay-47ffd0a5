@@ -1,12 +1,12 @@
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus, Compass } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import StudentAIAssistant from '@/components/student/StudentAIAssistant';
+import NaviAssistant from '@/components/student/NaviAssistant';
 
 const FloatingChatButton = () => {
   const navigate = useNavigate();
-  const [aiOpen, setAiOpen] = useState(false);
+  const [naviOpen, setNaviOpen] = useState(false);
 
   return (
     <>
@@ -17,14 +17,18 @@ const FloatingChatButton = () => {
         className="fixed bottom-20 right-4 z-40"
       >
         <div className="relative">
-          {/* Primary AI button */}
+          {/* Primary: Navi AI shopping assistant */}
           <button
-            onClick={() => setAiOpen(true)}
+            onClick={() => setNaviOpen(true)}
             className="relative w-16 h-16 rounded-full bg-gradient-to-br from-accent to-accent/70 text-accent-foreground shadow-xl flex items-center justify-center active:scale-95 transition-transform"
-            aria-label="AI Assistant"
+            aria-label="Ask Navi"
+            title="Navi — your smart shopping assistant"
           >
             <span className="absolute inset-0 rounded-full bg-accent/40 animate-ping" />
-            <Sparkles className="w-6 h-6 relative" />
+            <Compass className="w-6 h-6 relative" />
+            <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] font-bold text-accent-foreground bg-accent/90 px-1.5 py-0.5 rounded-full shadow-sm">
+              Navi
+            </span>
           </button>
 
           {/* Small + chip for create listing */}
@@ -39,7 +43,7 @@ const FloatingChatButton = () => {
         </div>
       </motion.div>
 
-      <StudentAIAssistant open={aiOpen} onClose={() => setAiOpen(false)} />
+      <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
     </>
   );
 };

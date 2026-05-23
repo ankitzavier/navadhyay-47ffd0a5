@@ -20,5 +20,7 @@ export async function fetchUserProfile(username: string) {
       .eq('user_id', prof.user_id)
       .order('created_at', { ascending: false }),
   ]);
-  return { profile: prof, library: libs?.[0] || null, listings: (lst || []) as any[] };
+  // Cast profile to any: private fields are hidden by RLS for non-owners and
+  // resolve to undefined; UI conditionals (hide_address, etc.) handle absence safely.
+  return { profile: prof as any, library: libs?.[0] || null, listings: (lst || []) as any[] };
 }
