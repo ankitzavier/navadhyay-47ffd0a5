@@ -135,10 +135,10 @@ const Landing = () => {
     setMenu(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
-  const goToAuth = (label = 'Opening the app') => {
+  const goToAuth = (mode: 'login' | 'signup' = 'login', label = 'Opening the app') => {
     setMenu(false);
     toast.success(`${label} — taking you to sign in…`);
-    navigate('/auth');
+    navigate(`/auth?mode=${mode}`);
   };
 
   return (
@@ -158,8 +158,8 @@ const Landing = () => {
             <button onClick={toggleTheme} className="p-2 -m-2 text-muted-foreground hover:text-foreground transition-colors" aria-label="Toggle theme">
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            <Button variant="ghost" size="sm" onClick={() => goToAuth('Sign in')}>Sign in</Button>
-            <Button size="sm" className="rounded-full gap-1.5 bg-gradient-indigo border-0" onClick={() => goToAuth('Open the app')}>
+            <Button variant="ghost" size="sm" onClick={() => goToAuth('login', 'Sign in')}>Sign in</Button>
+            <Button size="sm" className="rounded-full gap-1.5 bg-gradient-indigo border-0" onClick={() => goToAuth('signup', 'Open the app')}>
               Open the app <ArrowUpRight className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -184,8 +184,8 @@ const Landing = () => {
                   <button key={id} onClick={() => scrollTo(id)} className="block w-full text-left font-display text-2xl italic">{label}</button>
                 ))}
                 <div className="pt-3 grid grid-cols-2 gap-2">
-                  <Button variant="outline" onClick={() => goToAuth('Sign in')}>Sign in</Button>
-                  <Button className="bg-gradient-indigo border-0" onClick={() => goToAuth('Open the app')}>Open app</Button>
+                  <Button variant="outline" onClick={() => goToAuth('login', 'Sign in')}>Sign in</Button>
+                  <Button className="bg-gradient-indigo border-0" onClick={() => goToAuth('signup', 'Open the app')}>Open app</Button>
                 </div>
               </div>
             </motion.div>
@@ -237,7 +237,7 @@ const Landing = () => {
 
               {/* Secondary CTAs */}
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <button onClick={() => goToAuth('Sign in')} className="text-foreground font-medium hover:text-accent transition-colors inline-flex items-center gap-1">
+                <button onClick={() => goToAuth('login', 'Sign in')} className="text-foreground font-medium hover:text-accent transition-colors inline-flex items-center gap-1">
                   Sign in <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 <button onClick={() => scrollTo('students')} className="text-muted-foreground hover:text-foreground transition-colors">Browse libraries</button>
@@ -351,7 +351,7 @@ const Landing = () => {
                 <div className="text-[0.65rem] uppercase tracking-[0.35em] text-accent mb-3">{s.kicker}</div>
                 <h3 className="font-display text-4xl md:text-5xl leading-[1.05] mb-5">{s.title}</h3>
                 <p className="text-lg text-muted-foreground leading-relaxed">{s.body}</p>
-                <button onClick={() => goToAuth('Open the app')} className="mt-6 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/40 pb-1 hover:border-foreground transition-colors">
+                <button onClick={() => goToAuth('signup', 'Open the app')} className="mt-6 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/40 pb-1 hover:border-foreground transition-colors">
                   Read more inside the app <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
