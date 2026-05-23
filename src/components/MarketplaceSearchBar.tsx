@@ -154,7 +154,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
         </div>
         <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl relative">
+            <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl relative shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
               {chips.length > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[9px] font-bold flex items-center justify-center">
@@ -163,6 +163,18 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
               )}
             </Button>
           </SheetTrigger>
+          {onAskNaina && (
+            <button
+              type="button"
+              onClick={onAskNaina}
+              aria-label="Ask Naina"
+              title="Ask Naina — your shopping assistant"
+              className="relative h-11 w-11 rounded-2xl bg-gradient-to-br from-accent to-accent/70 text-accent-foreground shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+            >
+              <Compass className="w-4 h-4" />
+              <Sparkles className="w-2.5 h-2.5 absolute top-1.5 right-1.5 text-accent-foreground/90" />
+            </button>
+          )}
           <SheetContent side="bottom" className="rounded-t-3xl max-h-[85vh] overflow-y-auto">
             <SheetHeader>
               <SheetTitle>Refine results</SheetTitle>
