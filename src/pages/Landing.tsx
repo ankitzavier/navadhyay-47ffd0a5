@@ -137,7 +137,7 @@ const Landing = () => {
   };
   const goToAuth = (mode: 'login' | 'signup' = 'login', label = 'Opening the app') => {
     setMenu(false);
-    toast.success(`${label} — taking you to sign in…`);
+    toast.success(`${label} — ${mode === 'signup' ? 'taking you to sign up…' : 'taking you to sign in…'}`);
     navigate(`/auth?mode=${mode}`);
   };
 
