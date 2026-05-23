@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, X, Star, Camera } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Star, Camera, Compass, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+
+export type PosterType = 'all' | 'student' | 'admin' | 'people';
 
 export type SortKey = 'newest' | 'price_asc' | 'price_desc' | 'most_reviewed';
 export type PostedWithinKey = 'any' | '24h' | '7d' | '30d';
