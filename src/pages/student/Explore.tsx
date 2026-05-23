@@ -581,6 +581,7 @@ const Explore = () => {
         {inner}
         <StudentBottomNav />
       </div>
+      <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
     </StudentDesktopShell>
   );
 };
