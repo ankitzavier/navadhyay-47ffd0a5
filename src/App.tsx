@@ -212,7 +212,7 @@ const AppRoutes = () => {
   const isMaster = user?.email === MASTER_EMAIL;
 
   const getRedirect = () => {
-    if (!role) return <RoleSelection />;
+    if (!role) return <Navigate to="/select-role" replace />;
     if (isMaster) return <Navigate to="/master-admin" replace />;
     if (role === 'student') return <Navigate to="/student/home" replace />;
     return <Navigate to="/dashboard" replace />;
@@ -220,10 +220,12 @@ const AppRoutes = () => {
 
   return (
     <Routes>
-      <Route path="/" element={user ? getRedirect() : <Landing />} />
-      <Route path="/auth" element={user ? getRedirect() : <Auth />} />
+      <Route path="/" element={user && role ? getRedirect() : <Landing />} />
+      <Route path="/auth" element={user && role ? getRedirect() : <Auth />} />
+      <Route path="/select-role" element={user ? (role ? getRedirect() : <RoleSelection />) : <Navigate to="/auth" replace />} />
       <Route path="/reset-password" element={<SuspenseWrapper><ResetPassword /></SuspenseWrapper>} />
       <Route path="/onboarding" element={<AdminOnboardingRoute />} />
+
 
       {/* Admin */}
       <Route path="/dashboard" element={<AdminRoute><Dashboard /></AdminRoute>} />
