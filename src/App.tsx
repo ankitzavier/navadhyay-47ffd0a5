@@ -163,7 +163,7 @@ const StudentRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading, profile } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!role) return <RoleSelection />;
+  if (!role) return <Navigate to="/select-role" replace />;
   if (role !== 'student') return <Navigate to="/dashboard" replace />;
   if (profile?.is_blocked) return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
