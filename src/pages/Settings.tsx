@@ -198,14 +198,19 @@ const Settings = () => {
     setLoading(true);
     const composedAddress = [form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ');
     const isCoaching = form.business_type === 'coaching';
+    const contactJson = JSON.stringify({ phone: form.phone.trim(), whatsapp: (form.whatsapp || form.phone).trim() });
     const payload: any = {
       name: form.name, business_type: form.business_type,
       total_seats: form.total_seats, pricing_model: form.pricing_model,
       hourly_rate: form.hourly_rate, monthly_rate: form.monthly_rate,
       opening_time: form.opening_time, closing_time: form.closing_time,
-      description: form.description || null, google_maps_link: form.google_maps_link || null,
+      description: form.description || null, about: form.about || null,
+      google_maps_link: form.google_maps_link || null,
       address: composedAddress || null, area: form.area || null,
       city: form.city || null, pin_code: form.pin_code || null,
+      contact_phone: form.phone.trim() ? contactJson : null,
+      amenities: encodeFacilities(facilities),
+      images: gallery,
     };
     if (isCoaching) {
       payload.batches = shifts;
