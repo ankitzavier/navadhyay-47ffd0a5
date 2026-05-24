@@ -13,6 +13,7 @@ import { ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Fl
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
+import MapPreview from '@/components/maps/MapPreview';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
