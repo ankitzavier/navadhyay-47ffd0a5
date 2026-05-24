@@ -58,6 +58,18 @@ const Settings = () => {
   useEffect(() => {
     if (library) {
       const lib: any = library;
+      // Parse contact_phone JSON ({phone, whatsapp}) — falls back to plain string
+      let phoneVal = '';
+      let waVal = '';
+      if (lib.contact_phone) {
+        try {
+          const parsed = typeof lib.contact_phone === 'string' ? JSON.parse(lib.contact_phone) : lib.contact_phone;
+          phoneVal = parsed?.phone || '';
+          waVal = parsed?.whatsapp || '';
+        } catch {
+          phoneVal = String(lib.contact_phone);
+        }
+      }
       setForm((prev) => ({
         ...prev,
         name: prev.name || lib.name || '',
@@ -69,15 +81,20 @@ const Settings = () => {
         opening_time: prev.opening_time !== '06:00' ? prev.opening_time : (lib.opening_time || '06:00'),
         closing_time: prev.closing_time !== '22:00' ? prev.closing_time : (lib.closing_time || '22:00'),
         description: prev.description || lib.description || '',
+        about: prev.about || lib.about || '',
         google_maps_link: prev.google_maps_link || lib.google_maps_link || '',
         flat: prev.flat || lib.address || '',
         area: prev.area || lib.area || '',
         city: prev.city || lib.city || '',
         pin_code: prev.pin_code || lib.pin_code || '',
+        phone: prev.phone || phoneVal,
+        whatsapp: prev.whatsapp || waVal,
       }));
       const isCoaching = (lib.business_type || 'library') === 'coaching';
       const libSlots = isCoaching ? lib.batches : lib.shifts;
       if (Array.isArray(libSlots) && libSlots.length > 0 && shifts.length === 0) setShifts(libSlots);
+      if (Array.isArray(lib.amenities) && facilities.length === 0) setFacilities(decodeFacilities(lib.amenities));
+      if (Array.isArray(lib.images) && gallery.length === 0) setGallery(lib.images);
     }
   }, [library]);
 
