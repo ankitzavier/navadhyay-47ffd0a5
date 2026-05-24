@@ -70,6 +70,9 @@ const Explore = React.lazy(() => import("./pages/student/Explore"));
 const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 const JoinWorkspace = React.lazy(() => import("./pages/JoinWorkspace"));
+const AdminSubscription = React.lazy(() => import("./pages/admin/AdminSubscription"));
+
+import { useAdminSubscription } from "@/hooks/useAdminSubscription";
 
 import { Loader2 } from "lucide-react";
 
@@ -124,6 +127,17 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const AdminSubscriptionGate = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuth();
+  const { isActive, loading } = useAdminSubscription();
+  const MASTER_EMAIL = 'ankitzavier@gmail.com';
+  const isMaster = user?.email === MASTER_EMAIL;
+  if (isMaster) return <>{children}</>;
+  if (loading) return <RouteSkeleton />;
+  if (!isActive) return <Navigate to="/admin/subscription" replace />;
+  return <>{children}</>;
+};
+
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, profile, loading: authLoading } = useAuth();
   const { data: library, isLoading: libLoading, isFetched } = useLibrary();
@@ -151,12 +165,12 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   // Library fetched but not found
   if (isFetched && !library) {
     if (profile?.onboarding_complete) {
-      return <SuspenseWrapper>{children}</SuspenseWrapper>;
+      return <SuspenseWrapper><AdminSubscriptionGate>{children}</AdminSubscriptionGate></SuspenseWrapper>;
     }
     return <Navigate to="/onboarding" replace />;
   }
 
-  return <SuspenseWrapper>{children}</SuspenseWrapper>;
+  return <SuspenseWrapper><AdminSubscriptionGate>{children}</AdminSubscriptionGate></SuspenseWrapper>;
 };
 
 const StudentRoute = ({ children }: { children: React.ReactNode }) => {
@@ -251,6 +265,7 @@ const AppRoutes = () => {
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
       <Route path="/admin/timetable" element={<AdminRoute><Timetable /></AdminRoute>} />
       <Route path="/admin/pending" element={user ? <SuspenseWrapper><AdminPending /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
+      <Route path="/admin/subscription" element={user && role === 'admin' ? <SuspenseWrapper><AdminSubscription /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
       <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
 
       {/* Student */}
