@@ -385,6 +385,8 @@ export type Database = {
           created_at: string
           id: string
           images: string[] | null
+          latitude: number | null
+          longitude: number | null
           name: string
           owner_id: string
           rent: number | null
@@ -398,6 +400,8 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
           name: string
           owner_id: string
           rent?: number | null
@@ -411,6 +415,8 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           owner_id?: string
           rent?: number | null
@@ -445,7 +451,9 @@ export type Database = {
           images: string[] | null
           is_active: boolean | null
           is_verified: boolean | null
+          latitude: number | null
           logo_url: string | null
+          longitude: number | null
           monthly_rate: number | null
           name: string
           open_time: string | null
@@ -487,7 +495,9 @@ export type Database = {
           images?: string[] | null
           is_active?: boolean | null
           is_verified?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           monthly_rate?: number | null
           name: string
           open_time?: string | null
@@ -529,7 +539,9 @@ export type Database = {
           images?: string[] | null
           is_active?: boolean | null
           is_verified?: boolean | null
+          latitude?: number | null
           logo_url?: string | null
+          longitude?: number | null
           monthly_rate?: number | null
           name?: string
           open_time?: string | null
@@ -566,6 +578,8 @@ export type Database = {
           id: string
           image_url: string | null
           image_urls: string[] | null
+          latitude: number | null
+          longitude: number | null
           pin_code: string | null
           price: number | null
           rejection_reason: string | null
@@ -593,6 +607,8 @@ export type Database = {
           id?: string
           image_url?: string | null
           image_urls?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
           pin_code?: string | null
           price?: number | null
           rejection_reason?: string | null
@@ -620,6 +636,8 @@ export type Database = {
           id?: string
           image_url?: string | null
           image_urls?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
           pin_code?: string | null
           price?: number | null
           rejection_reason?: string | null
@@ -789,6 +807,8 @@ export type Database = {
           created_at: string
           id: string
           images: string[] | null
+          latitude: number | null
+          longitude: number | null
           name: string
           owner_id: string
           rent: number | null
@@ -802,6 +822,8 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
           name: string
           owner_id: string
           rent?: number | null
@@ -815,6 +837,8 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           owner_id?: string
           rent?: number | null
