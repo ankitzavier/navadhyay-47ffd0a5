@@ -32,10 +32,15 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
+    // Only render OG cards for approved, non-flagged listings (matches public visibility).
+    // hide_contact / hide_address are not filtered here because OG cards only render
+    // title, price, image, type, area, city — never contact details or street address.
     const { data: listing } = await supabase
       .from('listings')
       .select('title, price, image_url, image_urls, type, area, city')
       .eq('id', id)
+      .eq('approval_status', 'approved')
+      .eq('flagged', false)
       .maybeSingle();
 
     const title = listing?.title || 'Navadhyay';
