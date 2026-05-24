@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   BookOpen, MapPin, ArrowRight, ArrowLeft, Loader2, Building2, Home, School,
   Sparkles, Camera, AtSign, GraduationCap, Phone, MessageCircle, ImagePlus, X,
+  CheckCircle2, Crown, Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, encodeFacilities } from '@/lib/facilities';
 import PinPickerMap from '@/components/maps/PinPickerMap';
+import { burstConfetti } from '@/lib/confetti';
 
 const businessTypes = [
   { value: 'library', label: 'Library', icon: BookOpen, desc: 'Reading & study space' },
