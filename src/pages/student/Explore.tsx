@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Sparkles, Plus, Lock, Star } from 'lucide-react';
+import { ArrowLeft, Sparkles, Plus, Lock, Star, List, Map as MapIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -15,6 +15,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useAuth } from '@/contexts/AuthContext';
 import LazyImage from '@/components/LazyImage';
+import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
@@ -39,6 +40,8 @@ interface FeedItem {
   flagged?: boolean;
   is_verified?: boolean;
   created_at: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 interface ProfileMini {
@@ -118,6 +121,8 @@ const Explore = () => {
   // Top-level state
   const [filter, setFilter] = useState(initialFilter);
   const [naviOpen, setNaviOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
   const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
