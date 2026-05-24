@@ -185,7 +185,8 @@ const Onboarding = () => {
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
       await new Promise(r => setTimeout(r, 300));
       toast.success(`${typeLabel} setup complete!`);
-      navigate('/dashboard', { replace: true });
+      burstConfetti();
+      setStep(4); // Show congrats + subscription prompt
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {
@@ -193,8 +194,8 @@ const Onboarding = () => {
     }
   };
 
-  const totalSteps = 4;
-  const stepTitles = ['Identity', 'Facilities & Pricing', 'Contact & Address', 'Photos'];
+  const totalSteps = 5;
+  const stepTitles = ['Identity', 'Facilities & Pricing', 'Contact & Address', 'Photos', "You're all set!"];
 
   return (
     <div className="min-h-screen bg-background px-4 py-8">
