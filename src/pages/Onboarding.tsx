@@ -17,6 +17,7 @@ import { motion } from 'framer-motion';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, encodeFacilities } from '@/lib/facilities';
+import PinPickerMap from '@/components/maps/PinPickerMap';
 
 const businessTypes = [
   { value: 'library', label: 'Library', icon: BookOpen, desc: 'Reading & study space' },
@@ -52,6 +53,7 @@ const Onboarding = () => {
   const [city, setCity] = useState('');
   const [pinCode, setPinCode] = useState('');
   const [googleMapsLink, setGoogleMapsLink] = useState('');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   // Step 4: photos
   const [logoBlob, setLogoBlob] = useState<Blob | null>(null);
@@ -139,6 +141,8 @@ const Onboarding = () => {
         pin_code: pinCode || null,
         contact_phone: contactJson,
         google_maps_link: googleMapsLink || null,
+        latitude: coords?.lat ?? null,
+        longitude: coords?.lng ?? null,
         business_type: selectedType,
         logo_url: logoUrl,
         images: imageUrls,
@@ -309,9 +313,14 @@ const Onboarding = () => {
                 </div>
                 <div><Label>City *</Label><Input placeholder="Patna" value={city} onChange={(e) => setCity(e.target.value)} className="h-11 mt-1" /></div>
                 <div>
-                  <Label>Google Maps Link</Label>
+                  <Label>Pin your exact location on map</Label>
+                  <p className="text-[10px] text-muted-foreground mt-0.5 mb-2">Drag the pin or tap on the map to mark where students should come.</p>
+                  <PinPickerMap value={coords} onChange={setCoords} height={260} />
+                </div>
+                <div>
+                  <Label>Google Maps Link (optional)</Label>
                   <Input placeholder="https://maps.google.com/..." value={googleMapsLink} onChange={(e) => setGoogleMapsLink(e.target.value)} className="h-11 mt-1" />
-                  <p className="text-[10px] text-muted-foreground mt-1">Helps students find you easily</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">Optional — auto-built from the pin above.</p>
                 </div>
               </CardContent>
             </Card>
