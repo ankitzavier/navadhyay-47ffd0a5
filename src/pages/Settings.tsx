@@ -144,6 +144,25 @@ const Settings = () => {
     setLogoUploading(false);
   };
 
+  const handleAddGalleryPhoto = async (file: File | null) => {
+    if (!file || !library) return;
+    if (!file.type.startsWith('image/')) { toast.error('Pick an image'); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error('Max 8MB'); return; }
+    if (gallery.length >= 6) { toast.error('Max 6 photos'); return; }
+    setGalleryUploading(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `photos/${library.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from('library-images').upload(path, file);
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from('library-images').getPublicUrl(path);
+      setGallery((prev) => [...prev, urlData.publicUrl]);
+    } catch (err: any) { toast.error(err.message); }
+    setGalleryUploading(false);
+  };
+
+  const removeGalleryPhoto = (idx: number) => setGallery((prev) => prev.filter((_, i) => i !== idx));
+
   const shiftLabel = form.business_type === 'coaching' ? 'Batch' : 'Shift';
   const addShift = () => setShifts([...shifts, { name: `${shiftLabel} ${shifts.length + 1}`, start: '06:00', end: '14:00' }]);
   const updateShift = (i: number, key: keyof Shift, value: string) => {
