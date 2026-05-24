@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, ScanLine, Receipt, Armchair, BarChart3,
   ClipboardList, Settings, LogOut, BookOpen, UserCheck, Moon, Sun, Coins, MessageCircle,
-  UserCog,
+  UserCog, CreditCard,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +28,7 @@ const navItems = [
   { title: 'Messages', url: '/admin/chat', icon: MessageCircle },
   { title: 'Staff', url: '/staff', icon: UserCog },
   { title: 'Settings', url: '/settings', icon: Settings },
+  { title: 'Subscription', url: '/admin/subscription', icon: CreditCard },
   { title: 'Earn Apps', url: '/admin/earn-apps', icon: Coins },
 ];
 
