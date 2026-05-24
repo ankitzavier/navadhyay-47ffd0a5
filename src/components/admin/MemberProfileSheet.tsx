@@ -53,12 +53,9 @@ const MemberProfileSheet = ({ open, onOpenChange, member, libraryId, initialTab 
         .eq('status', 'approved')
         .maybeSingle();
       if (!data?.student_user_id) return null;
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, avatar_url, username')
-        .eq('user_id', data.student_user_id)
-        .maybeSingle();
-      return profile;
+      const { data: profiles } = await supabase.rpc('get_member_profiles_for_admin', { _library_id: libraryId });
+      const profile = (profiles as any[] | null)?.find((p: any) => p.user_id === data.student_user_id);
+      return profile || { user_id: data.student_user_id };
     },
     enabled: !!member && !!libraryId && open,
   });
