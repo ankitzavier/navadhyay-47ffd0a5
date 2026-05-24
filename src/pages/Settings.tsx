@@ -9,10 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User, Phone, MessageCircle, X, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
+import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
+import { Facility, decodeFacilities, encodeFacilities } from '@/lib/facilities';
 
 interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
 
