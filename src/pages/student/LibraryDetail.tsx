@@ -213,7 +213,7 @@ const LibraryDetail = () => {
               <h2 className="text-xl font-bold text-foreground leading-tight">{lib.name}</h2>
               <div className="flex items-center gap-1.5 mt-0.5 text-xs text-accent font-medium">
                 <span className="truncate capitalize">{lib.business_type || 'library'}</span>
-                {isVerified && <VerifiedBadge size="sm" />}
+                {isVerified && <VerifiedBadge verified iconOnly />}
               </div>
               {lib.description && (
                 <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{lib.description}</p>
