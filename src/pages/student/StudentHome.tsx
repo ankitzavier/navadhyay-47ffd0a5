@@ -268,16 +268,6 @@ const StudentHome = () => {
     setTimeout(() => { setShowSuccess(false); }, 2000);
   };
 
-  const switchRole = async () => {
-    if (!user) return;
-    try {
-      await activateRole('admin');
-      toast.success('Opening admin dashboard...');
-      navigate('/dashboard', { replace: true });
-    } catch (err: any) {
-      toast.error(err.message || 'Unable to open admin dashboard');
-    }
-  };
 
   return (
     <StudentDesktopShell>
