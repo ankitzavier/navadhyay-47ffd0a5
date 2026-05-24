@@ -9,18 +9,20 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User, Phone, MessageCircle, X, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
+import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
+import { Facility, decodeFacilities, encodeFacilities } from '@/lib/facilities';
 
 interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
 
 const STEPS = [
   { id: 1, label: 'Identity', icon: BookOpen, hint: 'Logo, name & type' },
   { id: 2, label: 'Hours & Type', icon: Armchair, hint: 'Opening hours' },
-  { id: 3, label: 'Facilities', icon: Armchair, hint: 'Seats & pricing' },
-  { id: 4, label: 'About', icon: Info, hint: 'Description & review link' },
+  { id: 3, label: 'Facilities', icon: Armchair, hint: 'Seats, pricing, photos' },
+  { id: 4, label: 'About', icon: Info, hint: 'About, contact & review link' },
   { id: 5, label: 'Address', icon: MapPin, hint: 'Where you are' },
 ];
 
@@ -39,12 +41,16 @@ const Settings = () => {
     total_seats: 0, pricing_model: 'monthly',
     hourly_rate: 0, monthly_rate: 0,
     opening_time: '06:00', closing_time: '22:00',
-    description: '', google_maps_link: '',
+    description: '', about: '', google_maps_link: '',
     flat: '', area: '', city: '', pin_code: '',
+    phone: '', whatsapp: '',
     admin_username: '',
     admin_display_name: '',
   });
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [galleryUploading, setGalleryUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Pre-fill from library + admin profile (only when our local field is still empty so we
@@ -52,6 +58,18 @@ const Settings = () => {
   useEffect(() => {
     if (library) {
       const lib: any = library;
+      // Parse contact_phone JSON ({phone, whatsapp}) — falls back to plain string
+      let phoneVal = '';
+      let waVal = '';
+      if (lib.contact_phone) {
+        try {
+          const parsed = typeof lib.contact_phone === 'string' ? JSON.parse(lib.contact_phone) : lib.contact_phone;
+          phoneVal = parsed?.phone || '';
+          waVal = parsed?.whatsapp || '';
+        } catch {
+          phoneVal = String(lib.contact_phone);
+        }
+      }
       setForm((prev) => ({
         ...prev,
         name: prev.name || lib.name || '',
@@ -63,15 +81,20 @@ const Settings = () => {
         opening_time: prev.opening_time !== '06:00' ? prev.opening_time : (lib.opening_time || '06:00'),
         closing_time: prev.closing_time !== '22:00' ? prev.closing_time : (lib.closing_time || '22:00'),
         description: prev.description || lib.description || '',
+        about: prev.about || lib.about || '',
         google_maps_link: prev.google_maps_link || lib.google_maps_link || '',
         flat: prev.flat || lib.address || '',
         area: prev.area || lib.area || '',
         city: prev.city || lib.city || '',
         pin_code: prev.pin_code || lib.pin_code || '',
+        phone: prev.phone || phoneVal,
+        whatsapp: prev.whatsapp || waVal,
       }));
       const isCoaching = (lib.business_type || 'library') === 'coaching';
       const libSlots = isCoaching ? lib.batches : lib.shifts;
       if (Array.isArray(libSlots) && libSlots.length > 0 && shifts.length === 0) setShifts(libSlots);
+      if (Array.isArray(lib.amenities) && facilities.length === 0) setFacilities(decodeFacilities(lib.amenities));
+      if (Array.isArray(lib.images) && gallery.length === 0) setGallery(lib.images);
     }
   }, [library]);
 
@@ -121,6 +144,25 @@ const Settings = () => {
     setLogoUploading(false);
   };
 
+  const handleAddGalleryPhoto = async (file: File | null) => {
+    if (!file || !library) return;
+    if (!file.type.startsWith('image/')) { toast.error('Pick an image'); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error('Max 8MB'); return; }
+    if (gallery.length >= 6) { toast.error('Max 6 photos'); return; }
+    setGalleryUploading(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `photos/${library.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from('library-images').upload(path, file);
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from('library-images').getPublicUrl(path);
+      setGallery((prev) => [...prev, urlData.publicUrl]);
+    } catch (err: any) { toast.error(err.message); }
+    setGalleryUploading(false);
+  };
+
+  const removeGalleryPhoto = (idx: number) => setGallery((prev) => prev.filter((_, i) => i !== idx));
+
   const shiftLabel = form.business_type === 'coaching' ? 'Batch' : 'Shift';
   const addShift = () => setShifts([...shifts, { name: `${shiftLabel} ${shifts.length + 1}`, start: '06:00', end: '14:00' }]);
   const updateShift = (i: number, key: keyof Shift, value: string) => {
@@ -156,14 +198,19 @@ const Settings = () => {
     setLoading(true);
     const composedAddress = [form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ');
     const isCoaching = form.business_type === 'coaching';
+    const contactJson = JSON.stringify({ phone: form.phone.trim(), whatsapp: (form.whatsapp || form.phone).trim() });
     const payload: any = {
       name: form.name, business_type: form.business_type,
       total_seats: form.total_seats, pricing_model: form.pricing_model,
       hourly_rate: form.hourly_rate, monthly_rate: form.monthly_rate,
       opening_time: form.opening_time, closing_time: form.closing_time,
-      description: form.description || null, google_maps_link: form.google_maps_link || null,
+      description: form.description || null, about: form.about || null,
+      google_maps_link: form.google_maps_link || null,
       address: composedAddress || null, area: form.area || null,
       city: form.city || null, pin_code: form.pin_code || null,
+      contact_phone: form.phone.trim() ? contactJson : null,
+      amenities: encodeFacilities(facilities),
+      images: gallery,
     };
     if (isCoaching) {
       payload.batches = shifts;
@@ -394,6 +441,45 @@ const Settings = () => {
                   <div><Label>Hourly Rate (₹)</Label><Input type="number" value={form.hourly_rate || ''} onChange={(e) => setForm({ ...form, hourly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
                   <div><Label>Monthly Rate (₹)</Label><Input type="number" value={form.monthly_rate || ''} onChange={(e) => setForm({ ...form, monthly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
                 </div>
+
+                <div className="border-t pt-4">
+                  <Label className="text-sm font-medium">Facilities & Amenities</Label>
+                  <p className="text-[11px] text-muted-foreground mb-2">AC, Non-AC, Fan, WiFi, books — same as onboarding.</p>
+                  <FacilitiesEditor value={facilities} onChange={setFacilities} />
+                </div>
+
+                <div className="border-t pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm font-medium">Showcase Photos</Label>
+                    <span className="text-[10px] text-muted-foreground">{gallery.length}/6</span>
+                  </div>
+                  {gallery.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mb-2">
+                      {gallery.map((url, idx) => (
+                        <div key={idx} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
+                          <img src={url} alt={`photo-${idx}`} className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => removeGalleryPhoto(idx)} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {gallery.length < 6 && (
+                    <label className="flex flex-col items-center gap-2 p-4 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-accent transition-colors">
+                      {galleryUploading ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-accent" />
+                      ) : (
+                        <>
+                          <Camera className="w-6 h-6 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground">Tap to add photo</span>
+                        </>
+                      )}
+                      <input type="file" accept="image/*" className="hidden" disabled={galleryUploading}
+                        onChange={(e) => { const f = e.target.files?.[0] || null; handleAddGalleryPhoto(f); e.target.value = ''; }} />
+                    </label>
+                  )}
+                </div>
               </div>
             )}
 
@@ -402,13 +488,33 @@ const Settings = () => {
               <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
                 <div className="flex items-center gap-2">
                   <Info className="w-4 h-4 text-accent" />
-                  <h2 className="text-sm font-semibold">About</h2>
+                  <h2 className="text-sm font-semibold">About & Contact</h2>
                 </div>
                 <div>
-                  <Label>Description</Label>
-                  <Textarea placeholder="Tell students what makes your place special..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 min-h-[110px]" />
+                  <Label>Tagline / Short Description</Label>
+                  <Input placeholder="One-line about your place" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 h-11" maxLength={120} />
                 </div>
                 <div>
+                  <Label>About (long description)</Label>
+                  <Textarea placeholder="Tell students what makes your place special..." value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} className="mt-1 min-h-[110px]" />
+                </div>
+                <div className="border-t pt-3 space-y-3">
+                  <div>
+                    <Label>Contact Number</Label>
+                    <div className="relative mt-1">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input type="tel" placeholder="+91 98765 43210" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="h-11 pl-9" />
+                    </div>
+                  </div>
+                  <div>
+                    <Label>WhatsApp Number</Label>
+                    <div className="relative mt-1">
+                      <MessageCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input type="tel" placeholder="Same as contact, or different" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} className="h-11 pl-9" />
+                    </div>
+                  </div>
+                </div>
+                <div className="border-t pt-3">
                   <Label>Google Review Link</Label>
                   <Input placeholder="https://g.page/..." value={form.google_maps_link} onChange={(e) => setForm({ ...form, google_maps_link: e.target.value })} className="mt-1 h-11" />
                   <p className="text-[11px] text-muted-foreground mt-1">Students will see this on your profile to leave a Google review.</p>

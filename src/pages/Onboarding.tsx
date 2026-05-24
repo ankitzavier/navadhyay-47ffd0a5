@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   BookOpen, MapPin, ArrowRight, ArrowLeft, Loader2, Building2, Home, School,
   Sparkles, Camera, AtSign, GraduationCap, Phone, MessageCircle, ImagePlus, X,
+  CheckCircle2, Crown, Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,6 +19,7 @@ import { ImageCropDialog } from '@/components/ImageCropDialog';
 import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, encodeFacilities } from '@/lib/facilities';
 import PinPickerMap from '@/components/maps/PinPickerMap';
+import { burstConfetti } from '@/lib/confetti';
 
 const businessTypes = [
   { value: 'library', label: 'Library', icon: BookOpen, desc: 'Reading & study space' },
@@ -183,7 +185,8 @@ const Onboarding = () => {
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
       await new Promise(r => setTimeout(r, 300));
       toast.success(`${typeLabel} setup complete!`);
-      navigate('/dashboard', { replace: true });
+      burstConfetti();
+      setStep(4); // Show congrats + subscription prompt
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {
@@ -191,8 +194,8 @@ const Onboarding = () => {
     }
   };
 
-  const totalSteps = 4;
-  const stepTitles = ['Identity', 'Facilities & Pricing', 'Contact & Address', 'Photos'];
+  const totalSteps = 5;
+  const stepTitles = ['Identity', 'Facilities & Pricing', 'Contact & Address', 'Photos', "You're all set!"];
 
   return (
     <div className="min-h-screen bg-background px-4 py-8">
@@ -388,23 +391,91 @@ const Onboarding = () => {
           </motion.div>
         )}
 
-        {/* Navigation */}
-        <div className="flex gap-3 mt-6">
-          {step > 0 && (
-            <Button variant="outline" onClick={() => setStep(step - 1)} className="h-12 flex-1">
-              <ArrowLeft className="w-4 h-4 mr-1" /> Back
-            </Button>
-          )}
-          {step < totalSteps - 1 ? (
-            <Button onClick={() => canNext() && setStep(step + 1)} disabled={!canNext()} className="h-12 flex-1">
-              Next <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          ) : (
-            <Button onClick={handleSubmit} className="h-12 flex-1" disabled={loading}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Complete Setup'}
-            </Button>
-          )}
-        </div>
+        {/* Step 5 — Congratulations + Subscription prompt */}
+        {step === 4 && (
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }}>
+            <Card className="border-0 shadow-xl overflow-hidden">
+              <div className="bg-gradient-to-br from-accent/10 via-background to-primary/5 p-6 text-center">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}
+                  className="w-20 h-20 mx-auto rounded-full bg-green-500/15 flex items-center justify-center mb-4"
+                >
+                  <CheckCircle2 className="w-12 h-12 text-green-500" />
+                </motion.div>
+                <h2 className="text-2xl font-bold text-foreground mb-1">Congratulations, {name}! 🎉</h2>
+                <p className="text-sm text-muted-foreground">
+                  Your {typeLabel.toLowerCase()} is live on Navadhyay. Students can now discover you.
+                </p>
+              </div>
+
+              <CardContent className="p-5">
+                <div className="rounded-2xl border-2 border-accent/30 bg-gradient-to-br from-card to-accent/5 p-5 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 bg-accent text-accent-foreground text-[10px] font-bold px-3 py-1 rounded-bl-lg">
+                    LAUNCH OFFER
+                  </div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Crown className="w-5 h-5 text-accent" />
+                    <h3 className="font-bold text-foreground">Admin / Owner Plan</h3>
+                  </div>
+                  <div className="flex items-baseline gap-1 mb-1">
+                    <span className="text-3xl font-black text-foreground">₹99</span>
+                    <span className="text-sm text-muted-foreground">/month</span>
+                  </div>
+                  <div className="inline-block px-2.5 py-0.5 rounded-full bg-green-500/10 text-green-600 text-[11px] font-semibold mb-3">
+                    🎁 First 3 months FREE
+                  </div>
+                  <ul className="space-y-1.5 mb-4">
+                    {['Unlimited students & seats', 'Billing, attendance & QR system', 'Analytics Pro dashboard', 'Priority support'].map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-xs text-foreground">
+                        <Check className="w-3.5 h-3.5 text-green-500 mt-0.5 shrink-0" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    className="w-full h-11 bg-accent hover:bg-accent/90 text-accent-foreground font-bold"
+                    onClick={() => navigate('/admin/subscription', { replace: true })}
+                  >
+                    Start 3-Month Free Trial
+                  </Button>
+                  <p className="text-[10px] text-muted-foreground text-center mt-2">
+                    No charge for 90 days. Cancel anytime.
+                  </p>
+                </div>
+
+                <Button
+                  variant="ghost"
+                  className="w-full h-11 mt-3 text-muted-foreground"
+                  onClick={() => navigate('/dashboard', { replace: true })}
+                >
+                  Skip for now → Go to Dashboard
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* Navigation — hide on final congrats step */}
+        {step < 4 && (
+          <div className="flex gap-3 mt-6">
+            {step > 0 && (
+              <Button variant="outline" onClick={() => setStep(step - 1)} className="h-12 flex-1">
+                <ArrowLeft className="w-4 h-4 mr-1" /> Back
+              </Button>
+            )}
+            {step < 3 ? (
+              <Button onClick={() => canNext() && setStep(step + 1)} disabled={!canNext()} className="h-12 flex-1">
+                Next <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+            ) : (
+              <Button onClick={handleSubmit} className="h-12 flex-1" disabled={loading}>
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Complete Setup'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <ImageCropDialog
