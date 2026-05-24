@@ -1382,6 +1382,20 @@ export type Database = {
         Args: { _listing_id: string }
         Returns: string
       }
+      get_member_profiles_for_admin: {
+        Args: { _library_id: string }
+        Returns: {
+          avatar_url: string
+          bio: string
+          city: string
+          class_name: string
+          college_name: string
+          course: string
+          display_name: string
+          user_id: string
+          username: string
+        }[]
+      }
       get_pg_phone: { Args: { _pg_id: string }; Returns: string }
       has_active_admin_subscription: {
         Args: { _user_id: string }
