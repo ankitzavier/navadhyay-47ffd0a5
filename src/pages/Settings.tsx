@@ -41,12 +41,16 @@ const Settings = () => {
     total_seats: 0, pricing_model: 'monthly',
     hourly_rate: 0, monthly_rate: 0,
     opening_time: '06:00', closing_time: '22:00',
-    description: '', google_maps_link: '',
+    description: '', about: '', google_maps_link: '',
     flat: '', area: '', city: '', pin_code: '',
+    phone: '', whatsapp: '',
     admin_username: '',
     admin_display_name: '',
   });
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [galleryUploading, setGalleryUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Pre-fill from library + admin profile (only when our local field is still empty so we
