@@ -1294,6 +1294,102 @@ export type Database = {
       }
     }
     Views: {
+      hostels_public: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          city: string | null
+          contact_phone: string | null
+          created_at: string | null
+          id: string | null
+          images: string[] | null
+          latitude: number | null
+          longitude: number | null
+          name: string | null
+          owner_id: string | null
+          rent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: never
+          created_at?: string | null
+          id?: string | null
+          images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          owner_id?: string | null
+          rent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: never
+          created_at?: string | null
+          id?: string | null
+          images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          owner_id?: string | null
+          rent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      pgs_public: {
+        Row: {
+          address: string | null
+          amenities: string[] | null
+          city: string | null
+          contact_phone: string | null
+          created_at: string | null
+          id: string | null
+          images: string[] | null
+          latitude: number | null
+          longitude: number | null
+          name: string | null
+          owner_id: string | null
+          rent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: never
+          created_at?: string | null
+          id?: string | null
+          images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          owner_id?: string | null
+          rent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[] | null
+          city?: string | null
+          contact_phone?: never
+          created_at?: string | null
+          id?: string | null
+          images?: string[] | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          owner_id?: string | null
+          rent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles_public: {
         Row: {
           avatar_url: string | null
@@ -1328,10 +1424,12 @@ export type Database = {
     Functions: {
       generate_member_code: { Args: { _library_id: string }; Returns: string }
       get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
+      get_hostel_phone: { Args: { _hostel_id: string }; Returns: string }
       get_listing_access_code: {
         Args: { _listing_id: string }
         Returns: string
       }
+      get_pg_phone: { Args: { _pg_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
