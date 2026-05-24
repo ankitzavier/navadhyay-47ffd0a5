@@ -441,6 +441,45 @@ const Settings = () => {
                   <div><Label>Hourly Rate (₹)</Label><Input type="number" value={form.hourly_rate || ''} onChange={(e) => setForm({ ...form, hourly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
                   <div><Label>Monthly Rate (₹)</Label><Input type="number" value={form.monthly_rate || ''} onChange={(e) => setForm({ ...form, monthly_rate: parseFloat(e.target.value) || 0 })} className="mt-1 h-11" /></div>
                 </div>
+
+                <div className="border-t pt-4">
+                  <Label className="text-sm font-medium">Facilities & Amenities</Label>
+                  <p className="text-[11px] text-muted-foreground mb-2">AC, Non-AC, Fan, WiFi, books — same as onboarding.</p>
+                  <FacilitiesEditor value={facilities} onChange={setFacilities} />
+                </div>
+
+                <div className="border-t pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="text-sm font-medium">Showcase Photos</Label>
+                    <span className="text-[10px] text-muted-foreground">{gallery.length}/6</span>
+                  </div>
+                  {gallery.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mb-2">
+                      {gallery.map((url, idx) => (
+                        <div key={idx} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-border bg-muted">
+                          <img src={url} alt={`photo-${idx}`} className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => removeGalleryPhoto(idx)} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {gallery.length < 6 && (
+                    <label className="flex flex-col items-center gap-2 p-4 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-accent transition-colors">
+                      {galleryUploading ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-accent" />
+                      ) : (
+                        <>
+                          <Camera className="w-6 h-6 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground">Tap to add photo</span>
+                        </>
+                      )}
+                      <input type="file" accept="image/*" className="hidden" disabled={galleryUploading}
+                        onChange={(e) => { const f = e.target.files?.[0] || null; handleAddGalleryPhoto(f); e.target.value = ''; }} />
+                    </label>
+                  )}
+                </div>
               </div>
             )}
 
@@ -449,13 +488,33 @@ const Settings = () => {
               <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
                 <div className="flex items-center gap-2">
                   <Info className="w-4 h-4 text-accent" />
-                  <h2 className="text-sm font-semibold">About</h2>
+                  <h2 className="text-sm font-semibold">About & Contact</h2>
                 </div>
                 <div>
-                  <Label>Description</Label>
-                  <Textarea placeholder="Tell students what makes your place special..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 min-h-[110px]" />
+                  <Label>Tagline / Short Description</Label>
+                  <Input placeholder="One-line about your place" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1 h-11" maxLength={120} />
                 </div>
                 <div>
+                  <Label>About (long description)</Label>
+                  <Textarea placeholder="Tell students what makes your place special..." value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} className="mt-1 min-h-[110px]" />
+                </div>
+                <div className="border-t pt-3 space-y-3">
+                  <div>
+                    <Label>Contact Number</Label>
+                    <div className="relative mt-1">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input type="tel" placeholder="+91 98765 43210" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="h-11 pl-9" />
+                    </div>
+                  </div>
+                  <div>
+                    <Label>WhatsApp Number</Label>
+                    <div className="relative mt-1">
+                      <MessageCircle className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input type="tel" placeholder="Same as contact, or different" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} className="h-11 pl-9" />
+                    </div>
+                  </div>
+                </div>
+                <div className="border-t pt-3">
                   <Label>Google Review Link</Label>
                   <Input placeholder="https://g.page/..." value={form.google_maps_link} onChange={(e) => setForm({ ...form, google_maps_link: e.target.value })} className="mt-1 h-11" />
                   <p className="text-[11px] text-muted-foreground mt-1">Students will see this on your profile to leave a Google review.</p>
