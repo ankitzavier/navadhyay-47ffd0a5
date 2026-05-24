@@ -18,8 +18,8 @@ interface MarkerMapProps {
   center?: { lat: number; lng: number };
 }
 
-let mapsLoaderPromise: Promise<typeof google> | null = null;
-function loadGoogleMaps(): Promise<typeof google> {
+let mapsLoaderPromise: Promise<any> | null = null;
+function loadGoogleMaps(): Promise<any> {
   if (typeof window !== 'undefined' && (window as any).google?.maps) {
     return Promise.resolve((window as any).google);
   }

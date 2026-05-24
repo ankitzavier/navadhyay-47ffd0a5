@@ -11,8 +11,8 @@ interface PinPickerMapProps {
 }
 
 // Loads the Google Maps JS API once, async, with the managed browser key.
-let mapsLoaderPromise: Promise<typeof google> | null = null;
-function loadGoogleMaps(): Promise<typeof google> {
+let mapsLoaderPromise: Promise<any> | null = null;
+function loadGoogleMaps(): Promise<any> {
   if (typeof window !== 'undefined' && (window as any).google?.maps) {
     return Promise.resolve((window as any).google);
   }
