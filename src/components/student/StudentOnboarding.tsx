@@ -13,7 +13,6 @@ import { burstConfetti } from '@/lib/confetti';
 interface Props {
   open: boolean;
   onComplete: () => void;
-  onSwitchRole?: () => void;
 }
 
 const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
