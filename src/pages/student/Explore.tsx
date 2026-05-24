@@ -641,6 +641,7 @@ const Explore = () => {
           <div className="text-center py-6 text-xs text-muted-foreground">Loading…</div>
         )}
       </div>
+      )}
     </>
   );
 
