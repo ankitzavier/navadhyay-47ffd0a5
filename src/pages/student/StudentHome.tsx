@@ -626,7 +626,7 @@ const StudentHome = () => {
           setShowSuccess(true);
           setTimeout(() => setShowSuccess(false), 1800);
         }}
-        onSwitchRole={switchRole}
+        onSwitchRole={undefined as any}
       />
 
       {/* Success */}
