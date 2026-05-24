@@ -250,6 +250,8 @@ const Explore = () => {
           approval_status: r.approval_status,
           flagged: r.flagged,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -290,6 +292,8 @@ const Explore = () => {
           is_verified: r.is_verified,
           approval_status: r.approval_status,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -323,6 +327,8 @@ const Explore = () => {
           pin_code: null,
           image: photo,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -356,6 +362,8 @@ const Explore = () => {
           pin_code: null,
           image: photo,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
