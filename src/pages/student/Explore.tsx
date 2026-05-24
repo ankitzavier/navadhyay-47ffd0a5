@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Sparkles, Plus, Lock, Star } from 'lucide-react';
+import { ArrowLeft, Sparkles, Plus, Lock, Star, List, Map as MapIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -15,6 +15,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useAuth } from '@/contexts/AuthContext';
 import LazyImage from '@/components/LazyImage';
+import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
@@ -39,6 +40,8 @@ interface FeedItem {
   flagged?: boolean;
   is_verified?: boolean;
   created_at: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 interface ProfileMini {
@@ -118,6 +121,8 @@ const Explore = () => {
   // Top-level state
   const [filter, setFilter] = useState(initialFilter);
   const [naviOpen, setNaviOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
   const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
@@ -198,7 +203,7 @@ const Explore = () => {
     if (fetchListings) {
       let q = supabase
         .from('listings')
-        .select('id, title, type, description, price, city, area, pin_code, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged, sold_at, created_at')
+        .select('id, title, type, description, price, city, area, pin_code, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged, sold_at, created_at, latitude, longitude')
         .neq('approval_status', 'rejected')
         .is('sold_at', null) as any;
 
@@ -245,6 +250,8 @@ const Explore = () => {
           approval_status: r.approval_status,
           flagged: r.flagged,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -253,7 +260,7 @@ const Explore = () => {
     if (fetchLibraries) {
       let q = supabase
         .from('libraries')
-        .select('id, name, business_type, monthly_rate, hourly_rate, city, area, pin_code, address, images, is_verified, approval_status, created_at')
+        .select('id, name, business_type, monthly_rate, hourly_rate, city, area, pin_code, address, images, is_verified, approval_status, created_at, latitude, longitude')
         .eq('approval_status', 'approved') as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,address.ilike.%${debounced}%,city.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
@@ -285,6 +292,8 @@ const Explore = () => {
           is_verified: r.is_verified,
           approval_status: r.approval_status,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -293,7 +302,7 @@ const Explore = () => {
     if (fetchHostels) {
       let q = supabase
         .from('hostels')
-        .select('id, name, city, address, rent, images, created_at') as any;
+        .select('id, name, city, address, rent, images, created_at, latitude, longitude') as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,city.ilike.%${debounced}%,address.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
       if (sinceISO) q = q.gte('created_at', sinceISO);
@@ -318,6 +327,8 @@ const Explore = () => {
           pin_code: null,
           image: photo,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -326,7 +337,7 @@ const Explore = () => {
     if (fetchPgs) {
       let q = supabase
         .from('pgs')
-        .select('id, name, city, address, rent, images, created_at') as any;
+        .select('id, name, city, address, rent, images, created_at, latitude, longitude') as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,city.ilike.%${debounced}%,address.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
       if (sinceISO) q = q.gte('created_at', sinceISO);
@@ -351,6 +362,8 @@ const Explore = () => {
           pin_code: null,
           image: photo,
           created_at: r.created_at,
+          latitude: r.latitude ?? null,
+          longitude: r.longitude ?? null,
         });
       }
     }
@@ -472,10 +485,75 @@ const Explore = () => {
               >{f.label}</button>
             ))}
           </div>
+
+          {/* View mode toggle: List ↔ Map */}
+          <div className="flex items-center justify-end pt-2">
+            <div className="inline-flex rounded-full border border-border bg-muted p-0.5">
+              <button
+                onClick={() => setViewMode('list')}
+                className={`px-3 py-1 text-xs font-medium rounded-full gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
+              ><List className="w-3.5 h-3.5" /> List</button>
+              <button
+                onClick={() => setViewMode('map')}
+                className={`px-3 py-1 text-xs font-medium rounded-full gap-1 inline-flex items-center transition-colors ${viewMode === 'map' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
+              ><MapIcon className="w-3.5 h-3.5" /> Map</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Grid */}
+      {/* Map view */}
+      {viewMode === 'map' && (
+        <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
+          {(() => {
+            const mapItems: MapMarkerItem[] = items
+              .filter((it) => typeof it.latitude === 'number' && typeof it.longitude === 'number' && !(it.hide_address && it.kind === 'listing'))
+              .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, emoji: KIND_BADGE[it.kind].emoji }));
+            if (mapItems.length === 0) {
+              return (
+                <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+                  <MapIcon className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-sm font-semibold text-foreground">No mapped results yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Listings & libraries appear here once owners pin their location.</p>
+                </div>
+              );
+            }
+            const selected = selectedMapId ? items.find((it) => `${it.kind}:${it.id}` === selectedMapId) : null;
+            return (
+              <div className="relative">
+                <MarkerMap markers={mapItems} onMarkerClick={setSelectedMapId} height={520} />
+                {selected && (
+                  <motion.button
+                    initial={{ y: 40, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    onClick={() => goToDetail(selected)}
+                    className="absolute left-3 right-3 bottom-3 bg-card border border-border rounded-2xl shadow-xl p-3 flex items-center gap-3 text-left"
+                  >
+                    <div className="w-14 h-14 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center text-2xl">
+                      {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : KIND_BADGE[selected.kind].emoji}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{KIND_BADGE[selected.kind].label}</p>
+                      <p className="text-sm font-semibold text-foreground truncate">{selected.title}</p>
+                      {selected.price !== null && selected.price !== undefined && (
+                        <p className="text-xs font-bold text-accent">{Number(selected.price) === 0 ? 'Free 🎁' : `₹${selected.price}${selected.kind !== 'listing' ? '/mo' : ''}`}</p>
+                      )}
+                    </div>
+                    <span
+                      onClick={(e) => { e.stopPropagation(); setSelectedMapId(null); }}
+                      className="p-1.5 rounded-full hover:bg-muted text-muted-foreground"
+                      aria-label="Close"
+                    ><X className="w-4 h-4" /></span>
+                  </motion.button>
+                )}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Grid (list view) */}
+      {viewMode === 'list' && (
       <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
         {items.length === 0 && !loading ? (
           <div className="text-center py-20">
@@ -563,6 +641,7 @@ const Explore = () => {
           <div className="text-center py-6 text-xs text-muted-foreground">Loading…</div>
         )}
       </div>
+      )}
     </>
   );
 
