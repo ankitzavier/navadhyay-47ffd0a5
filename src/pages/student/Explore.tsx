@@ -203,7 +203,7 @@ const Explore = () => {
     if (fetchListings) {
       let q = supabase
         .from('listings')
-        .select('id, title, type, description, price, city, area, pin_code, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged, sold_at, created_at')
+        .select('id, title, type, description, price, city, area, pin_code, image_url, image_urls, user_id, hide_address, hide_contact, approval_status, flagged, sold_at, created_at, latitude, longitude')
         .neq('approval_status', 'rejected')
         .is('sold_at', null) as any;
 
@@ -258,7 +258,7 @@ const Explore = () => {
     if (fetchLibraries) {
       let q = supabase
         .from('libraries')
-        .select('id, name, business_type, monthly_rate, hourly_rate, city, area, pin_code, address, images, is_verified, approval_status, created_at')
+        .select('id, name, business_type, monthly_rate, hourly_rate, city, area, pin_code, address, images, is_verified, approval_status, created_at, latitude, longitude')
         .eq('approval_status', 'approved') as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,address.ilike.%${debounced}%,city.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
@@ -298,7 +298,7 @@ const Explore = () => {
     if (fetchHostels) {
       let q = supabase
         .from('hostels')
-        .select('id, name, city, address, rent, images, created_at') as any;
+        .select('id, name, city, address, rent, images, created_at, latitude, longitude') as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,city.ilike.%${debounced}%,address.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
       if (sinceISO) q = q.gte('created_at', sinceISO);
@@ -331,7 +331,7 @@ const Explore = () => {
     if (fetchPgs) {
       let q = supabase
         .from('pgs')
-        .select('id, name, city, address, rent, images, created_at') as any;
+        .select('id, name, city, address, rent, images, created_at, latitude, longitude') as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,city.ilike.%${debounced}%,address.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
       if (sinceISO) q = q.gte('created_at', sinceISO);
