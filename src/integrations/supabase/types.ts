@@ -1328,10 +1328,12 @@ export type Database = {
     Functions: {
       generate_member_code: { Args: { _library_id: string }; Returns: string }
       get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
+      get_hostel_phone: { Args: { _hostel_id: string }; Returns: string }
       get_listing_access_code: {
         Args: { _listing_id: string }
         Returns: string
       }
+      get_pg_phone: { Args: { _pg_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
