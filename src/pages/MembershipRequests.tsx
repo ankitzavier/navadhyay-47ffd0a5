@@ -50,10 +50,9 @@ const MembershipRequests = () => {
       if (!library) return [];
       const { data, error } = await supabase.from('student_memberships').select('*').eq('library_id', library.id).order('created_at', { ascending: false });
       if (error) return [];
-      const userIds = [...new Set(data.map((r: any) => r.student_user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url, username, city, class_name, course, college_name').in('user_id', userIds);
+      const { data: profiles } = await supabase.rpc('get_member_profiles_for_admin', { _library_id: library.id });
       const profileMap: Record<string, any> = {};
-      profiles?.forEach((p: any) => { profileMap[p.user_id] = p; });
+      (profiles as any[] | null)?.forEach((p: any) => { profileMap[p.user_id] = p; });
       return data.map((r: any) => ({ ...r, profile: profileMap[r.student_user_id] || {} }));
     },
     enabled: !!library,
