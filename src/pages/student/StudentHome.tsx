@@ -87,7 +87,7 @@ const getGreeting = () => {
 };
 
 const StudentHome = () => {
-  const { profile, user, refreshProfile, activateRole } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
