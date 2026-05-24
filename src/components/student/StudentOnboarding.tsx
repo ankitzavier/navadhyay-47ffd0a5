@@ -47,7 +47,7 @@ const screenAnim = {
   transition: { type: 'spring' as const, stiffness: 260, damping: 26 },
 };
 
-const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
+const StudentOnboarding = ({ open, onComplete }: Props) => {
   const { user, profile, refreshProfile } = useAuth();
   const isFounder = (user?.email || '').toLowerCase() === FOUNDER_EMAIL;
   const [step, setStep] = useState(0);
