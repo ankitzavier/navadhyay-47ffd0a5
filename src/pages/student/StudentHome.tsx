@@ -87,7 +87,7 @@ const getGreeting = () => {
 };
 
 const StudentHome = () => {
-  const { profile, user, refreshProfile, activateRole } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -268,16 +268,6 @@ const StudentHome = () => {
     setTimeout(() => { setShowSuccess(false); }, 2000);
   };
 
-  const switchRole = async () => {
-    if (!user) return;
-    try {
-      await activateRole('admin');
-      toast.success('Opening admin dashboard...');
-      navigate('/dashboard', { replace: true });
-    } catch (err: any) {
-      toast.error(err.message || 'Unable to open admin dashboard');
-    }
-  };
 
   return (
     <StudentDesktopShell>
@@ -636,7 +626,6 @@ const StudentHome = () => {
           setShowSuccess(true);
           setTimeout(() => setShowSuccess(false), 1800);
         }}
-        onSwitchRole={switchRole}
       />
 
       {/* Success */}
