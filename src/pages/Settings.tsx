@@ -21,8 +21,8 @@ interface Shift { name: string; start: string; end: string; subject?: string; pr
 const STEPS = [
   { id: 1, label: 'Identity', icon: BookOpen, hint: 'Logo, name & type' },
   { id: 2, label: 'Hours & Type', icon: Armchair, hint: 'Opening hours' },
-  { id: 3, label: 'Facilities', icon: Armchair, hint: 'Seats & pricing' },
-  { id: 4, label: 'About', icon: Info, hint: 'Description & review link' },
+  { id: 3, label: 'Facilities', icon: Armchair, hint: 'Seats, pricing, photos' },
+  { id: 4, label: 'About', icon: Info, hint: 'About, contact & review link' },
   { id: 5, label: 'Address', icon: MapPin, hint: 'Where you are' },
 ];
 
