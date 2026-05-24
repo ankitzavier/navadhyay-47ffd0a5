@@ -250,6 +250,18 @@ const ListingDetail = () => {
                     <Lock className="w-3 h-3" /> Exact address hidden — message seller for details.
                   </p>
                 )}
+                {/* Map — only when not privacy-hidden and coords / address available */}
+                {(() => {
+                  const lat = (listing as any).latitude;
+                  const lng = (listing as any).longitude;
+                  const hasCoords = typeof lat === 'number' && typeof lng === 'number';
+                  if (hideAddr && !isOwner) return null;
+                  const q = hasCoords
+                    ? `${lat},${lng}`
+                    : [listing.address, listing.area, listing.city, listing.pin_code].filter(Boolean).join(', ');
+                  if (!q) return null;
+                  return <div className="mt-3"><MapPreview query={q} height={180} /></div>;
+                })()}
               </CardContent>
             </Card>
           )}
