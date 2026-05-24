@@ -209,14 +209,6 @@ const StudentOnboarding = ({ open, onComplete, onSwitchRole }: Props) => {
                   <Button onClick={next} className="w-full h-12 text-base">
                     Chalo shuru karte hain ✨ <ArrowRight className="w-4 h-4 ml-1" />
                   </Button>
-                  {onSwitchRole && (
-                    <button
-                      onClick={onSwitchRole}
-                      className="w-full text-[11px] text-muted-foreground hover:text-accent transition-colors"
-                    >
-                      Wrong account type? Switch to Admin
-                    </button>
-                  )}
                 </div>
               </motion.div>
             )}
