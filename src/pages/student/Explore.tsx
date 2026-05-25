@@ -421,12 +421,13 @@ const Explore = () => {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  // Real-time subscriptions on listings + libraries — refresh feed quietly
+  // Real-time subscriptions on listings + libraries + profiles — refresh feed quietly
   useEffect(() => {
     const ch = supabase
       .channel('explore-feed')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => fetchAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'libraries' }, () => fetchAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => fetchAll())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [fetchAll]);
@@ -462,6 +463,10 @@ const Explore = () => {
     else if (it.kind === 'library') navigate(`/student/library/${it.id}`);
     else if (it.kind === 'hostel') navigate(`/student/listings?hostel=${it.id}`);
     else if (it.kind === 'pg') navigate(`/student/listings?pg=${it.id}`);
+    else if (it.kind === 'people') {
+      if (it.username) navigate(`/u/${it.username}`);
+      else if (it.user_id) navigate(`/student/chat-hub?to=${it.user_id}`);
+    }
   };
 
   // Active filter count for the badge dot is computed inside MarketplaceSearchBar
@@ -496,15 +501,14 @@ const Explore = () => {
           <MarketplaceSearchBar
             value={filters}
             onChange={(next) => {
-              // "People" jumps to dedicated search page
+              // "People" mode now stays on Explore and renders people inline
               if (next.posterType === 'people' && filters.posterType !== 'people') {
-                navigate('/student/search?type=people');
-                return;
+                setFilter('people');
               }
               setFilters(next);
             }}
             persistKey="explore-filters"
-            placeholder="Search books, rooms, libraries…"
+            placeholder="Search books, rooms, libraries, people…"
             resultCount={items.length}
             onAskNaina={() => setNaviOpen(true)}
           />
