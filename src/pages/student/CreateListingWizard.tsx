@@ -66,8 +66,8 @@ const CreateListingWizard = () => {
     area: (profile as any)?.area || '',
     address: '',
     contact: '',
-    hide_address: true,
-    hide_contact: true,
+    hide_address: false,
+    hide_contact: false,
   });
 
   const total = 5;
@@ -456,6 +456,7 @@ const CreateListingWizard = () => {
             className="resize-none"
             rows={2}
           />
+          <p className="text-[10px] text-muted-foreground mt-1">On = address chat me hi share hoga. Off = baaki students ko bhi dikhega (recommended).</p>
         </div>
 
         <div>
@@ -473,6 +474,7 @@ const CreateListingWizard = () => {
             inputMode="numeric"
             className="h-11"
           />
+          <p className="text-[10px] text-muted-foreground mt-1">On = sirf chat ke through milega. Off = number listing pe dikhega.</p>
         </div>
 
         <p className="text-[10px] text-muted-foreground italic pt-1">

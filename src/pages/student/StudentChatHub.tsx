@@ -16,11 +16,11 @@ import { format } from 'date-fns';
 type Tab = 'library' | 'marketplace' | 'hub' | 'community' | 'requests';
 
 const tabs: { key: Tab; icon: typeof MessageCircle; label: string }[] = [
-  { key: 'library', icon: MessageCircle, label: 'General Chat' },
-  { key: 'marketplace', icon: ShoppingBag, label: 'Market' },
+  { key: 'marketplace', icon: Inbox, label: 'All Chats' },
+  { key: 'library', icon: MessageCircle, label: 'Library' },
   { key: 'hub', icon: Megaphone, label: 'Hub' },
   { key: 'community', icon: Users, label: 'Community' },
-  { key: 'requests', icon: Inbox, label: 'Requests' },
+  { key: 'requests', icon: ShoppingBag, label: 'Requests' },
 ];
 
 const StudentChatHub = () => {
@@ -28,7 +28,7 @@ const StudentChatHub = () => {
   const [searchParams] = useSearchParams();
   const queryFromTo = searchParams.get('to');
   const queryPrefill = searchParams.get('prefill');
-  const [activeTab, setActiveTab] = useState<Tab>(queryFromTo ? 'marketplace' : 'library');
+  const [activeTab, setActiveTab] = useState<Tab>('marketplace');
   const [forcedPartner, setForcedPartner] = useState<string | null>(queryFromTo);
   // Tracks whether any DM is currently open (either via URL or via tap-from-list)
   const [dmOpen, setDmOpen] = useState<boolean>(!!queryFromTo);
@@ -251,9 +251,9 @@ const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange 
   if (conversations.length === 0) {
     return (
       <div className="text-center py-16 px-4">
-        <ShoppingBag className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-        <p className="font-medium text-foreground">No marketplace chats</p>
-        <p className="text-sm text-muted-foreground mt-1">Chat with sellers from listings — no phone numbers needed!</p>
+        <Inbox className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+        <p className="font-medium text-foreground">No chats yet</p>
+        <p className="text-sm text-muted-foreground mt-1">Discover ke "Friends" tab se kisi student ya seller ko message karke shuru karo</p>
       </div>
     );
   }

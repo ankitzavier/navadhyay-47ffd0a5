@@ -65,7 +65,7 @@ const ALIAS_TO_FILTER: Record<string, string> = {
 
 const CATEGORY_FILTERS = [
   { key: 'all', label: '🛍️ All' },
-  { key: 'people', label: '👥 People' },
+  { key: 'people', label: '👥 Friends' },
   { key: 'library', label: '🏫 Library' },
   { key: 'hostel', label: '🏨 Hostel' },
   { key: 'pg', label: '🏠 PG' },
@@ -83,7 +83,7 @@ const MARKET_MODES = [
   { key: 'all', label: '🛍️ All', hint: 'Everything' },
   { key: 'student', label: '🎓 Student', hint: 'Peer posts' },
   { key: 'admin', label: '🏫 Business', hint: 'Verified businesses' },
-  { key: 'people', label: '👥 People', hint: 'Find users' },
+  { key: 'people', label: '👥 Friends', hint: 'Find friends' },
 ] as const;
 
 const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
@@ -91,7 +91,7 @@ const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
   library: { emoji: '🏫', label: 'Library' },
   hostel:  { emoji: '🏨', label: 'Hostel' },
   pg:      { emoji: '🏠', label: 'PG' },
-  people:  { emoji: '👤', label: 'Person' },
+  people:  { emoji: '👤', label: 'Friend' },
 };
 
 const POSTED_WITHIN_OPTIONS = [
@@ -508,7 +508,7 @@ const Explore = () => {
               setFilters(next);
             }}
             persistKey="explore-filters"
-            placeholder="Search books, rooms, libraries, people…"
+            placeholder="Search books, rooms, libraries, friends…"
             resultCount={items.length}
             onAskNaina={() => setNaviOpen(true)}
           />

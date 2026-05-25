@@ -1,66 +1,59 @@
-# Student polish pass — 7 fixes
 
-### 1. Distance chip — clear "Allow location" prompt + hide toggle
-`ListingDetail.tsx` + `lib/geo.ts`:
-- Replace silent geolocation request with an inline prompt card: 📍 *"Allow location to see distance from this listing"* + **Allow** button (calls `requestGeolocation`, caches coords in localStorage as `user_coords_v2`).
-- Add a **"Hide distance"** Switch in the same chip area — when on, chip is suppressed locally (key `hide_distance_chip` in localStorage) **without** revoking the cached permission, so other listings still work.
-- States: `unknown` → show prompt, `granted` → show chip, `denied` → show muted "Location off" + link to re-prompt, `hidden` → nothing.
+# Why your problems happen (root cause)
 
-### 2. Notes — simpler editor + reminder date + priority + professional cards
-`StudentNotes.tsx`:
-- Remove the unused "+" chart confusion. Editor fields: **Title**, **Write your note** (textarea), **Remind me on** (shadcn date picker, optional), **Priority** (Low / Medium / High pill selector).
-- Persist `remindAt: string | null`, `priority: 'low'|'med'|'high'` on the existing localStorage shape (backward compatible — old notes default to `priority='med'`).
-- Card redesign: colored left border per priority (`border-l-4` using `bg-muted` for low, `bg-amber-500/60` med, `bg-destructive` high), title 15px semibold, content clamp-2, footer row with 📅 reminder chip (if set) + updated date. Show ⏰ red dot if `remindAt < now` and unresolved.
-- Sort: pinned high-priority + overdue reminders first, then by `updatedAt`.
+I checked the database directly. Two real bugs are causing what you described:
 
-### 3. Listings — real-time sync across all users
-`Explore.tsx`:
-- Add a Supabase realtime channel on `public.listings` (events: `INSERT`, `UPDATE`, `DELETE`) that calls `queryClient.invalidateQueries({ queryKey: ['discover-feed'] })` so a brand-new listing appears for every logged-in viewer within ~1s — no refresh needed.
-- Same channel also invalidates the per-kind queries (`['listings-by-kind', kind]`).
-- Confirm the listings select filter is `approval_status in ('approved','auto_approved')` so new ones flow in only after they pass the gate (no behaviour change to moderation, just realtime delivery).
+**1. Friends/People section is empty in Discover**
+- `Explore.tsx` queries the public view `profiles_public` and asks for `city`, `pin_code`, `bio`, `study_sessions`.
+- That view only exposes: `user_id, display_name, avatar_url, username, is_verified, created_at, study_sessions`. **No `city`, no `pin_code`, no `bio`** → Supabase returns an error and the People list stays empty for everyone.
+- There ARE 23 named profiles in the database, so the data exists — only the query is broken.
 
-### 4. Student profile — Library-style layout
-`StudentProfile.tsx`:
-- Adopt the library-detail visual structure:
-  - Centered avatar (logo position), display name, @username, verified badge.
-  - 3-stat strip below avatar: **Photos** (avatar set count), **Listings** (count from `listings` where `user_id=me`), **Referrals** (count from `referrals` if present, else streak days).
-  - Tabbed body (scrollable pill chips, same style as Notes filters): **Listings • Referrals • Streak**.
-  - "Listings" tab loads the user's own active listings as a 2-col grid (reuse existing listing card).
-  - Privacy settings row keeps the switch-icon visual (Switch component) for `hide_address`, `hide_personal_details`, plus a new "Show on Discover" switch (writes existing `is_public` / fallback to a localStorage flag).
-- Keep the existing edit dialog flow untouched; only the read view is restyled.
+**2. Listings only show to the person who posted them**
+- The current row-level rule on `listings` only shows a listing to other users when **both** `hide_contact = false` **AND** `hide_address = false`.
+- The Create-Listing wizard defaults both toggles to `true` (privacy on), so almost every listing is invisible to everyone except its owner.
+- DB check: out of 5 total listings, only 1 is publicly visible. That's why the marketplace looks empty to other users.
 
-### 5. Discover — People section actually populates
-`Explore.tsx`:
-- The `people` filter currently doesn't fetch from `profiles_public`. Add a `useQuery(['discover-people', filters])` that:
-  - selects `user_id, display_name, username, avatar_url, city, pin_code, bio, is_verified`
-  - excludes `auth.user.id`, filters by city/pin/query text
-  - orders by `created_at desc`, limit 60
-- Render People as a 2-col card grid (avatar, name, @handle, city, bio clamp, **💬 Chat** button → `/student/chat-hub?to=<user_id>`).
-- Ensure People results render even when the marketplace feed is empty (don't gate on `items.length`).
-- Subscribe to `profiles` realtime so new signups appear live (same pattern as fix #3).
-
-### 6. Chat UI — horizontal pill filter chips like Notes
-`StudentChatHub.tsx`:
-- Replace the current tab strip (General/Market/Hub/Community/Requests) with horizontally scrollable pill chips matching `StudentNotes.tsx` time filters: rounded-full, `bg-muted` default, `bg-accent text-accent-foreground shadow-sm` when active, `whitespace-nowrap` inside a `ScrollArea` with hidden scrollbar.
-- Same chip style applied inside the Market tab's category sub-filter.
-
-### 7. OTP / auth screens — show real name, photo, open profile
-- `Auth.tsx` (OTP step) + master-admin OTP modal: when an email/phone matches an existing profile, fetch `display_name`, `avatar_url` from `profiles_public` and render an **avatar tile** above the OTP inputs ("Signing in as **Ankit** · @ankitzavier") with the real photo (fallback to initial).
-- Make the tile **tappable** → opens `/student/profile/<user_id>` (public view) in a new route so the user can confirm identity before entering the code.
-- If no match, fall back to current generic header.
+**3. Hard to find messages from other users**
+- The chat hub has 5 separate tabs (Library / Market / Hub / Community / Requests). DMs from a stranger about a listing land in "Market", which most users never open. There is no single "All chats" view.
 
 ---
 
-## Files touched (frontend-only)
-- `src/pages/student/ListingDetail.tsx` — location prompt + hide toggle
-- `src/lib/geo.ts` — add `hide_distance_chip` helpers
-- `src/pages/student/StudentNotes.tsx` — editor + cards + priority/reminder
-- `src/pages/student/Explore.tsx` — realtime listings + People fetch + chip style
-- `src/pages/student/StudentProfile.tsx` — library-style read view
-- `src/pages/student/StudentChatHub.tsx` — pill chip nav
-- `src/pages/Auth.tsx` — OTP profile preview tile
+# What I'll change
+
+## A. Backend — make the marketplace actually work
+Single migration on the `listings` table:
+
+1. Change the public visibility rule so anyone signed in can see any **approved, not-flagged** listing. Privacy now only hides the address/contact **fields**, not the whole listing. (This matches your "Public marketplace" choice.)
+2. Flip the default for `hide_address` and `hide_contact` from `true` to `false`, so new listings are public by default. (Existing user-set values are kept.)
+3. Add `listings` and `profiles` to the realtime publication so new listings and new signups appear for everyone within ~1 second.
+
+## B. Backend — fix Friends data
+Recreate the `profiles_public` view to additionally expose the safe public fields the Discover/Friends grid needs: `city`, `pin_code`, `bio`, `study_sessions` (already there). No emails, no phones, no addresses, no private flags.
+
+## C. Frontend — Discover "Friends" tab
+`src/pages/student/Explore.tsx`:
+- Rename the "People" chip, filter key, empty state, and section label to **"Friends"** everywhere it appears in this page (and in `MarketplaceSearchBar.tsx` filter sheet "Show posts from").
+- Keep the existing `profiles_public` fetch but it will now actually return rows. Sort by `created_at desc` (newest joiners on top), still capped at 60.
+- Card layout stays the same (avatar, name, @handle, city, bio clamp, 💬 Chat button → `/student/chat-hub?to=<user_id>`).
+- Realtime channel on `profiles` already exists — no code change needed there.
+
+## D. Frontend — "All chats" easy view
+`src/pages/student/StudentChatHub.tsx`:
+- Add a new first pill chip **"All"** that merges Library + Marketplace conversations into one chronological list, so a DM from any other user is one tap away.
+- Keep the other pill chips for filtering. No structural rewrite — just an extra `useQuery` that selects every conversation the current user is part of (`sender_id = me OR receiver_id = me`), de-duped by partner, newest-first, with unread count badges.
+
+## E. Create-listing default copy
+`src/pages/student/CreateListingWizard.tsx`:
+- Switch defaults for `hide_address` and `hide_contact` to `false` in initial form state to match the new DB default, and add a one-line helper under each toggle: *"On = sirf chat ke through milega. Off = baaki students ko bhi dikhega (recommended)."*
+
+## Files touched
+- New migration on `public.listings` (visibility policy + defaults) and `public.profiles_public` view (add fields), plus realtime publication.
+- `src/pages/student/Explore.tsx` — People → Friends rename, no fetch change needed after view fix.
+- `src/components/MarketplaceSearchBar.tsx` — rename "👥 People" → "👥 Friends".
+- `src/pages/student/StudentChatHub.tsx` — add "All" merged inbox chip + query.
+- `src/pages/student/CreateListingWizard.tsx` — flip privacy defaults + helper text.
 
 ## Out of scope
-- DB schema changes (reuses existing columns; reminders/priority stay in localStorage)
-- Real push notifications for note reminders (visual ⏰ badge only)
-- Maps/distance backend — still client-side haversine
+- No change to how messages, notifications, or auth work.
+- No new tables.
+- Master Admin moderation/flagging flow is unchanged — flagged or pending listings still won't be public.
