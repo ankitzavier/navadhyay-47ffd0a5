@@ -164,10 +164,14 @@ const Explore = () => {
     let fetchLibraries = true;
     let fetchHostels = true;
     let fetchPgs = true;
+    let fetchPeople = false;
 
     switch (filter) {
       case 'all':
         break;
+      case 'people':
+        fetchListings = false; fetchLibraries = false; fetchHostels = false; fetchPgs = false;
+        fetchPeople = true; break;
       case 'library':
         fetchListings = false; fetchHostels = false; fetchPgs = false; break;
       case 'hostel':
@@ -187,7 +191,11 @@ const Explore = () => {
     if (posterType === 'student') {
       fetchLibraries = false; fetchHostels = false; fetchPgs = false;
     }
-    return { fetchListings, fetchLibraries, fetchHostels, fetchPgs, listingTypes };
+    if (posterType === 'people') {
+      fetchListings = false; fetchLibraries = false; fetchHostels = false; fetchPgs = false;
+      fetchPeople = true;
+    }
+    return { fetchListings, fetchLibraries, fetchHostels, fetchPgs, fetchPeople, listingTypes };
   }, [filter, posterType]);
 
   const fetchAll = useCallback(async () => {
