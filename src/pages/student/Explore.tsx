@@ -20,7 +20,7 @@ import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
 // ─────────────────────────────────────────────────────────────────────────────
-type FeedKind = 'listing' | 'library' | 'hostel' | 'pg';
+type FeedKind = 'listing' | 'library' | 'hostel' | 'pg' | 'people';
 
 interface FeedItem {
   id: string;
@@ -33,7 +33,8 @@ interface FeedItem {
   area: string | null;
   pin_code: string | null;
   image: string | null;
-  user_id?: string | null;          // for listings (poster)
+  user_id?: string | null;          // for listings (poster) or people (the user)
+  username?: string | null;          // for people
   hide_address?: boolean;
   hide_contact?: boolean;
   approval_status?: string;
@@ -90,6 +91,7 @@ const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
   library: { emoji: '🏫', label: 'Library' },
   hostel:  { emoji: '🏨', label: 'Hostel' },
   pg:      { emoji: '🏠', label: 'PG' },
+  people:  { emoji: '👤', label: 'Person' },
 };
 
 const POSTED_WITHIN_OPTIONS = [
