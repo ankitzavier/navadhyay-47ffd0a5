@@ -46,6 +46,38 @@ const ListingDetail = () => {
   const [galleryMode, setGalleryMode] = useState<'slide' | 'full'>('slide');
   const [quickMsg, setQuickMsg] = useState(QUICK_MESSAGES[0]);
   const [sending, setSending] = useState(false);
+  const [viewerCoords, setViewerCoords] = useState<{ lat: number; lng: number } | null>(() => {
+    try {
+      const cached = localStorage.getItem('viewer-coords');
+      return cached ? JSON.parse(cached) : null;
+    } catch { return null; }
+  });
+
+  // Lazily request geolocation once for distance chip
+  useEffect(() => {
+    if (viewerCoords || !navigator.geolocation) return;
+    const askedFlag = sessionStorage.getItem('geo-asked');
+    if (askedFlag) return;
+    sessionStorage.setItem('geo-asked', '1');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        localStorage.setItem('viewer-coords', JSON.stringify(c));
+        setViewerCoords(c);
+      },
+      () => {},
+      { maximumAge: 60_000 * 30, timeout: 5000 }
+    );
+  }, [viewerCoords]);
+
+  const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+    const R = 6371;
+    const dLat = (b.lat - a.lat) * Math.PI / 180;
+    const dLng = (b.lng - a.lng) * Math.PI / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
+
 
   const { data: listing, isLoading } = useQuery({
     queryKey: ['listing-detail', id],
