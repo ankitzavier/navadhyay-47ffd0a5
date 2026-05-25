@@ -43,7 +43,7 @@ const POSTER_OPTIONS: { key: PosterType; label: string }[] = [
   { key: 'all', label: '🛍️ All' },
   { key: 'student', label: '🎓 Student' },
   { key: 'admin', label: '🏫 Business' },
-  { key: 'people', label: '👥 People' },
+  { key: 'people', label: '👥 Friends' },
 ];
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
