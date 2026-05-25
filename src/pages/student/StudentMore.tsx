@@ -117,7 +117,32 @@ const StudentMore = () => {
         </Link>
 
 
-        {/* ── Earn & Refer ─── highlighted, easy to find ── */}
+        {/* ── Tools ── (Tools + My Listings first, then Earn & Refer) */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Tools</h2>
+        <div className="grid grid-cols-3 gap-2 mb-4">
+          {tools.filter(t => t.label !== 'Earn Money').map(({ icon: Icon, label, color, action }) => (
+            <Card key={label} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={action}>
+              <CardContent className="p-4 flex flex-col items-center gap-2">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+                <span className="text-xs font-medium text-foreground">{label}</span>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* My Listings */}
+        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/listings')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-orange-500/10 flex items-center justify-center"><BookOpen className="w-4 h-4 text-orange-600" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">My Listings</p>
+              <p className="text-xs text-muted-foreground">Manage your room/service listings</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* ── Earn & Refer ── */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Earn & Refer</h2>
         <Card
           className="border-0 shadow-md mb-2 cursor-pointer hover:shadow-lg transition-shadow overflow-hidden bg-gradient-to-br from-pink-500/15 via-accent/10 to-orange-500/10"
@@ -144,31 +169,6 @@ const StudentMore = () => {
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">Earn Money</p>
               <p className="text-xs text-muted-foreground">Curated apps to earn online</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </CardContent>
-        </Card>
-
-        {/* ── Tools ── */}
-        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Tools</h2>
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          {tools.filter(t => t.label !== 'Earn Money').map(({ icon: Icon, label, color, action }) => (
-            <Card key={label} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={action}>
-              <CardContent className="p-4 flex flex-col items-center gap-2">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
-                <span className="text-xs font-medium text-foreground">{label}</span>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* My Listings */}
-        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/listings')}>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-orange-500/10 flex items-center justify-center"><BookOpen className="w-4 h-4 text-orange-600" /></div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">My Listings</p>
-              <p className="text-xs text-muted-foreground">Manage your room/service listings</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
