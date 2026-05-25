@@ -549,7 +549,7 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
             value={msg}
             onChange={e => setMsg(e.target.value)}
             placeholder="Type a message..."
-            className="flex-1 rounded-full bg-muted border-0 h-10 px-4 text-sm"
+            className="flex-1 rounded-full bg-muted border-0 h-11 px-5 text-sm"
             onKeyDown={e => e.key === 'Enter' && sendMessage()}
           />
           <Button
@@ -655,10 +655,10 @@ const CommunityTab = () => {
         )}
       </ScrollArea>
       <div className="border-t border-border px-4 py-3">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Type a message..."
-            className="flex-1 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
-          <Button size="icon" onClick={sendMessage} disabled={sending || !msg.trim()} className="rounded-xl shrink-0">
+            className="flex-1 rounded-2xl px-4 h-11" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
+          <Button size="icon" onClick={sendMessage} disabled={sending || !msg.trim()} className="rounded-2xl shrink-0 h-11 w-11">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>
