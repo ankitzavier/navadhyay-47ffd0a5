@@ -5,16 +5,24 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+
+type Priority = 'low' | 'med' | 'high';
 
 interface Note {
   id: string;
   title: string;
   content: string;
+  priority: Priority;
+  remindAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -29,17 +37,46 @@ const timeFilters = [
   { key: 'month', label: 'Month' },
 ];
 
+const PRIORITY_OPTS: { key: Priority; label: string; dot: string; ring: string; border: string }[] = [
+  { key: 'low',  label: 'Low',    dot: 'bg-muted-foreground/40', ring: 'ring-muted', border: 'border-l-muted-foreground/30' },
+  { key: 'med',  label: 'Medium', dot: 'bg-amber-500',           ring: 'ring-amber-500/30', border: 'border-l-amber-500' },
+  { key: 'high', label: 'High',   dot: 'bg-destructive',         ring: 'ring-destructive/30', border: 'border-l-destructive' },
+];
+
+const PRIORITY_RANK: Record<Priority, number> = { high: 0, med: 1, low: 2 };
+
+const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined } => ({
+  title: '',
+  content: '',
+  priority: 'med',
+  remindAt: undefined,
+});
+
 const StudentNotes = () => {
   const navigate = useNavigate();
   const [notes, setNotes] = useState<Note[]>([]);
   const [showEditor, setShowEditor] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
-  const [form, setForm] = useState({ title: '', content: '' });
+  const [form, setForm] = useState(blankForm());
   const [activeFilter, setActiveFilter] = useState('all');
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) setNotes(JSON.parse(saved));
+    if (!saved) return;
+    try {
+      const parsed = JSON.parse(saved) as Partial<Note>[];
+      // Migrate older shape (no priority/remindAt)
+      const upgraded: Note[] = parsed.map((n) => ({
+        id: n.id || crypto.randomUUID(),
+        title: n.title || '',
+        content: n.content || '',
+        priority: (n.priority as Priority) || 'med',
+        remindAt: n.remindAt ?? null,
+        createdAt: n.createdAt || new Date().toISOString(),
+        updatedAt: n.updatedAt || n.createdAt || new Date().toISOString(),
+      }));
+      setNotes(upgraded);
+    } catch { /* corrupt — start fresh */ }
   }, []);
 
   const saveNotes = (updated: Note[]) => {
@@ -47,36 +84,65 @@ const StudentNotes = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
 
+  const sortedNotes = useMemo(() => {
+    const now = Date.now();
+    return [...notes].sort((a, b) => {
+      const aOver = a.remindAt && new Date(a.remindAt).getTime() < now ? 0 : 1;
+      const bOver = b.remindAt && new Date(b.remindAt).getTime() < now ? 0 : 1;
+      if (aOver !== bOver) return aOver - bOver;
+      if (PRIORITY_RANK[a.priority] !== PRIORITY_RANK[b.priority]) {
+        return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      }
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+  }, [notes]);
+
   const filteredNotes = useMemo(() => {
-    if (activeFilter === 'all') return notes;
+    if (activeFilter === 'all') return sortedNotes;
     const now = new Date();
     const cutoff = new Date();
     if (activeFilter === 'today') { cutoff.setHours(0, 0, 0, 0); }
     else if (activeFilter === '1week') { cutoff.setDate(now.getDate() - 7); }
     else if (activeFilter === '2weeks') { cutoff.setDate(now.getDate() - 14); }
     else if (activeFilter === 'month') { cutoff.setMonth(now.getMonth() - 1); }
-    return notes.filter(n => new Date(n.updatedAt) >= cutoff);
-  }, [notes, activeFilter]);
+    return sortedNotes.filter(n => new Date(n.updatedAt) >= cutoff);
+  }, [sortedNotes, activeFilter]);
 
   const handleSave = () => {
     if (!form.title.trim()) { toast.error('Title is required'); return; }
+    const remindAtISO = form.remindAt ? form.remindAt.toISOString() : null;
     if (editingNote) {
-      const updated = notes.map(n => n.id === editingNote.id ? { ...n, title: form.title, content: form.content, updatedAt: new Date().toISOString() } : n);
+      const updated = notes.map(n => n.id === editingNote.id
+        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, updatedAt: new Date().toISOString() }
+        : n);
       saveNotes(updated);
       toast.success('Note updated!');
     } else {
-      const newNote: Note = { id: crypto.randomUUID(), title: form.title, content: form.content, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      const newNote: Note = {
+        id: crypto.randomUUID(),
+        title: form.title,
+        content: form.content,
+        priority: form.priority,
+        remindAt: remindAtISO,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
       saveNotes([newNote, ...notes]);
       toast.success('Note created!');
     }
     setShowEditor(false);
     setEditingNote(null);
-    setForm({ title: '', content: '' });
+    setForm(blankForm());
   };
 
   const handleEdit = (note: Note) => {
     setEditingNote(note);
-    setForm({ title: note.title, content: note.content });
+    setForm({
+      title: note.title,
+      content: note.content,
+      priority: note.priority,
+      remindAt: note.remindAt ? new Date(note.remindAt) : undefined,
+    });
     setShowEditor(true);
   };
 
@@ -87,7 +153,7 @@ const StudentNotes = () => {
 
   const openNew = () => {
     setEditingNote(null);
-    setForm({ title: '', content: '' });
+    setForm(blankForm());
     setShowEditor(true);
   };
 
@@ -126,22 +192,46 @@ const StudentNotes = () => {
             <p className="text-xs text-muted-foreground mt-1">Tap "New" to create your first note</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredNotes.map(note => (
-              <Card key={note.id} className="border-0 shadow-sm">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between mb-1">
-                    <h3 className="font-semibold text-sm text-foreground flex-1">{note.title}</h3>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(note)}><Edit2 className="w-3.5 h-3.5" /></Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(note.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+          <div className="space-y-2.5">
+            {filteredNotes.map(note => {
+              const prio = PRIORITY_OPTS.find(p => p.key === note.priority) || PRIORITY_OPTS[1];
+              const isOverdue = note.remindAt && new Date(note.remindAt).getTime() < Date.now();
+              return (
+                <Card key={note.id} className={cn('border-0 shadow-sm border-l-4 bg-card', prio.border)}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', prio.dot)} aria-hidden />
+                        <h3 className="font-semibold text-[15px] text-foreground truncate">{note.title}</h3>
+                        {isOverdue && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] text-destructive font-medium shrink-0">
+                            <AlertCircle className="w-3 h-3" /> Due
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex gap-0.5 shrink-0">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(note)}><Edit2 className="w-3.5 h-3.5" /></Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(note.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                      </div>
                     </div>
-                  </div>
-                  {note.content && <p className="text-xs text-muted-foreground line-clamp-3">{note.content}</p>}
-                  <p className="text-[10px] text-muted-foreground mt-2">{new Date(note.updatedAt).toLocaleDateString('en-IN')}</p>
-                </CardContent>
-              </Card>
-            ))}
+                    {note.content && <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{note.content}</p>}
+                    <div className="flex items-center gap-2 mt-2 flex-wrap">
+                      {note.remindAt && (
+                        <span className={cn(
+                          'inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full',
+                          isOverdue ? 'bg-destructive/10 text-destructive' : 'bg-accent/10 text-accent'
+                        )}>
+                          <Bell className="w-2.5 h-2.5" /> {format(new Date(note.remindAt), 'd MMM, HH:mm')}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-muted-foreground ml-auto">
+                        {format(new Date(note.updatedAt), 'd MMM yyyy')}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>
@@ -152,6 +242,64 @@ const StudentNotes = () => {
           <div className="space-y-3 mt-2">
             <Input placeholder="Note title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
             <Textarea placeholder="Write your note..." value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} rows={6} />
+
+            {/* Priority pills */}
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Priority</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {PRIORITY_OPTS.map(p => {
+                  const active = form.priority === p.key;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => setForm({ ...form, priority: p.key })}
+                      className={cn(
+                        'h-9 rounded-lg text-xs font-medium border transition-all inline-flex items-center justify-center gap-1.5',
+                        active
+                          ? 'border-accent bg-accent/10 text-accent ring-2 ring-accent/20'
+                          : 'border-border text-muted-foreground hover:border-accent/30'
+                      )}
+                    >
+                      <span className={cn('w-2 h-2 rounded-full', p.dot)} />
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Remind me on */}
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Remind me on</p>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full h-10 justify-start text-left font-normal text-xs">
+                    <CalendarIcon className="w-3.5 h-3.5 mr-2" />
+                    {form.remindAt ? format(form.remindAt, 'EEE, d MMM yyyy') : 'Pick a date (optional)'}
+                    {form.remindAt && (
+                      <span
+                        onClick={(e) => { e.stopPropagation(); e.preventDefault(); setForm({ ...form, remindAt: undefined }); }}
+                        className="ml-auto text-[10px] text-muted-foreground hover:text-destructive"
+                      >
+                        Clear
+                      </span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={form.remindAt}
+                    onSelect={(d) => setForm({ ...form, remindAt: d })}
+                    disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
+                    initialFocus
+                    className={cn('p-3 pointer-events-auto')}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
             <Button className="w-full" onClick={handleSave}>{editingNote ? 'Update Note' : 'Save Note'}</Button>
           </div>
         </DialogContent>
