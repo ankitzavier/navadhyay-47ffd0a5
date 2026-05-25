@@ -206,8 +206,38 @@ const Explore = () => {
       return new Date(Date.now() - opt.days * 86400_000).toISOString();
     })();
 
-    const { fetchListings, fetchLibraries, fetchHostels, fetchPgs, listingTypes } = entityToggles;
+    const { fetchListings, fetchLibraries, fetchHostels, fetchPgs, fetchPeople, listingTypes } = entityToggles;
     const out: FeedItem[] = [];
+
+    // ── People (suggested users) ────────────────────────────────────────────
+    if (fetchPeople) {
+      let pq = supabase
+        .from('profiles_public')
+        .select('user_id, display_name, username, avatar_url, city, pin_code, bio, study_sessions, created_at')
+        .not('display_name', 'is', null) as any;
+      if (debounced) pq = pq.or(`display_name.ilike.%${debounced}%,username.ilike.%${debounced}%,city.ilike.%${debounced}%,bio.ilike.%${debounced}%`);
+      if (city) pq = pq.ilike('city', `%${city}%`);
+      if (pinCode) pq = pq.ilike('pin_code', `%${pinCode}%`);
+      pq = pq.order('study_sessions', { ascending: false }).limit(60);
+      const { data } = await pq;
+      for (const r of (data || []) as any[]) {
+        out.push({
+          id: r.user_id,
+          kind: 'people',
+          title: r.display_name || r.username || 'Student',
+          description: r.bio,
+          subType: r.username ? `@${r.username}` : null,
+          price: null,
+          city: r.city,
+          area: null,
+          pin_code: r.pin_code,
+          image: r.avatar_url,
+          user_id: r.user_id,
+          username: r.username,
+          created_at: r.created_at,
+        });
+      }
+    }
 
     // ── Listings ────────────────────────────────────────────────────────────
     if (fetchListings) {
