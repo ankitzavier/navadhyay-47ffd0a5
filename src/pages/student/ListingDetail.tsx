@@ -13,7 +13,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Flag, Loader2,
-  Rows3, LayoutGrid, Flame, Sparkles, Send,
+  Rows3, LayoutGrid, Flame, Sparkles, Send, Navigation, EyeOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
