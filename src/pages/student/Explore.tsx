@@ -514,25 +514,33 @@ const Explore = () => {
           />
 
 
-          {/* Category chips */}
+          {/* Category chips — switch-style selected state with check icon */}
           <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
-            {CATEGORY_FILTERS.map(f => (
-              <button
-                key={f.key}
-                onClick={() => {
-                  if (f.key === 'people') { navigate('/student/search?type=people'); return; }
-                  setFilter(f.key);
-                }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  filter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >{f.label}</button>
-            ))}
+            {CATEGORY_FILTERS.map(f => {
+              const active = filter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all inline-flex items-center gap-1 ${
+                    active
+                      ? 'bg-accent text-accent-foreground shadow-md ring-2 ring-accent/20'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80 border border-transparent'
+                  }`}
+                >
+                  {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                  {f.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* View mode toggle: List ↔ Map */}
-          <div className="flex items-center justify-end pt-2">
-            <div className="inline-flex rounded-full border border-border bg-muted p-0.5">
+          <div className="flex items-center justify-between pt-2 gap-2">
+            {viewMode === 'map' && (
+              <p className="text-[10px] text-muted-foreground italic">📍 Only sellers who opted-in appear on the map</p>
+            )}
+            <div className="inline-flex rounded-full border border-border bg-muted p-0.5 ml-auto">
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-1 text-xs font-medium rounded-full gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
