@@ -62,10 +62,10 @@ const ListingDetail = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from('profiles_public')
-        .select('display_name, username, avatar_url, bio, city, study_sessions, is_verified')
+        .select('display_name, username, avatar_url, study_sessions, is_verified')
         .eq('user_id', listing!.user_id)
         .maybeSingle();
-      return data;
+      return data as any;
     },
     enabled: !!listing?.user_id,
   });
