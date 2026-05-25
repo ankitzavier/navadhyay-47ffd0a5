@@ -13,7 +13,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   ArrowLeft, Share2, MoreVertical, MessageCircle, Phone, MapPin, Lock, Flag, Loader2,
-  Rows3, LayoutGrid, Flame, Sparkles, Send,
+  Rows3, LayoutGrid, Flame, Sparkles, Send, Navigation, EyeOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -52,23 +52,48 @@ const ListingDetail = () => {
       return cached ? JSON.parse(cached) : null;
     } catch { return null; }
   });
+  // 'granted' once we have coords, 'denied' if user blocked, 'unknown' if we haven't asked
+  const [geoState, setGeoState] = useState<'unknown' | 'requesting' | 'granted' | 'denied'>(() => {
+    try {
+      if (localStorage.getItem('viewer-coords')) return 'granted';
+      if (localStorage.getItem('viewer-coords-denied') === '1') return 'denied';
+    } catch {}
+    return 'unknown';
+  });
+  const [hideDistance, setHideDistance] = useState<boolean>(() => {
+    try { return localStorage.getItem('hide_distance_chip') === '1'; } catch { return false; }
+  });
 
-  // Lazily request geolocation once for distance chip
-  useEffect(() => {
-    if (viewerCoords || !navigator.geolocation) return;
-    const askedFlag = sessionStorage.getItem('geo-asked');
-    if (askedFlag) return;
-    sessionStorage.setItem('geo-asked', '1');
+  const requestLocation = () => {
+    if (!navigator.geolocation) { toast.error('Location not supported on this device'); return; }
+    setGeoState('requesting');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        localStorage.setItem('viewer-coords', JSON.stringify(c));
+        try {
+          localStorage.setItem('viewer-coords', JSON.stringify(c));
+          localStorage.removeItem('viewer-coords-denied');
+        } catch {}
         setViewerCoords(c);
+        setGeoState('granted');
+        toast.success('Location enabled');
       },
-      () => {},
-      { maximumAge: 60_000 * 30, timeout: 5000 }
+      () => {
+        try { localStorage.setItem('viewer-coords-denied', '1'); } catch {}
+        setGeoState('denied');
+        toast.error('Could not get location. Check browser permissions.');
+      },
+      { maximumAge: 60_000 * 30, timeout: 8000, enableHighAccuracy: true }
     );
-  }, [viewerCoords]);
+  };
+
+  const toggleHideDistance = (v: boolean) => {
+    setHideDistance(v);
+    try {
+      if (v) localStorage.setItem('hide_distance_chip', '1');
+      else localStorage.removeItem('hide_distance_chip');
+    } catch {}
+  };
 
   const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
     const R = 6371;
@@ -361,12 +386,71 @@ const ListingDetail = () => {
               {(() => {
                 const lat = (listing as any).latitude;
                 const lng = (listing as any).longitude;
-                if (typeof lat !== 'number' || typeof lng !== 'number' || !viewerCoords || hideAddr) return null;
-                const km = haversineKm(viewerCoords, { lat, lng });
-                const label = km < 1 ? `${Math.round(km * 1000)} m away` : `~${km.toFixed(1)} km away`;
-                return <Badge variant="outline" className="text-[10px] gap-1"><MapPin className="w-3 h-3" /> {label}</Badge>;
+                const hasCoords = typeof lat === 'number' && typeof lng === 'number';
+                if (!hasCoords || hideAddr || hideDistance) return null;
+                if (geoState === 'granted' && viewerCoords) {
+                  const km = haversineKm(viewerCoords, { lat, lng });
+                  const label = km < 1 ? `${Math.round(km * 1000)} m away` : `~${km.toFixed(1)} km away`;
+                  return (
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline" className="text-[10px] gap-1"><MapPin className="w-3 h-3" /> {label}</Badge>
+                      <button
+                        onClick={() => toggleHideDistance(true)}
+                        className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5"
+                        title="Hide distance for all listings"
+                      >
+                        <EyeOff className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                }
+                if (geoState === 'denied') {
+                  return (
+                    <button
+                      onClick={requestLocation}
+                      className="text-[10px] px-2 py-1 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-accent inline-flex items-center gap-1"
+                    >
+                      <MapPin className="w-3 h-3" /> Location off · Retry
+                    </button>
+                  );
+                }
+                return null;
               })()}
             </div>
+
+            {/* Allow-location inline prompt — only when coords exist on the listing and we haven't asked yet */}
+            {(() => {
+              const lat = (listing as any).latitude;
+              const lng = (listing as any).longitude;
+              const hasCoords = typeof lat === 'number' && typeof lng === 'number';
+              if (!hasCoords || hideAddr || hideDistance) return null;
+              if (geoState !== 'unknown' && geoState !== 'requesting') return null;
+              return (
+                <div className="mb-3 rounded-xl border border-accent/30 bg-accent/5 p-3 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
+                    <Navigation className="w-4 h-4 text-accent" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-foreground">Allow location to see distance</p>
+                    <p className="text-[11px] text-muted-foreground">We only use it on your device — never stored on our servers.</p>
+                  </div>
+                  <Button size="sm" className="h-8 text-xs" onClick={requestLocation} disabled={geoState === 'requesting'}>
+                    {geoState === 'requesting' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Allow'}
+                  </Button>
+                </div>
+              );
+            })()}
+
+            {/* If user globally hid distance — small "Show distance" toggle so it's recoverable */}
+            {hideDistance && (
+              <button
+                onClick={() => toggleHideDistance(false)}
+                className="mb-3 text-[10px] text-muted-foreground hover:text-accent inline-flex items-center gap-1"
+              >
+                <MapPin className="w-3 h-3" /> Show distance
+              </button>
+            )}
+
             <h2 className="text-2xl font-bold text-foreground leading-tight">{listing.title}</h2>
             {(listing.price !== null && listing.price !== undefined) && (
               <p className="text-2xl font-bold text-accent mt-2">

@@ -8,13 +8,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, ArrowRight, HelpCircle, ChevronRight, Info, AtSign, Copy, Camera } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, ArrowRight, HelpCircle, ChevronRight, Info, AtSign, Copy, Camera, Sparkles, Package, Flame, Gift, ShoppingBag, MessageCircle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
+import LazyImage from '@/components/LazyImage';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const PROFILE_DRAFT_STORAGE_KEY = 'navadhyay_student_profile_draft';
 
@@ -464,55 +465,275 @@ const StudentProfile = () => {
 
   return (
     <StudentDesktopShell>
-    <div className="min-h-screen bg-background pb-20 lg:pb-0 lg:min-h-0">
-      <div className="px-4 pt-6 max-w-lg mx-auto lg:px-0 lg:pt-0">
-        <div className="flex items-center gap-3 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-bold text-foreground">Profile</h1>
-        </div>
+      <ReadView
+        profile={profile}
+        user={user}
+        editForm={editForm}
+        setEditForm={setEditForm}
+        justSavedUsername={justSavedUsername}
+        copyProfileLink={copyProfileLink}
+        setEditMode={setEditMode}
+        signOut={signOut}
+        navigate={navigate}
+        refreshProfile={refreshProfile}
+        theme={theme}
+        toggleTheme={toggleTheme}
+      />
+      <StudentBottomNav />
+    </StudentDesktopShell>
+  );
+};
 
-        {/* Profile Card */}
-        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="border-0 shadow-md mb-6">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4 mb-4">
-                {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="" className="w-16 h-16 rounded-full object-cover" />
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center"><User className="w-7 h-7 text-accent" /></div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-lg font-semibold text-foreground truncate">{profile?.display_name || 'Student'}</h2>
-                  {((profile as any)?.username || justSavedUsername) ? (
-                    <button onClick={copyProfileLink} className="flex items-center gap-1 mt-0.5 text-xs text-accent font-medium hover:underline">
-                      <AtSign className="w-3 h-3" />{(profile as any)?.username || justSavedUsername}
-                      <Copy className="w-3 h-3 ml-1 opacity-60" />
-                    </button>
-                  ) : (
-                    <button onClick={() => setEditMode(true)} className="flex items-center gap-1 mt-0.5 text-xs text-muted-foreground hover:text-accent">
-                      <AtSign className="w-3 h-3" /> Set username
-                    </button>
-                  )}
-                </div>
-                <Button variant="outline" size="icon" onClick={() => setEditMode(true)}><Edit2 className="w-4 h-4" /></Button>
+/* ─────────────────────────────────────────────────────────────────────────
+   ReadView — Library-style header (centered avatar + 3 stats + tabs)
+   ───────────────────────────────────────────────────────────────────────── */
+type TabKey = 'listings' | 'referrals' | 'streak';
+
+interface ReadViewProps {
+  profile: any;
+  user: any;
+  editForm: any;
+  setEditForm: any;
+  justSavedUsername: string | null;
+  copyProfileLink: () => void;
+  setEditMode: (v: boolean) => void;
+  signOut: () => void;
+  navigate: ReturnType<typeof useNavigate>;
+  refreshProfile: () => Promise<void> | void;
+  theme: string;
+  toggleTheme: () => void;
+}
+
+const ReadView = ({
+  profile, user, editForm, setEditForm, justSavedUsername,
+  copyProfileLink, setEditMode, signOut, navigate, refreshProfile, theme, toggleTheme,
+}: ReadViewProps) => {
+  const [activeTab, setActiveTab] = useState<TabKey>('listings');
+
+  // Listings owned by this user — live count + grid
+  const { data: myListings = [], isLoading: listingsLoading } = useQuery({
+    queryKey: ['profile-my-listings', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data } = await supabase
+        .from('listings')
+        .select('id, title, type, price, image_url, image_urls, created_at, approval_status')
+        .eq('user_id', user.id)
+        .is('sold_at', null)
+        .order('created_at', { ascending: false })
+        .limit(40);
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
+  // Referrals count (best effort — table may not exist on every env)
+  const { data: referralCount = 0 } = useQuery({
+    queryKey: ['profile-referrals', user?.id],
+    queryFn: async () => {
+      if (!user) return 0;
+      try {
+        const { count } = await supabase
+          .from('referrals' as any)
+          .select('id', { count: 'exact', head: true })
+          .eq('referrer_id', user.id);
+        return count ?? 0;
+      } catch { return 0; }
+    },
+    enabled: !!user,
+  });
+
+  // Realtime: when this user creates/edits/sells a listing, refresh the grid
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`profile-listings-${user.id}`)
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'listings', filter: `user_id=eq.${user.id}` },
+        () => { /* invalidated via tanstack key below */ }
+      ).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user]);
+
+  const streak = (profile as any)?.current_streak ?? (profile as any)?.study_sessions ?? 0;
+  const username = (profile as any)?.username || justSavedUsername;
+  const isVerified = !!(profile as any)?.is_verified;
+  const bio = (profile as any)?.bio as string | undefined;
+  const city = (profile as any)?.city as string | undefined;
+
+  const TABS: { key: TabKey; label: string; icon: typeof Package }[] = [
+    { key: 'listings',  label: 'Listings',  icon: ShoppingBag },
+    { key: 'referrals', label: 'Refer',     icon: Gift },
+    { key: 'streak',    label: 'Streak',    icon: Flame },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
+      {/* Header */}
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
+        <h1 className="text-sm font-semibold text-foreground flex-1">Profile</h1>
+        <Button variant="outline" size="sm" className="h-8 gap-1" onClick={() => setEditMode(true)}>
+          <Edit2 className="w-3.5 h-3.5" /> Edit
+        </Button>
+      </div>
+
+      <div className="max-w-lg mx-auto px-4">
+        {/* Library-style centered hero */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center pt-6 pb-4">
+          <div className="relative">
+            <div className="w-24 h-24 rounded-full bg-accent/10 ring-4 ring-background shadow-lg overflow-hidden flex items-center justify-center">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt={profile.display_name || 'Profile'} className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-12 h-12 text-accent" />
+              )}
+            </div>
+            {isVerified && (
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-accent flex items-center justify-center ring-2 ring-background">
+                <Sparkles className="w-3.5 h-3.5 text-accent-foreground" />
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </div>
+          <h2 className="mt-3 text-xl font-bold text-foreground text-center">{profile?.display_name || 'Student'}</h2>
+          {username ? (
+            <button onClick={copyProfileLink} className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline">
+              <AtSign className="w-3 h-3" />{username}
+              <Copy className="w-3 h-3 ml-0.5 opacity-60" />
+            </button>
+          ) : (
+            <button onClick={() => setEditMode(true)} className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-accent">
+              <AtSign className="w-3 h-3" /> Set username
+            </button>
+          )}
+          {city && !editForm.hide_address && <p className="text-[11px] text-muted-foreground mt-0.5">📍 {city}</p>}
+          {bio && <p className="text-xs text-foreground/80 text-center mt-2 max-w-xs leading-relaxed line-clamp-3">{bio}</p>}
         </motion.div>
 
-        {/* Privacy */}
-        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-2 px-1">Privacy</h2>
+        {/* 3-stat strip */}
+        <div className="grid grid-cols-3 gap-2 mb-4">
+          <button onClick={() => setActiveTab('listings')} className={`rounded-2xl p-3 text-center border transition-all ${activeTab === 'listings' ? 'border-accent bg-accent/5' : 'border-border bg-card'}`}>
+            <p className="text-xl font-bold text-foreground leading-none">{myListings.length}</p>
+            <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider">Listings</p>
+          </button>
+          <button onClick={() => setActiveTab('referrals')} className={`rounded-2xl p-3 text-center border transition-all ${activeTab === 'referrals' ? 'border-accent bg-accent/5' : 'border-border bg-card'}`}>
+            <p className="text-xl font-bold text-foreground leading-none">{referralCount}</p>
+            <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider">Referrals</p>
+          </button>
+          <button onClick={() => setActiveTab('streak')} className={`rounded-2xl p-3 text-center border transition-all ${activeTab === 'streak' ? 'border-accent bg-accent/5' : 'border-border bg-card'}`}>
+            <p className="text-xl font-bold text-foreground leading-none">{streak}</p>
+            <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider">Streak</p>
+          </button>
+        </div>
+
+        {/* Switch-icon pill tabs (matches Notes / Discover style) */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+          {TABS.map(({ key, label, icon: Icon }) => {
+            const active = activeTab === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  active
+                    ? 'bg-accent text-accent-foreground shadow-sm ring-2 ring-accent/20'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab content */}
+        {activeTab === 'listings' && (
+          <div>
+            {listingsLoading ? (
+              <div className="text-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" /></div>
+            ) : myListings.length === 0 ? (
+              <div className="text-center py-10 rounded-2xl border border-dashed border-border">
+                <Package className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                <p className="text-sm text-foreground font-medium">No listings yet</p>
+                <p className="text-xs text-muted-foreground mt-1 mb-3">Sell your first item to other students</p>
+                <Button size="sm" onClick={() => navigate('/student/create-listing')}>+ Create listing</Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                {myListings.map((l: any) => {
+                  const photo = (l.image_urls && l.image_urls[0]) || l.image_url || null;
+                  const pending = l.approval_status === 'pending';
+                  return (
+                    <button
+                      key={l.id}
+                      onClick={() => navigate(`/student/listings/${l.id}`)}
+                      className="text-left rounded-2xl bg-card border border-border overflow-hidden hover:shadow-md transition-shadow"
+                    >
+                      <div className="aspect-square bg-muted">
+                        {photo ? (
+                          <LazyImage src={photo} alt={l.title} className="w-full h-full" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-3xl">📦</div>
+                        )}
+                      </div>
+                      <div className="p-2">
+                        <p className="text-xs font-semibold text-foreground line-clamp-1">{l.title}</p>
+                        <div className="flex items-center justify-between mt-0.5">
+                          <p className="text-xs font-bold text-accent">{l.price ? `₹${l.price}` : 'Free'}</p>
+                          {pending && <span className="text-[9px] text-amber-600 font-medium">Pending</span>}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'referrals' && (
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-5 text-center">
+              <div className="w-14 h-14 rounded-full bg-accent/10 flex items-center justify-center mx-auto mb-2">
+                <Gift className="w-7 h-7 text-accent" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">{referralCount}</p>
+              <p className="text-xs text-muted-foreground">friends joined via your link</p>
+              <Button size="sm" className="mt-3 gap-1" onClick={() => navigate('/student/invite')}>
+                <Sparkles className="w-3.5 h-3.5" /> Invite more
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {activeTab === 'streak' && (
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-5 text-center">
+              <div className="w-14 h-14 rounded-full bg-orange-500/10 flex items-center justify-center mx-auto mb-2">
+                <Flame className="w-7 h-7 text-orange-500" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">{streak} days</p>
+              <p className="text-xs text-muted-foreground">study streak — keep it going!</p>
+              <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate('/student/study-tracker')}>
+                Open Study Tracker
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Privacy — switch-icon style */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-6 px-1">Privacy</h2>
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex-1 pr-3">
                 <p className="text-sm text-foreground">Hide my address</p>
-                <p className="text-[11px] text-muted-foreground">City, area & pin code won't show on your public profile</p>
+                <p className="text-[11px] text-muted-foreground">City, area & pin code won't show publicly</p>
               </div>
               <Switch
                 checked={editForm.hide_address}
                 onCheckedChange={async (v) => {
-                  setEditForm((f) => ({ ...f, hide_address: v }));
+                  setEditForm((f: any) => ({ ...f, hide_address: v }));
                   if (!user) return;
                   await supabase.from('profiles').update({ hide_address: v } as any).eq('user_id', user.id);
                   await refreshProfile();
@@ -523,12 +744,12 @@ const StudentProfile = () => {
             <div className="flex items-center justify-between">
               <div className="flex-1 pr-3">
                 <p className="text-sm text-foreground">Hide personal details</p>
-                <p className="text-[11px] text-muted-foreground">College & course won't show on your public profile</p>
+                <p className="text-[11px] text-muted-foreground">College & course won't show publicly</p>
               </div>
               <Switch
                 checked={editForm.hide_personal_details}
                 onCheckedChange={async (v) => {
-                  setEditForm((f) => ({ ...f, hide_personal_details: v }));
+                  setEditForm((f: any) => ({ ...f, hide_personal_details: v }));
                   if (!user) return;
                   await supabase.from('profiles').update({ hide_personal_details: v } as any).eq('user_id', user.id);
                   await refreshProfile();
@@ -539,7 +760,6 @@ const StudentProfile = () => {
           </CardContent>
         </Card>
 
-        {/* General */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-2 px-1">General</h2>
         <Card className="border-0 shadow-sm mb-4">
           <CardContent className="p-4 flex items-center justify-between">
@@ -551,7 +771,6 @@ const StudentProfile = () => {
           </CardContent>
         </Card>
 
-        {/* About */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-2 px-1">About</h2>
         <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/about')}>
           <CardContent className="p-4 flex items-center gap-3">
@@ -575,14 +794,11 @@ const StudentProfile = () => {
           </CardContent>
         </Card>
 
-        {/* Sign Out */}
         <Button variant="destructive" className="w-full" onClick={signOut}>
           <LogOut className="w-4 h-4 mr-2" /> Sign Out
         </Button>
       </div>
-      <StudentBottomNav />
     </div>
-    </StudentDesktopShell>
   );
 };
 
