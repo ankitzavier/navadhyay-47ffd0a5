@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Sparkles, Plus, Lock, Star, List, Map as MapIcon, X } from 'lucide-react';
+import { ArrowLeft, Sparkles, Plus, Lock, Star, List, Map as MapIcon, X, Check, MessageCircle, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -20,7 +20,7 @@ import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
 // ─────────────────────────────────────────────────────────────────────────────
-type FeedKind = 'listing' | 'library' | 'hostel' | 'pg';
+type FeedKind = 'listing' | 'library' | 'hostel' | 'pg' | 'people';
 
 interface FeedItem {
   id: string;
@@ -33,7 +33,8 @@ interface FeedItem {
   area: string | null;
   pin_code: string | null;
   image: string | null;
-  user_id?: string | null;          // for listings (poster)
+  user_id?: string | null;          // for listings (poster) or people (the user)
+  username?: string | null;          // for people
   hide_address?: boolean;
   hide_contact?: boolean;
   approval_status?: string;
@@ -90,6 +91,7 @@ const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
   library: { emoji: '🏫', label: 'Library' },
   hostel:  { emoji: '🏨', label: 'Hostel' },
   pg:      { emoji: '🏠', label: 'PG' },
+  people:  { emoji: '👤', label: 'Person' },
 };
 
 const POSTED_WITHIN_OPTIONS = [
@@ -162,10 +164,14 @@ const Explore = () => {
     let fetchLibraries = true;
     let fetchHostels = true;
     let fetchPgs = true;
+    let fetchPeople = false;
 
     switch (filter) {
       case 'all':
         break;
+      case 'people':
+        fetchListings = false; fetchLibraries = false; fetchHostels = false; fetchPgs = false;
+        fetchPeople = true; break;
       case 'library':
         fetchListings = false; fetchHostels = false; fetchPgs = false; break;
       case 'hostel':
@@ -185,7 +191,11 @@ const Explore = () => {
     if (posterType === 'student') {
       fetchLibraries = false; fetchHostels = false; fetchPgs = false;
     }
-    return { fetchListings, fetchLibraries, fetchHostels, fetchPgs, listingTypes };
+    if (posterType === 'people') {
+      fetchListings = false; fetchLibraries = false; fetchHostels = false; fetchPgs = false;
+      fetchPeople = true;
+    }
+    return { fetchListings, fetchLibraries, fetchHostels, fetchPgs, fetchPeople, listingTypes };
   }, [filter, posterType]);
 
   const fetchAll = useCallback(async () => {
@@ -196,8 +206,38 @@ const Explore = () => {
       return new Date(Date.now() - opt.days * 86400_000).toISOString();
     })();
 
-    const { fetchListings, fetchLibraries, fetchHostels, fetchPgs, listingTypes } = entityToggles;
+    const { fetchListings, fetchLibraries, fetchHostels, fetchPgs, fetchPeople, listingTypes } = entityToggles;
     const out: FeedItem[] = [];
+
+    // ── People (suggested users) ────────────────────────────────────────────
+    if (fetchPeople) {
+      let pq = supabase
+        .from('profiles_public')
+        .select('user_id, display_name, username, avatar_url, city, pin_code, bio, study_sessions, created_at')
+        .not('display_name', 'is', null) as any;
+      if (debounced) pq = pq.or(`display_name.ilike.%${debounced}%,username.ilike.%${debounced}%,city.ilike.%${debounced}%,bio.ilike.%${debounced}%`);
+      if (city) pq = pq.ilike('city', `%${city}%`);
+      if (pinCode) pq = pq.ilike('pin_code', `%${pinCode}%`);
+      pq = pq.order('study_sessions', { ascending: false }).limit(60);
+      const { data } = await pq;
+      for (const r of (data || []) as any[]) {
+        out.push({
+          id: r.user_id,
+          kind: 'people',
+          title: r.display_name || r.username || 'Student',
+          description: r.bio,
+          subType: r.username ? `@${r.username}` : null,
+          price: null,
+          city: r.city,
+          area: null,
+          pin_code: r.pin_code,
+          image: r.avatar_url,
+          user_id: r.user_id,
+          username: r.username,
+          created_at: r.created_at,
+        });
+      }
+    }
 
     // ── Listings ────────────────────────────────────────────────────────────
     if (fetchListings) {
@@ -381,12 +421,13 @@ const Explore = () => {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  // Real-time subscriptions on listings + libraries — refresh feed quietly
+  // Real-time subscriptions on listings + libraries + profiles — refresh feed quietly
   useEffect(() => {
     const ch = supabase
       .channel('explore-feed')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => fetchAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'libraries' }, () => fetchAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => fetchAll())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [fetchAll]);
@@ -422,6 +463,10 @@ const Explore = () => {
     else if (it.kind === 'library') navigate(`/student/library/${it.id}`);
     else if (it.kind === 'hostel') navigate(`/student/listings?hostel=${it.id}`);
     else if (it.kind === 'pg') navigate(`/student/listings?pg=${it.id}`);
+    else if (it.kind === 'people') {
+      if (it.username) navigate(`/u/${it.username}`);
+      else if (it.user_id) navigate(`/student/chat-hub?to=${it.user_id}`);
+    }
   };
 
   // Active filter count for the badge dot is computed inside MarketplaceSearchBar
@@ -456,39 +501,46 @@ const Explore = () => {
           <MarketplaceSearchBar
             value={filters}
             onChange={(next) => {
-              // "People" jumps to dedicated search page
+              // "People" mode now stays on Explore and renders people inline
               if (next.posterType === 'people' && filters.posterType !== 'people') {
-                navigate('/student/search?type=people');
-                return;
+                setFilter('people');
               }
               setFilters(next);
             }}
             persistKey="explore-filters"
-            placeholder="Search books, rooms, libraries…"
+            placeholder="Search books, rooms, libraries, people…"
             resultCount={items.length}
             onAskNaina={() => setNaviOpen(true)}
           />
 
 
-          {/* Category chips */}
+          {/* Category chips — switch-style selected state with check icon */}
           <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
-            {CATEGORY_FILTERS.map(f => (
-              <button
-                key={f.key}
-                onClick={() => {
-                  if (f.key === 'people') { navigate('/student/search?type=people'); return; }
-                  setFilter(f.key);
-                }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  filter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >{f.label}</button>
-            ))}
+            {CATEGORY_FILTERS.map(f => {
+              const active = filter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all inline-flex items-center gap-1 ${
+                    active
+                      ? 'bg-accent text-accent-foreground shadow-md ring-2 ring-accent/20'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80 border border-transparent'
+                  }`}
+                >
+                  {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                  {f.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* View mode toggle: List ↔ Map */}
-          <div className="flex items-center justify-end pt-2">
-            <div className="inline-flex rounded-full border border-border bg-muted p-0.5">
+          <div className="flex items-center justify-between pt-2 gap-2">
+            {viewMode === 'map' && (
+              <p className="text-[10px] text-muted-foreground italic">📍 Only sellers who opted-in appear on the map</p>
+            )}
+            <div className="inline-flex rounded-full border border-border bg-muted p-0.5 ml-auto">
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-1 text-xs font-medium rounded-full gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
@@ -507,7 +559,7 @@ const Explore = () => {
         <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
           {(() => {
             const mapItems: MapMarkerItem[] = items
-              .filter((it) => typeof it.latitude === 'number' && typeof it.longitude === 'number' && !(it.hide_address && it.kind === 'listing'))
+              .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
               .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, emoji: KIND_BADGE[it.kind].emoji }));
             if (mapItems.length === 0) {
               return (
@@ -573,6 +625,45 @@ const Explore = () => {
               const hasPrivacy = it.hide_address || it.hide_contact;
               const underReview = it.flagged && it.approval_status === 'pending';
               const badge = KIND_BADGE[it.kind];
+
+              // Distinct card for People
+              if (it.kind === 'people') {
+                return (
+                  <motion.div
+                    key={`${it.kind}-${it.id}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i * 0.015, 0.3) }}
+                    className="text-left rounded-2xl bg-card border border-border overflow-hidden hover:shadow-lg transition-shadow flex flex-col"
+                  >
+                    <button onClick={() => goToDetail(it)} className="aspect-square bg-gradient-to-br from-accent/10 to-accent/5 flex items-center justify-center">
+                      {it.image ? (
+                        <LazyImage src={it.image} alt={it.title} className="w-full h-full" imgClassName="object-cover" />
+                      ) : (
+                        <div className="w-20 h-20 rounded-full bg-accent/20 flex items-center justify-center">
+                          <UserIcon className="w-10 h-10 text-accent" />
+                        </div>
+                      )}
+                    </button>
+                    <div className="p-2.5 flex-1 flex flex-col">
+                      <p className="text-sm font-semibold text-foreground line-clamp-1">{it.title}</p>
+                      {it.subType && <p className="text-[11px] text-accent truncate">{it.subType}</p>}
+                      {it.description && (
+                        <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{it.description}</p>
+                      )}
+                      {it.city && <p className="text-[10px] text-muted-foreground mt-0.5 truncate">📍 {it.city}</p>}
+                      <Button
+                        size="sm"
+                        className="h-7 text-[11px] mt-2 gap-1"
+                        onClick={(e) => { e.stopPropagation(); if (it.user_id) navigate(`/student/chat-hub?to=${it.user_id}`); }}
+                      >
+                        <MessageCircle className="w-3 h-3" /> Chat
+                      </Button>
+                    </div>
+                  </motion.div>
+                );
+              }
+
               return (
                 <motion.button
                   key={`${it.kind}-${it.id}`}

@@ -179,10 +179,10 @@ const StudentChat = () => {
       </div>
 
       <div className="bg-background border-t border-border px-4 py-3">
-        <div className="flex gap-2 max-w-lg mx-auto">
+        <div className="flex gap-2 max-w-lg mx-auto items-center">
           <Input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask anything..."
-            className="flex-1 rounded-xl" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
-          <Button size="icon" onClick={sendMessage} disabled={isLoading || !input.trim()} className="rounded-xl shrink-0">
+            className="flex-1 rounded-2xl px-4 h-12 text-sm" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
+          <Button size="icon" onClick={sendMessage} disabled={isLoading || !input.trim()} className="rounded-2xl shrink-0 h-12 w-12">
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>
