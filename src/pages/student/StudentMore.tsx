@@ -117,10 +117,42 @@ const StudentMore = () => {
         </Link>
 
 
-        {/* Tools */}
+        {/* ── Earn & Refer ─── highlighted, easy to find ── */}
+        <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Earn & Refer</h2>
+        <Card
+          className="border-0 shadow-md mb-2 cursor-pointer hover:shadow-lg transition-shadow overflow-hidden bg-gradient-to-br from-pink-500/15 via-accent/10 to-orange-500/10"
+          onClick={() => navigate('/student/invite')}
+        >
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center shadow-md shrink-0">
+              <Share2 className="w-6 h-6 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-bold text-foreground">Invite Friends & Earn</p>
+                <span className="text-[9px] bg-pink-500 text-white px-1.5 py-0.5 rounded-full font-bold">💸 NEW</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">Share your code · Level boost for both</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><Coins className="w-4 h-4 text-green-600" /></div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-foreground">Earn Money</p>
+              <p className="text-xs text-muted-foreground">Curated apps to earn online</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* ── Tools ── */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Tools</h2>
         <div className="grid grid-cols-3 gap-2 mb-4">
-          {tools.map(({ icon: Icon, label, color, action }) => (
+          {tools.filter(t => t.label !== 'Earn Money').map(({ icon: Icon, label, color, action }) => (
             <Card key={label} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={action}>
               <CardContent className="p-4 flex flex-col items-center gap-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
@@ -131,7 +163,7 @@ const StudentMore = () => {
         </div>
 
         {/* My Listings */}
-        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/listings')}>
+        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/listings')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-orange-500/10 flex items-center justify-center"><BookOpen className="w-4 h-4 text-orange-600" /></div>
             <div className="flex-1">
@@ -142,17 +174,6 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
-        {/* Invite Friends */}
-        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/invite')}>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-pink-500/10 flex items-center justify-center"><Share2 className="w-4 h-4 text-pink-600" /></div>
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Invite Friends</p>
-              <p className="text-xs text-muted-foreground">Share & earn level boosts together</p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </CardContent>
-        </Card>
 
 
 
