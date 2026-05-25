@@ -365,7 +365,8 @@ const CreateListingWizard = () => {
     <motion.div key="s3" {...screen} className="flex-1 flex flex-col">
       <div className="text-4xl mb-2">✏️</div>
       <h2 className="text-xl font-bold text-foreground">Title, details & price</h2>
-      <p className="text-xs text-muted-foreground mb-4">Honest aur short — buyers ko bharosa milega.</p>
+      <p className="text-xs text-muted-foreground mb-1">Honest aur short — buyers ko bharosa milega.</p>
+      <p className="text-[10px] text-muted-foreground italic mb-4">⚠️ AI auto-fill ka use kiya? Ek baar saari info recheck karo — AI bhi galti kar sakta hai.</p>
       <div className="space-y-4">
         <div>
           <Label className="text-xs">Title</Label>
