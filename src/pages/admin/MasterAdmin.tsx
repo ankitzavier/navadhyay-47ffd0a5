@@ -1072,12 +1072,16 @@ const EarnAppsList = memo(({ search }: { search: string }) => {
 EarnAppsList.displayName = 'EarnAppsList';
 
 /* ── Reviews List ── */
-/* ── Feedback inbox: real-time student + admin feedback (community_messages type=feedback) ── */
-type FeedbackFilter = 'all' | 'bug' | 'idea' | 'praise' | 'other';
+/* ── Feedback inbox: real-time student + admin feedback, with reply chat ── */
+type FeedbackFilter = 'all' | 'bug' | 'idea' | 'praise' | 'review' | 'other';
 const ReviewsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [filter, setFilter] = useState<FeedbackFilter>('all');
   const [innerSearch, setInnerSearch] = useState('');
+  const [openThread, setOpenThread] = useState<any | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [sending, setSending] = useState(false);
 
   const { data: feedback = [], isLoading } = useQuery({
     queryKey: ['master-feedback'],
@@ -1086,14 +1090,13 @@ const ReviewsList = memo(({ search }: { search: string }) => {
       const { data } = await supabase
         .from('community_messages')
         .select('*')
-        .eq('type', 'feedback')
+        .in('type', ['feedback', 'review'])
         .order('created_at', { ascending: false })
         .limit(500);
       return data || [];
     },
   });
 
-  // Author profiles
   const userIds = Array.from(new Set(feedback.map((f: any) => f.user_id).filter(Boolean)));
   const { data: authors = [] } = useQuery({
     queryKey: ['feedback-authors', userIds.join(',')],
@@ -1105,11 +1108,26 @@ const ReviewsList = memo(({ search }: { search: string }) => {
   });
   const authorByUid = new Map(authors.map((a: any) => [a.user_id, a]));
 
-  // Realtime: refresh inbox the moment feedback arrives
+  // Replies sent from master admin (used to mark threads as "replied")
+  const { data: sentReplies = [] } = useQuery({
+    queryKey: ['master-feedback-replies', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select('id, receiver_id, text, created_at')
+        .eq('sender_id', user!.id)
+        .order('created_at', { ascending: false })
+        .limit(500);
+      return (data || []).filter((m) => (m.text || '').startsWith('[REPLY]'));
+    },
+  });
+  const repliedByUser = new Set(sentReplies.map((r: any) => r.receiver_id));
+
   useEffect(() => {
     const channel = supabase
       .channel('master-feedback')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages', filter: 'type=eq.feedback' }, () => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
         queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
       })
       .subscribe();
@@ -1121,11 +1139,11 @@ const ReviewsList = memo(({ search }: { search: string }) => {
       const { error } = await supabase.from('community_messages').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success('Removed'); queryClient.invalidateQueries({ queryKey: ['master-feedback'] }); },
+    onSuccess: () => { toast.success('Marked resolved & removed'); queryClient.invalidateQueries({ queryKey: ['master-feedback'] }); setOpenThread(null); },
   });
 
-  // Lightweight category inference from message body (matches client-side feedback page tags)
-  const inferCategory = (text: string): FeedbackFilter => {
+  const inferCategory = (text: string, type: string): FeedbackFilter => {
+    if (type === 'review') return 'review';
     const t = (text || '').toLowerCase();
     if (/bug|error|crash|broken|not work/.test(t)) return 'bug';
     if (/idea|suggest|feature|wish|could you/.test(t)) return 'idea';
@@ -1140,10 +1158,38 @@ const ReviewsList = memo(({ search }: { search: string }) => {
       (f.content || '').toLowerCase().includes(term) ||
       (author?.username || '').toLowerCase().includes(term) ||
       (author?.display_name || '').toLowerCase().includes(term);
-    const cat = inferCategory(f.content);
+    const cat = inferCategory(f.content, f.type);
     const filterMatch = filter === 'all' || cat === filter;
     return searchMatch && filterMatch;
   });
+
+  const sendReply = async () => {
+    if (!user || !openThread || !replyText.trim()) return;
+    setSending(true);
+    try {
+      const text = `[REPLY] ${replyText.trim()}`;
+      const { error: mErr } = await supabase.from('messages').insert({
+        sender_id: user.id,
+        receiver_id: openThread.user_id,
+        text,
+      });
+      if (mErr) throw mErr;
+      await supabase.from('notifications').insert({
+        user_id: openThread.user_id,
+        title: '💬 Reply from Navadhyay team',
+        message: replyText.trim().slice(0, 140),
+        type: 'feedback',
+      });
+      toast.success('Reply sent — student will see it live in My Tracker');
+      setReplyText('');
+      queryClient.invalidateQueries({ queryKey: ['master-feedback-replies', user.id] });
+      queryClient.invalidateQueries({ queryKey: ['master-feedback-thread', openThread.user_id] });
+    } catch (e: any) {
+      toast.error(e.message || 'Could not send');
+    } finally {
+      setSending(false);
+    }
+  };
 
   if (isLoading) return <SkeletonList />;
 
@@ -1151,6 +1197,7 @@ const ReviewsList = memo(({ search }: { search: string }) => {
     { key: 'all', label: 'All' },
     { key: 'bug', label: '🐛 Bug' },
     { key: 'idea', label: '💡 Idea' },
+    { key: 'review', label: '⭐ Reviews' },
     { key: 'praise', label: '❤️ Praise' },
     { key: 'other', label: 'Other' },
   ];
@@ -1181,14 +1228,15 @@ const ReviewsList = memo(({ search }: { search: string }) => {
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">{filtered.length} feedback {filtered.length === 1 ? 'message' : 'messages'} · live updates on</p>
+      <p className="text-xs text-muted-foreground">{filtered.length} {filtered.length === 1 ? 'message' : 'messages'} · live updates on · click any to open chat</p>
 
       {filtered.map((f: any) => {
         const author: any = authorByUid.get(f.user_id);
         const isAdmin = author?.admin_status === 'approved';
-        const cat = inferCategory(f.content);
+        const cat = inferCategory(f.content, f.type);
+        const replied = repliedByUser.has(f.user_id);
         return (
-          <Card key={f.id}>
+          <Card key={f.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setOpenThread({ ...f, _author: author })}>
             <CardContent className="p-3">
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
@@ -1200,24 +1248,105 @@ const ReviewsList = memo(({ search }: { search: string }) => {
                     {author?.username && <span className="text-[10px] text-muted-foreground">@{author.username}</span>}
                     <Badge variant={isAdmin ? 'default' : 'secondary'} className="text-[9px] h-4 px-1.5">{isAdmin ? 'Admin' : 'Student'}</Badge>
                     <Badge variant="outline" className="text-[9px] h-4 px-1.5 capitalize">{cat}</Badge>
+                    {replied && <Badge className="text-[9px] h-4 px-1.5 bg-green-500/15 text-green-600 hover:bg-green-500/20">Replied</Badge>}
                   </div>
-                  <p className="text-xs text-foreground mt-1 whitespace-pre-wrap break-words">{f.content}</p>
+                  <p className="text-xs text-foreground mt-1 whitespace-pre-wrap break-words line-clamp-2">{f.content}</p>
                   <p className="text-[10px] text-muted-foreground mt-1">{new Date(f.created_at).toLocaleString()}</p>
                 </div>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0"
-                  onClick={() => { if (confirm('Mark as resolved & remove?')) deleteMutation.mutate(f.id); }}>
-                  <CheckCircle className="w-3.5 h-3.5" />
-                </Button>
+                <MessageSquare className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>
             </CardContent>
           </Card>
         );
       })}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No feedback yet ✨</p>}
+
+      {/* ── Thread / reply dialog ── */}
+      <Dialog open={!!openThread} onOpenChange={(o) => { if (!o) { setOpenThread(null); setReplyText(''); } }}>
+        <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <MessageSquare className="w-4 h-4" />
+              {openThread?._author?.display_name || 'Conversation'}
+              {openThread?._author?.username && <span className="text-xs font-normal text-muted-foreground">@{openThread._author.username}</span>}
+            </DialogTitle>
+            <DialogDescription className="text-xs">Direct reply lands in the student's tracker + sends a 💬 notification.</DialogDescription>
+          </DialogHeader>
+
+          {openThread && <ThreadView feedback={openThread} masterId={user?.id} />}
+
+          <div className="border-t border-border pt-3 mt-3 space-y-2">
+            <Textarea
+              placeholder="Type your reply to the student…"
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              className="min-h-[80px] text-sm"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => { if (openThread && confirm('Mark resolved & remove from inbox?')) deleteMutation.mutate(openThread.id); }}
+              >
+                <CheckCircle className="w-3.5 h-3.5 mr-1" /> Mark Resolved
+              </Button>
+              <Button size="sm" onClick={sendReply} disabled={sending || !replyText.trim()} className="gap-1.5">
+                {sending ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                Send Reply
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 });
 ReviewsList.displayName = 'ReviewsList';
+
+/* Thread view — original feedback + all chat messages between master and user */
+const ThreadView = memo(({ feedback, masterId }: { feedback: any; masterId?: string }) => {
+  const { data: thread = [], isLoading } = useQuery({
+    queryKey: ['master-feedback-thread', feedback.user_id],
+    enabled: !!masterId && !!feedback.user_id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select('id, text, created_at, sender_id, receiver_id')
+        .or(`and(sender_id.eq.${masterId},receiver_id.eq.${feedback.user_id}),and(sender_id.eq.${feedback.user_id},receiver_id.eq.${masterId})`)
+        .order('created_at', { ascending: true })
+        .limit(200);
+      return data || [];
+    },
+  });
+  return (
+    <div className="flex-1 overflow-y-auto space-y-2 -mx-2 px-2">
+      <div className="p-3 rounded-lg bg-muted/50 text-sm whitespace-pre-wrap break-words">
+        <p className="text-[10px] font-semibold text-muted-foreground uppercase mb-1">Original {feedback.type}</p>
+        {feedback.content}
+        <p className="text-[10px] text-muted-foreground mt-1">{new Date(feedback.created_at).toLocaleString()}</p>
+      </div>
+      {isLoading ? (
+        <p className="text-xs text-center text-muted-foreground py-2">Loading messages…</p>
+      ) : thread.length === 0 ? (
+        <p className="text-xs text-center text-muted-foreground py-2">No replies yet — be the first.</p>
+      ) : (
+        thread.map((m: any) => {
+          const isMe = m.sender_id === masterId;
+          return (
+            <div key={m.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[80%] p-2.5 rounded-2xl text-sm ${isMe ? 'bg-accent text-accent-foreground' : 'bg-muted text-foreground'}`}>
+                <p className="whitespace-pre-wrap break-words">{m.text.replace(/^\[REPLY\]\s*/, '')}</p>
+                <p className={`text-[9px] mt-1 ${isMe ? 'text-accent-foreground/70' : 'text-muted-foreground'}`}>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+              </div>
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+});
+ThreadView.displayName = 'ThreadView';
+
 
 /* ── Coaching Centers Management (uses 4-step wizard) ── */
 const CoachingList = memo(({ search, userId }: { search: string; userId: string }) => {
