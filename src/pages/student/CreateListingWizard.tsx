@@ -280,7 +280,7 @@ const CreateListingWizard = () => {
         </div>
       )}
 
-      {/* Horizontal pro upload bar — matches Scan card style */}
+      {/* Camera + Gallery as a single wider tile when no photos yet, otherwise inline add tiles */}
       {form.image_urls.length < 3 && (
         <div className="grid grid-cols-2 gap-2 mb-3">
           <motion.button
@@ -288,15 +288,11 @@ const CreateListingWizard = () => {
             whileTap={{ scale: 0.97 }}
             onClick={() => cameraRef.current?.click()}
             disabled={uploading}
-            className="flex items-center gap-3 p-3.5 rounded-2xl border border-border bg-card hover:bg-accent/5 hover:border-accent/40 transition-all text-left disabled:opacity-50"
+            className="flex flex-col items-center justify-center gap-1 p-4 rounded-2xl border-2 border-dashed border-accent/40 bg-accent/5 hover:bg-accent/10 transition-all disabled:opacity-50 aspect-square"
           >
-            <div className="w-11 h-11 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-              {uploading ? <Loader2 className="w-5 h-5 animate-spin text-accent" /> : <Camera className="w-5 h-5 text-accent" />}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">Camera</p>
-              <p className="text-[10px] text-muted-foreground">Take a photo</p>
-            </div>
+            {uploading ? <Loader2 className="w-7 h-7 animate-spin text-accent" /> : <Camera className="w-7 h-7 text-accent" />}
+            <p className="text-xs font-semibold text-foreground mt-1">Camera</p>
+            <p className="text-[10px] text-muted-foreground">Take a photo</p>
           </motion.button>
 
           <motion.button
@@ -304,15 +300,11 @@ const CreateListingWizard = () => {
             whileTap={{ scale: 0.97 }}
             onClick={() => galleryRef.current?.click()}
             disabled={uploading}
-            className="flex items-center gap-3 p-3.5 rounded-2xl border border-border bg-card hover:bg-primary/5 hover:border-primary/40 transition-all text-left disabled:opacity-50"
+            className="flex flex-col items-center justify-center gap-1 p-4 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 transition-all disabled:opacity-50 aspect-square"
           >
-            <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              {uploading ? <Loader2 className="w-5 h-5 animate-spin text-primary" /> : <ImageIcon className="w-5 h-5 text-primary" />}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">Gallery</p>
-              <p className="text-[10px] text-muted-foreground">Choose photos</p>
-            </div>
+            {uploading ? <Loader2 className="w-7 h-7 animate-spin text-primary" /> : <ImageIcon className="w-7 h-7 text-primary" />}
+            <p className="text-xs font-semibold text-foreground mt-1">Gallery</p>
+            <p className="text-[10px] text-muted-foreground">Choose photos</p>
           </motion.button>
 
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImage} disabled={uploading} />
@@ -326,17 +318,22 @@ const CreateListingWizard = () => {
 
 
       {form.image_urls[0] && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full gap-2 text-xs h-10 border-accent/40 bg-accent/5"
-          onClick={aiAutofill}
-          disabled={aiLoading}
-        >
-          {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-accent" />}
-          {aiLoading ? 'AI dekh raha hai...' : '✨ Auto-fill from photo (title, price, tags)'}
-        </Button>
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full gap-2 text-xs h-10 border-accent/40 bg-accent/5"
+            onClick={aiAutofill}
+            disabled={aiLoading}
+          >
+            {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-accent" />}
+            {aiLoading ? 'AI dekh raha hai... (5-10s)' : '✨ Auto-fill from photo (title, price, tags)'}
+          </Button>
+          <p className="text-[10px] text-muted-foreground italic mt-1.5 text-center">
+            ⚠️ AI suggest karta hai — title, price aur description ek baar recheck karo.
+          </p>
+        </>
       )}
 
       {unsafeWarning && (
