@@ -559,7 +559,7 @@ const Explore = () => {
         <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
           {(() => {
             const mapItems: MapMarkerItem[] = items
-              .filter((it) => typeof it.latitude === 'number' && typeof it.longitude === 'number' && !(it.hide_address && it.kind === 'listing'))
+              .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
               .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, emoji: KIND_BADGE[it.kind].emoji }));
             if (mapItems.length === 0) {
               return (
@@ -625,6 +625,45 @@ const Explore = () => {
               const hasPrivacy = it.hide_address || it.hide_contact;
               const underReview = it.flagged && it.approval_status === 'pending';
               const badge = KIND_BADGE[it.kind];
+
+              // Distinct card for People
+              if (it.kind === 'people') {
+                return (
+                  <motion.div
+                    key={`${it.kind}-${it.id}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i * 0.015, 0.3) }}
+                    className="text-left rounded-2xl bg-card border border-border overflow-hidden hover:shadow-lg transition-shadow flex flex-col"
+                  >
+                    <button onClick={() => goToDetail(it)} className="aspect-square bg-gradient-to-br from-accent/10 to-accent/5 flex items-center justify-center">
+                      {it.image ? (
+                        <LazyImage src={it.image} alt={it.title} className="w-full h-full" imgClassName="object-cover" />
+                      ) : (
+                        <div className="w-20 h-20 rounded-full bg-accent/20 flex items-center justify-center">
+                          <UserIcon className="w-10 h-10 text-accent" />
+                        </div>
+                      )}
+                    </button>
+                    <div className="p-2.5 flex-1 flex flex-col">
+                      <p className="text-sm font-semibold text-foreground line-clamp-1">{it.title}</p>
+                      {it.subType && <p className="text-[11px] text-accent truncate">{it.subType}</p>}
+                      {it.description && (
+                        <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{it.description}</p>
+                      )}
+                      {it.city && <p className="text-[10px] text-muted-foreground mt-0.5 truncate">📍 {it.city}</p>}
+                      <Button
+                        size="sm"
+                        className="h-7 text-[11px] mt-2 gap-1"
+                        onClick={(e) => { e.stopPropagation(); if (it.user_id) navigate(`/student/chat-hub?to=${it.user_id}`); }}
+                      >
+                        <MessageCircle className="w-3 h-3" /> Chat
+                      </Button>
+                    </div>
+                  </motion.div>
+                );
+              }
+
               return (
                 <motion.button
                   key={`${it.kind}-${it.id}`}
