@@ -60,25 +60,24 @@ const StudentChatHub = () => {
             </button>
             <h1 className="text-base font-bold text-foreground flex-1">Chats</h1>
           </div>
-          {/* Underline tabs */}
+          {/* Pill chip tabs — same horizontal scroll pattern as Notes */}
           <div className="max-w-2xl mx-auto">
-            <div className="overflow-x-auto scrollbar-hide">
-              <div className="flex gap-1 px-2 w-max border-b border-border/40">
+            <div className="overflow-x-auto scrollbar-hide px-3 pb-2">
+              <div className="flex gap-2 w-max">
                 {tabs.map(({ key, icon: Icon, label }) => {
                   const active = activeTab === key;
                   return (
                     <button
                       key={key}
                       onClick={() => setActiveTab(key)}
-                      className={`relative flex items-center gap-1.5 px-3 h-10 text-[13px] font-semibold whitespace-nowrap transition-colors ${
-                        active ? 'text-accent' : 'text-muted-foreground hover:text-foreground'
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                        active
+                          ? 'bg-accent text-accent-foreground shadow-sm ring-2 ring-accent/20'
+                          : 'bg-muted text-muted-foreground hover:bg-muted/80'
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-3.5 h-3.5" />
                       {label}
-                      {active && (
-                        <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-accent rounded-full" />
-                      )}
                     </button>
                   );
                 })}
