@@ -66,8 +66,8 @@ const CreateListingWizard = () => {
     area: (profile as any)?.area || '',
     address: '',
     contact: '',
-    hide_address: true,
-    hide_contact: true,
+    hide_address: false,
+    hide_contact: false,
   });
 
   const total = 5;
