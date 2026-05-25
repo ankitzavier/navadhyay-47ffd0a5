@@ -40,10 +40,11 @@ const InviteFriends = () => {
         </div>
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="border-0 shadow-md mb-6 bg-gradient-to-br from-accent/10 to-accent/5">
+          <Card className="border-0 shadow-md mb-6 bg-gradient-to-br from-pink-500/15 via-accent/10 to-orange-500/10 relative overflow-hidden">
+            <span className="absolute top-3 right-3 text-[10px] bg-pink-500 text-white px-2 py-0.5 rounded-full font-bold shadow">💸 NEW</span>
             <CardContent className="p-6 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-accent/20 flex items-center justify-center mx-auto mb-4">
-                <Share2 className="w-8 h-8 text-accent" />
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <Share2 className="w-8 h-8 text-white" />
               </div>
               <h2 className="text-lg font-bold text-foreground mb-2">Help Your Friends Succeed!</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
