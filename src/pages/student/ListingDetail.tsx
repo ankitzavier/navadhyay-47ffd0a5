@@ -356,7 +356,17 @@ const ListingDetail = () => {
 
           {/* Title block */}
           <div>
-            <Badge variant="secondary" className="text-[10px] mb-2">{typeLabels[listing.type] || listing.type}</Badge>
+            <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+              <Badge variant="secondary" className="text-[10px]">{typeLabels[listing.type] || listing.type}</Badge>
+              {(() => {
+                const lat = (listing as any).latitude;
+                const lng = (listing as any).longitude;
+                if (typeof lat !== 'number' || typeof lng !== 'number' || !viewerCoords || hideAddr) return null;
+                const km = haversineKm(viewerCoords, { lat, lng });
+                const label = km < 1 ? `${Math.round(km * 1000)} m away` : `~${km.toFixed(1)} km away`;
+                return <Badge variant="outline" className="text-[10px] gap-1"><MapPin className="w-3 h-3" /> {label}</Badge>;
+              })()}
+            </div>
             <h2 className="text-2xl font-bold text-foreground leading-tight">{listing.title}</h2>
             {(listing.price !== null && listing.price !== undefined) && (
               <p className="text-2xl font-bold text-accent mt-2">
