@@ -8,13 +8,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, ArrowRight, HelpCircle, ChevronRight, Info, AtSign, Copy, Camera } from 'lucide-react';
+import { LogOut, User, ArrowLeft, Edit2, Loader2, Moon, Shield, ArrowRight, HelpCircle, ChevronRight, Info, AtSign, Copy, Camera, Sparkles, Package, Flame, Gift, ShoppingBag, MessageCircle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import StudentDesktopShell from '@/components/student/StudentDesktopShell';
+import LazyImage from '@/components/LazyImage';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const PROFILE_DRAFT_STORAGE_KEY = 'navadhyay_student_profile_draft';
 
