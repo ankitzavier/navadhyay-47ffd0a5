@@ -52,23 +52,48 @@ const ListingDetail = () => {
       return cached ? JSON.parse(cached) : null;
     } catch { return null; }
   });
+  // 'granted' once we have coords, 'denied' if user blocked, 'unknown' if we haven't asked
+  const [geoState, setGeoState] = useState<'unknown' | 'requesting' | 'granted' | 'denied'>(() => {
+    try {
+      if (localStorage.getItem('viewer-coords')) return 'granted';
+      if (localStorage.getItem('viewer-coords-denied') === '1') return 'denied';
+    } catch {}
+    return 'unknown';
+  });
+  const [hideDistance, setHideDistance] = useState<boolean>(() => {
+    try { return localStorage.getItem('hide_distance_chip') === '1'; } catch { return false; }
+  });
 
-  // Lazily request geolocation once for distance chip
-  useEffect(() => {
-    if (viewerCoords || !navigator.geolocation) return;
-    const askedFlag = sessionStorage.getItem('geo-asked');
-    if (askedFlag) return;
-    sessionStorage.setItem('geo-asked', '1');
+  const requestLocation = () => {
+    if (!navigator.geolocation) { toast.error('Location not supported on this device'); return; }
+    setGeoState('requesting');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        localStorage.setItem('viewer-coords', JSON.stringify(c));
+        try {
+          localStorage.setItem('viewer-coords', JSON.stringify(c));
+          localStorage.removeItem('viewer-coords-denied');
+        } catch {}
         setViewerCoords(c);
+        setGeoState('granted');
+        toast.success('Location enabled');
       },
-      () => {},
-      { maximumAge: 60_000 * 30, timeout: 5000 }
+      () => {
+        try { localStorage.setItem('viewer-coords-denied', '1'); } catch {}
+        setGeoState('denied');
+        toast.error('Could not get location. Check browser permissions.');
+      },
+      { maximumAge: 60_000 * 30, timeout: 8000, enableHighAccuracy: true }
     );
-  }, [viewerCoords]);
+  };
+
+  const toggleHideDistance = (v: boolean) => {
+    setHideDistance(v);
+    try {
+      if (v) localStorage.setItem('hide_distance_chip', '1');
+      else localStorage.removeItem('hide_distance_chip');
+    } catch {}
+  };
 
   const haversineKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
     const R = 6371;
