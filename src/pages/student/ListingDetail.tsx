@@ -386,12 +386,71 @@ const ListingDetail = () => {
               {(() => {
                 const lat = (listing as any).latitude;
                 const lng = (listing as any).longitude;
-                if (typeof lat !== 'number' || typeof lng !== 'number' || !viewerCoords || hideAddr) return null;
-                const km = haversineKm(viewerCoords, { lat, lng });
-                const label = km < 1 ? `${Math.round(km * 1000)} m away` : `~${km.toFixed(1)} km away`;
-                return <Badge variant="outline" className="text-[10px] gap-1"><MapPin className="w-3 h-3" /> {label}</Badge>;
+                const hasCoords = typeof lat === 'number' && typeof lng === 'number';
+                if (!hasCoords || hideAddr || hideDistance) return null;
+                if (geoState === 'granted' && viewerCoords) {
+                  const km = haversineKm(viewerCoords, { lat, lng });
+                  const label = km < 1 ? `${Math.round(km * 1000)} m away` : `~${km.toFixed(1)} km away`;
+                  return (
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline" className="text-[10px] gap-1"><MapPin className="w-3 h-3" /> {label}</Badge>
+                      <button
+                        onClick={() => toggleHideDistance(true)}
+                        className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5"
+                        title="Hide distance for all listings"
+                      >
+                        <EyeOff className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                }
+                if (geoState === 'denied') {
+                  return (
+                    <button
+                      onClick={requestLocation}
+                      className="text-[10px] px-2 py-1 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-accent inline-flex items-center gap-1"
+                    >
+                      <MapPin className="w-3 h-3" /> Location off · Retry
+                    </button>
+                  );
+                }
+                return null;
               })()}
             </div>
+
+            {/* Allow-location inline prompt — only when coords exist on the listing and we haven't asked yet */}
+            {(() => {
+              const lat = (listing as any).latitude;
+              const lng = (listing as any).longitude;
+              const hasCoords = typeof lat === 'number' && typeof lng === 'number';
+              if (!hasCoords || hideAddr || hideDistance) return null;
+              if (geoState !== 'unknown' && geoState !== 'requesting') return null;
+              return (
+                <div className="mb-3 rounded-xl border border-accent/30 bg-accent/5 p-3 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
+                    <Navigation className="w-4 h-4 text-accent" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-foreground">Allow location to see distance</p>
+                    <p className="text-[11px] text-muted-foreground">We only use it on your device — never stored on our servers.</p>
+                  </div>
+                  <Button size="sm" className="h-8 text-xs" onClick={requestLocation} disabled={geoState === 'requesting'}>
+                    {geoState === 'requesting' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Allow'}
+                  </Button>
+                </div>
+              );
+            })()}
+
+            {/* If user globally hid distance — small "Show distance" toggle so it's recoverable */}
+            {hideDistance && (
+              <button
+                onClick={() => toggleHideDistance(false)}
+                className="mb-3 text-[10px] text-muted-foreground hover:text-accent inline-flex items-center gap-1"
+              >
+                <MapPin className="w-3 h-3" /> Show distance
+              </button>
+            )}
+
             <h2 className="text-2xl font-bold text-foreground leading-tight">{listing.title}</h2>
             {(listing.price !== null && listing.price !== undefined) && (
               <p className="text-2xl font-bold text-accent mt-2">
