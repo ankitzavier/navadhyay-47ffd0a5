@@ -66,7 +66,7 @@ const StudentNotes = () => {
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [form, setForm] = useState(blankForm());
   const [activeFilter, setActiveFilter] = useState('all');
-  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [activeTags, setActiveTags] = useState<string[]>([]);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
