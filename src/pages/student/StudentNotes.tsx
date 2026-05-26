@@ -66,7 +66,7 @@ const StudentNotes = () => {
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [form, setForm] = useState(blankForm());
   const [activeFilter, setActiveFilter] = useState('all');
-  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [activeTags, setActiveTags] = useState<string[]>([]);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -113,7 +113,7 @@ const StudentNotes = () => {
 
   const filteredNotes = useMemo(() => {
     let list = sortedNotes;
-    if (activeTag) list = list.filter(n => n.tags?.includes(activeTag));
+    if (activeTags.length > 0) list = list.filter(n => n.tags?.some(t => activeTags.includes(t)));
     if (activeFilter === 'all') return list;
     const now = new Date();
     const cutoff = new Date();
@@ -122,7 +122,7 @@ const StudentNotes = () => {
     else if (activeFilter === '2weeks') { cutoff.setDate(now.getDate() - 14); }
     else if (activeFilter === 'month') { cutoff.setMonth(now.getMonth() - 1); }
     return list.filter(n => new Date(n.updatedAt) >= cutoff);
-  }, [sortedNotes, activeFilter, activeTag]);
+  }, [sortedNotes, activeFilter, activeTags]);
 
   const commitTagInput = () => {
     const raw = form.tagInput;
@@ -230,24 +230,27 @@ const StudentNotes = () => {
             <div className="flex gap-2 pb-2 items-center">
               <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <button
-                onClick={() => setActiveTag(null)}
+                onClick={() => setActiveTags([])}
                 className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                  activeTag === null ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
+                  activeTags.length === 0 ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
                 }`}
               >
                 All tags
               </button>
-              {allTags.map(t => (
-                <button
-                  key={t}
-                  onClick={() => setActiveTag(activeTag === t ? null : t)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                    activeTag === t ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  #{t}
-                </button>
-              ))}
+              {allTags.map(t => {
+                const active = activeTags.includes(t);
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setActiveTags(active ? activeTags.filter(x => x !== t) : [...activeTags, t])}
+                    className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
+                      active ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    #{t}
+                  </button>
+                );
+              })}
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
@@ -290,7 +293,7 @@ const StudentNotes = () => {
                         {note.tags.map(t => (
                           <button
                             key={t}
-                            onClick={() => setActiveTag(t)}
+                            onClick={() => setActiveTags(activeTags.includes(t) ? activeTags : [...activeTags, t])}
                             className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20"
                           >
                             #{t}
@@ -398,16 +401,42 @@ const StudentNotes = () => {
                   ))}
                 </div>
               )}
-              <Input
-                placeholder="Add tag and press Enter (e.g. physics, exam)"
-                value={form.tagInput}
-                onChange={e => setForm({ ...form, tagInput: e.target.value })}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
-                }}
-                onBlur={commitTagInput}
-                className="h-9 text-xs"
-              />
+              <div className="relative">
+                <Input
+                  placeholder="Add tag and press Enter (e.g. physics, exam)"
+                  value={form.tagInput}
+                  onChange={e => setForm({ ...form, tagInput: e.target.value })}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
+                  }}
+                  onBlur={() => setTimeout(commitTagInput, 120)}
+                  className="h-9 text-xs"
+                />
+                {(() => {
+                  const q = normalizeTag(form.tagInput);
+                  if (!q) return null;
+                  const matches = allTags.filter(t => t.includes(q) && !form.tags.includes(t)).slice(0, 6);
+                  if (matches.length === 0) return null;
+                  return (
+                    <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border border-border rounded-md shadow-md p-1 max-h-40 overflow-auto">
+                      {matches.map(t => (
+                        <button
+                          key={t}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            const next = Array.from(new Set([...form.tags, t])).slice(0, 8);
+                            setForm({ ...form, tags: next, tagInput: '' });
+                          }}
+                          className="w-full text-left text-xs px-2 py-1 rounded hover:bg-accent/10 text-foreground"
+                        >
+                          #{t}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {SUGGESTED_TAGS.map(t => {
                   const tag = normalizeTag(t);
