@@ -230,24 +230,27 @@ const StudentNotes = () => {
             <div className="flex gap-2 pb-2 items-center">
               <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <button
-                onClick={() => setActiveTag(null)}
+                onClick={() => setActiveTags([])}
                 className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                  activeTag === null ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
+                  activeTags.length === 0 ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
                 }`}
               >
                 All tags
               </button>
-              {allTags.map(t => (
-                <button
-                  key={t}
-                  onClick={() => setActiveTag(activeTag === t ? null : t)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                    activeTag === t ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  #{t}
-                </button>
-              ))}
+              {allTags.map(t => {
+                const active = activeTags.includes(t);
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setActiveTags(active ? activeTags.filter(x => x !== t) : [...activeTags, t])}
+                    className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
+                      active ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    #{t}
+                  </button>
+                );
+              })}
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
