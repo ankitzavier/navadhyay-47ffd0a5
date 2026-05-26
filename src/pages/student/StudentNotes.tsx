@@ -122,7 +122,7 @@ const StudentNotes = () => {
     else if (activeFilter === '2weeks') { cutoff.setDate(now.getDate() - 14); }
     else if (activeFilter === 'month') { cutoff.setMonth(now.getMonth() - 1); }
     return list.filter(n => new Date(n.updatedAt) >= cutoff);
-  }, [sortedNotes, activeFilter, activeTag]);
+  }, [sortedNotes, activeFilter, activeTags]);
 
   const commitTagInput = () => {
     const raw = form.tagInput;
