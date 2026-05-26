@@ -25,6 +25,7 @@ import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
+import TrendingAndRecentStrip from '@/components/student/TrendingAndRecentStrip';
 
 const categories = [
   { icon: VecBook, label: 'Libraries', color: 'bg-accent/10 text-accent', path: '/student/search?type=library' },
