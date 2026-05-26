@@ -19,6 +19,9 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
 import MapPreview from '@/components/maps/MapPreview';
+import SaveButton from '@/components/SaveButton';
+import { pushRecentlyViewed } from '@/hooks/useRecentlyViewed';
+import { Eye } from 'lucide-react';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
@@ -177,6 +180,20 @@ const ListingDetail = () => {
     return () => { document.title = prevTitle; };
   }, [listing]);
 
+  // Increment view count + remember in recently-viewed (skip for owner)
+  useEffect(() => {
+    if (!listing || !user) return;
+    if (listing.user_id === user.id) return;
+    (async () => { try { await supabase.rpc('increment_listing_views' as any, { _listing_id: listing.id }); } catch {} })();
+    pushRecentlyViewed({
+      type: 'listing',
+      id: listing.id,
+      title: listing.title,
+      image: (listing as any).image_urls?.[0] || listing.image_url || undefined,
+      price: listing.price ?? null,
+    });
+  }, [listing?.id, user?.id]);
+
   const privacyToggle = useMutation({
     mutationFn: async ({ field, value }: { field: 'hide_address' | 'hide_contact'; value: boolean }) => {
       const { error } = await supabase.from('listings').update({ [field]: value } as any).eq('id', id!);
@@ -263,6 +280,7 @@ const ListingDetail = () => {
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
         <h1 className="text-sm font-semibold text-foreground flex-1 truncate">Listing</h1>
+        {!isOwner && <SaveButton type="listing" id={listing.id} className="w-9 h-9" />}
         <Button variant="ghost" size="icon" onClick={share}><Share2 className="w-4 h-4" /></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
@@ -452,11 +470,18 @@ const ListingDetail = () => {
             )}
 
             <h2 className="text-2xl font-bold text-foreground leading-tight">{listing.title}</h2>
-            {(listing.price !== null && listing.price !== undefined) && (
-              <p className="text-2xl font-bold text-accent mt-2">
-                {Number(listing.price) === 0 ? 'Free 🎁' : `₹${listing.price}`}
-              </p>
-            )}
+            <div className="flex items-center justify-between gap-2 mt-2">
+              {(listing.price !== null && listing.price !== undefined) ? (
+                <p className="text-2xl font-bold text-accent">
+                  {Number(listing.price) === 0 ? 'Free 🎁' : `₹${listing.price}`}
+                </p>
+              ) : <span />}
+              {((listing as any).views ?? 0) >= 5 && (
+                <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                  <Eye className="w-3 h-3" /> 🔥 {(listing as any).views} viewed
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Description */}

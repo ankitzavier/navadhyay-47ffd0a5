@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X, Phone, MoreVertical, Check, CheckCheck } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X, Phone, MoreVertical, Check, CheckCheck, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -269,33 +269,63 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
   userId: string;
 }) => {
   const navigate = useNavigate();
+  const [query, setQuery] = useState('');
   const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? conversations.filter(c => {
+        const p = getProfile(c.partnerId);
+        const name = (p?.display_name || p?.username || '').toLowerCase();
+        return name.includes(q) || c.lastMsg.toLowerCase().includes(q);
+      })
+    : conversations;
 
   return (
-    <div className="divide-y divide-border/40">
-      {conversations.map((conv, i) => {
-        const p = getProfile(conv.partnerId);
-        return (
-          <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-            className="flex items-center gap-3 px-3 py-3 hover:bg-muted/40 transition-colors">
-            <button onClick={(e) => { e.stopPropagation(); if (p?.username) navigate(`/u/${p.username}`); }} className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
-              {p?.avatar_url ? <img src={p.avatar_url} className="w-12 h-12 rounded-full object-cover" alt="" /> : <User className="w-6 h-6 text-accent" />}
+    <div>
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur px-3 py-2 border-b border-border/40">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search chats…"
+            className="pl-9 h-9 text-sm"
+          />
+          {query && (
+            <button onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted">
+              <X className="w-3 h-3" />
             </button>
-            <button onClick={() => onSelect(conv.partnerId)} className="flex-1 min-w-0 text-left cursor-pointer">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-foreground truncate">{p?.display_name || 'User'}</p>
-                <span className="text-[10px] text-muted-foreground shrink-0">{conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2 mt-0.5">
-                <p className="text-xs text-muted-foreground truncate">{conv.lastMsg}</p>
-                {conv.unread > 0 && (
-                  <Badge className="bg-accent text-accent-foreground text-[10px] h-5 min-w-[20px] flex items-center justify-center rounded-full shrink-0">{conv.unread}</Badge>
-                )}
-              </div>
-            </button>
-          </motion.div>
-        );
-      })}
+          )}
+        </div>
+      </div>
+      <div className="divide-y divide-border/40">
+        {filtered.length === 0 && q && (
+          <p className="text-center text-xs text-muted-foreground py-8">No chats match "{query}"</p>
+        )}
+        {filtered.map((conv, i) => {
+          const p = getProfile(conv.partnerId);
+          return (
+            <motion.div key={conv.partnerId} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
+              className="flex items-center gap-3 px-3 py-3 hover:bg-muted/40 transition-colors">
+              <button onClick={(e) => { e.stopPropagation(); if (p?.username) navigate(`/u/${p.username}`); }} className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
+                {p?.avatar_url ? <img src={p.avatar_url} className="w-12 h-12 rounded-full object-cover" alt="" /> : <User className="w-6 h-6 text-accent" />}
+              </button>
+              <button onClick={() => onSelect(conv.partnerId)} className="flex-1 min-w-0 text-left cursor-pointer">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-foreground truncate">{p?.display_name || 'User'}</p>
+                  <span className="text-[10px] text-muted-foreground shrink-0">{conv.lastTime ? format(new Date(conv.lastTime), 'HH:mm') : ''}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 mt-0.5">
+                  <p className="text-xs text-muted-foreground truncate">{conv.lastMsg}</p>
+                  {conv.unread > 0 && (
+                    <Badge className="bg-accent text-accent-foreground text-[10px] h-5 min-w-[20px] flex items-center justify-center rounded-full shrink-0">{conv.unread}</Badge>
+                  )}
+                </div>
+              </button>
+            </motion.div>
+          );
+        })}
+      </div>
     </div>
   );
 };

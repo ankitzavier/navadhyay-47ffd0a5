@@ -71,6 +71,8 @@ const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnder
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 const JoinWorkspace = React.lazy(() => import("./pages/JoinWorkspace"));
 const AdminSubscription = React.lazy(() => import("./pages/admin/AdminSubscription"));
+const StudentSaves = React.lazy(() => import("./pages/student/StudentSaves"));
+const StudyBuddies = React.lazy(() => import("./pages/student/StudyBuddies"));
 
 import { useAdminSubscription } from "@/hooks/useAdminSubscription";
 
@@ -294,6 +296,8 @@ const AppRoutes = () => {
       <Route path="/student/faq" element={<StudentRoute><FAQ /></StudentRoute>} />
       <Route path="/student/feedback" element={<StudentRoute><Feedback /></StudentRoute>} />
       <Route path="/student/explore" element={<AuthedRoute><Explore /></AuthedRoute>} />
+      <Route path="/student/saves" element={<StudentRoute><StudentSaves /></StudentRoute>} />
+      <Route path="/student/buddies" element={<StudentRoute><StudyBuddies /></StudentRoute>} />
 
       {/* Public profile */}
       <Route path="/u/:username" element={<SuspenseWrapper><UserProfile /></SuspenseWrapper>} />

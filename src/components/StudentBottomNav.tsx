@@ -40,8 +40,9 @@ const StudentBottomNav = () => {
       <div className="max-w-lg mx-auto flex items-end justify-around py-1.5">
         {navItems.map(({ icon: Icon, label, path, prominent }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
+          const showBadge = label === 'More' && unreadCount > 0;
           return (
-            <Link key={path} to={path} className={`flex flex-col items-center gap-0.5 px-2 rounded-lg transition-colors min-w-0 ${
+            <Link key={path} to={path} className={`relative flex flex-col items-center gap-0.5 px-2 rounded-lg transition-colors min-w-0 ${
               prominent ? 'py-1 -mt-3' : 'py-1.5'
             } ${isActive ? 'text-accent' : 'text-muted-foreground hover:text-foreground'}`}>
               {prominent ? (
@@ -49,7 +50,14 @@ const StudentBottomNav = () => {
                   <Icon className="w-6 h-6" />
                 </div>
               ) : (
-                <Icon className="w-5 h-5" />
+                <div className="relative">
+                  <Icon className="w-5 h-5" />
+                  {showBadge && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </div>
               )}
               <span className="text-[10px] font-medium truncate">{label}</span>
             </Link>

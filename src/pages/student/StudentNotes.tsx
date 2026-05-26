@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
@@ -67,6 +67,7 @@ const StudentNotes = () => {
   const [form, setForm] = useState(blankForm());
   const [activeFilter, setActiveFilter] = useState('all');
   const [activeTags, setActiveTags] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -113,6 +114,8 @@ const StudentNotes = () => {
 
   const filteredNotes = useMemo(() => {
     let list = sortedNotes;
+    const q = searchQuery.trim().toLowerCase();
+    if (q) list = list.filter(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q) || n.tags?.some(t => t.toLowerCase().includes(q)));
     if (activeTags.length > 0) list = list.filter(n => n.tags?.some(t => activeTags.includes(t)));
     if (activeFilter === 'all') return list;
     const now = new Date();
@@ -122,7 +125,7 @@ const StudentNotes = () => {
     else if (activeFilter === '2weeks') { cutoff.setDate(now.getDate() - 14); }
     else if (activeFilter === 'month') { cutoff.setMonth(now.getMonth() - 1); }
     return list.filter(n => new Date(n.updatedAt) >= cutoff);
-  }, [sortedNotes, activeFilter, activeTags]);
+  }, [sortedNotes, activeFilter, activeTags, searchQuery]);
 
   const commitTagInput = () => {
     const raw = form.tagInput;
@@ -203,6 +206,24 @@ const StudentNotes = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-base font-bold text-foreground flex-1">My Notes 📝</h1>
           <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+        </div>
+      </div>
+
+      {/* Search bar */}
+      <div className="px-4 mt-3 max-w-lg mx-auto">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search notes by title, content, or tag…"
+            className="pl-9 h-9 text-sm"
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted">
+              <X className="w-3 h-3" />
+            </button>
+          )}
         </div>
       </div>
 
