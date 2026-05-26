@@ -114,6 +114,8 @@ const StudentNotes = () => {
 
   const filteredNotes = useMemo(() => {
     let list = sortedNotes;
+    const q = searchQuery.trim().toLowerCase();
+    if (q) list = list.filter(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q) || n.tags?.some(t => t.toLowerCase().includes(q)));
     if (activeTags.length > 0) list = list.filter(n => n.tags?.some(t => activeTags.includes(t)));
     if (activeFilter === 'all') return list;
     const now = new Date();
@@ -123,7 +125,7 @@ const StudentNotes = () => {
     else if (activeFilter === '2weeks') { cutoff.setDate(now.getDate() - 14); }
     else if (activeFilter === 'month') { cutoff.setMonth(now.getMonth() - 1); }
     return list.filter(n => new Date(n.updatedAt) >= cutoff);
-  }, [sortedNotes, activeFilter, activeTags]);
+  }, [sortedNotes, activeFilter, activeTags, searchQuery]);
 
   const commitTagInput = () => {
     const raw = form.tagInput;
