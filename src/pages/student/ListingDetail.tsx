@@ -180,6 +180,20 @@ const ListingDetail = () => {
     return () => { document.title = prevTitle; };
   }, [listing]);
 
+  // Increment view count + remember in recently-viewed (skip for owner)
+  useEffect(() => {
+    if (!listing || !user) return;
+    if (listing.user_id === user.id) return;
+    supabase.rpc('increment_listing_views' as any, { _listing_id: listing.id }).then(() => {}).catch(() => {});
+    pushRecentlyViewed({
+      type: 'listing',
+      id: listing.id,
+      title: listing.title,
+      image: (listing as any).image_urls?.[0] || listing.image_url || undefined,
+      price: listing.price ?? null,
+    });
+  }, [listing?.id, user?.id]);
+
   const privacyToggle = useMutation({
     mutationFn: async ({ field, value }: { field: 'hide_address' | 'hide_contact'; value: boolean }) => {
       const { error } = await supabase.from('listings').update({ [field]: value } as any).eq('id', id!);
