@@ -401,16 +401,42 @@ const StudentNotes = () => {
                   ))}
                 </div>
               )}
-              <Input
-                placeholder="Add tag and press Enter (e.g. physics, exam)"
-                value={form.tagInput}
-                onChange={e => setForm({ ...form, tagInput: e.target.value })}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
-                }}
-                onBlur={commitTagInput}
-                className="h-9 text-xs"
-              />
+              <div className="relative">
+                <Input
+                  placeholder="Add tag and press Enter (e.g. physics, exam)"
+                  value={form.tagInput}
+                  onChange={e => setForm({ ...form, tagInput: e.target.value })}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
+                  }}
+                  onBlur={() => setTimeout(commitTagInput, 120)}
+                  className="h-9 text-xs"
+                />
+                {(() => {
+                  const q = normalizeTag(form.tagInput);
+                  if (!q) return null;
+                  const matches = allTags.filter(t => t.includes(q) && !form.tags.includes(t)).slice(0, 6);
+                  if (matches.length === 0) return null;
+                  return (
+                    <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border border-border rounded-md shadow-md p-1 max-h-40 overflow-auto">
+                      {matches.map(t => (
+                        <button
+                          key={t}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            const next = Array.from(new Set([...form.tags, t])).slice(0, 8);
+                            setForm({ ...form, tags: next, tagInput: '' });
+                          }}
+                          className="w-full text-left text-xs px-2 py-1 rounded hover:bg-accent/10 text-foreground"
+                        >
+                          #{t}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {SUGGESTED_TAGS.map(t => {
                   const tag = normalizeTag(t);
