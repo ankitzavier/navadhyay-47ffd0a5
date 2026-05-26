@@ -19,6 +19,9 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import LazyImage from '@/components/LazyImage';
 import MapPreview from '@/components/maps/MapPreview';
+import SaveButton from '@/components/SaveButton';
+import { pushRecentlyViewed } from '@/hooks/useRecentlyViewed';
+import { Eye } from 'lucide-react';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
