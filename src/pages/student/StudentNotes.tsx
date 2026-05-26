@@ -293,7 +293,7 @@ const StudentNotes = () => {
                         {note.tags.map(t => (
                           <button
                             key={t}
-                            onClick={() => setActiveTag(t)}
+                            onClick={() => setActiveTags(activeTags.includes(t) ? activeTags : [...activeTags, t])}
                             className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20"
                           >
                             #{t}
