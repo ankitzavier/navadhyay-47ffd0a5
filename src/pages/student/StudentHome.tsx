@@ -435,6 +435,9 @@ const StudentHome = () => {
             </ScrollArea>
           </div>
 
+          {/* Trending + Recently Viewed */}
+          <TrendingAndRecentStrip />
+
           {/* Nearby Libraries */}
           {nearbyLibraries && nearbyLibraries.length > 0 && (
             <div>
