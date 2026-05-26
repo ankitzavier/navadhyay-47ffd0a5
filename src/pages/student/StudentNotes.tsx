@@ -113,7 +113,7 @@ const StudentNotes = () => {
 
   const filteredNotes = useMemo(() => {
     let list = sortedNotes;
-    if (activeTag) list = list.filter(n => n.tags?.includes(activeTag));
+    if (activeTags.length > 0) list = list.filter(n => n.tags?.some(t => activeTags.includes(t)));
     if (activeFilter === 'all') return list;
     const now = new Date();
     const cutoff = new Date();
