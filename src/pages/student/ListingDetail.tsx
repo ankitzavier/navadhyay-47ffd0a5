@@ -470,11 +470,18 @@ const ListingDetail = () => {
             )}
 
             <h2 className="text-2xl font-bold text-foreground leading-tight">{listing.title}</h2>
-            {(listing.price !== null && listing.price !== undefined) && (
-              <p className="text-2xl font-bold text-accent mt-2">
-                {Number(listing.price) === 0 ? 'Free 🎁' : `₹${listing.price}`}
-              </p>
-            )}
+            <div className="flex items-center justify-between gap-2 mt-2">
+              {(listing.price !== null && listing.price !== undefined) ? (
+                <p className="text-2xl font-bold text-accent">
+                  {Number(listing.price) === 0 ? 'Free 🎁' : `₹${listing.price}`}
+                </p>
+              ) : <span />}
+              {((listing as any).views ?? 0) >= 5 && (
+                <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                  <Eye className="w-3 h-3" /> 🔥 {(listing as any).views} viewed
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Description */}
