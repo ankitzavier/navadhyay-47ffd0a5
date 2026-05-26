@@ -285,6 +285,19 @@ const StudentNotes = () => {
                       </div>
                     </div>
                     {note.content && <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{note.content}</p>}
+                    {note.tags && note.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {note.tags.map(t => (
+                          <button
+                            key={t}
+                            onClick={() => setActiveTag(t)}
+                            className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20"
+                          >
+                            #{t}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
                       {note.remindAt && (
                         <span className={cn(
