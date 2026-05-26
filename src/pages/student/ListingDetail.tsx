@@ -184,7 +184,7 @@ const ListingDetail = () => {
   useEffect(() => {
     if (!listing || !user) return;
     if (listing.user_id === user.id) return;
-    supabase.rpc('increment_listing_views' as any, { _listing_id: listing.id }).then(() => {}).catch(() => {});
+    (async () => { try { await supabase.rpc('increment_listing_views' as any, { _listing_id: listing.id }); } catch {} })();
     pushRecentlyViewed({
       type: 'listing',
       id: listing.id,
