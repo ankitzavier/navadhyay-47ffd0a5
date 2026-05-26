@@ -607,6 +607,30 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_watchers: {
+        Row: {
+          created_at: string
+          id: string
+          last_price: number | null
+          listing_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_price?: number | null
+          listing_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_price?: number | null
+          listing_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       listings: {
         Row: {
           access_code: string | null
@@ -636,6 +660,7 @@ export type Database = {
           title: string
           type: string
           user_id: string
+          views: number
         }
         Insert: {
           access_code?: string | null
@@ -665,6 +690,7 @@ export type Database = {
           title: string
           type?: string
           user_id: string
+          views?: number
         }
         Update: {
           access_code?: string | null
@@ -694,6 +720,7 @@ export type Database = {
           title?: string
           type?: string
           user_id?: string
+          views?: number
         }
         Relationships: []
       }
@@ -1020,6 +1047,30 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_items: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          item_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          item_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          item_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       seat_assignments: {
         Row: {
           created_at: string
@@ -1232,6 +1283,48 @@ export type Database = {
         }
         Relationships: []
       }
+      study_buddy_profiles: {
+        Row: {
+          bio: string | null
+          city: string | null
+          created_at: string
+          goal: string | null
+          id: string
+          is_active: boolean
+          pin_code: string | null
+          preferred_time: string | null
+          subjects: string[] | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bio?: string | null
+          city?: string | null
+          created_at?: string
+          goal?: string | null
+          id?: string
+          is_active?: boolean
+          pin_code?: string | null
+          preferred_time?: string | null
+          subjects?: string[] | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bio?: string | null
+          city?: string | null
+          created_at?: string
+          goal?: string | null
+          id?: string
+          is_active?: boolean
+          pin_code?: string | null
+          preferred_time?: string | null
+          subjects?: string[] | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       study_logs: {
         Row: {
           created_at: string | null
@@ -1416,6 +1509,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_listing_views: {
+        Args: { _listing_id: string }
+        Returns: undefined
       }
       is_blocked_by: {
         Args: { _receiver: string; _sender: string }
