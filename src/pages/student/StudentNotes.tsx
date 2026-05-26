@@ -209,6 +209,24 @@ const StudentNotes = () => {
         </div>
       </div>
 
+      {/* Search bar */}
+      <div className="px-4 mt-3 max-w-lg mx-auto">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search notes by title, content, or tag…"
+            className="pl-9 h-9 text-sm"
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted">
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Time filter chips */}
       <div className="px-4 mt-3 max-w-lg mx-auto">
         <ScrollArea className="w-full whitespace-nowrap">
