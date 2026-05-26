@@ -383,6 +383,52 @@ const StudentNotes = () => {
               </Popover>
             </div>
 
+            {/* Tags */}
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Tags (easy to find)</p>
+              {form.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1 mb-1.5">
+                  {form.tags.map(t => (
+                    <span key={t} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent">
+                      #{t}
+                      <button type="button" onClick={() => removeTag(t)} className="hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <Input
+                placeholder="Add tag and press Enter (e.g. physics, exam)"
+                value={form.tagInput}
+                onChange={e => setForm({ ...form, tagInput: e.target.value })}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
+                }}
+                onBlur={commitTagInput}
+                className="h-9 text-xs"
+              />
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {SUGGESTED_TAGS.map(t => {
+                  const tag = normalizeTag(t);
+                  const active = form.tags.includes(tag);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => toggleSuggested(t)}
+                      className={cn(
+                        'text-[10px] px-2 py-0.5 rounded-full border transition-all',
+                        active ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/40'
+                      )}
+                    >
+                      #{tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <Button className="w-full" onClick={handleSave}>{editingNote ? 'Update Note' : 'Save Note'}</Button>
           </div>
         </DialogContent>
