@@ -37,6 +37,8 @@ const StudentMore = () => {
 
   const tools = [
     { icon: PenLine, label: 'Notes', color: 'bg-accent/10 text-accent', action: () => navigate('/student/notes') },
+    { icon: Bookmark, label: 'My Saves', color: 'bg-blue-500/10 text-blue-600', action: () => navigate('/student/saves') },
+    { icon: Users, label: 'Study Buddies', color: 'bg-teal-500/10 text-teal-600', action: () => navigate('/student/buddies') },
     { icon: MessageCircle, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/chat') },
     { icon: Coins, label: 'Earn Money', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/earn') },
   ];
