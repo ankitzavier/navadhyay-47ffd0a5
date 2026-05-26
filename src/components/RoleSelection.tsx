@@ -1,3 +1,4 @@
+import brandLogo from '@/assets/navadhyay-logo.png';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -29,9 +30,7 @@ const RoleSelection = () => {
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
-            <BookOpen className="w-8 h-8 text-primary-foreground" />
-          </div>
+          <img src={brandLogo} alt="Navadhyay" className="w-16 h-16 rounded-2xl mb-4 shadow-lg" />
           <h1 className="text-2xl font-bold text-foreground">{hasMultipleDashboards ? 'Choose your dashboard' : 'Welcome to Navadhyay!'}</h1>
           <p className="text-muted-foreground text-sm mt-1">{hasMultipleDashboards ? 'Select where you want to continue right now' : 'How will you use this app?'}</p>
         </div>

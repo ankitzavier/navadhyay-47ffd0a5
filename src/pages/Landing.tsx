@@ -1,3 +1,4 @@
+import brandLogo from '@/assets/navadhyay-logo.png';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -146,7 +147,8 @@ const Landing = () => {
       {/* ===== NAV ===== */}
       <nav className="sticky top-0 z-50 bg-background/70 backdrop-blur-xl border-b border-border/60">
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 h-16 flex items-center justify-between">
-          <button onClick={() => navigate('/')} className="flex items-baseline gap-2">
+          <button onClick={() => navigate('/')} className="flex items-center gap-2">
+            <img src={brandLogo} alt="Navadhyay" className="w-9 h-9 rounded-xl shadow-sm" />
             <span className="font-display text-2xl italic tracking-tight">Navadhyay</span>
           </button>
 
@@ -461,7 +463,10 @@ const Landing = () => {
       <footer className="bg-background">
         <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 grid md:grid-cols-12 gap-10">
           <div className="md:col-span-5">
-            <div className="font-display text-3xl italic">Navadhyay</div>
+            <div className="flex items-center gap-3">
+              <img src={brandLogo} alt="Navadhyay" className="w-12 h-12 rounded-2xl shadow-md" />
+              <div className="font-display text-3xl italic">Navadhyay</div>
+            </div>
             <p className="mt-4 text-sm text-muted-foreground max-w-sm leading-relaxed">
               A quiet super-app for Indian students and the people who serve them. Pincode-local. Privacy-first.
             </p>
