@@ -151,9 +151,7 @@ const Auth = () => {
         </button>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
           <div className="flex flex-col items-center mb-8">
-            <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4 shadow-lg">
-              <BookOpen className="w-8 h-8 text-primary-foreground" />
-            </div>
+            <img src={brandLogo} alt="Navadhyay" className="w-16 h-16 rounded-2xl mb-4 shadow-lg" />
             <h1 className="text-2xl font-bold text-foreground">Welcome to Navadhyay</h1>
             <p className="text-muted-foreground text-sm mt-1">First time? Pick your role below.</p>
           </div>
@@ -220,9 +218,7 @@ const Auth = () => {
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center mb-3 shadow-lg">
-            <BookOpen className="w-7 h-7 text-primary-foreground" />
-          </div>
+          <img src={brandLogo} alt="Navadhyay" className="w-14 h-14 rounded-2xl mb-3 shadow-lg" />
           <h1 className="text-2xl font-bold text-foreground">Navadhyay</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {selectedRole === 'student'
