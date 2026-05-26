@@ -71,6 +71,8 @@ const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnder
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 const JoinWorkspace = React.lazy(() => import("./pages/JoinWorkspace"));
 const AdminSubscription = React.lazy(() => import("./pages/admin/AdminSubscription"));
+const StudentSaves = React.lazy(() => import("./pages/student/StudentSaves"));
+const StudyBuddies = React.lazy(() => import("./pages/student/StudyBuddies"));
 
 import { useAdminSubscription } from "@/hooks/useAdminSubscription";
 
