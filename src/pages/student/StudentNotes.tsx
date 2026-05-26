@@ -23,6 +23,7 @@ interface Note {
   content: string;
   priority: Priority;
   remindAt: string | null;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -45,11 +46,17 @@ const PRIORITY_OPTS: { key: Priority; label: string; dot: string; ring: string; 
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, med: 1, low: 2 };
 
-const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined } => ({
+const SUGGESTED_TAGS = ['Study', 'Exam', 'Homework', 'Idea', 'Personal', 'Important'];
+
+const normalizeTag = (s: string) => s.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase();
+
+const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined; tags: string[]; tagInput: string } => ({
   title: '',
   content: '',
   priority: 'med',
   remindAt: undefined,
+  tags: [],
+  tagInput: '',
 });
 
 const StudentNotes = () => {
