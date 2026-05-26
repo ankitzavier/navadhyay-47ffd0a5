@@ -280,6 +280,7 @@ const ListingDetail = () => {
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
         <h1 className="text-sm font-semibold text-foreground flex-1 truncate">Listing</h1>
+        {!isOwner && <SaveButton type="listing" id={listing.id} className="w-9 h-9" />}
         <Button variant="ghost" size="icon" onClick={share}><Share2 className="w-4 h-4" /></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
