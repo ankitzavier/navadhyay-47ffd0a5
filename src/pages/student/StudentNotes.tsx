@@ -223,6 +223,37 @@ const StudentNotes = () => {
         </ScrollArea>
       </div>
 
+      {/* Tag filter chips */}
+      {allTags.length > 0 && (
+        <div className="px-4 mt-1 max-w-lg mx-auto">
+          <ScrollArea className="w-full whitespace-nowrap">
+            <div className="flex gap-2 pb-2 items-center">
+              <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <button
+                onClick={() => setActiveTag(null)}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
+                  activeTag === null ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                All tags
+              </button>
+              {allTags.map(t => (
+                <button
+                  key={t}
+                  onClick={() => setActiveTag(activeTag === t ? null : t)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
+                    activeTag === t ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  #{t}
+                </button>
+              ))}
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </div>
+      )}
+
       <div className="px-4 mt-3 max-w-lg mx-auto">
         {filteredNotes.length === 0 ? (
           <div className="text-center py-16">
