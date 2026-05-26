@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
@@ -23,6 +23,7 @@ interface Note {
   content: string;
   priority: Priority;
   remindAt: string | null;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -45,11 +46,17 @@ const PRIORITY_OPTS: { key: Priority; label: string; dot: string; ring: string; 
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, med: 1, low: 2 };
 
-const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined } => ({
+const SUGGESTED_TAGS = ['Study', 'Exam', 'Homework', 'Idea', 'Personal', 'Important'];
+
+const normalizeTag = (s: string) => s.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase();
+
+const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined; tags: string[]; tagInput: string } => ({
   title: '',
   content: '',
   priority: 'med',
   remindAt: undefined,
+  tags: [],
+  tagInput: '',
 });
 
 const StudentNotes = () => {
@@ -59,19 +66,20 @@ const StudentNotes = () => {
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [form, setForm] = useState(blankForm());
   const [activeFilter, setActiveFilter] = useState('all');
+  const [activeTag, setActiveTag] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return;
     try {
       const parsed = JSON.parse(saved) as Partial<Note>[];
-      // Migrate older shape (no priority/remindAt)
       const upgraded: Note[] = parsed.map((n) => ({
         id: n.id || crypto.randomUUID(),
         title: n.title || '',
         content: n.content || '',
         priority: (n.priority as Priority) || 'med',
         remindAt: n.remindAt ?? null,
+        tags: Array.isArray(n.tags) ? n.tags.filter(Boolean).map(String) : [],
         createdAt: n.createdAt || new Date().toISOString(),
         updatedAt: n.updatedAt || n.createdAt || new Date().toISOString(),
       }));
@@ -83,6 +91,12 @@ const StudentNotes = () => {
     setNotes(updated);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
+
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    notes.forEach(n => n.tags?.forEach(t => set.add(t)));
+    return Array.from(set).sort();
+  }, [notes]);
 
   const sortedNotes = useMemo(() => {
     const now = Date.now();
@@ -98,22 +112,43 @@ const StudentNotes = () => {
   }, [notes]);
 
   const filteredNotes = useMemo(() => {
-    if (activeFilter === 'all') return sortedNotes;
+    let list = sortedNotes;
+    if (activeTag) list = list.filter(n => n.tags?.includes(activeTag));
+    if (activeFilter === 'all') return list;
     const now = new Date();
     const cutoff = new Date();
     if (activeFilter === 'today') { cutoff.setHours(0, 0, 0, 0); }
     else if (activeFilter === '1week') { cutoff.setDate(now.getDate() - 7); }
     else if (activeFilter === '2weeks') { cutoff.setDate(now.getDate() - 14); }
     else if (activeFilter === 'month') { cutoff.setMonth(now.getMonth() - 1); }
-    return sortedNotes.filter(n => new Date(n.updatedAt) >= cutoff);
-  }, [sortedNotes, activeFilter]);
+    return list.filter(n => new Date(n.updatedAt) >= cutoff);
+  }, [sortedNotes, activeFilter, activeTag]);
+
+  const commitTagInput = () => {
+    const raw = form.tagInput;
+    if (!raw.trim()) return;
+    const parts = raw.split(',').map(normalizeTag).filter(Boolean);
+    const next = Array.from(new Set([...form.tags, ...parts])).slice(0, 8);
+    setForm({ ...form, tags: next, tagInput: '' });
+  };
+
+  const toggleSuggested = (t: string) => {
+    const tag = normalizeTag(t);
+    const exists = form.tags.includes(tag);
+    setForm({ ...form, tags: exists ? form.tags.filter(x => x !== tag) : [...form.tags, tag].slice(0, 8) });
+  };
+
+  const removeTag = (t: string) => setForm({ ...form, tags: form.tags.filter(x => x !== t) });
 
   const handleSave = () => {
     if (!form.title.trim()) { toast.error('Title is required'); return; }
     const remindAtISO = form.remindAt ? form.remindAt.toISOString() : null;
+    const pendingTags = form.tagInput.trim()
+      ? Array.from(new Set([...form.tags, ...form.tagInput.split(',').map(normalizeTag).filter(Boolean)])).slice(0, 8)
+      : form.tags;
     if (editingNote) {
       const updated = notes.map(n => n.id === editingNote.id
-        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, updatedAt: new Date().toISOString() }
+        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, tags: pendingTags, updatedAt: new Date().toISOString() }
         : n);
       saveNotes(updated);
       toast.success('Note updated!');
@@ -124,6 +159,7 @@ const StudentNotes = () => {
         content: form.content,
         priority: form.priority,
         remindAt: remindAtISO,
+        tags: pendingTags,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -142,9 +178,12 @@ const StudentNotes = () => {
       content: note.content,
       priority: note.priority,
       remindAt: note.remindAt ? new Date(note.remindAt) : undefined,
+      tags: note.tags || [],
+      tagInput: '',
     });
     setShowEditor(true);
   };
+
 
   const handleDelete = (id: string) => {
     saveNotes(notes.filter(n => n.id !== id));
@@ -184,6 +223,37 @@ const StudentNotes = () => {
         </ScrollArea>
       </div>
 
+      {/* Tag filter chips */}
+      {allTags.length > 0 && (
+        <div className="px-4 mt-1 max-w-lg mx-auto">
+          <ScrollArea className="w-full whitespace-nowrap">
+            <div className="flex gap-2 pb-2 items-center">
+              <Tag className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <button
+                onClick={() => setActiveTag(null)}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
+                  activeTag === null ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                All tags
+              </button>
+              {allTags.map(t => (
+                <button
+                  key={t}
+                  onClick={() => setActiveTag(activeTag === t ? null : t)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
+                    activeTag === t ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  #{t}
+                </button>
+              ))}
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </div>
+      )}
+
       <div className="px-4 mt-3 max-w-lg mx-auto">
         {filteredNotes.length === 0 ? (
           <div className="text-center py-16">
@@ -215,6 +285,19 @@ const StudentNotes = () => {
                       </div>
                     </div>
                     {note.content && <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{note.content}</p>}
+                    {note.tags && note.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {note.tags.map(t => (
+                          <button
+                            key={t}
+                            onClick={() => setActiveTag(t)}
+                            className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent/10 text-accent hover:bg-accent/20"
+                          >
+                            #{t}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
                       {note.remindAt && (
                         <span className={cn(
@@ -298,6 +381,52 @@ const StudentNotes = () => {
                   />
                 </PopoverContent>
               </Popover>
+            </div>
+
+            {/* Tags */}
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Tags (easy to find)</p>
+              {form.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1 mb-1.5">
+                  {form.tags.map(t => (
+                    <span key={t} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent">
+                      #{t}
+                      <button type="button" onClick={() => removeTag(t)} className="hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <Input
+                placeholder="Add tag and press Enter (e.g. physics, exam)"
+                value={form.tagInput}
+                onChange={e => setForm({ ...form, tagInput: e.target.value })}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
+                }}
+                onBlur={commitTagInput}
+                className="h-9 text-xs"
+              />
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {SUGGESTED_TAGS.map(t => {
+                  const tag = normalizeTag(t);
+                  const active = form.tags.includes(tag);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => toggleSuggested(t)}
+                      className={cn(
+                        'text-[10px] px-2 py-0.5 rounded-full border transition-all',
+                        active ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/40'
+                      )}
+                    >
+                      #{tag}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <Button className="w-full" onClick={handleSave}>{editingNote ? 'Update Note' : 'Save Note'}</Button>
