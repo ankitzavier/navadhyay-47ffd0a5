@@ -583,6 +583,22 @@ const StudentHome = () => {
             </div>
           </div>
 
+          {/* Connect & Grow */}
+          <div>
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🤝 Connect & Grow</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {connectAndGrow.map(({ icon: Icon, label, color, path, desc }, i) => (
+                <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
+                  onClick={() => navigate(path)}
+                  className="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+                  <span className="text-[11px] font-semibold text-foreground">{label}</span>
+                  <span className="text-[9px] text-muted-foreground text-center leading-tight">{desc}</span>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+
           {/* Earning Section */}
           <div>
             <div className="flex items-center justify-between mb-3">
