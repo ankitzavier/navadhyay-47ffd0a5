@@ -93,8 +93,16 @@ const MyLibrary = () => {
     { icon: BookOpen, label: 'Discover', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/search') },
   ];
 
+  const handleRefresh = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['my-memberships', user?.id] });
+    await queryClient.invalidateQueries({ queryKey: ['hub-announcements', user?.id] });
+    triggerHaptic(30);
+  }, [queryClient, user?.id]);
+  const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
+
   return (
     <div className="min-h-screen bg-background pb-20">
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={threshold} />
       <div className="px-4 pt-6 max-w-lg mx-auto">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">
