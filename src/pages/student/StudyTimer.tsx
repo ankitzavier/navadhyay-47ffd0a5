@@ -269,7 +269,7 @@ const StudyTimer = () => {
             } else {
               await supabase.from('study_logs').insert({ user_id: user.id, date: today, hours: Number(hrs), subject: state.mode === 'study' ? 'Focus Timer' : 'Work Session' } as any);
             }
-            await supabase.rpc('increment' as any, {}).then(() => {}).catch(() => {});
+            // (study_sessions increment handled below)
             // Increment study_sessions
             const { data: prof } = await supabase.from('profiles').select('study_sessions').eq('user_id', user.id).maybeSingle();
             await supabase.from('profiles').update({ study_sessions: ((prof as any)?.study_sessions || 0) + 1 } as any).eq('user_id', user.id);
