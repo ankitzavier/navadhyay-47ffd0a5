@@ -294,8 +294,9 @@ const StudentNotes = () => {
         {filteredNotes.length === 0 ? (
           <div className="text-center py-16">
             <StickyNote className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-muted-foreground text-sm">{activeFilter === 'all' ? 'No notes yet' : 'No notes in this period'}</p>
-            <p className="text-xs text-muted-foreground mt-1">Tap "New" to create your first note</p>
+            <p className="text-muted-foreground text-sm">{searchQuery ? `No notes match "${searchQuery}"` : activeFilter === 'all' ? 'No notes yet' : 'No notes in this period'}</p>
+            <p className="text-xs text-muted-foreground mt-1 mb-4">Capture ideas, reminders & tasks in one place</p>
+            <Button size="sm" onClick={openNew} className="gap-1"><Plus className="w-3.5 h-3.5" /> Create your first note</Button>
           </div>
         ) : (
           <div className="space-y-2.5">
