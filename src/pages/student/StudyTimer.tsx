@@ -174,7 +174,9 @@ const StudyTimer = () => {
         if (p.running && p.phase !== 'idle' && p.phase !== 'done') {
           const elapsed = Date.now() - p.lastTick;
           let remaining = p.remainingMs - elapsed;
-          let { phase, cycle, focusSecondsAccrued } = p;
+          let phase: Phase = p.phase;
+          let cycle = p.cycle;
+          let focusSecondsAccrued = p.focusSecondsAccrued;
           while (remaining <= 0 && phase !== 'done') {
             if (phase === 'focus') {
               focusSecondsAccrued += p.cfg.focus * 60;
