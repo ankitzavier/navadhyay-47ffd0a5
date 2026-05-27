@@ -1,13 +1,163 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import PlantTimer from '@/components/student/PlantTimer';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Slider } from '@/components/ui/slider';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
-import { flushPending } from '@/lib/offlineStudy';
+import { flushPending, queueSessionIncrement } from '@/lib/offlineStudy';
+import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner';
+import { burstConfetti } from '@/lib/confetti';
+
+type Mode = 'study' | 'work';
+type Phase = 'idle' | 'focus' | 'break' | 'done';
+
+interface Config { focus: number; break: number; cycles: number; }
+const defaultsFor = (mode: Mode): Config =>
+  mode === 'study' ? { focus: 25, break: 5, cycles: 4 } : { focus: 50, break: 10, cycles: 3 };
+
+const CONFIG_KEY = (m: Mode) => `focus_timer_cfg_${m}`;
+const STATE_KEY = 'focus_timer_state_v2';
+
+interface Persisted {
+  mode: Mode;
+  phase: Phase;
+  cycle: number;
+  remainingMs: number;
+  focusSecondsAccrued: number;
+  running: boolean;
+  lastTick: number;
+  cfg: Config;
+}
+
+const fmt = (ms: number) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+const haptic = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch {} };
+
+/* ---------- Plant SVG (study mode) ---------- */
+const PlantSVG = ({ pct }: { pct: number }) => {
+  const stage = pct < 25 ? 0 : pct < 50 ? 1 : pct < 75 ? 2 : pct < 100 ? 3 : 4;
+  return (
+    <svg viewBox="0 0 200 200" className="w-full h-full">
+      <ellipse cx="100" cy="180" rx="55" ry="8" fill="hsl(25 35% 25%)" />
+      <AnimatePresence mode="wait">
+        <motion.g key={stage}
+          initial={{ scale: 0.7, opacity: 0, y: 12 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.7, opacity: 0, y: -8 }}
+          transition={{ duration: 0.5 }}
+          style={{ transformOrigin: '100px 180px' }}
+        >
+          {stage === 0 && (
+            <g>
+              <path d="M100 180 L100 160" stroke="hsl(140 60% 35%)" strokeWidth="3" strokeLinecap="round" />
+              <path d="M100 162 Q90 155 88 145 Q98 150 100 160" fill="hsl(140 65% 45%)" />
+            </g>
+          )}
+          {stage === 1 && (
+            <g>
+              <path d="M100 180 L100 130" stroke="hsl(140 55% 30%)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M100 150 Q80 140 72 124 Q92 134 100 148" fill="hsl(140 65% 42%)" />
+              <path d="M100 145 Q120 135 128 118 Q108 128 100 144" fill="hsl(140 65% 48%)" />
+            </g>
+          )}
+          {stage === 2 && (
+            <g>
+              <path d="M100 180 L100 95" stroke="hsl(25 45% 30%)" strokeWidth="5" strokeLinecap="round" />
+              <circle cx="70" cy="105" r="18" fill="hsl(140 55% 40%)" />
+              <circle cx="132" cy="100" r="20" fill="hsl(140 55% 42%)" />
+              <circle cx="100" cy="85" r="24" fill="hsl(140 60% 45%)" />
+            </g>
+          )}
+          {stage === 3 && (
+            <g>
+              <path d="M100 180 L100 80" stroke="hsl(140 50% 32%)" strokeWidth="5" strokeLinecap="round" />
+              <ellipse cx="72" cy="110" rx="14" ry="7" fill="hsl(140 55% 42%)" transform="rotate(-25 72 110)" />
+              <ellipse cx="130" cy="100" rx="14" ry="7" fill="hsl(140 55% 42%)" transform="rotate(25 130 100)" />
+              <ellipse cx="100" cy="72" rx="10" ry="14" fill="hsl(0 65% 38%)" />
+              <ellipse cx="100" cy="76" rx="8" ry="10" fill="hsl(0 70% 48%)" />
+            </g>
+          )}
+          {stage === 4 && (
+            <g>
+              <path d="M100 180 L100 75" stroke="hsl(140 50% 32%)" strokeWidth="5" strokeLinecap="round" />
+              <ellipse cx="68" cy="108" rx="16" ry="8" fill="hsl(140 55% 42%)" transform="rotate(-25 68 108)" />
+              <ellipse cx="134" cy="98" rx="16" ry="8" fill="hsl(140 55% 42%)" transform="rotate(25 134 98)" />
+              <circle cx="100" cy="58" r="22" fill="hsl(0 70% 38%)" />
+              <circle cx="92" cy="54" r="14" fill="hsl(0 75% 48%)" />
+              <circle cx="108" cy="56" r="14" fill="hsl(0 75% 46%)" />
+              <circle cx="100" cy="48" r="13" fill="hsl(0 80% 55%)" />
+            </g>
+          )}
+        </motion.g>
+      </AnimatePresence>
+    </svg>
+  );
+};
+
+/* ---------- Coffee SVG (work mode) ---------- */
+const CoffeeSVG = ({ pct, running }: { pct: number; running: boolean }) => {
+  // Liquid fill height inside cup (cup interior: y from 100 to 150)
+  const fillY = 150 - (50 * Math.min(1, pct / 100));
+  return (
+    <svg viewBox="0 0 200 200" className="w-full h-full">
+      {/* Steam */}
+      {running && (
+        <g>
+          {[0, 1, 2].map((i) => (
+            <motion.path
+              key={i}
+              d={`M${85 + i * 15} 80 Q${80 + i * 15} 60 ${90 + i * 15} 40 Q${100 + i * 15} 20 ${88 + i * 15} 0`}
+              stroke="hsl(var(--muted-foreground))"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+              opacity={0.5}
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: [0, 0.6, 0] }}
+              transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.5, ease: 'easeOut' }}
+            />
+          ))}
+        </g>
+      )}
+      {/* Saucer */}
+      <ellipse cx="100" cy="175" rx="70" ry="6" fill="hsl(30 20% 60%)" opacity="0.4" />
+      <ellipse cx="100" cy="170" rx="65" ry="8" fill="hsl(30 20% 75%)" />
+      {/* Cup body */}
+      <path d="M55 100 L60 160 Q60 170 75 170 L125 170 Q140 170 140 160 L145 100 Z"
+        fill="hsl(0 0% 98%)" stroke="hsl(25 25% 40%)" strokeWidth="2" />
+      {/* Cup rim */}
+      <ellipse cx="100" cy="100" rx="45" ry="8" fill="hsl(0 0% 100%)" stroke="hsl(25 25% 40%)" strokeWidth="2" />
+      {/* Liquid clip */}
+      <defs>
+        <clipPath id="cupInside">
+          <path d="M58 100 L63 160 Q63 168 76 168 L124 168 Q137 168 137 160 L142 100 Z" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#cupInside)">
+        <motion.rect
+          x="55" y={fillY} width="90" height="80"
+          fill="hsl(25 60% 30%)"
+          animate={{ y: fillY }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+        />
+        {/* Foam */}
+        <motion.ellipse cx="100" cy={fillY + 2} rx="42" ry="3" fill="hsl(30 35% 88%)"
+          animate={{ cy: fillY + 2 }} transition={{ duration: 0.8 }} />
+      </g>
+      {/* Handle */}
+      <path d="M140 115 Q165 120 165 140 Q165 158 140 155" fill="none" stroke="hsl(25 25% 40%)" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+};
 
 const StudyTimer = () => {
   const navigate = useNavigate();
@@ -15,66 +165,279 @@ const StudyTimer = () => {
   const queryClient = useQueryClient();
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
+  // Load persisted state OR init
+  const [state, setState] = useState<Persisted>(() => {
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw) as Persisted;
+        if (p.running && p.phase !== 'idle' && p.phase !== 'done') {
+          const elapsed = Date.now() - p.lastTick;
+          let remaining = p.remainingMs - elapsed;
+          let { phase, cycle, focusSecondsAccrued } = p;
+          while (remaining <= 0 && phase !== 'done') {
+            if (phase === 'focus') {
+              focusSecondsAccrued += p.cfg.focus * 60;
+              if (cycle + 1 >= p.cfg.cycles) { phase = 'done'; remaining = 0; break; }
+              phase = 'break'; remaining += p.cfg.break * 60 * 1000;
+            } else if (phase === 'break') {
+              cycle += 1; phase = 'focus'; remaining += p.cfg.focus * 60 * 1000;
+            }
+          }
+          return { ...p, phase, cycle, focusSecondsAccrued, remainingMs: Math.max(0, remaining), lastTick: Date.now() };
+        }
+        return p;
+      }
+    } catch {}
+    const cfg = defaultsFor('study');
+    return { mode: 'study', phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now(), cfg };
+  });
+
+  // Persist
+  useEffect(() => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }, [state]);
+
+  // Online/offline + flush
   useEffect(() => {
     const onOnline = async () => {
       setOnline(true);
-      if (user) {
-        await flushPending(user.id);
-        queryClient.invalidateQueries({ queryKey: ['study-logs'] });
-        queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
-      }
+      if (!user) return;
+      await flushPending(user.id);
+      queryClient.invalidateQueries({ queryKey: ['study-logs'] });
+      queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
     };
     const onOffline = () => setOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
-    // Initial flush
-    if (online && user) {
-      flushPending(user.id).then(({ logs, sessions }) => {
-        if (logs || sessions) {
-          queryClient.invalidateQueries({ queryKey: ['study-logs'] });
-          queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
-        }
-      });
-    }
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, [user, queryClient, online]);
+  }, [user, queryClient]);
+
+  // Tick
+  const tickRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!state.running || state.phase === 'idle' || state.phase === 'done') return;
+    tickRef.current = window.setInterval(() => {
+      setState((prev) => {
+        if (!prev.running) return prev;
+        const now = Date.now();
+        const elapsed = now - prev.lastTick;
+        let remaining = prev.remainingMs - elapsed;
+        let { phase, cycle, focusSecondsAccrued } = prev;
+        if (remaining <= 0) {
+          if (phase === 'focus') {
+            focusSecondsAccrued += prev.cfg.focus * 60;
+            haptic([120, 60, 120]);
+            if (cycle + 1 >= prev.cfg.cycles) {
+              return { ...prev, phase: 'done', remainingMs: 0, focusSecondsAccrued, running: false, lastTick: now };
+            }
+            phase = 'break'; remaining = prev.cfg.break * 60 * 1000;
+            toast.success(`Cycle ${cycle + 1}/${prev.cfg.cycles} done · ${prev.cfg.break} min break ${prev.mode === 'study' ? '🌿' : '☕'}`);
+          } else if (phase === 'break') {
+            cycle += 1; phase = 'focus'; remaining = prev.cfg.focus * 60 * 1000;
+            toast.info(`Back to focus · cycle ${cycle + 1}/${prev.cfg.cycles}`);
+          }
+        }
+        return { ...prev, phase, cycle, remainingMs: remaining, focusSecondsAccrued, lastTick: now };
+      });
+    }, 1000);
+    return () => { if (tickRef.current) window.clearInterval(tickRef.current); };
+  }, [state.running, state.phase]);
+
+  // Completion → log to DB
+  const finishedRef = useRef(false);
+  useEffect(() => {
+    if (state.phase === 'done' && !finishedRef.current) {
+      finishedRef.current = true;
+      burstConfetti();
+      haptic([200, 100, 200, 100, 300]);
+      toast.success(`🎉 Session complete! ${state.cfg.focus * state.cfg.cycles} min focused`, { duration: 5000 });
+      if (user) {
+        const today = new Date().toISOString().split('T')[0];
+        const hrs = (state.focusSecondsAccrued / 3600).toFixed(2);
+        if (!navigator.onLine) { queueSessionIncrement(); }
+        else {
+          // Upsert today's study_log + increment session count
+          (async () => {
+            const { data: existing } = await supabase.from('study_logs').select('id, hours')
+              .eq('user_id', user.id).eq('date', today).maybeSingle();
+            if (existing) {
+              await supabase.from('study_logs').update({ hours: Number(existing.hours) + Number(hrs) }).eq('id', existing.id);
+            } else {
+              await supabase.from('study_logs').insert({ user_id: user.id, date: today, hours: Number(hrs), subject: state.mode === 'study' ? 'Focus Timer' : 'Work Session' } as any);
+            }
+            await supabase.rpc('increment' as any, {}).then(() => {}).catch(() => {});
+            // Increment study_sessions
+            const { data: prof } = await supabase.from('profiles').select('study_sessions').eq('user_id', user.id).maybeSingle();
+            await supabase.from('profiles').update({ study_sessions: ((prof as any)?.study_sessions || 0) + 1 } as any).eq('user_id', user.id);
+            queryClient.invalidateQueries({ queryKey: ['study-logs'] });
+            queryClient.invalidateQueries({ queryKey: ['ranking'] });
+          })();
+        }
+      }
+    }
+    if (state.phase !== 'done') finishedRef.current = false;
+  }, [state.phase, state.focusSecondsAccrued, state.cfg, state.mode, user, queryClient]);
+
+  const switchMode = (m: Mode) => {
+    if (state.running) { toast.error('Pause the timer first to switch modes'); return; }
+    let cfg = defaultsFor(m);
+    try {
+      const raw = localStorage.getItem(CONFIG_KEY(m));
+      if (raw) cfg = JSON.parse(raw);
+    } catch {}
+    setState({ mode: m, phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now(), cfg });
+  };
+
+  const updateCfg = (next: Partial<Config>) => {
+    const cfg = { ...state.cfg, ...next };
+    try { localStorage.setItem(CONFIG_KEY(state.mode), JSON.stringify(cfg)); } catch {}
+    setState({ ...state, cfg, phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now() });
+  };
+
+  const start = () => {
+    if (state.phase === 'idle' || state.phase === 'done') {
+      setState({ ...state, phase: 'focus', cycle: 0, focusSecondsAccrued: 0, remainingMs: state.cfg.focus * 60 * 1000, running: true, lastTick: Date.now() });
+    } else {
+      setState({ ...state, running: true, lastTick: Date.now() });
+    }
+    haptic(30);
+  };
+  const pause = () => {
+    setState((prev) => {
+      if (!prev.running) return prev;
+      const elapsed = Date.now() - prev.lastTick;
+      return { ...prev, running: false, remainingMs: Math.max(0, prev.remainingMs - elapsed), lastTick: Date.now() };
+    });
+    haptic(30);
+  };
+  const reset = () => {
+    setState({ ...state, phase: 'idle', cycle: 0, focusSecondsAccrued: 0, remainingMs: state.cfg.focus * 60 * 1000, running: false, lastTick: Date.now() });
+    haptic(50);
+  };
+
+  const totalFocusMs = state.cfg.focus * state.cfg.cycles * 60 * 1000;
+  const currentFocusElapsed = state.phase === 'focus' ? (state.cfg.focus * 60 * 1000 - state.remainingMs) : 0;
+  const totalFocusedMs = state.focusSecondsAccrued * 1000 + Math.max(0, currentFocusElapsed);
+  const overallPct = Math.min(100, (totalFocusedMs / totalFocusMs) * 100);
+
+  const phaseLabel =
+    state.phase === 'idle' ? `Ready · ${state.mode === 'study' ? '🌱 grow your plant' : '☕ brew your focus'}` :
+    state.phase === 'focus' ? `Focus · cycle ${state.cycle + 1}/${state.cfg.cycles}` :
+    state.phase === 'break' ? `Break · ${state.cfg.break} min` :
+    'Session complete 🎉';
+
+  const accent = state.mode === 'study' ? 'from-emerald-500/15 to-sky-500/10' : 'from-amber-500/15 to-orange-500/10';
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 pb-10">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b px-4 py-3">
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-10">
+      <div className="sticky top-0 z-10 bg-background/85 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center gap-3 max-w-2xl mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex-1">
             <h1 className="text-lg font-bold text-foreground">Focus Timer</h1>
-            <p className="text-xs text-muted-foreground">Grow your plant, grow your focus 🌱</p>
+            <p className="text-xs text-muted-foreground">{phaseLabel}</p>
           </div>
           <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-full ${online ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
             {online ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
             {online ? 'Online' : 'Offline'}
           </span>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Settings"><Settings2 className="w-5 h-5" /></Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-3xl">
+              <SheetHeader><SheetTitle>Customize</SheetTitle></SheetHeader>
+              <div className="space-y-6 py-4">
+                <div>
+                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Focus duration</span><span className="text-sm text-muted-foreground">{state.cfg.focus} min</span></div>
+                  <Slider min={15} max={90} step={5} value={[state.cfg.focus]} onValueChange={(v) => updateCfg({ focus: v[0] })} disabled={state.running} />
+                </div>
+                <div>
+                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Break duration</span><span className="text-sm text-muted-foreground">{state.cfg.break} min</span></div>
+                  <Slider min={5} max={20} step={5} value={[state.cfg.break]} onValueChange={(v) => updateCfg({ break: v[0] })} disabled={state.running} />
+                </div>
+                <div>
+                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Number of cycles</span><span className="text-sm text-muted-foreground">{state.cfg.cycles}</span></div>
+                  <Slider min={1} max={6} step={1} value={[state.cfg.cycles]} onValueChange={(v) => updateCfg({ cycles: v[0] })} disabled={state.running} />
+                </div>
+                <p className="text-[11px] text-muted-foreground">Total focus time: {state.cfg.focus * state.cfg.cycles} minutes</p>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
 
-      <div className="px-4 py-5 max-w-2xl mx-auto space-y-5">
-        <PlantTimer />
+      <div className="max-w-2xl mx-auto px-4 py-5 space-y-5">
+        {/* Mode toggle */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-muted">
+          <button
+            onClick={() => switchMode('study')}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              state.mode === 'study' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" /> Study
+          </button>
+          <button
+            onClick={() => switchMode('work')}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+              state.mode === 'work' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+            }`}
+          >
+            <Coffee className="w-4 h-4" /> Work
+          </button>
+        </div>
+
+        {/* Animation */}
+        <Card className={`border-0 shadow-md overflow-hidden bg-gradient-to-br ${accent}`}>
+          <CardContent className="p-6">
+            <div className="relative mx-auto w-56 h-56">
+              {state.mode === 'study'
+                ? <PlantSVG pct={overallPct} />
+                : <CoffeeSVG pct={overallPct} running={state.running} />}
+            </div>
+            <div className="text-center mt-3 space-y-2">
+              <p className="text-5xl font-bold tabular-nums text-foreground">{fmt(state.remainingMs)}</p>
+              <Progress value={overallPct} className="h-2 max-w-xs mx-auto" />
+              <p className="text-[11px] text-muted-foreground">
+                {Math.floor(totalFocusedMs / 60000)} / {state.cfg.focus * state.cfg.cycles} min focused
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Controls */}
+        <div className="flex gap-2">
+          {!state.running ? (
+            <Button onClick={start} size="lg" className="flex-1 gap-2 h-14 text-base">
+              <Play className="w-5 h-5" />
+              {state.phase === 'idle' || state.phase === 'done' ? `Start ${state.cfg.focus * state.cfg.cycles}-min session` : 'Resume'}
+            </Button>
+          ) : (
+            <Button onClick={pause} variant="secondary" size="lg" className="flex-1 gap-2 h-14 text-base">
+              <Pause className="w-5 h-5" /> Pause
+            </Button>
+          )}
+          <Button onClick={reset} variant="outline" size="lg" className="h-14 w-14" aria-label="Reset">
+            <RotateCcw className="w-5 h-5" />
+          </Button>
+        </div>
 
         <Card className="border-0 shadow-sm bg-accent/5">
           <CardContent className="p-4 space-y-2">
-            <p className="text-sm font-semibold text-foreground">Why a 2-hour focus garden?</p>
+            <p className="text-sm font-semibold text-foreground">Tip · {state.mode === 'study' ? 'Pomodoro' : 'Deep Work'}</p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              4 cycles of 25-min focus + 5-min break helps your brain stay sharp without burnout.
-              Sessions sync to your profile when you're online, and continue saving locally if your data drops.
+              {state.mode === 'study'
+                ? 'Short focus cycles + breaks prevent burnout. Your sessions sync to Study Tracker and feed your Ranking streak.'
+                : 'Longer cycles work best for deep work. Each completed cycle brews your coffee fuller — and counts toward your streak.'}
             </p>
-            <ul className="text-[11px] text-muted-foreground space-y-1 pt-2">
-              <li>• Phone can lock — your timer keeps counting in the background.</li>
-              <li>• Offline: your finished sessions queue and sync when you reconnect.</li>
-              <li>• Each completed session blooms a flower 🌹 and unlocks a milestone.</li>
-            </ul>
+            <Badge variant="secondary" className="text-[10px]">
+              Synced with Study Tracker & Ranking
+            </Badge>
           </CardContent>
         </Card>
       </div>
