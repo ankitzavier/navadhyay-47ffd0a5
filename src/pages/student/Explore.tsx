@@ -608,7 +608,9 @@ const Explore = () => {
       {/* Grid (list view) */}
       {viewMode === 'list' && (
       <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
-        {items.length === 0 && !loading ? (
+        {loading && items.length === 0 ? (
+          <MediaGridSkeleton count={8} />
+        ) : items.length === 0 && !loading ? (
           <div className="text-center py-20">
             <div className="text-5xl mb-3">🛒</div>
             <p className="text-sm text-foreground font-semibold">Nothing matches your filters</p>
