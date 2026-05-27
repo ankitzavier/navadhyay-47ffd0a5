@@ -40,6 +40,7 @@ const More = () => {
     { icon: MessageCircle, label: 'Messages', path: '/admin/chat', desc: 'Chat with students' },
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
+    { icon: CreditCard, label: 'Subscription', path: '/admin/subscription', desc: 'Manage or cancel your plan' },
   ];
 
   const quickBrowse = [
