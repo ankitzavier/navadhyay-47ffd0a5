@@ -73,13 +73,11 @@ export default function AdminSubscription() {
 
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-          {isActive && (
-            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          )}
+          <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} aria-label="Back">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
           <div className="flex-1">
-            <h1 className="font-bold text-foreground">Admin Subscription</h1>
+            <h1 className="font-bold text-foreground">Subscription</h1>
             <p className="text-xs text-muted-foreground">{user?.email}</p>
           </div>
           <Button variant="ghost" size="sm" onClick={signOut}>Sign Out</Button>
