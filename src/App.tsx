@@ -294,6 +294,8 @@ const AppRoutes = () => {
       <Route path="/student/explore" element={<AuthedRoute><Explore /></AuthedRoute>} />
       <Route path="/student/saves" element={<StudentRoute><StudentSaves /></StudentRoute>} />
       <Route path="/student/buddies" element={<StudentRoute><StudyBuddies /></StudentRoute>} />
+      <Route path="/student/calculator" element={<StudentRoute><Calculator /></StudentRoute>} />
+      <Route path="/student/ranking" element={<StudentRoute><Ranking /></StudentRoute>} />
 
       {/* Public profile */}
       <Route path="/u/:username" element={<SuspenseWrapper><UserProfile /></SuspenseWrapper>} />
