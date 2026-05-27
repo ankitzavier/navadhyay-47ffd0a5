@@ -129,16 +129,10 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-const AdminSubscriptionGate = ({ children }: { children: React.ReactNode }) => {
-  const { user } = useAuth();
-  const { isActive, loading } = useAdminSubscription();
-  const MASTER_EMAIL = 'ankitzavier@gmail.com';
-  const isMaster = user?.email === MASTER_EMAIL;
-  if (isMaster) return <>{children}</>;
-  if (loading) return <RouteSkeleton />;
-  if (!isActive) return <Navigate to="/admin/subscription" replace />;
-  return <>{children}</>;
-};
+// Subscription is now non-blocking — admins can use the full dashboard,
+// and manage / cancel from More → Subscription. Kept as a no-op wrapper for
+// minimal diff in AdminRoute below.
+const AdminSubscriptionGate = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, profile, loading: authLoading } = useAuth();
