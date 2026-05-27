@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, User, MessageCircle, CheckCircle2, Flame, Lightbulb, Trophy, Coins, AlertTriangle, Megaphone } from 'lucide-react';
+import { Search, User, MessageCircle, CheckCircle2, Flame, Lightbulb, Trophy, Coins, AlertTriangle, Megaphone, Calculator as CalcIcon, Users as UsersIcon, Globe } from 'lucide-react';
 import {
   VecBook, VecHouse, VecBed, VecCap, VecPencil, VecDoor, VecTool,
   VecNote, VecChat, VecTimer, VecChart, VecCommunity, VecCalendar, VecUsers,
