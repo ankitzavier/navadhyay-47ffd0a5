@@ -181,6 +181,7 @@ const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }
 /* ====== MARKETPLACE CHAT TAB ====== */
 const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange }: { forcedPartner: string | null; prefill: string | null; onClearForced: () => void; onDmChange?: (open: boolean) => void }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(forcedPartner);
 
