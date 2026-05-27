@@ -177,13 +177,13 @@ const StudyTimer = () => {
           let phase: Phase = p.phase;
           let cycle = p.cycle;
           let focusSecondsAccrued = p.focusSecondsAccrued;
-          while (remaining <= 0 && phase !== 'done') {
+          while (remaining <= 0 && (phase as Phase) !== 'done') {
             if (phase === 'focus') {
               focusSecondsAccrued += p.cfg.focus * 60;
-              if (cycle + 1 >= p.cfg.cycles) { phase = 'done'; remaining = 0; break; }
-              phase = 'break'; remaining += p.cfg.break * 60 * 1000;
+              if (cycle + 1 >= p.cfg.cycles) { phase = 'done' as Phase; remaining = 0; break; }
+              phase = 'break' as Phase; remaining += p.cfg.break * 60 * 1000;
             } else if (phase === 'break') {
-              cycle += 1; phase = 'focus'; remaining += p.cfg.focus * 60 * 1000;
+              cycle += 1; phase = 'focus' as Phase; remaining += p.cfg.focus * 60 * 1000;
             }
           }
           return { ...p, phase, cycle, focusSecondsAccrued, remainingMs: Math.max(0, remaining), lastTick: Date.now() };
