@@ -48,7 +48,13 @@ const studentTools = [
   { icon: VecChat, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
   { icon: VecTimer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: 'timer' },
   { icon: VecChart, label: 'Study Tracker', color: 'bg-teal-500/10 text-teal-600', action: 'tracker' },
-  { icon: VecCommunity, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
+  { icon: CalcIcon, label: 'Calculator', color: 'bg-blue-500/10 text-blue-600', action: 'calc' },
+];
+
+const connectAndGrow = [
+  { icon: UsersIcon, label: 'Find Partner', color: 'bg-teal-500/10 text-teal-600', path: '/student/buddies', desc: 'Pair up to study' },
+  { icon: Trophy, label: 'Ranking', color: 'bg-amber-500/10 text-amber-600', path: '/student/ranking', desc: 'Streak leaderboard' },
+  { icon: Globe, label: 'Community', color: 'bg-blue-500/10 text-blue-600', path: '/student/chat-hub?tab=community', desc: 'Talk to students' },
 ];
 
 
