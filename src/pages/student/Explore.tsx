@@ -731,8 +731,8 @@ const Explore = () => {
             })}
           </div>
         )}
-        {loading && (
-          <div className="text-center py-6 text-xs text-muted-foreground">Loading…</div>
+        {loading && items.length > 0 && (
+          <div className="mt-4"><MediaGridSkeleton count={4} /></div>
         )}
       </div>
       )}
