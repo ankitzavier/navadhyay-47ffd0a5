@@ -201,8 +201,18 @@ const StudentNotes = () => {
     setShowEditor(true);
   };
 
+  const handleRefresh = useCallback(async () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try { setNotes(JSON.parse(saved)); } catch { /* ignore */ }
+    }
+    triggerHaptic(30);
+  }, []);
+  const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
+
   return (
     <div className="min-h-screen bg-background pb-20">
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={threshold} />
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center gap-3 max-w-lg mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
