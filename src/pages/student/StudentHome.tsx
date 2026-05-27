@@ -244,8 +244,9 @@ const StudentHome = () => {
   const handleToolAction = (action: string) => {
     if (action === 'chat') navigate('/student/chat');
     else if (action === 'notes') navigate('/student/notes');
-    else if (action === 'timer') setShowTimer(true);
+    else if (action === 'timer') navigate('/student/study-timer');
     else if (action === 'tracker') navigate('/student/study-tracker');
+    else if (action === 'calc') navigate('/student/calculator');
     else toast.info('Coming soon!');
   };
   const handleCategoryClick = (path: string) => { if (!path) { toast.info('Coming soon!'); return; } navigate(path); };
