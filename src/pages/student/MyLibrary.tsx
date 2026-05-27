@@ -1,20 +1,23 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BookOpen, Calendar, Clock, ChevronDown, ChevronUp, ArrowLeft, ChevronLeft, ChevronRight, Megaphone, QrCode, Timer, ShoppingBag, Inbox } from 'lucide-react';
 import StudentBottomNav from '@/components/StudentBottomNav';
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { QRCodeSVG } from 'qrcode.react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths } from 'date-fns';
+import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
 
 const MyLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
 
