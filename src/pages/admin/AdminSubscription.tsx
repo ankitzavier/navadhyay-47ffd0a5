@@ -102,9 +102,16 @@ export default function AdminSubscription() {
                   </p>
                 )}
               </div>
-              <Button size="sm" variant="outline" onClick={openPortal} disabled={portalLoading}>
-                {portalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ExternalLink className="w-4 h-4 mr-1" /> Manage</>}
-              </Button>
+              <div className="flex gap-2 flex-wrap">
+                <Button size="sm" variant="outline" onClick={openPortal} disabled={portalLoading}>
+                  {portalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ExternalLink className="w-4 h-4 mr-1" /> Manage</>}
+                </Button>
+                {!subscription.cancel_at_period_end && (
+                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={openPortal} disabled={portalLoading}>
+                    Cancel Subscription
+                  </Button>
+                )}
+              </div>
             </div>
           </Card>
         )}
