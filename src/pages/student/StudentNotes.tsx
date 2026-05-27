@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,11 +9,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
 
 type Priority = 'low' | 'med' | 'high';
 
