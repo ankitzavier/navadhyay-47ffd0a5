@@ -1,59 +1,82 @@
+# Plan
 
-# Why your problems happen (root cause)
+Four independent improvements across the student app + admin subscription flow.
 
-I checked the database directly. Two real bugs are causing what you described:
+## 1. Admin Subscription — non-blocking, easy to cancel
 
-**1. Friends/People section is empty in Discover**
-- `Explore.tsx` queries the public view `profiles_public` and asks for `city`, `pin_code`, `bio`, `study_sessions`.
-- That view only exposes: `user_id, display_name, avatar_url, username, is_verified, created_at, study_sessions`. **No `city`, no `pin_code`, no `bio`** → Supabase returns an error and the People list stays empty for everyone.
-- There ARE 23 named profiles in the database, so the data exists — only the query is broken.
+**Problem:** Right now `/admin/subscription` blocks the dashboard. User wants normal access after login + a clean "Manage / Cancel" entry in **More**.
 
-**2. Listings only show to the person who posted them**
-- The current row-level rule on `listings` only shows a listing to other users when **both** `hide_contact = false` **AND** `hide_address = false`.
-- The Create-Listing wizard defaults both toggles to `true` (privacy on), so almost every listing is invisible to everyone except its owner.
-- DB check: out of 5 total listings, only 1 is publicly visible. That's why the marketplace looks empty to other users.
+- Remove the hard subscription gate from the admin login redirect. After login, admin lands on `/dashboard` normally (a small "Trial: X days left" / "Subscribe" pill stays in the header).
+- In `src/pages/More.tsx` add a **Subscription** row (icon: CreditCard) → opens `/admin/subscription`.
+- In `AdminSubscription.tsx`:
+  - Always show the **Back** button (not only when active).
+  - Add a visible **Cancel Subscription** button for active subs (calls Stripe portal `cancel` flow via existing `create-portal-session` function, or shows the portal directly).
+  - Show clear status: Trial / Active / Cancelled-but-valid-until-X.
 
-**3. Hard to find messages from other users**
-- The chat hub has 5 separate tabs (Library / Market / Hub / Community / Requests). DMs from a stranger about a listing land in "Market", which most users never open. There is no single "All chats" view.
+No DB changes.
+
+## 2. Study Timer — full-page, configurable, animated
+
+Replace current `PlantTimer` UX inside `src/pages/student/StudyTimer.tsx`.
+
+- **Full-page layout** (already routed, just expand content area, remove the info card clutter).
+- **Mode toggle** (top, segmented control): **Study** ☕ / **Work** 💼 — changes default cycle length + accent color.
+- **Configurable session**:
+  - Focus minutes (slider 15 / 25 / 45 / 60 / 90)
+  - Break minutes (slider 5 / 10 / 15)
+  - Number of cycles (1–6)
+  - Saved to `localStorage` per mode.
+- **Animation**:
+  - **Study mode** → existing plant SVG that grows stage-by-stage as the focus bar fills (seedling → sprout → bud → bloom).
+  - **Work mode** → new **coffee cup SVG** with rising steam (Framer Motion loop on the steam path, cup fills as the timer progresses).
+- Background keeps ticking (already implemented via timestamp diff — keep that).
+- Completion: confetti + log to `study_logs` (already wired through `flushPending`).
+
+Files: `src/pages/student/StudyTimer.tsx`, `src/components/student/PlantTimer.tsx` (refactor → `FocusTimer.tsx` with `mode` prop), new `src/components/student/CoffeeTimer.tsx` SVG.
+
+## 3. Real Calculator — full page
+
+- New route `/student/calculator` → `src/pages/student/Calculator.tsx`.
+- Full-page calculator UI: display, 0–9, + − × ÷ % . = C ⌫, parentheses, basic scientific row (sin/cos/√/x²) collapsible.
+- Pure client-side, no deps (use `mathjs`-free simple parser or `Function` with sanitization).
+- Wire the existing "Calculator" tile in Student Tools (StudentMore / StudentHome) to this route instead of the current modal/placeholder.
+
+## 4. New "Connect & Grow" hub on Student Home
+
+Add a new section on `StudentHome.tsx`, placed **just below Student Tools**, titled **"Connect & Grow"** with 3 cards:
+
+1. **Find Study Partner** → existing `/student/study-buddies`
+2. **Ranking** → new `/student/ranking`
+3. **Community** → existing chat/community tab (`/student/chat?tab=community`)
+
+### Ranking page (`src/pages/student/Ranking.tsx`)
+- Top segmented toggle: **My Area** (pin_code match) / **My State** / **All India**
+- Ranks **by current study streak** (from `profiles.current_streak` + `study_logs`), tie-break by total focus minutes this week.
+- Crown / silver / bronze for top 3, then list with avatar, username, streak 🔥, weekly minutes.
+- Highlights "You: rank #N" row.
+
+Data: single query on `profiles_public` view + join on `study_logs` weekly sum, filtered by `pin_code` / `state` when needed. No new tables — just a `ranking_view` SQL view (read-only).
+
+### Streak ↔ Ranking sync
+Streak is already updated by the study timer flush logic. Ranking page just reads the same `profiles.current_streak` value, so they stay in sync automatically.
+
+## 5. Study Tracker cleanup
+- Remove the embedded focus-timer card from `src/pages/student/StudyTracker.tsx` (it now lives only at `/student/study-timer`).
+- Replace with a "Open Focus Timer" CTA button → routes to `/student/study-timer`.
+- Both pages share the same `study_logs` source, so weekly/monthly charts already reflect timer sessions.
 
 ---
 
-# What I'll change
+## Technical summary
 
-## A. Backend — make the marketplace actually work
-Single migration on the `listings` table:
+| Area | Files touched | New files | DB |
+|---|---|---|---|
+| Subscription | `More.tsx`, `AdminSubscription.tsx`, login redirect in `AuthContext`/router | — | none |
+| Study Timer | `StudyTimer.tsx`, refactor `PlantTimer.tsx` | `CoffeeTimer.tsx`, `FocusTimer.tsx` | none |
+| Calculator | `StudentMore.tsx`/`StudentHome.tsx` tile link, `App.tsx` route | `Calculator.tsx` | none |
+| Connect & Grow | `StudentHome.tsx`, `App.tsx` route | `Ranking.tsx` | 1 SQL view `ranking_view` (read-only) |
+| Tracker cleanup | `StudyTracker.tsx` | — | none |
 
-1. Change the public visibility rule so anyone signed in can see any **approved, not-flagged** listing. Privacy now only hides the address/contact **fields**, not the whole listing. (This matches your "Public marketplace" choice.)
-2. Flip the default for `hide_address` and `hide_contact` from `true` to `false`, so new listings are public by default. (Existing user-set values are kept.)
-3. Add `listings` and `profiles` to the realtime publication so new listings and new signups appear for everyone within ~1 second.
+No breaking changes to existing data. One small migration only for the `ranking_view`.
 
-## B. Backend — fix Friends data
-Recreate the `profiles_public` view to additionally expose the safe public fields the Discover/Friends grid needs: `city`, `pin_code`, `bio`, `study_sessions` (already there). No emails, no phones, no addresses, no private flags.
-
-## C. Frontend — Discover "Friends" tab
-`src/pages/student/Explore.tsx`:
-- Rename the "People" chip, filter key, empty state, and section label to **"Friends"** everywhere it appears in this page (and in `MarketplaceSearchBar.tsx` filter sheet "Show posts from").
-- Keep the existing `profiles_public` fetch but it will now actually return rows. Sort by `created_at desc` (newest joiners on top), still capped at 60.
-- Card layout stays the same (avatar, name, @handle, city, bio clamp, 💬 Chat button → `/student/chat-hub?to=<user_id>`).
-- Realtime channel on `profiles` already exists — no code change needed there.
-
-## D. Frontend — "All chats" easy view
-`src/pages/student/StudentChatHub.tsx`:
-- Add a new first pill chip **"All"** that merges Library + Marketplace conversations into one chronological list, so a DM from any other user is one tap away.
-- Keep the other pill chips for filtering. No structural rewrite — just an extra `useQuery` that selects every conversation the current user is part of (`sender_id = me OR receiver_id = me`), de-duped by partner, newest-first, with unread count badges.
-
-## E. Create-listing default copy
-`src/pages/student/CreateListingWizard.tsx`:
-- Switch defaults for `hide_address` and `hide_contact` to `false` in initial form state to match the new DB default, and add a one-line helper under each toggle: *"On = sirf chat ke through milega. Off = baaki students ko bhi dikhega (recommended)."*
-
-## Files touched
-- New migration on `public.listings` (visibility policy + defaults) and `public.profiles_public` view (add fields), plus realtime publication.
-- `src/pages/student/Explore.tsx` — People → Friends rename, no fetch change needed after view fix.
-- `src/components/MarketplaceSearchBar.tsx` — rename "👥 People" → "👥 Friends".
-- `src/pages/student/StudentChatHub.tsx` — add "All" merged inbox chip + query.
-- `src/pages/student/CreateListingWizard.tsx` — flip privacy defaults + helper text.
-
-## Out of scope
-- No change to how messages, notifications, or auth work.
-- No new tables.
-- Master Admin moderation/flagging flow is unchanged — flagged or pending listings still won't be public.
+Confirm and I'll build it.

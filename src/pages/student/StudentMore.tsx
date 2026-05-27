@@ -2,7 +2,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap, Bookmark, Users } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap, Bookmark, Users, Calculator } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';

@@ -73,6 +73,8 @@ const JoinWorkspace = React.lazy(() => import("./pages/JoinWorkspace"));
 const AdminSubscription = React.lazy(() => import("./pages/admin/AdminSubscription"));
 const StudentSaves = React.lazy(() => import("./pages/student/StudentSaves"));
 const StudyBuddies = React.lazy(() => import("./pages/student/StudyBuddies"));
+const Calculator = React.lazy(() => import("./pages/student/Calculator"));
+const Ranking = React.lazy(() => import("./pages/student/Ranking"));
 
 import { useAdminSubscription } from "@/hooks/useAdminSubscription";
 
@@ -129,16 +131,10 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-const AdminSubscriptionGate = ({ children }: { children: React.ReactNode }) => {
-  const { user } = useAuth();
-  const { isActive, loading } = useAdminSubscription();
-  const MASTER_EMAIL = 'ankitzavier@gmail.com';
-  const isMaster = user?.email === MASTER_EMAIL;
-  if (isMaster) return <>{children}</>;
-  if (loading) return <RouteSkeleton />;
-  if (!isActive) return <Navigate to="/admin/subscription" replace />;
-  return <>{children}</>;
-};
+// Subscription is now non-blocking — admins can use the full dashboard,
+// and manage / cancel from More → Subscription. Kept as a no-op wrapper for
+// minimal diff in AdminRoute below.
+const AdminSubscriptionGate = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, profile, loading: authLoading } = useAuth();
@@ -298,6 +294,8 @@ const AppRoutes = () => {
       <Route path="/student/explore" element={<AuthedRoute><Explore /></AuthedRoute>} />
       <Route path="/student/saves" element={<StudentRoute><StudentSaves /></StudentRoute>} />
       <Route path="/student/buddies" element={<StudentRoute><StudyBuddies /></StudentRoute>} />
+      <Route path="/student/calculator" element={<StudentRoute><Calculator /></StudentRoute>} />
+      <Route path="/student/ranking" element={<StudentRoute><Ranking /></StudentRoute>} />
 
       {/* Public profile */}
       <Route path="/u/:username" element={<SuspenseWrapper><UserProfile /></SuspenseWrapper>} />

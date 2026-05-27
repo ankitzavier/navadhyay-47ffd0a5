@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, User, MessageCircle, CheckCircle2, Flame, Lightbulb, Trophy, Coins, AlertTriangle, Megaphone } from 'lucide-react';
+import { Search, User, MessageCircle, CheckCircle2, Flame, Lightbulb, Trophy, Coins, AlertTriangle, Megaphone, Calculator as CalcIcon, Users as UsersIcon, Globe } from 'lucide-react';
 import {
   VecBook, VecHouse, VecBed, VecCap, VecPencil, VecDoor, VecTool,
   VecNote, VecChat, VecTimer, VecChart, VecCommunity, VecCalendar, VecUsers,
@@ -48,7 +48,13 @@ const studentTools = [
   { icon: VecChat, label: 'Chatbot', color: 'bg-purple-500/10 text-purple-600', action: 'chat' },
   { icon: VecTimer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: 'timer' },
   { icon: VecChart, label: 'Study Tracker', color: 'bg-teal-500/10 text-teal-600', action: 'tracker' },
-  { icon: VecCommunity, label: 'Community', color: 'bg-blue-500/10 text-blue-600', action: 'community' },
+  { icon: CalcIcon, label: 'Calculator', color: 'bg-blue-500/10 text-blue-600', action: 'calc' },
+];
+
+const connectAndGrow = [
+  { icon: UsersIcon, label: 'Find Partner', color: 'bg-teal-500/10 text-teal-600', path: '/student/buddies', desc: 'Pair up to study' },
+  { icon: Trophy, label: 'Ranking', color: 'bg-amber-500/10 text-amber-600', path: '/student/ranking', desc: 'Streak leaderboard' },
+  { icon: Globe, label: 'Community', color: 'bg-blue-500/10 text-blue-600', path: '/student/chat-hub?tab=community', desc: 'Talk to students' },
 ];
 
 
@@ -238,8 +244,9 @@ const StudentHome = () => {
   const handleToolAction = (action: string) => {
     if (action === 'chat') navigate('/student/chat');
     else if (action === 'notes') navigate('/student/notes');
-    else if (action === 'timer') setShowTimer(true);
+    else if (action === 'timer') navigate('/student/study-timer');
     else if (action === 'tracker') navigate('/student/study-tracker');
+    else if (action === 'calc') navigate('/student/calculator');
     else toast.info('Coming soon!');
   };
   const handleCategoryClick = (path: string) => { if (!path) { toast.info('Coming soon!'); return; } navigate(path); };
@@ -571,6 +578,22 @@ const StudentHome = () => {
                   className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95 min-w-[80px]">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
                   <span className="text-[11px] font-medium text-foreground">{label}</span>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+
+          {/* Connect & Grow */}
+          <div>
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">🤝 Connect & Grow</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {connectAndGrow.map(({ icon: Icon, label, color, path, desc }, i) => (
+                <motion.button key={label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
+                  onClick={() => navigate(path)}
+                  className="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-95">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
+                  <span className="text-[11px] font-semibold text-foreground">{label}</span>
+                  <span className="text-[9px] text-muted-foreground text-center leading-tight">{desc}</span>
                 </motion.button>
               ))}
             </div>
