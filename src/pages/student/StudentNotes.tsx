@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,11 +9,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
 
 type Priority = 'low' | 'med' | 'high';
 
@@ -199,8 +201,18 @@ const StudentNotes = () => {
     setShowEditor(true);
   };
 
+  const handleRefresh = useCallback(async () => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try { setNotes(JSON.parse(saved)); } catch { /* ignore */ }
+    }
+    triggerHaptic(30);
+  }, []);
+  const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
+
   return (
     <div className="min-h-screen bg-background pb-20">
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={threshold} />
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center gap-3 max-w-lg mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
@@ -282,8 +294,9 @@ const StudentNotes = () => {
         {filteredNotes.length === 0 ? (
           <div className="text-center py-16">
             <StickyNote className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-muted-foreground text-sm">{activeFilter === 'all' ? 'No notes yet' : 'No notes in this period'}</p>
-            <p className="text-xs text-muted-foreground mt-1">Tap "New" to create your first note</p>
+            <p className="text-muted-foreground text-sm">{searchQuery ? `No notes match "${searchQuery}"` : activeFilter === 'all' ? 'No notes yet' : 'No notes in this period'}</p>
+            <p className="text-xs text-muted-foreground mt-1 mb-4">Capture ideas, reminders & tasks in one place</p>
+            <Button size="sm" onClick={openNew} className="gap-1"><Plus className="w-3.5 h-3.5" /> Create your first note</Button>
           </div>
         ) : (
           <div className="space-y-2.5">

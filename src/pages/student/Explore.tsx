@@ -16,6 +16,7 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useAuth } from '@/contexts/AuthContext';
 import LazyImage from '@/components/LazyImage';
 import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
+import { MediaGridSkeleton } from '@/components/ContentSkeleton';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
@@ -607,7 +608,9 @@ const Explore = () => {
       {/* Grid (list view) */}
       {viewMode === 'list' && (
       <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
-        {items.length === 0 && !loading ? (
+        {loading && items.length === 0 ? (
+          <MediaGridSkeleton count={8} />
+        ) : items.length === 0 && !loading ? (
           <div className="text-center py-20">
             <div className="text-5xl mb-3">🛒</div>
             <p className="text-sm text-foreground font-semibold">Nothing matches your filters</p>
@@ -728,8 +731,8 @@ const Explore = () => {
             })}
           </div>
         )}
-        {loading && (
-          <div className="text-center py-6 text-xs text-muted-foreground">Loading…</div>
+        {loading && items.length > 0 && (
+          <div className="mt-4"><MediaGridSkeleton count={4} /></div>
         )}
       </div>
       )}

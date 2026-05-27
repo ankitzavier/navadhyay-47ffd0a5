@@ -181,6 +181,7 @@ const LibraryChatTab = ({ onDmChange }: { onDmChange?: (open: boolean) => void }
 /* ====== MARKETPLACE CHAT TAB ====== */
 const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange }: { forcedPartner: string | null; prefill: string | null; onClearForced: () => void; onDmChange?: (open: boolean) => void }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedPartner, setSelectedPartner] = useState<string | null>(forcedPartner);
 
@@ -253,7 +254,8 @@ const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange 
       <div className="text-center py-16 px-4">
         <Inbox className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
         <p className="font-medium text-foreground">No chats yet</p>
-        <p className="text-sm text-muted-foreground mt-1">Discover ke "Friends" tab se kisi student ya seller ko message karke shuru karo</p>
+        <p className="text-sm text-muted-foreground mt-1 mb-4">Discover students, sellers & libraries — start a conversation</p>
+        <Button size="sm" onClick={() => navigate('/student/search')}>Browse listings</Button>
       </div>
     );
   }
