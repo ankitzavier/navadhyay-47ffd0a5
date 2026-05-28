@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +15,18 @@ import { motion } from 'framer-motion';
 
 type View = 'find' | 'profile';
 
+const CATEGORIES = [
+  { key: 'all', label: '🌐 All' },
+  { key: 'study', label: '📚 Study Partner' },
+  { key: 'room', label: '🪑 Room' },
+  { key: 'work', label: '💼 Work' },
+  { key: 'project', label: '🛠 Project' },
+  { key: 'exam', label: '🎯 Exam Prep' },
+  { key: 'casual', label: '☕ Casual' },
+];
+
+const PAGE_SIZE = 12;
+
 const StudyBuddies = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -23,12 +35,14 @@ const StudyBuddies = () => {
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState({ city: '', pin_code: '', subject: '', time: '' });
-  const [form, setForm] = useState({ goal: '', subjects: '', preferred_time: '', city: '', pin_code: '', bio: '', is_active: true });
+  const [category, setCategory] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [form, setForm] = useState({ goal: '', subjects: '', preferred_time: '', city: '', pin_code: '', bio: '', is_active: true, category: 'study' });
 
   const { data: buddies = [], isLoading } = useQuery({
     queryKey: ['study-buddies'],
     queryFn: async () => {
-      const { data } = await supabase.from('study_buddy_profiles' as any).select('*').eq('is_active', true).order('updated_at', { ascending: false }).limit(100);
+      const { data } = await supabase.from('study_buddy_profiles' as any).select('*').eq('is_active', true).order('updated_at', { ascending: false }).limit(200);
       return (data as any[]) || [];
     },
   });
@@ -39,14 +53,17 @@ const StudyBuddies = () => {
     queryFn: async () => {
       const { data } = await supabase.from('study_buddy_profiles' as any).select('*').eq('user_id', user!.id).maybeSingle();
       if (data) {
+        const goal: string = (data as any).goal || '';
+        const m = goal.match(/^\[(study|room|work|project|exam|casual)\]\s*/i);
         setForm({
-          goal: (data as any).goal || '',
+          goal: m ? goal.slice(m[0].length) : goal,
           subjects: ((data as any).subjects || []).join(', '),
           preferred_time: (data as any).preferred_time || '',
           city: (data as any).city || '',
           pin_code: (data as any).pin_code || '',
           bio: (data as any).bio || '',
           is_active: (data as any).is_active ?? true,
+          category: m ? m[1].toLowerCase() : 'study',
         });
       }
       return data as any;
@@ -67,7 +84,8 @@ const StudyBuddies = () => {
     mutationFn: async () => {
       if (!user) throw new Error('Sign in first');
       const subjects = form.subjects.split(',').map(s => s.trim()).filter(Boolean);
-      const payload = { user_id: user.id, goal: form.goal, subjects, preferred_time: form.preferred_time, city: form.city, pin_code: form.pin_code, bio: form.bio, is_active: form.is_active };
+      const goalWithCat = form.category && form.category !== 'all' ? `[${form.category}] ${form.goal}`.trim() : form.goal;
+      const payload = { user_id: user.id, goal: goalWithCat, subjects, preferred_time: form.preferred_time, city: form.city, pin_code: form.pin_code, bio: form.bio, is_active: form.is_active };
       const { error } = await supabase.from('study_buddy_profiles' as any).upsert(payload, { onConflict: 'user_id' });
       if (error) throw error;
     },
@@ -81,6 +99,11 @@ const StudyBuddies = () => {
   });
 
   const getProfile = (uid: string) => profiles.find((p: any) => p.user_id === uid);
+  const buddyCategory = (b: any): string => {
+    const m = ((b.goal || '') as string).match(/^\[(study|room|work|project|exam|casual)\]/i);
+    return m ? m[1].toLowerCase() : 'study';
+  };
+  const cleanGoal = (g?: string) => (g || '').replace(/^\[(study|room|work|project|exam|casual)\]\s*/i, '');
 
   const visibleBuddies = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -88,6 +111,7 @@ const StudyBuddies = () => {
     return buddies
       .filter((b: any) => b.user_id !== user?.id)
       .filter((b: any) => {
+        if (category !== 'all' && buddyCategory(b) !== category) return false;
         if (f.city && !(b.city || '').toLowerCase().includes(f.city.toLowerCase())) return false;
         if (f.pin_code && !(b.pin_code || '').includes(f.pin_code)) return false;
         if (f.subject && !((b.subjects || []).join(' ').toLowerCase().includes(f.subject.toLowerCase()))) return false;
@@ -100,10 +124,17 @@ const StudyBuddies = () => {
         ].filter(Boolean).join(' ').toLowerCase();
         return hay.includes(s);
       });
-  }, [buddies, profiles, search, filters, user?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buddies, profiles, search, filters, category, user?.id]);
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
-  const clearFilters = () => setFilters({ city: '', pin_code: '', subject: '', time: '' });
+  // Reset pagination when filters/search change
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, filters, category]);
+
+  const activeFilterCount = Object.values(filters).filter(Boolean).length + (category !== 'all' ? 1 : 0);
+  const clearAll = () => { setFilters({ city: '', pin_code: '', subject: '', time: '' }); setCategory('all'); setSearch(''); };
+
+  const shown = visibleBuddies.slice(0, visibleCount);
+  const hasMore = visibleBuddies.length > visibleCount;
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -165,6 +196,24 @@ const StudyBuddies = () => {
               </Button>
             </div>
 
+            {/* Category chip row */}
+            <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar -mx-1 px-1 mb-2">
+              {CATEGORIES.map((c) => {
+                const active = category === c.key;
+                return (
+                  <button
+                    key={c.key}
+                    onClick={() => setCategory(c.key)}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all ${
+                      active ? 'bg-accent text-accent-foreground shadow' : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {filtersOpen && (
               <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="mb-3 p-3 rounded-xl border border-border bg-card space-y-2">
                 <div className="grid grid-cols-2 gap-2">
@@ -174,7 +223,7 @@ const StudyBuddies = () => {
                   <Input placeholder="Preferred time" value={filters.time} onChange={(e) => setFilters({ ...filters, time: e.target.value })} className="h-9 text-xs" />
                 </div>
                 {activeFilterCount > 0 && (
-                  <button onClick={clearFilters} className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+                  <button onClick={clearAll} className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
                     <X className="w-3 h-3" /> Clear filters
                   </button>
                 )}
@@ -199,46 +248,63 @@ const StudyBuddies = () => {
             {isLoading ? (
               <div className="space-y-2">{[1, 2, 3].map(i => <div key={i} className="h-24 rounded-xl bg-muted animate-pulse" />)}</div>
             ) : visibleBuddies.length === 0 ? (
-              <div className="text-center py-16">
-                <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-sm font-semibold">No matches found</p>
-                <p className="text-xs text-muted-foreground mt-1">{search || activeFilterCount > 0 ? 'Try a different search or clear filters.' : 'Be the first — tap Join to add your profile.'}</p>
-                {(search || activeFilterCount > 0) && (
-                  <Button size="sm" variant="outline" className="mt-3" onClick={() => { setSearch(''); clearFilters(); }}>Reset</Button>
+              <div className="text-center py-14 px-4 rounded-2xl border border-dashed border-border bg-muted/30">
+                <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center mx-auto mb-3">
+                  <Users className="w-8 h-8 text-accent/60" />
+                </div>
+                <p className="text-sm font-bold text-foreground">No buddies match these filters</p>
+                <p className="text-xs text-muted-foreground mt-1 mb-4">
+                  {activeFilterCount > 0 || search ? 'Try a different search or clear filters.' : 'Be the first — tap Join to add your profile.'}
+                </p>
+                {(activeFilterCount > 0 || search) ? (
+                  <Button size="sm" onClick={clearAll} className="gap-1.5">
+                    <X className="w-3.5 h-3.5" /> Clear filters
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => setView('profile')}>Join now</Button>
                 )}
               </div>
             ) : (
-              <div className="space-y-2">
-                {visibleBuddies.map((b: any, i: number) => {
-                  const p = getProfile(b.user_id);
-                  return (
-                    <motion.div key={b.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                      <Card className="border-0 shadow-sm">
-                        <CardContent className="p-3">
-                          <div className="flex items-start gap-3">
-                            <div className="w-11 h-11 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
-                              {p?.avatar_url ? <img src={p.avatar_url} alt="" className="w-full h-full object-cover" /> : <span className="text-sm font-bold text-accent">{(p?.display_name || '?').charAt(0).toUpperCase()}</span>}
+              <>
+                <div className="space-y-2">
+                  {shown.map((b: any, i: number) => {
+                    const p = getProfile(b.user_id);
+                    return (
+                      <motion.div key={b.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.02, 0.3) }}>
+                        <Card className="border-0 shadow-sm">
+                          <CardContent className="p-3">
+                            <div className="flex items-start gap-3">
+                              <div className="w-11 h-11 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
+                                {p?.avatar_url ? <img src={p.avatar_url} alt="" className="w-full h-full object-cover" /> : <span className="text-sm font-bold text-accent">{(p?.display_name || '?').charAt(0).toUpperCase()}</span>}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold truncate">{p?.display_name || 'Anonymous'}</p>
+                                {b.goal && <p className="text-xs text-foreground mt-0.5">🎯 {cleanGoal(b.goal)}</p>}
+                                {b.subjects?.length > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">📚 {b.subjects.join(', ')}</p>}
+                                {(b.city || b.preferred_time) && <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-2">
+                                  {b.city && <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" />{b.city}</span>}
+                                  {b.preferred_time && <span>🕒 {b.preferred_time}</span>}
+                                </p>}
+                                {b.bio && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{b.bio}</p>}
+                              </div>
+                              <Button size="sm" className="h-8 gap-1 shrink-0" onClick={() => navigate(`/student/chat-hub?to=${b.user_id}&prefill=${encodeURIComponent('Hey! Want to be study partners?')}`)}>
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </Button>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-semibold truncate">{p?.display_name || 'Anonymous'}</p>
-                              {b.goal && <p className="text-xs text-foreground mt-0.5">🎯 {b.goal}</p>}
-                              {b.subjects?.length > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">📚 {b.subjects.join(', ')}</p>}
-                              {(b.city || b.preferred_time) && <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-2">
-                                {b.city && <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" />{b.city}</span>}
-                                {b.preferred_time && <span>🕒 {b.preferred_time}</span>}
-                              </p>}
-                              {b.bio && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{b.bio}</p>}
-                            </div>
-                            <Button size="sm" className="h-8 gap-1 shrink-0" onClick={() => navigate(`/student/chat-hub?to=${b.user_id}&prefill=${encodeURIComponent('Hey! Want to be study partners?')}`)}>
-                              <MessageCircle className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  );
-                })}
-              </div>
+                          </CardContent>
+                        </Card>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+                {hasMore && (
+                  <div className="mt-4 flex justify-center">
+                    <Button variant="outline" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="rounded-full">
+                      Load more ({visibleBuddies.length - visibleCount} more)
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
@@ -249,6 +315,20 @@ const StudyBuddies = () => {
               <div>
                 <p className="text-sm font-bold">{myProfile ? 'Edit your buddy profile' : 'Join Study Buddies'}</p>
                 <p className="text-[11px] text-muted-foreground">Share what you're studying — students nearby can find &amp; chat with you.</p>
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Category</label>
+                <div className="flex gap-1.5 flex-wrap mt-1">
+                  {CATEGORIES.filter(c => c.key !== 'all').map(c => (
+                    <button
+                      key={c.key}
+                      onClick={() => setForm({ ...form, category: c.key })}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                        form.category === c.key ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'
+                      }`}
+                    >{c.label}</button>
+                  ))}
+                </div>
               </div>
               <div>
                 <label className="text-xs font-semibold">Goal</label>

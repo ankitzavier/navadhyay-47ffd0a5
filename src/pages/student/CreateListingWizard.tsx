@@ -406,6 +406,43 @@ const CreateListingWizard = () => {
           />
           <p className="text-[10px] text-muted-foreground text-right mt-0.5">{form.description.length}/160</p>
         </div>
+
+        {/* Sub-category / tag chooser — below description, makes listings easier to discover */}
+        <div>
+          <Label className="text-xs">Tag / Sub-category</Label>
+          <p className="text-[10px] text-muted-foreground mb-1.5">Pick one — helps buyers find your listing faster.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {(() => {
+              const opts: Record<string, string[]> = {
+                notes_books: ['SSC', 'UPSC', 'JEE', 'NEET', 'Class 10', 'Class 12', 'College', 'Novel', 'Other'],
+                room_rent: ['1BHK', '2BHK', 'PG shared', 'PG single', 'Hostel', 'Other'],
+                home_tuition: ['Maths', 'Science', 'English', 'Coding', 'Music', 'Other'],
+                find_partner: ['UPSC', 'JEE', 'NEET', 'SSC', 'Boards', 'College', 'Other'],
+              };
+              const list = opts[form.type] || ['General', 'Other'];
+              return list.map((t) => {
+                const selected = form.tags.includes(t);
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      // single-select sub-category: keep AI-generated tags + replace category tag
+                      const aiTags = form.tags.filter((x) => !list.includes(x));
+                      update('tags', selected ? aiTags : [t, ...aiTags].slice(0, 4));
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                      selected ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {selected ? '✓ ' : ''}{t}
+                  </button>
+                );
+              });
+            })()}
+          </div>
+        </div>
+
       </div>
     </motion.div>
   );

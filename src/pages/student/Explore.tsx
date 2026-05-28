@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import LazyImage from '@/components/LazyImage';
 import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
 import { MediaGridSkeleton } from '@/components/ContentSkeleton';
+import { distanceKm, getUserCoords, requestGeolocation, type Coords } from '@/lib/geo';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
@@ -126,6 +127,7 @@ const Explore = () => {
   const [naviOpen, setNaviOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
+  const [userCoords, setUserCoords] = useState<Coords | null>(getUserCoords());
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
   const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
@@ -559,9 +561,29 @@ const Explore = () => {
       {viewMode === 'map' && (
         <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
           {(() => {
-            const mapItems: MapMarkerItem[] = items
+            // Color per kind/subtype:
+            // red = library/coaching/pg/hostel, green = books, yellow = room rent, blue = find partner
+            const colorFor = (it: FeedItem): string => {
+              if (it.kind === 'library' || it.kind === 'hostel' || it.kind === 'pg') return '#ef4444';
+              if (it.kind === 'listing') {
+                if (it.subType === 'notes_books') return '#16a34a';
+                if (it.subType === 'room_rent') return '#eab308';
+                if (it.subType === 'find_partner') return '#2563eb';
+              }
+              return '#6366f1';
+            };
+            const mapItems: (MapMarkerItem & { _src: FeedItem })[] = items
               .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
-              .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, emoji: KIND_BADGE[it.kind].emoji }));
+              .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, color: colorFor(it), _src: it }));
+
+            const requestLoc = async () => {
+              try {
+                const c = await requestGeolocation();
+                setUserCoords(c);
+                try { sessionStorage.setItem('user_coords', JSON.stringify(c)); } catch {}
+              } catch { /* denied */ }
+            };
+
             if (mapItems.length === 0) {
               return (
                 <div className="rounded-2xl border border-dashed border-border p-8 text-center">
@@ -572,34 +594,55 @@ const Explore = () => {
               );
             }
             const selected = selectedMapId ? items.find((it) => `${it.kind}:${it.id}` === selectedMapId) : null;
+            const selectedDist = selected && userCoords && typeof selected.latitude === 'number' && typeof selected.longitude === 'number'
+              ? distanceKm(userCoords, { lat: selected.latitude, lng: selected.longitude })
+              : null;
             return (
-              <div className="relative">
-                <MarkerMap markers={mapItems} onMarkerClick={setSelectedMapId} height={520} />
-                {selected && (
-                  <motion.button
-                    initial={{ y: 40, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    onClick={() => goToDetail(selected)}
-                    className="absolute left-3 right-3 bottom-3 bg-card border border-border rounded-2xl shadow-xl p-3 flex items-center gap-3 text-left"
-                  >
-                    <div className="w-14 h-14 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center text-2xl">
-                      {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : KIND_BADGE[selected.kind].emoji}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{KIND_BADGE[selected.kind].label}</p>
-                      <p className="text-sm font-semibold text-foreground truncate">{selected.title}</p>
-                      {selected.price !== null && selected.price !== undefined && (
-                        <p className="text-xs font-bold text-accent">{Number(selected.price) === 0 ? 'Free 🎁' : `₹${selected.price}${selected.kind !== 'listing' ? '/mo' : ''}`}</p>
-                      )}
-                    </div>
-                    <span
-                      onClick={(e) => { e.stopPropagation(); setSelectedMapId(null); }}
-                      className="p-1.5 rounded-full hover:bg-muted text-muted-foreground"
-                      aria-label="Close"
-                    ><X className="w-4 h-4" /></span>
-                  </motion.button>
-                )}
-              </div>
+              <>
+                {/* Legend */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground mb-2">
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500"/> Library / PG / Hostel</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-green-600"/> Books</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-yellow-500"/> Rooms</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-blue-600"/> Find Partner</span>
+                  {!userCoords && (
+                    <button onClick={requestLoc} className="ml-auto text-accent font-semibold underline">📍 Show my location</button>
+                  )}
+                  {userCoords && <span className="ml-auto text-blue-600 font-semibold">📍 Your location active</span>}
+                </div>
+                <div className="relative">
+                  <MarkerMap markers={mapItems} onMarkerClick={setSelectedMapId} height={520} userLocation={userCoords} />
+                  {selected && (
+                    <motion.button
+                      initial={{ y: 40, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      onClick={() => goToDetail(selected)}
+                      className="absolute left-3 right-3 bottom-3 bg-card border border-border rounded-2xl shadow-xl p-3 flex items-center gap-3 text-left"
+                    >
+                      <div className="w-14 h-14 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center text-2xl">
+                        {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : KIND_BADGE[selected.kind].emoji}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{KIND_BADGE[selected.kind].label}</p>
+                        <p className="text-sm font-semibold text-foreground truncate">{selected.title}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {selected.price !== null && selected.price !== undefined && (
+                            <p className="text-xs font-bold text-accent">{Number(selected.price) === 0 ? 'Free 🎁' : `₹${selected.price}${selected.kind !== 'listing' ? '/mo' : ''}`}</p>
+                          )}
+                          {selectedDist !== null && (
+                            <p className="text-[10px] text-blue-600 font-semibold">📍 {selectedDist < 1 ? `${Math.round(selectedDist * 1000)} m` : `${selectedDist.toFixed(1)} km`} away</p>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        onClick={(e) => { e.stopPropagation(); setSelectedMapId(null); }}
+                        className="p-1.5 rounded-full hover:bg-muted text-muted-foreground"
+                        aria-label="Close"
+                      ><X className="w-4 h-4" /></span>
+                    </motion.button>
+                  )}
+                </div>
+              </>
             );
           })()}
         </div>
