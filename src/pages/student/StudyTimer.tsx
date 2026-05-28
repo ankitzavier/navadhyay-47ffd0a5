@@ -241,8 +241,12 @@ const StudyTimer = () => {
       }
     } catch {}
     const cfg = defaultsFor('study');
+    return { mode: 'study', phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now(), cfg };
+  });
+
   // Persist
   useEffect(() => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }, [state]);
+
 
   // ── Cloud sync: timer settings (cross-device) ──
   const hydratedRef = useRef(false);
