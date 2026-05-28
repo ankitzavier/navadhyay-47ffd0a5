@@ -7,6 +7,8 @@ export interface MapMarkerItem {
   lng: number;
   title?: string;
   emoji?: string;
+  /** Hex color for the marker pin (e.g. '#ef4444'). */
+  color?: string;
 }
 
 interface MarkerMapProps {
@@ -16,6 +18,8 @@ interface MarkerMapProps {
   className?: string;
   fitToMarkers?: boolean;
   center?: { lat: number; lng: number };
+  /** When provided, renders a blue dot for the user's live location. */
+  userLocation?: { lat: number; lng: number } | null;
 }
 
 let mapsLoaderPromise: Promise<any> | null = null;
@@ -40,10 +44,17 @@ function loadGoogleMaps(): Promise<any> {
 
 const DEFAULT_CENTER = { lat: 25.5941, lng: 85.1376 };
 
-const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitToMarkers = true, center }: MarkerMapProps) => {
+/** Build a colored SVG drop-pin data URL. */
+function pinIcon(color: string) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='34' height='44' viewBox='0 0 34 44'><defs><filter id='s' x='-20%' y='-20%' width='140%' height='140%'><feDropShadow dx='0' dy='1' stdDeviation='1' flood-opacity='0.35'/></filter></defs><path filter='url(%23s)' d='M17 2C9.27 2 3 8.27 3 16c0 10.5 14 26 14 26s14-15.5 14-26C31 8.27 24.73 2 17 2z' fill='${color}' stroke='white' stroke-width='2'/><circle cx='17' cy='16' r='5.5' fill='white'/></svg>`;
+  return `data:image/svg+xml;utf8,${svg.replace(/#/g, '%23')}`;
+}
+
+const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitToMarkers = true, center, userLocation }: MarkerMapProps) => {
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markerObjs = useRef<any[]>([]);
+  const userMarkerRef = useRef<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +81,6 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
   useEffect(() => {
     const google = (window as any).google;
     if (!google?.maps || !mapRef.current) return;
-    // clear existing
     markerObjs.current.forEach((m) => m.setMap(null));
     markerObjs.current = [];
     if (markers.length === 0) return;
@@ -80,21 +90,47 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
         position: { lat: m.lat, lng: m.lng },
         map: mapRef.current,
         title: m.title || '',
-        label: m.emoji ? { text: m.emoji, fontSize: '18px' } : undefined,
+        icon: m.color
+          ? { url: pinIcon(m.color), scaledSize: new google.maps.Size(34, 44), anchor: new google.maps.Point(17, 42) }
+          : undefined,
+        label: !m.color && m.emoji ? { text: m.emoji, fontSize: '18px' } : undefined,
       });
       marker.addListener('click', () => onMarkerClick?.(m.id));
       markerObjs.current.push(marker);
       bounds.extend({ lat: m.lat, lng: m.lng });
     });
+    if (userLocation) bounds.extend(userLocation);
     if (fitToMarkers && markers.length > 0) {
-      if (markers.length === 1) {
+      if (markers.length === 1 && !userLocation) {
         mapRef.current.setCenter({ lat: markers[0].lat, lng: markers[0].lng });
         mapRef.current.setZoom(15);
       } else {
         mapRef.current.fitBounds(bounds, 60);
       }
     }
-  }, [markers, fitToMarkers, onMarkerClick]);
+  }, [markers, fitToMarkers, onMarkerClick, userLocation]);
+
+  // User location dot
+  useEffect(() => {
+    const google = (window as any).google;
+    if (!google?.maps || !mapRef.current) return;
+    if (userMarkerRef.current) { userMarkerRef.current.setMap(null); userMarkerRef.current = null; }
+    if (!userLocation) return;
+    userMarkerRef.current = new google.maps.Marker({
+      position: userLocation,
+      map: mapRef.current,
+      title: 'You',
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: '#2563eb',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 3,
+      },
+      zIndex: 9999,
+    });
+  }, [userLocation]);
 
   return (
     <div className={`relative rounded-2xl overflow-hidden border border-border bg-muted ${className}`}>
