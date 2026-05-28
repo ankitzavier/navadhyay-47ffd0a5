@@ -241,8 +241,99 @@ const StudyTimer = () => {
       }
     } catch {}
     const cfg = defaultsFor('study');
-    return { mode: 'study', phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now(), cfg };
-  });
+  // Persist
+  useEffect(() => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }, [state]);
+
+  // ── Cloud sync: timer settings (cross-device) ──
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (!user || hydratedRef.current) return;
+    hydratedRef.current = true;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('user_timer_settings')
+          .select('mode, focus_minutes, break_minutes, cycles')
+          .eq('user_id', user.id);
+        if (data && data.length) {
+          data.forEach((row: any) => {
+            const cfg = { focus: row.focus_minutes, break: row.break_minutes, cycles: row.cycles };
+            try { localStorage.setItem(CONFIG_KEY(row.mode as Mode), JSON.stringify(cfg)); } catch {}
+          });
+          // Re-hydrate current mode if not running
+          setState((prev) => {
+            if (prev.running) return prev;
+            const match = data.find((r: any) => r.mode === prev.mode);
+            if (!match) return prev;
+            const cfg = { focus: match.focus_minutes, break: match.break_minutes, cycles: match.cycles };
+            return { ...prev, cfg, phase: 'idle', cycle: 0, focusSecondsAccrued: 0, remainingMs: cfg.focus * 60 * 1000, lastTick: Date.now() };
+          });
+        }
+      } catch {}
+      // Flush anything queued offline previously
+      try { await flushTimerCfg(user.id); } catch {}
+    })();
+  }, [user]);
+
+  // ── Mini-dashboard data (today minutes + streak + leaderboard toggle) ──
+  const [todayMin, setTodayMin] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [showOnLb, setShowOnLb] = useState(true);
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const since = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
+      const [{ data: logs }, { data: prof }] = await Promise.all([
+        supabase.from('study_logs').select('date, hours').eq('user_id', user.id).gte('date', since).order('date', { ascending: false }),
+        supabase.from('profiles').select('display_name, show_on_leaderboard').eq('user_id', user.id).maybeSingle(),
+      ]);
+      const tHrs = Number((logs || []).find((l: any) => l.date === today)?.hours || 0);
+      setTodayMin(Math.round(tHrs * 60));
+      // streak: consecutive days back from today with hours > 0
+      let s = 0;
+      const map = new Map<string, number>();
+      (logs || []).forEach((l: any) => map.set(l.date, Number(l.hours)));
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+        if ((map.get(d) || 0) > 0) s++; else break;
+      }
+      setStreak(s);
+      if (prof) setShowOnLb((prof as any).show_on_leaderboard !== false);
+    })();
+  }, [user, state.phase === 'done']);
+
+  const firstName = useMemo(() => {
+    const n = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.name || user?.email?.split('@')[0] || 'friend';
+    return String(n).split(' ')[0];
+  }, [user]);
+
+  // Rotating motivational shayari
+  const SHAYARI = useMemo(() => [
+    'Mehnat itni khamoshi se karo, kismat shor macha de 📚',
+    'Aaj ka pasina kal ki muskaan hai ✨',
+    'Sapne dekho, fir unhe sach karne nikal pado 🚀',
+    'Thoda aur — bas thoda aur, manzil door nahi 🌟',
+    'Padhne wale jeetate hain, sone wale dekhte rah jaate hain 💪',
+    'Har page jo aaj padha, kal ki taqdeer likhega 📖',
+    'Focus aaj, freedom kal 🔥',
+    'Tu ruk mat, raasta khud banta jaayega 🛤️',
+    'Chhoti shuruaat, badi udaan 🦅',
+    'Books are silent teachers — listen carefully 🤫',
+    'Discipline beats motivation every single day ⚡',
+    'Tujhe khud pe bharosa rakhna seekhna hoga 💯',
+  ], []);
+  const [shayariIdx, setShayariIdx] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setShayariIdx((i) => (i + 1) % SHAYARI.length), 8000);
+    return () => clearInterval(id);
+  }, [SHAYARI.length]);
+
+  const toggleLeaderboard = async (v: boolean) => {
+    setShowOnLb(v);
+    if (!user) return;
+    try { await supabase.from('profiles').update({ show_on_leaderboard: v } as any).eq('user_id', user.id); } catch {}
+  };
 
   // Persist
   useEffect(() => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }, [state]);
