@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X, Phone, MoreVertical, Check, CheckCheck, Search } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Users, Inbox, Send, Loader2, User, ShoppingBag, Megaphone, Image as ImageIcon, X, Ban, MoreVertical, Check, CheckCheck, Search } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -465,12 +467,19 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
     return <p>{text}</p>;
   };
 
-  const handleWhatsAppShare = () => {
-    const name = partnerProfile?.display_name || 'there';
-    const url = window.location.origin;
-    const text = `Hi ${name}! I'm chatting with you on Navadhyay 📚 — ${url}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  const [blockConfirm, setBlockConfirm] = useState(false);
+  const handleBlock = async () => {
+    if (!user || !partnerId) return;
+    const { error } = await supabase.from('blocked_users').insert({ user_id: user.id, blocked_user_id: partnerId } as any);
+    if (error && !error.message.includes('duplicate')) {
+      toast.error('Could not block');
+      return;
+    }
+    toast.success('User blocked. They can no longer message you.');
+    setBlockConfirm(false);
+    onBack();
   };
+
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background">
@@ -497,15 +506,35 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
           <p className="text-sm font-semibold text-foreground truncate">{partnerProfile?.display_name || 'User'}</p>
           <p className="text-[10px] text-green-600 font-medium">online</p>
         </button>
-        <button
-          onClick={handleWhatsAppShare}
-          className="p-2 rounded-full hover:bg-green-500/10 text-green-600 shrink-0"
-          aria-label="Share on WhatsApp"
-          title="Share on WhatsApp"
-        >
-          <Phone className="w-5 h-5" />
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="p-2 rounded-full hover:bg-muted shrink-0" aria-label="More">
+              <MoreVertical className="w-5 h-5 text-muted-foreground" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem onClick={() => setBlockConfirm(true)} className="text-destructive focus:text-destructive gap-2">
+              <Ban className="w-4 h-4" /> Block user
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      <AlertDialog open={blockConfirm} onOpenChange={setBlockConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Block {partnerProfile?.display_name || 'this user'}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They won't be able to message you anymore. You can unblock anytime from settings.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleBlock} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Block</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
 
       {/* Messages */}
       <div ref={scrollAreaRef} className="flex-1 overflow-y-auto px-3 py-3 relative bg-muted/20">
