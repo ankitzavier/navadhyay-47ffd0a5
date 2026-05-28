@@ -597,103 +597,26 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
   );
 };
 
-/* ====== COMMUNITY TAB ====== */
+/* ====== COMMUNITY TAB — Coming Soon ====== */
 const CommunityTab = () => {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [msg, setMsg] = useState('');
-  const [sending, setSending] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
-
-  const { data: messages = [], isLoading } = useQuery({
-    queryKey: ['community-messages'],
-    queryFn: async () => {
-      const { data } = await supabase.from('community_messages').select('*').eq('type', 'general').order('created_at', { ascending: true }).limit(100);
-      return data || [];
-    },
-  });
-
-  const userIds = [...new Set(messages.map(m => m.user_id))];
-  const { data: profiles = [] } = useQuery({
-    queryKey: ['community-profiles', userIds.join(',')],
-    queryFn: async () => {
-      if (!userIds.length) return [];
-      const { data } = await supabase.from('profiles_public').select('user_id, display_name, avatar_url').in('user_id', userIds);
-      return data || [];
-    },
-    enabled: userIds.length > 0,
-  });
-
-  useEffect(() => {
-    const channel = supabase
-      .channel('community-realtime')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['community-messages'] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [queryClient]);
-
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
-
-  const getProfile = (uid: string) => profiles.find(p => p.user_id === uid);
-
-  const sendMessage = async () => {
-    if (!msg.trim() || !user || sending) return;
-    setSending(true);
-    const { error } = await supabase.from('community_messages').insert({ user_id: user.id, content: msg.trim(), type: 'general' });
-    if (error) toast.error('Failed to send');
-    else { setMsg(''); queryClient.invalidateQueries({ queryKey: ['community-messages'] }); }
-    setSending(false);
-  };
-
   return (
-    <div className="flex flex-col flex-1 h-[calc(100vh-114px)]">
-      <ScrollArea className="flex-1 px-4 py-3">
-        {isLoading ? (
-          <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /></div>
-        ) : messages.length === 0 ? (
-          <div className="text-center py-16">
-            <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="font-medium text-foreground">Welcome to the Community!</p>
-            <p className="text-sm text-muted-foreground mt-1">Be the first to say hello 👋</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {messages.map((m, i) => {
-              const p = getProfile(m.user_id);
-              const isMe = m.user_id === user?.id;
-              return (
-                <motion.div key={m.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.02, 0.5) }}
-                  className={`flex gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                  {!isMe && (
-                    <div className="w-7 h-7 rounded-full bg-accent/10 flex items-center justify-center shrink-0 mt-1">
-                      {p?.avatar_url ? <img src={p.avatar_url} className="w-7 h-7 rounded-full object-cover" alt="" /> : <User className="w-3.5 h-3.5 text-accent" />}
-                    </div>
-                  )}
-                  <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-accent text-accent-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md'}`}>
-                    {!isMe && <p className="text-[10px] font-medium text-accent mb-0.5">{p?.display_name || 'User'}</p>}
-                    <p>{m.content}</p>
-                    <p className={`text-[9px] mt-1 ${isMe ? 'text-accent-foreground/60' : 'text-muted-foreground'}`}>
-                      {m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}
-                    </p>
-                  </div>
-                </motion.div>
-              );
-            })}
-            <div ref={endRef} />
-          </div>
-        )}
-      </ScrollArea>
-      <div className="border-t border-border px-4 py-3">
-        <div className="flex gap-2 items-center">
-          <Input value={msg} onChange={e => setMsg(e.target.value)} placeholder="Type a message..."
-            className="flex-1 rounded-2xl px-4 h-11" onKeyDown={e => e.key === 'Enter' && sendMessage()} />
-          <Button size="icon" onClick={sendMessage} disabled={sending || !msg.trim()} className="rounded-2xl shrink-0 h-11 w-11">
-            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          </Button>
-        </div>
-      </div>
+    <div className="flex flex-col flex-1 items-center justify-center px-6 py-20 text-center min-h-[60vh]">
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 18 }}
+        className="w-20 h-20 rounded-3xl bg-accent/10 flex items-center justify-center mb-5"
+      >
+        <Users className="w-10 h-10 text-accent" />
+      </motion.div>
+      <p className="text-2xl mb-1">🚧</p>
+      <h2 className="text-lg font-bold text-foreground">Community — Coming Soon</h2>
+      <p className="text-sm text-muted-foreground mt-2 max-w-xs">
+        We're building a space where students across India can share notes, doubts and motivation. Stay tuned!
+      </p>
+      <Button disabled variant="outline" className="mt-5 rounded-full opacity-60">
+        Notify me
+      </Button>
     </div>
   );
 };

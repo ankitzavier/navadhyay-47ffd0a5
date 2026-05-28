@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,24 +7,28 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
-import { ArrowLeft, Users, MessageCircle, Plus, Sparkles, MapPin } from 'lucide-react';
+import { ArrowLeft, Users, MessageCircle, Sparkles, MapPin, Search, UserCircle2, Filter, X } from 'lucide-react';
 import { toast } from 'sonner';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { motion } from 'framer-motion';
+
+type View = 'find' | 'profile';
 
 const StudyBuddies = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [editorOpen, setEditorOpen] = useState(false);
+  const [view, setView] = useState<View>('find');
+  const [search, setSearch] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState({ city: '', pin_code: '', subject: '', time: '' });
   const [form, setForm] = useState({ goal: '', subjects: '', preferred_time: '', city: '', pin_code: '', bio: '', is_active: true });
 
   const { data: buddies = [], isLoading } = useQuery({
     queryKey: ['study-buddies'],
     queryFn: async () => {
-      const { data } = await supabase.from('study_buddy_profiles' as any).select('*').eq('is_active', true).order('updated_at', { ascending: false }).limit(50);
+      const { data } = await supabase.from('study_buddy_profiles' as any).select('*').eq('is_active', true).order('updated_at', { ascending: false }).limit(100);
       return (data as any[]) || [];
     },
   });
@@ -34,6 +38,17 @@ const StudyBuddies = () => {
     enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase.from('study_buddy_profiles' as any).select('*').eq('user_id', user!.id).maybeSingle();
+      if (data) {
+        setForm({
+          goal: (data as any).goal || '',
+          subjects: ((data as any).subjects || []).join(', '),
+          preferred_time: (data as any).preferred_time || '',
+          city: (data as any).city || '',
+          pin_code: (data as any).pin_code || '',
+          bio: (data as any).bio || '',
+          is_active: (data as any).is_active ?? true,
+        });
+      }
       return data as any;
     },
   });
@@ -60,127 +75,219 @@ const StudyBuddies = () => {
       qc.invalidateQueries({ queryKey: ['study-buddies'] });
       qc.invalidateQueries({ queryKey: ['my-buddy-profile'] });
       toast.success('Buddy profile saved');
-      setEditorOpen(false);
+      setView('find');
     },
     onError: (e: any) => toast.error(e.message),
   });
 
-  const openEditor = () => {
-    if (myProfile) {
-      setForm({
-        goal: myProfile.goal || '',
-        subjects: (myProfile.subjects || []).join(', '),
-        preferred_time: myProfile.preferred_time || '',
-        city: myProfile.city || '',
-        pin_code: myProfile.pin_code || '',
-        bio: myProfile.bio || '',
-        is_active: myProfile.is_active ?? true,
-      });
-    }
-    setEditorOpen(true);
-  };
-
   const getProfile = (uid: string) => profiles.find((p: any) => p.user_id === uid);
+
+  const visibleBuddies = useMemo(() => {
+    const s = search.trim().toLowerCase();
+    const f = filters;
+    return buddies
+      .filter((b: any) => b.user_id !== user?.id)
+      .filter((b: any) => {
+        if (f.city && !(b.city || '').toLowerCase().includes(f.city.toLowerCase())) return false;
+        if (f.pin_code && !(b.pin_code || '').includes(f.pin_code)) return false;
+        if (f.subject && !((b.subjects || []).join(' ').toLowerCase().includes(f.subject.toLowerCase()))) return false;
+        if (f.time && !(b.preferred_time || '').toLowerCase().includes(f.time.toLowerCase())) return false;
+        if (!s) return true;
+        const p = getProfile(b.user_id);
+        const hay = [
+          p?.display_name, p?.username, b.goal, b.city, b.preferred_time, b.bio,
+          ...(b.subjects || []),
+        ].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(s);
+      });
+  }, [buddies, profiles, search, filters, user?.id]);
+
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  const clearFilters = () => setFilters({ city: '', pin_code: '', subject: '', time: '' });
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-        <h1 className="text-base font-bold flex-1">Study Buddies 🤝</h1>
-        <Button size="sm" className="h-8 gap-1" onClick={openEditor}>
-          <Plus className="w-3.5 h-3.5" /> {myProfile ? 'Edit' : 'Join'}
-        </Button>
+      {/* Header */}
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+        <div className="max-w-lg mx-auto px-3 py-2 flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
+          <h1 className="text-base font-bold flex-1">Study Buddies 🤝</h1>
+        </div>
+
+        {/* Segmented toggle */}
+        <div className="max-w-lg mx-auto px-3 pb-2">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-muted">
+            <button
+              onClick={() => setView('find')}
+              className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-all ${
+                view === 'find' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" /> Find Partner
+            </button>
+            <button
+              onClick={() => setView('profile')}
+              className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-all ${
+                view === 'profile' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+              }`}
+            >
+              <UserCircle2 className="w-3.5 h-3.5" /> {myProfile ? 'My Profile' : 'Join'}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="max-w-lg mx-auto px-4 pt-3">
-        <Card className="mb-3 border-0 bg-accent/5">
-          <CardContent className="p-3 flex gap-2 items-start">
-            <Sparkles className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-            <p className="text-xs text-foreground">Find a study partner near you. Share your goal, subjects, and preferred time — connect via chat.</p>
-          </CardContent>
-        </Card>
+        {view === 'find' && (
+          <>
+            {/* Search + Filter */}
+            <div className="flex gap-2 mb-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search name, goal, subject…"
+                  className="h-10 pl-9 rounded-xl"
+                />
+              </div>
+              <Button
+                variant={filtersOpen || activeFilterCount > 0 ? 'default' : 'outline'}
+                size="icon"
+                onClick={() => setFiltersOpen((o) => !o)}
+                aria-label="Filters"
+                className="h-10 w-10 rounded-xl relative"
+              >
+                <Filter className="w-4 h-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[9px] flex items-center justify-center font-bold">{activeFilterCount}</span>
+                )}
+              </Button>
+            </div>
 
-        {isLoading ? (
-          <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="h-24 rounded-xl bg-muted animate-pulse" />)}</div>
-        ) : buddies.length === 0 ? (
-          <div className="text-center py-16">
-            <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-sm font-semibold">No buddies yet</p>
-            <p className="text-xs text-muted-foreground mt-1">Be the first — tap Join to add your profile.</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {buddies.filter((b: any) => b.user_id !== user?.id).map((b: any, i: number) => {
-              const p = getProfile(b.user_id);
-              return (
-                <motion.div key={b.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm">
-                    <CardContent className="p-3">
-                      <div className="flex items-start gap-3">
-                        <div className="w-11 h-11 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
-                          {p?.avatar_url ? <img src={p.avatar_url} alt="" className="w-full h-full object-cover" /> : <span className="text-sm font-bold text-accent">{(p?.display_name || '?').charAt(0).toUpperCase()}</span>}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold truncate">{p?.display_name || 'Anonymous'}</p>
-                          {b.goal && <p className="text-xs text-foreground mt-0.5">🎯 {b.goal}</p>}
-                          {b.subjects?.length > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">📚 {b.subjects.join(', ')}</p>}
-                          {(b.city || b.preferred_time) && <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-2">
-                            {b.city && <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" />{b.city}</span>}
-                            {b.preferred_time && <span>🕒 {b.preferred_time}</span>}
-                          </p>}
-                          {b.bio && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{b.bio}</p>}
-                        </div>
-                        <Button size="sm" className="h-8 gap-1 shrink-0" onClick={() => navigate(`/student/chat-hub?to=${b.user_id}&prefill=${encodeURIComponent('Hey! Want to be study partners?')}`)}>
-                          <MessageCircle className="w-3.5 h-3.5" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
+            {filtersOpen && (
+              <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="mb-3 p-3 rounded-xl border border-border bg-card space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <Input placeholder="City" value={filters.city} onChange={(e) => setFilters({ ...filters, city: e.target.value })} className="h-9 text-xs" />
+                  <Input placeholder="Pin code" value={filters.pin_code} onChange={(e) => setFilters({ ...filters, pin_code: e.target.value })} className="h-9 text-xs" />
+                  <Input placeholder="Subject" value={filters.subject} onChange={(e) => setFilters({ ...filters, subject: e.target.value })} className="h-9 text-xs" />
+                  <Input placeholder="Preferred time" value={filters.time} onChange={(e) => setFilters({ ...filters, time: e.target.value })} className="h-9 text-xs" />
+                </div>
+                {activeFilterCount > 0 && (
+                  <button onClick={clearFilters} className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+                    <X className="w-3 h-3" /> Clear filters
+                  </button>
+                )}
+              </motion.div>
+            )}
+
+            {!myProfile && (
+              <Card className="mb-3 border-0 bg-accent/10">
+                <CardContent className="p-3 flex gap-3 items-center">
+                  <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5 text-accent" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold">Join as Study Buddy</p>
+                    <p className="text-[11px] text-muted-foreground">Create your profile so other students can find you.</p>
+                  </div>
+                  <Button size="sm" onClick={() => setView('profile')}>Join</Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {isLoading ? (
+              <div className="space-y-2">{[1, 2, 3].map(i => <div key={i} className="h-24 rounded-xl bg-muted animate-pulse" />)}</div>
+            ) : visibleBuddies.length === 0 ? (
+              <div className="text-center py-16">
+                <Users className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-sm font-semibold">No matches found</p>
+                <p className="text-xs text-muted-foreground mt-1">{search || activeFilterCount > 0 ? 'Try a different search or clear filters.' : 'Be the first — tap Join to add your profile.'}</p>
+                {(search || activeFilterCount > 0) && (
+                  <Button size="sm" variant="outline" className="mt-3" onClick={() => { setSearch(''); clearFilters(); }}>Reset</Button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {visibleBuddies.map((b: any, i: number) => {
+                  const p = getProfile(b.user_id);
+                  return (
+                    <motion.div key={b.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                      <Card className="border-0 shadow-sm">
+                        <CardContent className="p-3">
+                          <div className="flex items-start gap-3">
+                            <div className="w-11 h-11 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
+                              {p?.avatar_url ? <img src={p.avatar_url} alt="" className="w-full h-full object-cover" /> : <span className="text-sm font-bold text-accent">{(p?.display_name || '?').charAt(0).toUpperCase()}</span>}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-semibold truncate">{p?.display_name || 'Anonymous'}</p>
+                              {b.goal && <p className="text-xs text-foreground mt-0.5">🎯 {b.goal}</p>}
+                              {b.subjects?.length > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">📚 {b.subjects.join(', ')}</p>}
+                              {(b.city || b.preferred_time) && <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-2">
+                                {b.city && <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" />{b.city}</span>}
+                                {b.preferred_time && <span>🕒 {b.preferred_time}</span>}
+                              </p>}
+                              {b.bio && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{b.bio}</p>}
+                            </div>
+                            <Button size="sm" className="h-8 gap-1 shrink-0" onClick={() => navigate(`/student/chat-hub?to=${b.user_id}&prefill=${encodeURIComponent('Hey! Want to be study partners?')}`)}>
+                              <MessageCircle className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {view === 'profile' && (
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-4 space-y-3">
+              <div>
+                <p className="text-sm font-bold">{myProfile ? 'Edit your buddy profile' : 'Join Study Buddies'}</p>
+                <p className="text-[11px] text-muted-foreground">Share what you're studying — students nearby can find &amp; chat with you.</p>
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Goal</label>
+                <Input value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} placeholder="e.g. UPSC 2027, JEE Prep" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Subjects (comma separated)</label>
+                <Input value={form.subjects} onChange={(e) => setForm({ ...form, subjects: e.target.value })} placeholder="Physics, Math, GS" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-semibold">City</label>
+                  <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Pin Code</label>
+                  <Input value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold">Preferred time</label>
+                <Input value={form.preferred_time} onChange={(e) => setForm({ ...form, preferred_time: e.target.value })} placeholder="Evening 6-9pm" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold">About you</label>
+                <Textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="min-h-[70px]" maxLength={300} />
+              </div>
+              <div className="flex items-center justify-between border-t pt-2">
+                <span className="text-xs">Show profile publicly</span>
+                <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Button variant="outline" onClick={() => setView('find')} className="flex-1">Cancel</Button>
+                <Button onClick={() => upsert.mutate()} disabled={upsert.isPending} className="flex-1">Save</Button>
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
-
-      <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>{myProfile ? 'Edit buddy profile' : 'Join Study Buddies'}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-semibold">Goal</label>
-              <Input value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })} placeholder="e.g. UPSC 2027, JEE Prep" />
-            </div>
-            <div>
-              <label className="text-xs font-semibold">Subjects (comma separated)</label>
-              <Input value={form.subjects} onChange={(e) => setForm({ ...form, subjects: e.target.value })} placeholder="Physics, Math, GS" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-xs font-semibold">City</label>
-                <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-xs font-semibold">Pin Code</label>
-                <Input value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value })} />
-              </div>
-            </div>
-            <div>
-              <label className="text-xs font-semibold">Preferred time</label>
-              <Input value={form.preferred_time} onChange={(e) => setForm({ ...form, preferred_time: e.target.value })} placeholder="Evening 6-9pm" />
-            </div>
-            <div>
-              <label className="text-xs font-semibold">About you</label>
-              <Textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="min-h-[70px]" maxLength={300} />
-            </div>
-            <div className="flex items-center justify-between border-t pt-2">
-              <span className="text-xs">Show profile publicly</span>
-              <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
-            </div>
-            <Button onClick={() => upsert.mutate()} disabled={upsert.isPending} className="w-full">Save</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <StudentBottomNav />
     </div>

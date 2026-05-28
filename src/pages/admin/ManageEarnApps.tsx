@@ -121,9 +121,7 @@ const ManageEarnApps = () => {
             <h1 className="text-2xl font-bold text-foreground">Earn Apps</h1>
             <p className="text-sm text-muted-foreground">Manage earning opportunities for students</p>
           </div>
-          <Button onClick={() => { setForm(emptyForm); setEditingId(null); setDialogOpen(true); }}>
-            <Plus className="w-4 h-4 mr-2" /> Add App
-          </Button>
+          {/* Add App removed — earn apps are managed from Master Admin */}
         </div>
 
         <div className="flex items-center gap-2">

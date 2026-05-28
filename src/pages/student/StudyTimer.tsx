@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Slider } from '@/components/ui/slider';
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
 import { flushPending, queueSessionIncrement } from '@/lib/offlineStudy';
@@ -158,6 +158,53 @@ const CoffeeSVG = ({ pct, running }: { pct: number; running: boolean }) => {
     </svg>
   );
 };
+
+/* ---------- Rose Tree (one per completed focus hour) ---------- */
+const RoseTree = ({ index }: { index: number }) => (
+  <motion.svg
+    initial={{ scale: 0, y: 10, opacity: 0 }}
+    animate={{ scale: 1, y: 0, opacity: 1 }}
+    transition={{ type: 'spring', stiffness: 220, damping: 16, delay: index * 0.05 }}
+    viewBox="0 0 40 56" className="w-9 h-12 shrink-0"
+  >
+    {/* trunk */}
+    <path d="M20 56 L20 38" stroke="hsl(25 45% 30%)" strokeWidth="3" strokeLinecap="round" />
+    {/* foliage */}
+    <circle cx="13" cy="30" r="9" fill="hsl(140 55% 40%)" />
+    <circle cx="27" cy="28" r="10" fill="hsl(140 55% 44%)" />
+    <circle cx="20" cy="22" r="11" fill="hsl(140 60% 46%)" />
+    {/* roses */}
+    <circle cx="14" cy="26" r="2.4" fill="hsl(0 75% 52%)" />
+    <circle cx="26" cy="24" r="2.4" fill="hsl(340 75% 55%)" />
+    <circle cx="20" cy="18" r="2.6" fill="hsl(0 80% 58%)" />
+  </motion.svg>
+);
+
+const Garden = ({ hours }: { hours: number }) => {
+  const trees = Math.max(0, Math.floor(hours));
+  // Show up to 12 trees (2 rows of 6); cap visual but show counter beyond
+  const shown = Math.min(trees, 12);
+  const rows = [shown > 6 ? Array.from({ length: 6 }) : Array.from({ length: shown }),
+                shown > 6 ? Array.from({ length: shown - 6 }) : []];
+  return (
+    <div className="mt-3 rounded-2xl bg-gradient-to-b from-emerald-500/5 to-emerald-700/15 border border-emerald-500/15 overflow-hidden">
+      <div className="px-3 pt-3 pb-1 flex items-center justify-between">
+        <p className="text-xs font-semibold text-foreground">🌳 Your Garden</p>
+        <span className="text-[11px] text-muted-foreground">{trees} {trees === 1 ? 'rose tree' : 'rose trees'} · {trees > 0 ? `🔥 +${trees} streak` : 'Start growing'}</span>
+      </div>
+      <div className="px-3 pb-2">
+        {rows.map((row, ri) => (
+          <div key={ri} className="flex items-end justify-around min-h-[52px] border-b border-dashed border-emerald-500/20 last:border-b-0">
+            {row.length === 0 && ri === 0 ? (
+              <p className="text-[11px] text-muted-foreground py-4">Finish 1 hour of focus to plant your first rose tree 🌹</p>
+            ) : row.map((_, i) => <RoseTree key={`${ri}-${i}`} index={ri * 6 + i} />)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 
 const StudyTimer = () => {
   const navigate = useNavigate();
@@ -352,21 +399,52 @@ const StudyTimer = () => {
               <Button variant="ghost" size="icon" aria-label="Settings"><Settings2 className="w-5 h-5" /></Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="rounded-t-3xl">
-              <SheetHeader><SheetTitle>Customize</SheetTitle></SheetHeader>
-              <div className="space-y-6 py-4">
+              <SheetHeader><SheetTitle>Customize timer</SheetTitle></SheetHeader>
+              <div className="space-y-5 py-4 max-h-[70vh] overflow-y-auto">
+                {/* Quick presets */}
                 <div>
-                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Focus duration</span><span className="text-sm text-muted-foreground">{state.cfg.focus} min</span></div>
-                  <Slider min={15} max={90} step={5} value={[state.cfg.focus]} onValueChange={(v) => updateCfg({ focus: v[0] })} disabled={state.running} />
+                  <p className="text-xs font-medium text-muted-foreground mb-2">Quick presets</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { f: 25, b: 5, c: 4, label: '25 / 5' },
+                      { f: 45, b: 15, c: 3, label: '45 / 15' },
+                      { f: 50, b: 10, c: 3, label: '50 / 10' },
+                      { f: 90, b: 20, c: 2, label: '90 / 20' },
+                    ].map((p) => {
+                      const active = state.cfg.focus === p.f && state.cfg.break === p.b && state.cfg.cycles === p.c;
+                      return (
+                        <button key={p.label} disabled={state.running} onClick={() => updateCfg({ focus: p.f, break: p.b, cycles: p.c })}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${active ? 'bg-accent text-accent-foreground border-accent' : 'bg-muted border-transparent text-muted-foreground hover:bg-muted/70'} disabled:opacity-50`}>
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Break duration</span><span className="text-sm text-muted-foreground">{state.cfg.break} min</span></div>
-                  <Slider min={5} max={20} step={5} value={[state.cfg.break]} onValueChange={(v) => updateCfg({ break: v[0] })} disabled={state.running} />
+
+                {/* Custom numeric inputs — any value */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-xs font-medium block mb-1">Focus (min)</label>
+                    <input type="number" min={1} max={180} value={state.cfg.focus} disabled={state.running}
+                      onChange={(e) => { const v = Math.max(1, Math.min(180, parseInt(e.target.value) || 1)); updateCfg({ focus: v }); }}
+                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium block mb-1">Break (min)</label>
+                    <input type="number" min={0} max={60} value={state.cfg.break} disabled={state.running}
+                      onChange={(e) => { const v = Math.max(0, Math.min(60, parseInt(e.target.value) || 0)); updateCfg({ break: v }); }}
+                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium block mb-1">Cycles</label>
+                    <input type="number" min={1} max={10} value={state.cfg.cycles} disabled={state.running}
+                      onChange={(e) => { const v = Math.max(1, Math.min(10, parseInt(e.target.value) || 1)); updateCfg({ cycles: v }); }}
+                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+                  </div>
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Number of cycles</span><span className="text-sm text-muted-foreground">{state.cfg.cycles}</span></div>
-                  <Slider min={1} max={6} step={1} value={[state.cfg.cycles]} onValueChange={(v) => updateCfg({ cycles: v[0] })} disabled={state.running} />
-                </div>
-                <p className="text-[11px] text-muted-foreground">Total focus time: {state.cfg.focus * state.cfg.cycles} minutes</p>
+
+                <p className="text-[11px] text-muted-foreground">Total focus time: <strong>{state.cfg.focus * state.cfg.cycles} minutes</strong> across {state.cfg.cycles} {state.cfg.cycles === 1 ? 'cycle' : 'cycles'}.</p>
               </div>
             </SheetContent>
           </Sheet>
@@ -411,6 +489,10 @@ const StudyTimer = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Garden — grows with focused hours (Study mode only) */}
+        {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
+
 
         {/* Controls */}
         <div className="flex gap-2">
