@@ -399,21 +399,52 @@ const StudyTimer = () => {
               <Button variant="ghost" size="icon" aria-label="Settings"><Settings2 className="w-5 h-5" /></Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="rounded-t-3xl">
-              <SheetHeader><SheetTitle>Customize</SheetTitle></SheetHeader>
-              <div className="space-y-6 py-4">
+              <SheetHeader><SheetTitle>Customize timer</SheetTitle></SheetHeader>
+              <div className="space-y-5 py-4 max-h-[70vh] overflow-y-auto">
+                {/* Quick presets */}
                 <div>
-                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Focus duration</span><span className="text-sm text-muted-foreground">{state.cfg.focus} min</span></div>
-                  <Slider min={15} max={90} step={5} value={[state.cfg.focus]} onValueChange={(v) => updateCfg({ focus: v[0] })} disabled={state.running} />
+                  <p className="text-xs font-medium text-muted-foreground mb-2">Quick presets</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { f: 25, b: 5, c: 4, label: '25 / 5' },
+                      { f: 45, b: 15, c: 3, label: '45 / 15' },
+                      { f: 50, b: 10, c: 3, label: '50 / 10' },
+                      { f: 90, b: 20, c: 2, label: '90 / 20' },
+                    ].map((p) => {
+                      const active = state.cfg.focus === p.f && state.cfg.break === p.b && state.cfg.cycles === p.c;
+                      return (
+                        <button key={p.label} disabled={state.running} onClick={() => updateCfg({ focus: p.f, break: p.b, cycles: p.c })}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${active ? 'bg-accent text-accent-foreground border-accent' : 'bg-muted border-transparent text-muted-foreground hover:bg-muted/70'} disabled:opacity-50`}>
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Break duration</span><span className="text-sm text-muted-foreground">{state.cfg.break} min</span></div>
-                  <Slider min={5} max={20} step={5} value={[state.cfg.break]} onValueChange={(v) => updateCfg({ break: v[0] })} disabled={state.running} />
+
+                {/* Custom numeric inputs — any value */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-xs font-medium block mb-1">Focus (min)</label>
+                    <input type="number" min={1} max={180} value={state.cfg.focus} disabled={state.running}
+                      onChange={(e) => { const v = Math.max(1, Math.min(180, parseInt(e.target.value) || 1)); updateCfg({ focus: v }); }}
+                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium block mb-1">Break (min)</label>
+                    <input type="number" min={0} max={60} value={state.cfg.break} disabled={state.running}
+                      onChange={(e) => { const v = Math.max(0, Math.min(60, parseInt(e.target.value) || 0)); updateCfg({ break: v }); }}
+                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium block mb-1">Cycles</label>
+                    <input type="number" min={1} max={10} value={state.cfg.cycles} disabled={state.running}
+                      onChange={(e) => { const v = Math.max(1, Math.min(10, parseInt(e.target.value) || 1)); updateCfg({ cycles: v }); }}
+                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
+                  </div>
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2"><span className="text-sm font-medium">Number of cycles</span><span className="text-sm text-muted-foreground">{state.cfg.cycles}</span></div>
-                  <Slider min={1} max={6} step={1} value={[state.cfg.cycles]} onValueChange={(v) => updateCfg({ cycles: v[0] })} disabled={state.running} />
-                </div>
-                <p className="text-[11px] text-muted-foreground">Total focus time: {state.cfg.focus * state.cfg.cycles} minutes</p>
+
+                <p className="text-[11px] text-muted-foreground">Total focus time: <strong>{state.cfg.focus * state.cfg.cycles} minutes</strong> across {state.cfg.cycles} {state.cfg.cycles === 1 ? 'cycle' : 'cycles'}.</p>
               </div>
             </SheetContent>
           </Sheet>
