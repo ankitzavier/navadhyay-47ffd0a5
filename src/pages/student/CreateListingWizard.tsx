@@ -482,9 +482,6 @@ const CreateListingWizard = () => {
           </div>
 
         </div>
-      </motion.div>
-
-
       </div>
     </motion.div>
   );
