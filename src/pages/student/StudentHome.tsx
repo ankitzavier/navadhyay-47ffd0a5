@@ -442,8 +442,8 @@ const StudentHome = () => {
             </ScrollArea>
           </div>
 
-          {/* Trending + Recently Viewed */}
-          <TrendingAndRecentStrip />
+          {/* Trending + Recently Viewed moved below Community & Grow */}
+
 
           {/* Nearby Libraries */}
           {nearbyLibraries && nearbyLibraries.length > 0 && (
@@ -642,7 +642,13 @@ const StudentHome = () => {
         </div>
       </div>
 
+      {/* Trending + Recently Viewed — placed below Community & Grow */}
+      <div className="max-w-5xl mx-auto px-4 mt-6">
+        <TrendingAndRecentStrip />
+      </div>
+
       <div className="h-4" />
+
       <StudyTimerDialog open={showTimer} onOpenChange={setShowTimer} />
 
       {/* New 5-screen Student Onboarding */}
