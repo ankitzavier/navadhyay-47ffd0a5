@@ -439,7 +439,22 @@ const StudyTimer = () => {
     const cfg = { ...state.cfg, ...next };
     try { localStorage.setItem(CONFIG_KEY(state.mode), JSON.stringify(cfg)); } catch {}
     setState({ ...state, cfg, phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now() });
+    // Cloud sync (offline-safe: queue on failure)
+    if (user) {
+      if (!navigator.onLine) {
+        queueTimerCfg({ mode: state.mode, focus_minutes: cfg.focus, break_minutes: cfg.break, cycles: cfg.cycles });
+      } else {
+        supabase.from('user_timer_settings').upsert({
+          user_id: user.id, mode: state.mode,
+          focus_minutes: cfg.focus, break_minutes: cfg.break, cycles: cfg.cycles,
+          updated_at: new Date().toISOString(),
+        } as any, { onConflict: 'user_id,mode' }).then(({ error }) => {
+          if (error) queueTimerCfg({ mode: state.mode, focus_minutes: cfg.focus, break_minutes: cfg.break, cycles: cfg.cycles });
+        });
+      }
+    }
   };
+
 
   const start = () => {
     if (state.phase === 'idle' || state.phase === 'done') {
