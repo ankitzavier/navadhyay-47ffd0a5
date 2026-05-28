@@ -441,7 +441,49 @@ const CreateListingWizard = () => {
               });
             })()}
           </div>
+
+          {/* Free-form custom tags (YouTube style) */}
+          <div className="mt-3">
+            <Label className="text-xs">Add your own tags (optional)</Label>
+            <p className="text-[10px] text-muted-foreground mb-1.5">Press Enter or comma to add · max 10 · 20 chars each</p>
+            <input
+              type="text"
+              placeholder="e.g. roommate, near-college, morning-study"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+              onKeyDown={(e) => {
+                const target = e.currentTarget;
+                if (e.key === 'Enter' || e.key === ',') {
+                  e.preventDefault();
+                  const raw = target.value.trim().replace(/,$/, '').replace(/^#/, '');
+                  if (!raw) return;
+                  const clean = raw.slice(0, 20).toLowerCase().replace(/\s+/g, '-');
+                  if (form.tags.includes(clean) || form.tags.length >= 10) { target.value = ''; return; }
+                  update('tags', [...form.tags, clean]);
+                  target.value = '';
+                } else if (e.key === 'Backspace' && !target.value && form.tags.length > 0) {
+                  update('tags', form.tags.slice(0, -1));
+                }
+              }}
+            />
+            {form.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {form.tags.map((t, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => update('tags', form.tags.filter((_, j) => j !== i))}
+                    className="px-2 py-0.5 rounded-full bg-accent/15 text-accent text-[10px] font-semibold hover:bg-destructive/15 hover:text-destructive transition-colors"
+                  >
+                    #{t} ✕
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
         </div>
+      </motion.div>
+
 
       </div>
     </motion.div>
