@@ -127,6 +127,7 @@ const Explore = () => {
   const [naviOpen, setNaviOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
+  const [userCoords, setUserCoords] = useState<Coords | null>(getUserCoords());
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
   const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
