@@ -129,9 +129,9 @@ const EarnMoney = () => {
           </Button>
           <div className="flex-1">
             <h1 className="text-base font-bold text-foreground flex items-center gap-1.5">
-              <Coins className="w-4 h-4 text-accent" /> Earn Money
+              <Coins className="w-4 h-4 text-accent" /> Earning
             </h1>
-            <p className="text-[10px] text-muted-foreground">Install apps & earn rewards</p>
+            <p className="text-[10px] text-muted-foreground">Tools & apps to earn rewards</p>
           </div>
         </div>
       </div>
@@ -233,6 +233,31 @@ const EarnMoney = () => {
             </Button>
           </CardContent>
         </Card>
+
+        {/* Chill character — relax CTA at the bottom */}
+        <div className="mt-8 flex flex-col items-center text-center">
+          <svg viewBox="0 0 200 110" className="w-40 h-24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="100" cy="98" rx="80" ry="6" fill="hsl(var(--muted))" />
+            {/* bed */}
+            <rect x="25" y="70" width="150" height="22" rx="4" fill="hsl(var(--accent) / 0.25)" />
+            <rect x="25" y="65" width="40" height="10" rx="3" fill="hsl(var(--accent) / 0.5)" />
+            {/* body */}
+            <rect x="55" y="55" width="110" height="18" rx="9" fill="hsl(var(--primary) / 0.85)" />
+            {/* head */}
+            <circle cx="65" cy="58" r="11" fill="#f5d0a9" />
+            {/* eyes (closed) */}
+            <path d="M61 57 q2 -2 4 0" stroke="#333" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+            <path d="M68 57 q2 -2 4 0" stroke="#333" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+            {/* smile */}
+            <path d="M62 62 q3 2 6 0" stroke="#333" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+            {/* zzz */}
+            <text x="80" y="42" fill="hsl(var(--muted-foreground))" fontSize="10" fontWeight="700">z</text>
+            <text x="88" y="36" fill="hsl(var(--muted-foreground))" fontSize="12" fontWeight="700">Z</text>
+            <text x="98" y="28" fill="hsl(var(--muted-foreground))" fontSize="14" fontWeight="700">Z</text>
+          </svg>
+          <p className="text-xs text-muted-foreground italic mt-1">Just relax — you're using Navadhyay 💙</p>
+        </div>
+
       </div>
 
       {/* Review Dialog */}
