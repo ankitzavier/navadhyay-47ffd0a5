@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import LazyImage from '@/components/LazyImage';
 import MarkerMap, { type MapMarkerItem } from '@/components/maps/MarkerMap';
 import { MediaGridSkeleton } from '@/components/ContentSkeleton';
+import { distanceKm, getUserCoords, requestGeolocation, type Coords } from '@/lib/geo';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types — feed items are normalised into a single shape so the grid is uniform
