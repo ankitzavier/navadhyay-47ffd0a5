@@ -159,6 +159,53 @@ const CoffeeSVG = ({ pct, running }: { pct: number; running: boolean }) => {
   );
 };
 
+/* ---------- Rose Tree (one per completed focus hour) ---------- */
+const RoseTree = ({ index }: { index: number }) => (
+  <motion.svg
+    initial={{ scale: 0, y: 10, opacity: 0 }}
+    animate={{ scale: 1, y: 0, opacity: 1 }}
+    transition={{ type: 'spring', stiffness: 220, damping: 16, delay: index * 0.05 }}
+    viewBox="0 0 40 56" className="w-9 h-12 shrink-0"
+  >
+    {/* trunk */}
+    <path d="M20 56 L20 38" stroke="hsl(25 45% 30%)" strokeWidth="3" strokeLinecap="round" />
+    {/* foliage */}
+    <circle cx="13" cy="30" r="9" fill="hsl(140 55% 40%)" />
+    <circle cx="27" cy="28" r="10" fill="hsl(140 55% 44%)" />
+    <circle cx="20" cy="22" r="11" fill="hsl(140 60% 46%)" />
+    {/* roses */}
+    <circle cx="14" cy="26" r="2.4" fill="hsl(0 75% 52%)" />
+    <circle cx="26" cy="24" r="2.4" fill="hsl(340 75% 55%)" />
+    <circle cx="20" cy="18" r="2.6" fill="hsl(0 80% 58%)" />
+  </motion.svg>
+);
+
+const Garden = ({ hours }: { hours: number }) => {
+  const trees = Math.max(0, Math.floor(hours));
+  // Show up to 12 trees (2 rows of 6); cap visual but show counter beyond
+  const shown = Math.min(trees, 12);
+  const rows = [shown > 6 ? Array.from({ length: 6 }) : Array.from({ length: shown }),
+                shown > 6 ? Array.from({ length: shown - 6 }) : []];
+  return (
+    <div className="mt-3 rounded-2xl bg-gradient-to-b from-emerald-500/5 to-emerald-700/15 border border-emerald-500/15 overflow-hidden">
+      <div className="px-3 pt-3 pb-1 flex items-center justify-between">
+        <p className="text-xs font-semibold text-foreground">🌳 Your Garden</p>
+        <span className="text-[11px] text-muted-foreground">{trees} {trees === 1 ? 'rose tree' : 'rose trees'} · {trees > 0 ? `🔥 +${trees} streak` : 'Start growing'}</span>
+      </div>
+      <div className="px-3 pb-2">
+        {rows.map((row, ri) => (
+          <div key={ri} className="flex items-end justify-around min-h-[52px] border-b border-dashed border-emerald-500/20 last:border-b-0">
+            {row.length === 0 && ri === 0 ? (
+              <p className="text-[11px] text-muted-foreground py-4">Finish 1 hour of focus to plant your first rose tree 🌹</p>
+            ) : row.map((_, i) => <RoseTree key={`${ri}-${i}`} index={ri * 6 + i} />)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+
 const StudyTimer = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
