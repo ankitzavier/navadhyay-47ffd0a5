@@ -145,5 +145,9 @@ export const flushPending = async (userId: string): Promise<{ logs: number; sess
     // Ignore session flush errors
   }
 
+  // Also flush queued timer settings (best-effort)
+  try { await flushTimerCfg(userId); } catch {}
+
   return { logs: pushedLogs, sessions: pushedSessions };
 };
+
