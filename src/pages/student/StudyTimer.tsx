@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2 } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
-import { flushPending, queueSessionIncrement } from '@/lib/offlineStudy';
+import { flushPending, queueSessionIncrement, queueTimerCfg, flushTimerCfg } from '@/lib/offlineStudy';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
+
 
 type Mode = 'study' | 'work';
 type Phase = 'idle' | 'focus' | 'break' | 'done';
