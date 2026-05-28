@@ -583,6 +583,35 @@ const StudyTimer = () => {
           </button>
         </div>
 
+        {/* Mini dashboard: greeting + today + streak + rotating shayari */}
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-primary/10 to-accent/5">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-foreground">Hey {firstName} 👋</p>
+                <p className="text-[11px] text-muted-foreground">Aaj ka focus: <strong className="text-foreground">{todayMin} min</strong></p>
+              </div>
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500/10 text-orange-600 text-xs font-semibold">
+                <Flame className="w-3.5 h-3.5" /> {streak}d streak
+              </div>
+            </div>
+            <div className="relative h-9 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={shayariIdx}
+                  initial={{ y: 12, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -12, opacity: 0 }}
+                  transition={{ duration: 0.4 }}
+                  className="absolute inset-0 text-xs italic text-foreground/80 leading-snug"
+                >
+                  {SHAYARI[shayariIdx]}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Animation */}
         <Card className={`border-0 shadow-md overflow-hidden bg-gradient-to-br ${accent}`}>
           <CardContent className="p-6">
