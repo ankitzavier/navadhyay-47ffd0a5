@@ -659,11 +659,35 @@ const StudyTimer = () => {
                 ? 'Short focus cycles + breaks prevent burnout. Your sessions sync to Study Tracker and feed your Ranking streak.'
                 : 'Longer cycles work best for deep work. Each completed cycle brews your coffee fuller — and counts toward your streak.'}
             </p>
-            <Badge variant="secondary" className="text-[10px]">
-              Synced with Study Tracker & Ranking
-            </Badge>
           </CardContent>
         </Card>
+
+        {/* Apple-style leaderboard toggle */}
+        <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-card border border-border shadow-sm">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">Show me on Leaderboard</p>
+            <p className="text-[11px] text-muted-foreground">Let friends see your streak & rank.</p>
+          </div>
+          <Switch checked={showOnLb} onCheckedChange={toggleLeaderboard} className="data-[state=checked]:bg-emerald-500" />
+        </div>
+
+        {/* See your rank — always at the very bottom */}
+        <button
+          onClick={() => navigate('/student/ranking')}
+          className="w-full flex items-center justify-between px-4 py-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 border border-amber-500/20 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+              <Trophy className="w-5 h-5 text-amber-600" />
+            </div>
+            <div className="text-left">
+              <p className="text-sm font-bold text-foreground">See your rank</p>
+              <p className="text-[11px] text-muted-foreground">Live leaderboard · {streak}-day streak</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </button>
+
       </div>
     </div>
   );
