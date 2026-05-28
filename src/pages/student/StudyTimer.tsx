@@ -339,8 +339,7 @@ const StudyTimer = () => {
     try { await supabase.from('profiles').update({ show_on_leaderboard: v } as any).eq('user_id', user.id); } catch {}
   };
 
-  // Persist
-  useEffect(() => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }, [state]);
+
 
   // Online/offline + flush
   useEffect(() => {
