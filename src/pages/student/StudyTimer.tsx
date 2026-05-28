@@ -490,6 +490,10 @@ const StudyTimer = () => {
           </CardContent>
         </Card>
 
+        {/* Garden — grows with focused hours (Study mode only) */}
+        {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
+
+
         {/* Controls */}
         <div className="flex gap-2">
           {!state.running ? (
