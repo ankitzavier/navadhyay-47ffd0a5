@@ -589,10 +589,14 @@ const Explore = () => {
                 <div className="rounded-2xl border border-dashed border-border p-8 text-center">
                   <MapIcon className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
                   <p className="text-sm font-semibold text-foreground">No mapped results yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Listings & libraries appear here once owners pin their location.</p>
+                  <p className="text-xs text-muted-foreground mt-1 mb-4">Listings & libraries appear here once owners pin their location.</p>
+                  <Button size="sm" variant="default" onClick={() => setViewMode('list')} className="gap-1.5">
+                    <List className="w-3.5 h-3.5" /> Switch to List
+                  </Button>
                 </div>
               );
             }
+
             const selected = selectedMapId ? items.find((it) => `${it.kind}:${it.id}` === selectedMapId) : null;
             const selectedDist = selected && userCoords && typeof selected.latitude === 'number' && typeof selected.longitude === 'number'
               ? distanceKm(userCoords, { lat: selected.latitude, lng: selected.longitude })

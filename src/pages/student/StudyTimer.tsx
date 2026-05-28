@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2 } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
-import { flushPending, queueSessionIncrement } from '@/lib/offlineStudy';
+import { flushPending, queueSessionIncrement, queueTimerCfg, flushTimerCfg } from '@/lib/offlineStudy';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
+
 
 type Mode = 'study' | 'work';
 type Phase = 'idle' | 'focus' | 'break' | 'done';
@@ -245,6 +247,100 @@ const StudyTimer = () => {
   // Persist
   useEffect(() => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {} }, [state]);
 
+
+  // ── Cloud sync: timer settings (cross-device) ──
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (!user || hydratedRef.current) return;
+    hydratedRef.current = true;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('user_timer_settings')
+          .select('mode, focus_minutes, break_minutes, cycles')
+          .eq('user_id', user.id);
+        if (data && data.length) {
+          data.forEach((row: any) => {
+            const cfg = { focus: row.focus_minutes, break: row.break_minutes, cycles: row.cycles };
+            try { localStorage.setItem(CONFIG_KEY(row.mode as Mode), JSON.stringify(cfg)); } catch {}
+          });
+          // Re-hydrate current mode if not running
+          setState((prev) => {
+            if (prev.running) return prev;
+            const match = data.find((r: any) => r.mode === prev.mode);
+            if (!match) return prev;
+            const cfg = { focus: match.focus_minutes, break: match.break_minutes, cycles: match.cycles };
+            return { ...prev, cfg, phase: 'idle', cycle: 0, focusSecondsAccrued: 0, remainingMs: cfg.focus * 60 * 1000, lastTick: Date.now() };
+          });
+        }
+      } catch {}
+      // Flush anything queued offline previously
+      try { await flushTimerCfg(user.id); } catch {}
+    })();
+  }, [user]);
+
+  // ── Mini-dashboard data (today minutes + streak + leaderboard toggle) ──
+  const [todayMin, setTodayMin] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [showOnLb, setShowOnLb] = useState(true);
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const since = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
+      const [{ data: logs }, { data: prof }] = await Promise.all([
+        supabase.from('study_logs').select('date, hours').eq('user_id', user.id).gte('date', since).order('date', { ascending: false }),
+        supabase.from('profiles').select('display_name, show_on_leaderboard').eq('user_id', user.id).maybeSingle(),
+      ]);
+      const tHrs = Number((logs || []).find((l: any) => l.date === today)?.hours || 0);
+      setTodayMin(Math.round(tHrs * 60));
+      // streak: consecutive days back from today with hours > 0
+      let s = 0;
+      const map = new Map<string, number>();
+      (logs || []).forEach((l: any) => map.set(l.date, Number(l.hours)));
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+        if ((map.get(d) || 0) > 0) s++; else break;
+      }
+      setStreak(s);
+      if (prof) setShowOnLb((prof as any).show_on_leaderboard !== false);
+    })();
+  }, [user, state.phase === 'done']);
+
+  const firstName = useMemo(() => {
+    const n = (user?.user_metadata as any)?.full_name || (user?.user_metadata as any)?.name || user?.email?.split('@')[0] || 'friend';
+    return String(n).split(' ')[0];
+  }, [user]);
+
+  // Rotating motivational shayari
+  const SHAYARI = useMemo(() => [
+    'Mehnat itni khamoshi se karo, kismat shor macha de 📚',
+    'Aaj ka pasina kal ki muskaan hai ✨',
+    'Sapne dekho, fir unhe sach karne nikal pado 🚀',
+    'Thoda aur — bas thoda aur, manzil door nahi 🌟',
+    'Padhne wale jeetate hain, sone wale dekhte rah jaate hain 💪',
+    'Har page jo aaj padha, kal ki taqdeer likhega 📖',
+    'Focus aaj, freedom kal 🔥',
+    'Tu ruk mat, raasta khud banta jaayega 🛤️',
+    'Chhoti shuruaat, badi udaan 🦅',
+    'Books are silent teachers — listen carefully 🤫',
+    'Discipline beats motivation every single day ⚡',
+    'Tujhe khud pe bharosa rakhna seekhna hoga 💯',
+  ], []);
+  const [shayariIdx, setShayariIdx] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setShayariIdx((i) => (i + 1) % SHAYARI.length), 8000);
+    return () => clearInterval(id);
+  }, [SHAYARI.length]);
+
+  const toggleLeaderboard = async (v: boolean) => {
+    setShowOnLb(v);
+    if (!user) return;
+    try { await supabase.from('profiles').update({ show_on_leaderboard: v } as any).eq('user_id', user.id); } catch {}
+  };
+
+
+
   // Online/offline + flush
   useEffect(() => {
     const onOnline = async () => {
@@ -343,7 +439,22 @@ const StudyTimer = () => {
     const cfg = { ...state.cfg, ...next };
     try { localStorage.setItem(CONFIG_KEY(state.mode), JSON.stringify(cfg)); } catch {}
     setState({ ...state, cfg, phase: 'idle', cycle: 0, remainingMs: cfg.focus * 60 * 1000, focusSecondsAccrued: 0, running: false, lastTick: Date.now() });
+    // Cloud sync (offline-safe: queue on failure)
+    if (user) {
+      if (!navigator.onLine) {
+        queueTimerCfg({ mode: state.mode, focus_minutes: cfg.focus, break_minutes: cfg.break, cycles: cfg.cycles });
+      } else {
+        supabase.from('user_timer_settings').upsert({
+          user_id: user.id, mode: state.mode,
+          focus_minutes: cfg.focus, break_minutes: cfg.break, cycles: cfg.cycles,
+          updated_at: new Date().toISOString(),
+        } as any, { onConflict: 'user_id,mode' }).then(({ error }) => {
+          if (error) queueTimerCfg({ mode: state.mode, focus_minutes: cfg.focus, break_minutes: cfg.break, cycles: cfg.cycles });
+        });
+      }
+    }
   };
+
 
   const start = () => {
     if (state.phase === 'idle' || state.phase === 'done') {
@@ -472,6 +583,35 @@ const StudyTimer = () => {
           </button>
         </div>
 
+        {/* Mini dashboard: greeting + today + streak + rotating shayari */}
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-primary/10 to-accent/5">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-foreground">Hey {firstName} 👋</p>
+                <p className="text-[11px] text-muted-foreground">Aaj ka focus: <strong className="text-foreground">{todayMin} min</strong></p>
+              </div>
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500/10 text-orange-600 text-xs font-semibold">
+                <Flame className="w-3.5 h-3.5" /> {streak}d streak
+              </div>
+            </div>
+            <div className="relative h-9 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={shayariIdx}
+                  initial={{ y: 12, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -12, opacity: 0 }}
+                  transition={{ duration: 0.4 }}
+                  className="absolute inset-0 text-xs italic text-foreground/80 leading-snug"
+                >
+                  {SHAYARI[shayariIdx]}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Animation */}
         <Card className={`border-0 shadow-md overflow-hidden bg-gradient-to-br ${accent}`}>
           <CardContent className="p-6">
@@ -519,11 +659,35 @@ const StudyTimer = () => {
                 ? 'Short focus cycles + breaks prevent burnout. Your sessions sync to Study Tracker and feed your Ranking streak.'
                 : 'Longer cycles work best for deep work. Each completed cycle brews your coffee fuller — and counts toward your streak.'}
             </p>
-            <Badge variant="secondary" className="text-[10px]">
-              Synced with Study Tracker & Ranking
-            </Badge>
           </CardContent>
         </Card>
+
+        {/* Apple-style leaderboard toggle */}
+        <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-card border border-border shadow-sm">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">Show me on Leaderboard</p>
+            <p className="text-[11px] text-muted-foreground">Let friends see your streak & rank.</p>
+          </div>
+          <Switch checked={showOnLb} onCheckedChange={toggleLeaderboard} className="data-[state=checked]:bg-emerald-500" />
+        </div>
+
+        {/* See your rank — always at the very bottom */}
+        <button
+          onClick={() => navigate('/student/ranking')}
+          className="w-full flex items-center justify-between px-4 py-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 border border-amber-500/20 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+              <Trophy className="w-5 h-5 text-amber-600" />
+            </div>
+            <div className="text-left">
+              <p className="text-sm font-bold text-foreground">See your rank</p>
+              <p className="text-[11px] text-muted-foreground">Live leaderboard · {streak}-day streak</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </button>
+
       </div>
     </div>
   );

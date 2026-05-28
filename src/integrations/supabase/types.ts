@@ -947,6 +947,7 @@ export type Database = {
           referral_code: string | null
           referral_count: number | null
           referred_by: string | null
+          show_on_leaderboard: boolean
           study_sessions: number
           updated_at: string
           user_id: string
@@ -979,6 +980,7 @@ export type Database = {
           referral_code?: string | null
           referral_count?: number | null
           referred_by?: string | null
+          show_on_leaderboard?: boolean
           study_sessions?: number
           updated_at?: string
           user_id: string
@@ -1011,6 +1013,7 @@ export type Database = {
           referral_code?: string | null
           referral_count?: number | null
           referred_by?: string | null
+          show_on_leaderboard?: boolean
           study_sessions?: number
           updated_at?: string
           user_id?: string
@@ -1372,6 +1375,36 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_timer_settings: {
+        Row: {
+          break_minutes: number
+          cycles: number
+          focus_minutes: number
+          id: string
+          mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          break_minutes?: number
+          cycles?: number
+          focus_minutes?: number
+          id?: string
+          mode: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          break_minutes?: number
+          cycles?: number
+          focus_minutes?: number
+          id?: string
+          mode?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

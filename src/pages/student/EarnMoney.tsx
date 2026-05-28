@@ -255,7 +255,8 @@ const EarnMoney = () => {
             <text x="88" y="36" fill="hsl(var(--muted-foreground))" fontSize="12" fontWeight="700">Z</text>
             <text x="98" y="28" fill="hsl(var(--muted-foreground))" fontSize="14" fontWeight="700">Z</text>
           </svg>
-          <p className="text-xs text-muted-foreground italic mt-1">Just relax — you're using Navadhyay 💙</p>
+          <p className="text-xs text-muted-foreground italic mt-1">Chill & enjoy yourself ✨ — you're using Navadhyay 💙</p>
+
         </div>
 
       </div>

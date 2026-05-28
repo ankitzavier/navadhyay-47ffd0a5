@@ -2,6 +2,55 @@ import { supabase } from '@/integrations/supabase/client';
 
 const QUEUE_KEY = 'study_logs_pending_v1';
 const SESSION_KEY = 'study_sessions_pending_v1';
+const TIMER_CFG_KEY = 'timer_settings_pending_v1';
+
+export interface PendingTimerCfg {
+  mode: 'study' | 'work';
+  focus_minutes: number;
+  break_minutes: number;
+  cycles: number;
+  ts: number;
+}
+
+export const queueTimerCfg = (cfg: Omit<PendingTimerCfg, 'ts'>) => {
+  try {
+    const raw = localStorage.getItem(TIMER_CFG_KEY);
+    const q: PendingTimerCfg[] = raw ? JSON.parse(raw) : [];
+    const next = q.filter((c) => c.mode !== cfg.mode);
+    next.push({ ...cfg, ts: Date.now() });
+    localStorage.setItem(TIMER_CFG_KEY, JSON.stringify(next));
+  } catch {}
+};
+
+export const flushTimerCfg = async (userId: string): Promise<number> => {
+  try {
+    const raw = localStorage.getItem(TIMER_CFG_KEY);
+    if (!raw) return 0;
+    const q: PendingTimerCfg[] = JSON.parse(raw);
+    if (!q.length) return 0;
+    let pushed = 0;
+    for (const cfg of q) {
+      const { error } = await supabase
+        .from('user_timer_settings')
+        .upsert(
+          {
+            user_id: userId,
+            mode: cfg.mode,
+            focus_minutes: cfg.focus_minutes,
+            break_minutes: cfg.break_minutes,
+            cycles: cfg.cycles,
+            updated_at: new Date().toISOString(),
+          } as any,
+          { onConflict: 'user_id,mode' },
+        );
+      if (error) break;
+      pushed++;
+    }
+    if (pushed === q.length) localStorage.removeItem(TIMER_CFG_KEY);
+    return pushed;
+  } catch { return 0; }
+};
+
 
 export interface PendingLog {
   date: string; // yyyy-MM-dd
@@ -96,5 +145,9 @@ export const flushPending = async (userId: string): Promise<{ logs: number; sess
     // Ignore session flush errors
   }
 
+  // Also flush queued timer settings (best-effort)
+  try { await flushTimerCfg(userId); } catch {}
+
   return { logs: pushedLogs, sessions: pushedSessions };
 };
+
