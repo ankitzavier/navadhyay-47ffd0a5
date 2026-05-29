@@ -156,11 +156,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
+        import('@/lib/observability').then(o =>
+          o.identifyUser(session.user.id, { email: session.user.email })
+        );
         // Skip if getSession already handled initial load
         if (initializedRef.current) {
           fetchRoleAndProfile(session.user.id).finally(() => setLoading(false));
         }
       } else {
+        import('@/lib/observability').then(o => o.resetUser());
         setRole(null);
         setAvailableRoles([]);
         setProfile(null);
