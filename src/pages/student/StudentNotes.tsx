@@ -71,6 +71,25 @@ const StudentNotes = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [activeTags, setActiveTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'notes' | 'todos'>(() => {
+    try { return (localStorage.getItem('student-view-mode') as 'notes' | 'todos') || 'notes'; } catch { return 'notes'; }
+  });
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  useEffect(() => {
+    const onOn = () => setIsOnline(true);
+    const onOff = () => { setIsOnline(false); toast.info('Offline mode — your notes save locally 📴'); };
+    window.addEventListener('online', onOn);
+    window.addEventListener('offline', onOff);
+    return () => { window.removeEventListener('online', onOn); window.removeEventListener('offline', onOff); };
+  }, []);
+
+  const switchView = (m: 'notes' | 'todos') => {
+    setViewMode(m);
+    try { localStorage.setItem('student-view-mode', m); } catch {}
+    triggerHaptic(20);
+  };
+
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
