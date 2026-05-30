@@ -214,6 +214,7 @@ const StudyTimer = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [showFlip, setShowFlip] = useState(false);
 
   // Load persisted state OR init
   const [state, setState] = useState<Persisted>(() => {
