@@ -10,7 +10,8 @@ import { Calendar } from '@/components/ui/calendar';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search } from 'lucide-react';
+import TodoList from '@/components/student/TodoList';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
@@ -70,6 +71,25 @@ const StudentNotes = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [activeTags, setActiveTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'notes' | 'todos'>(() => {
+    try { return (localStorage.getItem('student-view-mode') as 'notes' | 'todos') || 'notes'; } catch { return 'notes'; }
+  });
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  useEffect(() => {
+    const onOn = () => setIsOnline(true);
+    const onOff = () => { setIsOnline(false); toast.info('Offline mode — your notes save locally 📴'); };
+    window.addEventListener('online', onOn);
+    window.addEventListener('offline', onOff);
+    return () => { window.removeEventListener('online', onOn); window.removeEventListener('offline', onOff); };
+  }, []);
+
+  const switchView = (m: 'notes' | 'todos') => {
+    setViewMode(m);
+    try { localStorage.setItem('student-view-mode', m); } catch {}
+    triggerHaptic(20);
+  };
+
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -214,21 +234,48 @@ const StudentNotes = () => {
     <div className="min-h-screen bg-background pb-20">
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={threshold} />
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
-        <div className="flex items-center gap-3 max-w-lg mx-auto">
+        <div className="flex items-center gap-2 max-w-lg mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-base font-bold text-foreground flex-1">My Notes 📝</h1>
-          <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+          <h1 className="text-base font-bold text-foreground flex-1 truncate">
+            {viewMode === 'notes' ? 'My Notes 📝' : 'To-Do List ✅'}
+          </h1>
+          {!isOnline && (
+            <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">
+              <WifiOff className="w-3 h-3" /> Offline
+            </span>
+          )}
+          {/* Notes ⇄ To-Do switch */}
+          <div className="inline-flex rounded-full border border-border bg-muted p-0.5">
+            <button
+              onClick={() => switchView('notes')}
+              aria-label="Notes view"
+              className={`px-2.5 py-1 rounded-full transition-all ${viewMode === 'notes' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}
+            >
+              <StickyNote className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => switchView('todos')}
+              aria-label="To-do list view"
+              className={`px-2.5 py-1 rounded-full transition-all ${viewMode === 'todos' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}
+            >
+              <ListTodo className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {viewMode === 'notes' && (
+            <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+          )}
         </div>
       </div>
 
-      {/* Search bar */}
+
+      {/* Search bar (shared by both views) */}
       <div className="px-4 mt-3 max-w-lg mx-auto">
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search notes by title, content, or tag…"
+            placeholder={viewMode === 'notes' ? 'Search notes by title, content, or tag…' : 'Search tasks…'}
             className="pl-9 h-9 text-sm"
           />
           {searchQuery && (
@@ -239,7 +286,15 @@ const StudentNotes = () => {
         </div>
       </div>
 
+      {viewMode === 'todos' ? (
+        <div className="px-4 mt-3 max-w-lg mx-auto">
+          <TodoList searchQuery={searchQuery} />
+        </div>
+      ) : (
+      <>
       {/* Time filter chips */}
+
+
       <div className="px-4 mt-3 max-w-lg mx-auto">
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex gap-2 pb-2">
@@ -355,6 +410,10 @@ const StudentNotes = () => {
           </div>
         )}
       </div>
+      </>
+      )}
+
+
 
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
         <DialogContent className="max-w-sm">

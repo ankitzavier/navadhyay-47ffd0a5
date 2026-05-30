@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
+import FlipClockOverlay from '@/components/student/FlipClockOverlay';
 
 
 type Mode = 'study' | 'work';
@@ -213,6 +214,7 @@ const StudyTimer = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [showFlip, setShowFlip] = useState(false);
 
   // Load persisted state OR init
   const [state, setState] = useState<Persisted>(() => {
@@ -615,6 +617,20 @@ const StudyTimer = () => {
         {/* Animation */}
         <Card className={`border-0 shadow-md overflow-hidden bg-gradient-to-br ${accent}`}>
           <CardContent className="p-6">
+            {/* Heading row with hidden full-screen flip-clock trigger on the right */}
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">
+                {state.mode === 'study' ? '🌱 Focus Session' : '☕ Deep Work'}
+              </p>
+              <button
+                onClick={() => setShowFlip(true)}
+                aria-label="Open full-screen flip clock"
+                title="Full-screen flip clock"
+                className="w-8 h-8 rounded-full bg-foreground/5 hover:bg-foreground/10 inline-flex items-center justify-center text-foreground/70 hover:text-foreground transition"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
             <div className="relative mx-auto w-56 h-56">
               {state.mode === 'study'
                 ? <PlantSVG pct={overallPct} />
@@ -629,6 +645,7 @@ const StudyTimer = () => {
             </div>
           </CardContent>
         </Card>
+
 
         {/* Garden — grows with focused hours (Study mode only) */}
         {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
@@ -689,8 +706,19 @@ const StudyTimer = () => {
         </button>
 
       </div>
+
+      <FlipClockOverlay
+        open={showFlip}
+        onClose={() => setShowFlip(false)}
+        remainingMs={state.remainingMs}
+        phaseLabel={phaseLabel}
+        running={state.running}
+        onToggleRun={() => (state.running ? pause() : start())}
+        cyclePct={overallPct}
+      />
     </div>
   );
 };
+
 
 export default StudyTimer;
