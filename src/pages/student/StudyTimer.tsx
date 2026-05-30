@@ -706,8 +706,19 @@ const StudyTimer = () => {
         </button>
 
       </div>
+
+      <FlipClockOverlay
+        open={showFlip}
+        onClose={() => setShowFlip(false)}
+        remainingMs={state.remainingMs}
+        phaseLabel={phaseLabel}
+        running={state.running}
+        onToggleRun={() => (state.running ? pause() : start())}
+        cyclePct={overallPct}
+      />
     </div>
   );
 };
+
 
 export default StudyTimer;
