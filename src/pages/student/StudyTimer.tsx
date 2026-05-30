@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
