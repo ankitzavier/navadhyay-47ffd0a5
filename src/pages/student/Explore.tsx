@@ -585,17 +585,32 @@ const Explore = () => {
             };
 
             if (mapItems.length === 0) {
+              const totalCount = items.filter((it) => it.kind !== 'people').length;
+              const hiddenCount = items.filter((it) => it.kind !== 'people' && it.hide_address).length;
+              const noCoordCount = totalCount - mapItems.length - hiddenCount;
               return (
                 <div className="rounded-2xl border border-dashed border-border p-8 text-center">
                   <MapIcon className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
                   <p className="text-sm font-semibold text-foreground">No mapped results yet</p>
-                  <p className="text-xs text-muted-foreground mt-1 mb-4">Listings & libraries appear here once owners pin their location.</p>
-                  <Button size="sm" variant="default" onClick={() => setViewMode('list')} className="gap-1.5">
-                    <List className="w-3.5 h-3.5" /> Switch to List
-                  </Button>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {totalCount > 0
+                      ? `${totalCount} ${totalCount === 1 ? 'result is' : 'results are'} available in List view — ${noCoordCount > 0 ? `${noCoordCount} haven't pinned a location yet` : 'but none opted in to share location'}.`
+                      : 'Try clearing filters to widen your search.'}
+                  </p>
+                  <div className="flex gap-2 justify-center mt-4">
+                    <Button size="sm" variant="default" onClick={() => setViewMode('list')} className="gap-1.5">
+                      <List className="w-3.5 h-3.5" /> Switch to List ({totalCount})
+                    </Button>
+                    {activeFilterCount > 0 && (
+                      <Button size="sm" variant="outline" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>
+                        Clear filters
+                      </Button>
+                    )}
+                  </div>
                 </div>
               );
             }
+
 
             const selected = selectedMapId ? items.find((it) => `${it.kind}:${it.id}` === selectedMapId) : null;
             const selectedDist = selected && userCoords && typeof selected.latitude === 'number' && typeof selected.longitude === 'number'
