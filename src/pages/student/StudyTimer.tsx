@@ -617,6 +617,20 @@ const StudyTimer = () => {
         {/* Animation */}
         <Card className={`border-0 shadow-md overflow-hidden bg-gradient-to-br ${accent}`}>
           <CardContent className="p-6">
+            {/* Heading row with hidden full-screen flip-clock trigger on the right */}
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">
+                {state.mode === 'study' ? '🌱 Focus Session' : '☕ Deep Work'}
+              </p>
+              <button
+                onClick={() => setShowFlip(true)}
+                aria-label="Open full-screen flip clock"
+                title="Full-screen flip clock"
+                className="w-8 h-8 rounded-full bg-foreground/5 hover:bg-foreground/10 inline-flex items-center justify-center text-foreground/70 hover:text-foreground transition"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
             <div className="relative mx-auto w-56 h-56">
               {state.mode === 'study'
                 ? <PlantSVG pct={overallPct} />
@@ -631,6 +645,7 @@ const StudyTimer = () => {
             </div>
           </CardContent>
         </Card>
+
 
         {/* Garden — grows with focused hours (Study mode only) */}
         {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
