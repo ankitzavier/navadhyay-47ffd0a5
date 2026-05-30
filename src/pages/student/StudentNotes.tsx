@@ -293,15 +293,7 @@ const StudentNotes = () => {
       ) : (
       <>
       {/* Time filter chips */}
-      <div className="px-4 mt-3 max-w-lg mx-auto">
-        <ScrollArea className="w-full whitespace-nowrap">
-          <div className="flex gap-2 pb-2">
-            {timeFilters.map(f => (
-              <button key={f.key} onClick={() => setActiveFilter(f.key)}
-                className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  activeFilter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
-                }`}>
-                {f.label}
+
 
       <div className="px-4 mt-3 max-w-lg mx-auto">
         <ScrollArea className="w-full whitespace-nowrap">
