@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
+import FlipClockOverlay from '@/components/student/FlipClockOverlay';
 
 
 type Mode = 'study' | 'work';
