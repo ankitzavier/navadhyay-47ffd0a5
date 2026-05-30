@@ -1,61 +1,91 @@
-## Plan — Timer sync, Work-mode cup, ranking & polish
+# Plan: Offline Mode + Notes/To-Do Switch + Flip-Clock Focus + Filter Fix
 
-### 1. Cloud-synced Timer Settings (works offline)
-- New DB table `user_timer_settings` (per-user): `mode` (`study`|`work`), `focus_minutes`, `break_minutes`, `cycles`, RLS scoped to `auth.uid()`.
-- On `StudyTimer.tsx` mount: load both modes from Supabase → hydrate into local config; fall back to existing `localStorage` (`focus_timer_cfg_*`) when offline or row missing.
-- On Save in the Settings sheet: write to localStorage immediately (offline-first), then `upsert` to Supabase. If offline, queue via a new `timer_settings_pending_v1` key in `localStorage`; flush in `flushPending()` (extend `src/lib/offlineStudy.ts`) when back online.
-- Result: settings follow user across devices, never lost offline.
+## 1. Offline support for Notes & Study Timer 📴
 
-### 2. Animated Coffee Cup for Work Mode
-- Replace the static cup image in `StudyTimer.tsx` Work mode with an inline SVG `<CoffeeCupSVG pct={overallPct} />`:
-  - Liquid fill rises with progress (clip-path rect grows from bottom).
-  - Soft steam wisps animate via `framer-motion` (looping y-translate + opacity) once timer is running.
-  - Saucer + handle styled with currentColor / semantic tokens.
-- Study mode keeps the existing plant SVG.
+**Goal**: Notes aur Study Timer bina internet ke bhi 100% work karein.
 
-### 3. "See Your Rank" shortcut + Apple-style switch
-- Move the existing "Synced with Study Tracker & Ranking" footer to the bottom of the page and convert it into a tappable row → navigates to `/student/ranking`.
-- Add an iOS-style animated toggle (using shadcn `Switch` restyled with spring transition) labelled **"Show on Leaderboard"** — persisted in `profiles.show_on_leaderboard` (boolean default true). Used later by ranking query filter.
+- **Notes** — already localStorage me save hote hain ✅. Bas ensure karunga:
+  - Page open ho offline bhi (no network blockers)
+  - Toast: "Offline mode — saved locally" jab `navigator.onLine === false`
+  - Auto-sync placeholder (notes pure local hi rahenge, koi cloud sync nahi — fast & private)
+- **Study Timer** — already localStorage-backed hai. Add karunga:
+  - Visible "Offline" pill jab net nahi
+  - Timer tick, plant grow, coffee fill — sab offline kaam karega
+  - Jab online wapas ho → queued sessions auto-flush (already `flushPending` hai, bas verify)
+- **PWA hint**: agar PWA enabled nahi to manifest cache check + ensure routes `/student/notes` aur `/student/timer` offline-shell se accessible hain.
 
-### 4. Mini dashboard + rotating motivational shayari
-- Under the Focus Timer header, add a compact card:
-  - "Hey {firstName}" + today's focused minutes + current streak (read from `study_logs` + existing `ranking` cache).
-  - A rotating Hindi/English motivational shayari (curated array of ~12 lines) that changes every 8s with a fade transition (framer-motion `AnimatePresence`).
-  - Refreshes after each completed cycle.
+## 2. My Notes me Notes ↔ To-Do List switch 🔁
 
-### 5. Free-form Listing Tags (YouTube-style)
-- In `CreateListingWizard.tsx`:
-  - Below current sub-category chips add a **"Add your own tags"** input (Enter or comma to add chip, backspace removes last, max 10, ≤20 chars each).
-  - Suggested chips by category (Room → `roommate`, `furnished`, `near-college`; Partner → `morning-study`, `UPSC`, `silent`; etc.) shown as quick-add.
-  - Existing `tags text[]` column already supports it — just merge sub-category tag + custom tags on save.
-- In `ListingDetail.tsx`, render all tags as `#tag` chips under description (already partially done; ensure custom tags display).
+Header me ek **switch icon** (toggle) add karunga right side me, "New" button ke pehle:
 
-### 6. Fix Marketplace Map empty state
-- Issue: even when listings exist with lat/lng, the empty-state shows because `show_on_map` defaults false and filter requires it.
-- Change in `Explore.tsx`: include listings where `lat/lng` are present even if `show_on_map` is null (treat null as opt-in for legacy rows). Keep the explicit opt-out (`show_on_map === false`).
-- Improve empty-state copy + add **"Switch to List"** button when 0 markers.
+```
+[← back]  My Notes 📝  [📝 ⇄ ✅]  [+ New]
+```
 
-### 7. Earning page — animated "chill" footer
-- Replace static sleeping-character SVG at bottom of `EarnMoney.tsx` with the same vector style as the Earn-money chill character, but with new message:
-  > "Chill & enjoy yourself ✨ — you're using Navadhyay"
-- Add subtle floating animation (framer-motion `y: [0,-4,0]` loop).
+- Click karne par view switch ho jayega: **Notes** ↔ **To-Do List**
+- Active mode `localStorage` me save (`student-view-mode`)
+- **To-Do List** features (naya, local-only):
+  - Add task (text + optional due date + priority)
+  - Checkbox to mark done (strike-through animation)
+  - Filter chips: All / Pending / Completed / Today
+  - Drag handle for reorder (simple up/down)
+  - Delete + edit
+  - Same priority colors as notes (low/med/high)
+  - Storage key: `student-todos`
+- Same search bar + pull-to-refresh works for both
 
-### 8. Three extra improvements (suggested)
-1. **Focus Streak Widget** on Student Home — shows current consecutive-days-with-focus-session count + flame icon (reads from `study_logs`). Drives habit retention.
-2. **Background-sound picker** in Timer settings sheet — lofi / rain / cafe (free Pixabay loops), volume slider, persisted with timer settings. Big retention win.
-3. **"Study with friend" invite link** — share a deep-link that starts a synchronized timer session in chat (uses existing realtime channel). Pure social hook.
+## 3. Focus Timer → Hidden Full-Screen Flip-Clock 🕒
 
-### Files touched
-- DB migration (new table + profile column)
-- `src/lib/offlineStudy.ts` (timer-settings queue)
-- `src/pages/student/StudyTimer.tsx` (sync, cup SVG, dashboard, rank row, toggle)
-- `src/pages/student/CreateListingWizard.tsx` (custom tag input)
-- `src/pages/student/ListingDetail.tsx` (render custom tags)
-- `src/pages/student/Explore.tsx` (map filter fix + CTA)
-- `src/pages/student/EarnMoney.tsx` (footer message + animation)
-- `src/pages/student/StudentHome.tsx` (focus streak widget — optional #8.1)
+Study Timer page ke **timer section heading ke right** me ek subtle expand/maximize icon (`Maximize2` from lucide). Click karne par:
 
-### Out of scope
-- Redesign of timer page beyond the listed additions.
-- New chat features beyond shared-timer link stub.
-- Changes to admin/master-admin sections.
+- Full-screen overlay khulta hai (black bg, immersive)
+- **Real-time flip-clock animation**:
+  - 2-digit minutes + 2-digit seconds (HH:MM:SS for long sessions)
+  - Har digit ek "card" jo top-half flip down karta hai jab number change ho (Framer Motion `rotateX` animation)
+  - Smooth 3D perspective effect
+- Bottom: phase label (Focus / Break), cycle progress, mini Pause/Resume button
+- Exit button (top-right) ya `Esc` key se close
+- Wake lock API se screen on rahe (jab supported)
+- Pure CSS/Framer animation — no external deps
+
+Same flip-clock kaam karega offline bhi (no API calls).
+
+## 4. Marketplace Filters "no mapped result" fix 🛒
+
+Explore page (`src/pages/student/Explore.tsx`) me filter combine logic me bug investigate karunga. Suspected issues:
+- `posterType === 'admin'` filter `adminUserIds` empty hone par sab kuch hide kar deta hai
+- City/pin/area `eq` queries case-sensitive ya extra-whitespace fail karte hain
+- `priceRange` upper bound 0 hone par sab block
+
+Fix approach:
+- Empty filter arrays → skip filter (don't return zero rows)
+- City/area: `ilike '%val%'` instead of strict equality
+- Admin filter: agar `adminUserIds` load nahi hua to filter skip karein with loading state
+- Empty state me **"Clear all filters"** button add karunga so user stuck na ho
+- Counter: "X listings · filters active: Y"
+
+## 📁 Files to change / create
+
+| File | Action |
+|---|---|
+| `src/pages/student/StudentNotes.tsx` | Add view-mode toggle + render To-Do view |
+| `src/components/student/TodoList.tsx` | **New** — to-do list component (local storage) |
+| `src/pages/student/StudyTimer.tsx` | Add maximize icon + offline pill |
+| `src/components/student/FlipClockOverlay.tsx` | **New** — full-screen flip-clock |
+| `src/components/student/FlipDigit.tsx` | **New** — single flipping digit card |
+| `src/pages/student/Explore.tsx` | Fix filter combine logic + "Clear filters" CTA |
+
+## 🛠 Technical notes
+
+- Flip-clock: Framer Motion `motion.div` with `rotateX: [0, -90]` on top half + `[90, 0]` on bottom half, keyed on digit value via `AnimatePresence`.
+- Wake lock: `navigator.wakeLock.request('screen')` inside flip overlay, release on close.
+- To-Do storage: `{ id, text, done, priority, dueAt, order, createdAt }[]` in `localStorage['student-todos']`.
+- No backend / migration needed. No new dependencies (lucide + framer-motion already in project).
+
+## ✅ Out of scope
+
+- Cloud sync for notes/todos (user wants offline-first, keep it local)
+- Payment / pricing changes
+- Any other unrelated pages
+
+Approve karo to main implement kar deta hu 🚀
