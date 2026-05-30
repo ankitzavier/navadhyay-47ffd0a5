@@ -268,14 +268,14 @@ const StudentNotes = () => {
       </div>
 
 
-      {/* Search bar */}
+      {/* Search bar (shared by both views) */}
       <div className="px-4 mt-3 max-w-lg mx-auto">
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search notes by title, content, or tag…"
+            placeholder={viewMode === 'notes' ? 'Search notes by title, content, or tag…' : 'Search tasks…'}
             className="pl-9 h-9 text-sm"
           />
           {searchQuery && (
@@ -286,7 +286,23 @@ const StudentNotes = () => {
         </div>
       </div>
 
+      {viewMode === 'todos' ? (
+        <div className="px-4 mt-3 max-w-lg mx-auto">
+          <TodoList searchQuery={searchQuery} />
+        </div>
+      ) : (
+      <>
       {/* Time filter chips */}
+      <div className="px-4 mt-3 max-w-lg mx-auto">
+        <ScrollArea className="w-full whitespace-nowrap">
+          <div className="flex gap-2 pb-2">
+            {timeFilters.map(f => (
+              <button key={f.key} onClick={() => setActiveFilter(f.key)}
+                className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                  activeFilter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                }`}>
+                {f.label}
+
       <div className="px-4 mt-3 max-w-lg mx-auto">
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex gap-2 pb-2">
