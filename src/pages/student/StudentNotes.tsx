@@ -418,6 +418,10 @@ const StudentNotes = () => {
           </div>
         )}
       </div>
+      </>
+      )}
+
+
 
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
         <DialogContent className="max-w-sm">
