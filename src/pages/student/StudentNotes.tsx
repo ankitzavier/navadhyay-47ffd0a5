@@ -486,6 +486,24 @@ const StudentNotes = () => {
                       </div>
                     </div>
                     {note.content && <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{note.content}</p>}
+                    {note.attachments && note.attachments.length > 0 && (
+                      <div className="flex gap-1.5 mt-2 flex-wrap">
+                        {note.attachments.slice(0, 4).map((a) => (
+                          a.kind === 'image' || (a.kind === 'file' && isImageMime(a.mime)) ? (
+                            <img key={a.id} src={a.url} alt={a.name} loading="lazy"
+                              className="w-12 h-12 object-cover rounded-md border border-border" />
+                          ) : (
+                            <span key={a.id} className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md bg-muted text-foreground/80 max-w-[140px]">
+                              {a.kind === 'link' ? <Link2 className="w-3 h-3 shrink-0" /> : <FileText className="w-3 h-3 shrink-0" />}
+                              <span className="truncate">{a.name}</span>
+                            </span>
+                          )
+                        ))}
+                        {note.attachments.length > 4 && (
+                          <span className="text-[10px] px-2 py-1 rounded-md bg-muted text-muted-foreground">+{note.attachments.length - 4}</span>
+                        )}
+                      </div>
+                    )}
                     {note.tags && note.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {note.tags.map(t => (
