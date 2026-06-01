@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,8 +11,17 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import TodoList from '@/components/student/TodoList';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff, Share2, FileDown } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff, Share2, FileDown, Paperclip, Image as ImageIcon, Link2, FileText } from 'lucide-react';
 import { exportNotesToPdf, type ExportNote } from '@/lib/notesPdf';
+import {
+  MAX_ATTACHMENTS_PER_NOTE,
+  bytesLabel,
+  isImageMime,
+  makeFileAttachment,
+  makeImageAttachment,
+  makeLinkAttachment,
+  type NoteAttachment,
+} from '@/lib/notesAttachments';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
@@ -30,6 +39,7 @@ interface Note {
   tags: string[];
   createdAt: string;
   updatedAt: string;
+  attachments?: NoteAttachment[];
 }
 
 const STORAGE_KEY = 'student-notes';
@@ -54,13 +64,14 @@ const SUGGESTED_TAGS = ['Study', 'Exam', 'Homework', 'Idea', 'Personal', 'Import
 
 const normalizeTag = (s: string) => s.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase();
 
-const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined; tags: string[]; tagInput: string } => ({
-  title: '',
-  content: '',
-  priority: 'med',
-  remindAt: undefined,
-  tags: [],
-  tagInput: '',
+interface FormState {
+  title: string; content: string; priority: Priority;
+  remindAt: Date | undefined; tags: string[]; tagInput: string;
+  attachments: NoteAttachment[];
+}
+const blankForm = (): FormState => ({
+  title: '', content: '', priority: 'med',
+  remindAt: undefined, tags: [], tagInput: '', attachments: [],
 });
 
 const StudentNotes = () => {
@@ -106,6 +117,7 @@ const StudentNotes = () => {
         tags: Array.isArray(n.tags) ? n.tags.filter(Boolean).map(String) : [],
         createdAt: n.createdAt || new Date().toISOString(),
         updatedAt: n.updatedAt || n.createdAt || new Date().toISOString(),
+        attachments: Array.isArray((n as any).attachments) ? ((n as any).attachments as NoteAttachment[]) : [],
       }));
       setNotes(upgraded);
     } catch { /* corrupt — start fresh */ }
@@ -174,7 +186,7 @@ const StudentNotes = () => {
       : form.tags;
     if (editingNote) {
       const updated = notes.map(n => n.id === editingNote.id
-        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, tags: pendingTags, updatedAt: new Date().toISOString() }
+        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, tags: pendingTags, attachments: form.attachments, updatedAt: new Date().toISOString() }
         : n);
       saveNotes(updated);
       toast.success('Note updated!');
@@ -186,6 +198,7 @@ const StudentNotes = () => {
         priority: form.priority,
         remindAt: remindAtISO,
         tags: pendingTags,
+        attachments: form.attachments,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -206,9 +219,59 @@ const StudentNotes = () => {
       remindAt: note.remindAt ? new Date(note.remindAt) : undefined,
       tags: note.tags || [],
       tagInput: '',
+      attachments: note.attachments || [],
     });
     setShowEditor(true);
   };
+
+  // ── Attachment handlers ───────────────────────────────────────────
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const addAttachments = (next: NoteAttachment[]) => {
+    if (!next.length) return;
+    setForm((prev) => {
+      const merged = [...prev.attachments, ...next].slice(0, MAX_ATTACHMENTS_PER_NOTE);
+      if (merged.length === MAX_ATTACHMENTS_PER_NOTE && prev.attachments.length + next.length > MAX_ATTACHMENTS_PER_NOTE) {
+        toast.info(`Max ${MAX_ATTACHMENTS_PER_NOTE} attachments per note`);
+      }
+      return { ...prev, attachments: merged };
+    });
+  };
+
+  const onPickImages = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const ok: NoteAttachment[] = [];
+    for (const f of Array.from(files)) {
+      try { ok.push(await makeImageAttachment(f)); } catch { toast.error(`Couldn't add ${f.name}`); }
+    }
+    addAttachments(ok);
+  };
+
+  const onPickFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const ok: NoteAttachment[] = [];
+    for (const f of Array.from(files)) {
+      const r = await makeFileAttachment(f);
+      if ('error' in r) toast.error(r.error);
+      else ok.push(r);
+    }
+    addAttachments(ok);
+  };
+
+  const addLink = () => {
+    const url = window.prompt('Paste a link (https://…)');
+    if (!url) return;
+    const label = window.prompt('Label for this link (optional)', '') || undefined;
+    const a = makeLinkAttachment(url, label);
+    if (!a) { toast.error('Not a valid URL'); return; }
+    addAttachments([a]);
+  };
+
+  const removeAttachment = (id: string) =>
+    setForm((prev) => ({ ...prev, attachments: prev.attachments.filter((a) => a.id !== id) }));
+
+
 
 
   const handleDelete = (id: string) => {
@@ -423,6 +486,24 @@ const StudentNotes = () => {
                       </div>
                     </div>
                     {note.content && <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{note.content}</p>}
+                    {note.attachments && note.attachments.length > 0 && (
+                      <div className="flex gap-1.5 mt-2 flex-wrap">
+                        {note.attachments.slice(0, 4).map((a) => (
+                          a.kind === 'image' || (a.kind === 'file' && isImageMime(a.mime)) ? (
+                            <img key={a.id} src={a.url} alt={a.name} loading="lazy"
+                              className="w-12 h-12 object-cover rounded-md border border-border" />
+                          ) : (
+                            <span key={a.id} className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md bg-muted text-foreground/80 max-w-[140px]">
+                              {a.kind === 'link' ? <Link2 className="w-3 h-3 shrink-0" /> : <FileText className="w-3 h-3 shrink-0" />}
+                              <span className="truncate">{a.name}</span>
+                            </span>
+                          )
+                        ))}
+                        {note.attachments.length > 4 && (
+                          <span className="text-[10px] px-2 py-1 rounded-md bg-muted text-muted-foreground">+{note.attachments.length - 4}</span>
+                        )}
+                      </div>
+                    )}
                     {note.tags && note.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {note.tags.map(t => (
@@ -597,10 +678,57 @@ const StudentNotes = () => {
               </div>
             </div>
 
+            {/* Attachments */}
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Attachments ({form.attachments.length}/{MAX_ATTACHMENTS_PER_NOTE})</p>
+              {form.attachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {form.attachments.map((a) => (
+                    <span key={a.id} className="inline-flex items-center gap-1 max-w-[180px] text-[11px] px-2 py-1 rounded-md bg-muted">
+                      {a.kind === 'image' || (a.kind === 'file' && isImageMime(a.mime))
+                        ? <img src={a.url} alt="" className="w-5 h-5 rounded object-cover" />
+                        : a.kind === 'link'
+                          ? <Link2 className="w-3 h-3" />
+                          : <FileText className="w-3 h-3" />}
+                      <span className="truncate">{a.name}</span>
+                      {a.size ? <span className="text-muted-foreground">· {bytesLabel(a.size)}</span> : null}
+                      <button type="button" onClick={() => removeAttachment(a.id)} className="ml-1 text-muted-foreground hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2 flex-wrap">
+                <input ref={imageInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => { onPickImages(e.target.files); e.target.value=''; }} />
+                <input ref={fileInputRef} type="file" multiple hidden onChange={(e) => { onPickFiles(e.target.files); e.target.value=''; }} />
+                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => imageInputRef.current?.click()}>
+                  <ImageIcon className="w-3.5 h-3.5" /> Image
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => fileInputRef.current?.click()}>
+                  <Paperclip className="w-3.5 h-3.5" /> File
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={addLink}>
+                  <Link2 className="w-3.5 h-3.5" /> Link
+                </Button>
+              </div>
+            </div>
+
             <Button className="w-full" onClick={handleSave}>{editingNote ? 'Update Note' : 'Save Note'}</Button>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Red FAB — quick new note */}
+      {viewMode === 'notes' && !showEditor && (
+        <button
+          onClick={openNew}
+          aria-label="New note"
+          className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full text-white shadow-2xl bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 active:scale-95 transition flex items-center justify-center"
+        >
+          <Plus className="w-6 h-6" strokeWidth={2.5} />
+        </button>
+      )}
 
       <FloatingChatButton />
       <StudentBottomNav />
