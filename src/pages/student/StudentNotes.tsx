@@ -11,7 +11,8 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import TodoList from '@/components/student/TodoList';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff, Share2, FileDown } from 'lucide-react';
+import { exportNotesToPdf, type ExportNote } from '@/lib/notesPdf';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
@@ -221,6 +222,36 @@ const StudentNotes = () => {
     setShowEditor(true);
   };
 
+  const handleExportOne = async (note: Note, share: boolean) => {
+    try {
+      const res = await exportNotesToPdf([note as ExportNote], {
+        title: note.title || 'Untitled Note',
+        subtitle: `A note from your Navadhyay notebook`,
+        share,
+      });
+      toast.success(share && res.shared ? 'Note shared 📤' : `Saved: ${res.filename}`);
+    } catch (e) {
+      toast.error((e as Error).message || 'Export failed');
+    }
+  };
+
+  const handleExportAll = async (share: boolean) => {
+    if (filteredNotes.length === 0) { toast.error('No notes to export'); return; }
+    try {
+      const res = await exportNotesToPdf(filteredNotes as ExportNote[], {
+        title: 'My Notebook',
+        subtitle:
+          (searchQuery || activeTags.length || activeFilter !== 'all')
+            ? `Filtered selection (${filteredNotes.length} of ${notes.length})`
+            : `Complete notebook (${notes.length} notes)`,
+        share,
+      });
+      toast.success(share && res.shared ? 'Notebook shared 📤' : `Saved: ${res.filename}`);
+    } catch (e) {
+      toast.error((e as Error).message || 'Export failed');
+    }
+  };
+
   const handleRefresh = useCallback(async () => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -262,7 +293,21 @@ const StudentNotes = () => {
             </button>
           </div>
           {viewMode === 'notes' && (
-            <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+            <>
+              {notes.length > 0 && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8"
+                  title="Export notebook as PDF"
+                  aria-label="Export notebook as PDF"
+                  onClick={() => handleExportAll(typeof navigator !== 'undefined' && 'share' in navigator)}
+                >
+                  <FileDown className="w-4 h-4" />
+                </Button>
+              )}
+              <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+            </>
           )}
         </div>
       </div>
@@ -372,6 +417,7 @@ const StudentNotes = () => {
                         )}
                       </div>
                       <div className="flex gap-0.5 shrink-0">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Share / Export as PDF" onClick={() => handleExportOne(note, typeof navigator !== 'undefined' && 'share' in navigator)}><Share2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(note)}><Edit2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(note.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                       </div>
