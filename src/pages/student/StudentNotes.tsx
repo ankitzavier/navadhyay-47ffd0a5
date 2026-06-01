@@ -293,7 +293,21 @@ const StudentNotes = () => {
             </button>
           </div>
           {viewMode === 'notes' && (
-            <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+            <>
+              {notes.length > 0 && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8"
+                  title="Export notebook as PDF"
+                  aria-label="Export notebook as PDF"
+                  onClick={() => handleExportAll(typeof navigator !== 'undefined' && 'share' in navigator)}
+                >
+                  <FileDown className="w-4 h-4" />
+                </Button>
+              )}
+              <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
+            </>
           )}
         </div>
       </div>
