@@ -417,6 +417,7 @@ const StudentNotes = () => {
                         )}
                       </div>
                       <div className="flex gap-0.5 shrink-0">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Share / Export as PDF" onClick={() => handleExportOne(note, typeof navigator !== 'undefined' && 'share' in navigator)}><Share2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(note)}><Edit2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(note.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                       </div>
