@@ -11,8 +11,17 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import TodoList from '@/components/student/TodoList';
-import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff, Share2, FileDown } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff, Share2, FileDown, Paperclip, Image as ImageIcon, Link2, FileText } from 'lucide-react';
 import { exportNotesToPdf, type ExportNote } from '@/lib/notesPdf';
+import {
+  MAX_ATTACHMENTS_PER_NOTE,
+  bytesLabel,
+  isImageMime,
+  makeFileAttachment,
+  makeImageAttachment,
+  makeLinkAttachment,
+  type NoteAttachment,
+} from '@/lib/notesAttachments';
 import { toast } from 'sonner';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
@@ -30,6 +39,7 @@ interface Note {
   tags: string[];
   createdAt: string;
   updatedAt: string;
+  attachments?: NoteAttachment[];
 }
 
 const STORAGE_KEY = 'student-notes';
@@ -54,13 +64,14 @@ const SUGGESTED_TAGS = ['Study', 'Exam', 'Homework', 'Idea', 'Personal', 'Import
 
 const normalizeTag = (s: string) => s.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase();
 
-const blankForm = (): { title: string; content: string; priority: Priority; remindAt: Date | undefined; tags: string[]; tagInput: string } => ({
-  title: '',
-  content: '',
-  priority: 'med',
-  remindAt: undefined,
-  tags: [],
-  tagInput: '',
+interface FormState {
+  title: string; content: string; priority: Priority;
+  remindAt: Date | undefined; tags: string[]; tagInput: string;
+  attachments: NoteAttachment[];
+}
+const blankForm = (): FormState => ({
+  title: '', content: '', priority: 'med',
+  remindAt: undefined, tags: [], tagInput: '', attachments: [],
 });
 
 const StudentNotes = () => {
@@ -106,6 +117,7 @@ const StudentNotes = () => {
         tags: Array.isArray(n.tags) ? n.tags.filter(Boolean).map(String) : [],
         createdAt: n.createdAt || new Date().toISOString(),
         updatedAt: n.updatedAt || n.createdAt || new Date().toISOString(),
+        attachments: Array.isArray((n as any).attachments) ? ((n as any).attachments as NoteAttachment[]) : [],
       }));
       setNotes(upgraded);
     } catch { /* corrupt — start fresh */ }
