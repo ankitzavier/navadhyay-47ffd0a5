@@ -678,10 +678,57 @@ const StudentNotes = () => {
               </div>
             </div>
 
+            {/* Attachments */}
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Attachments ({form.attachments.length}/{MAX_ATTACHMENTS_PER_NOTE})</p>
+              {form.attachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {form.attachments.map((a) => (
+                    <span key={a.id} className="inline-flex items-center gap-1 max-w-[180px] text-[11px] px-2 py-1 rounded-md bg-muted">
+                      {a.kind === 'image' || (a.kind === 'file' && isImageMime(a.mime))
+                        ? <img src={a.url} alt="" className="w-5 h-5 rounded object-cover" />
+                        : a.kind === 'link'
+                          ? <Link2 className="w-3 h-3" />
+                          : <FileText className="w-3 h-3" />}
+                      <span className="truncate">{a.name}</span>
+                      {a.size ? <span className="text-muted-foreground">· {bytesLabel(a.size)}</span> : null}
+                      <button type="button" onClick={() => removeAttachment(a.id)} className="ml-1 text-muted-foreground hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2 flex-wrap">
+                <input ref={imageInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => { onPickImages(e.target.files); e.target.value=''; }} />
+                <input ref={fileInputRef} type="file" multiple hidden onChange={(e) => { onPickFiles(e.target.files); e.target.value=''; }} />
+                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => imageInputRef.current?.click()}>
+                  <ImageIcon className="w-3.5 h-3.5" /> Image
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => fileInputRef.current?.click()}>
+                  <Paperclip className="w-3.5 h-3.5" /> File
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={addLink}>
+                  <Link2 className="w-3.5 h-3.5" /> Link
+                </Button>
+              </div>
+            </div>
+
             <Button className="w-full" onClick={handleSave}>{editingNote ? 'Update Note' : 'Save Note'}</Button>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Red FAB — quick new note */}
+      {viewMode === 'notes' && !showEditor && (
+        <button
+          onClick={openNew}
+          aria-label="New note"
+          className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full text-white shadow-2xl bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 active:scale-95 transition flex items-center justify-center"
+        >
+          <Plus className="w-6 h-6" strokeWidth={2.5} />
+        </button>
+      )}
 
       <FloatingChatButton />
       <StudentBottomNav />
