@@ -222,6 +222,36 @@ const StudentNotes = () => {
     setShowEditor(true);
   };
 
+  const handleExportOne = async (note: Note, share: boolean) => {
+    try {
+      const res = await exportNotesToPdf([note as ExportNote], {
+        title: note.title || 'Untitled Note',
+        subtitle: `A note from your Navadhyay notebook`,
+        share,
+      });
+      toast.success(share && res.shared ? 'Note shared 📤' : `Saved: ${res.filename}`);
+    } catch (e) {
+      toast.error((e as Error).message || 'Export failed');
+    }
+  };
+
+  const handleExportAll = async (share: boolean) => {
+    if (filteredNotes.length === 0) { toast.error('No notes to export'); return; }
+    try {
+      const res = await exportNotesToPdf(filteredNotes as ExportNote[], {
+        title: 'My Notebook',
+        subtitle:
+          (searchQuery || activeTags.length || activeFilter !== 'all')
+            ? `Filtered selection (${filteredNotes.length} of ${notes.length})`
+            : `Complete notebook (${notes.length} notes)`,
+        share,
+      });
+      toast.success(share && res.shared ? 'Notebook shared 📤' : `Saved: ${res.filename}`);
+    } catch (e) {
+      toast.error((e as Error).message || 'Export failed');
+    }
+  };
+
   const handleRefresh = useCallback(async () => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
