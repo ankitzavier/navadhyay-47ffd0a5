@@ -186,7 +186,7 @@ const StudentNotes = () => {
       : form.tags;
     if (editingNote) {
       const updated = notes.map(n => n.id === editingNote.id
-        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, tags: pendingTags, updatedAt: new Date().toISOString() }
+        ? { ...n, title: form.title, content: form.content, priority: form.priority, remindAt: remindAtISO, tags: pendingTags, attachments: form.attachments, updatedAt: new Date().toISOString() }
         : n);
       saveNotes(updated);
       toast.success('Note updated!');
@@ -198,6 +198,7 @@ const StudentNotes = () => {
         priority: form.priority,
         remindAt: remindAtISO,
         tags: pendingTags,
+        attachments: form.attachments,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -218,9 +219,59 @@ const StudentNotes = () => {
       remindAt: note.remindAt ? new Date(note.remindAt) : undefined,
       tags: note.tags || [],
       tagInput: '',
+      attachments: note.attachments || [],
     });
     setShowEditor(true);
   };
+
+  // ── Attachment handlers ───────────────────────────────────────────
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const addAttachments = (next: NoteAttachment[]) => {
+    if (!next.length) return;
+    setForm((prev) => {
+      const merged = [...prev.attachments, ...next].slice(0, MAX_ATTACHMENTS_PER_NOTE);
+      if (merged.length === MAX_ATTACHMENTS_PER_NOTE && prev.attachments.length + next.length > MAX_ATTACHMENTS_PER_NOTE) {
+        toast.info(`Max ${MAX_ATTACHMENTS_PER_NOTE} attachments per note`);
+      }
+      return { ...prev, attachments: merged };
+    });
+  };
+
+  const onPickImages = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const ok: NoteAttachment[] = [];
+    for (const f of Array.from(files)) {
+      try { ok.push(await makeImageAttachment(f)); } catch { toast.error(`Couldn't add ${f.name}`); }
+    }
+    addAttachments(ok);
+  };
+
+  const onPickFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const ok: NoteAttachment[] = [];
+    for (const f of Array.from(files)) {
+      const r = await makeFileAttachment(f);
+      if ('error' in r) toast.error(r.error);
+      else ok.push(r);
+    }
+    addAttachments(ok);
+  };
+
+  const addLink = () => {
+    const url = window.prompt('Paste a link (https://…)');
+    if (!url) return;
+    const label = window.prompt('Label for this link (optional)', '') || undefined;
+    const a = makeLinkAttachment(url, label);
+    if (!a) { toast.error('Not a valid URL'); return; }
+    addAttachments([a]);
+  };
+
+  const removeAttachment = (id: string) =>
+    setForm((prev) => ({ ...prev, attachments: prev.attachments.filter((a) => a.id !== id) }));
+
+
 
 
   const handleDelete = (id: string) => {
