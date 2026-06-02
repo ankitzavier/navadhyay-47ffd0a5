@@ -20,6 +20,8 @@ interface MarkerMapProps {
   center?: { lat: number; lng: number };
   /** When provided, renders a blue dot for the user's live location. */
   userLocation?: { lat: number; lng: number } | null;
+  /** Externally controlled selected marker id — map will pan/highlight when this changes. */
+  selectedId?: string | null;
 }
 
 let mapsLoaderPromise: Promise<any> | null = null;
@@ -50,7 +52,7 @@ function pinIcon(color: string) {
   return `data:image/svg+xml;utf8,${svg.replace(/#/g, '%23')}`;
 }
 
-const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitToMarkers = true, center, userLocation }: MarkerMapProps) => {
+const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitToMarkers = true, center, userLocation, selectedId }: MarkerMapProps) => {
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markerObjs = useRef<any[]>([]);
@@ -104,8 +106,10 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
       });
       marker.addListener('click', () => {
         try {
+          // Always re-center on every click so different pins always re-pan
           mapRef.current?.panTo({ lat: m.lat, lng: m.lng });
-          if ((mapRef.current?.getZoom?.() || 0) < 14) mapRef.current?.setZoom(15);
+          const z = mapRef.current?.getZoom?.() || 0;
+          if (z < 15) mapRef.current?.setZoom(15);
         } catch {}
         onMarkerClickRef.current?.(m.id);
       });
@@ -146,6 +150,19 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
       zIndex: 9999,
     });
   }, [userLocation]);
+
+  // Pan to externally selected marker (keeps detail panel and map in sync)
+  useEffect(() => {
+    if (!mapRef.current || !selectedId) return;
+    const m = markers.find((x) => x.id === selectedId);
+    if (!m) return;
+    try {
+      mapRef.current.panTo({ lat: m.lat, lng: m.lng });
+      const z = mapRef.current.getZoom?.() || 0;
+      if (z < 15) mapRef.current.setZoom(15);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, markersKey]);
 
   return (
     <div className={`relative rounded-2xl overflow-hidden border border-border bg-muted ${className}`}>

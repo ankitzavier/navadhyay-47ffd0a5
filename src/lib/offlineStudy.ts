@@ -58,6 +58,8 @@ export interface PendingLog {
   subject?: string | null;
   notes?: string | null;
   ts: number;
+  /** When true, on flush the hours are ADDED to whatever already exists for that date in the DB. */
+  additive?: boolean;
 }
 
 const read = (): PendingLog[] => {
@@ -75,9 +77,21 @@ const write = (q: PendingLog[]) => {
 export const getQueue = (): PendingLog[] => read();
 
 export const queueLog = (log: Omit<PendingLog, 'ts'>) => {
-  const q = read().filter(l => l.date !== log.date); // upsert by date
-  q.push({ ...log, ts: Date.now() });
-  write(q);
+  const q = read();
+  const existing = q.find((l) => l.date === log.date);
+  if (existing && (log.additive || existing.additive)) {
+    // Combine into a single additive entry so we never lose hours across multiple offline completions
+    existing.hours = Number(existing.hours || 0) + Number(log.hours || 0);
+    existing.additive = true;
+    existing.subject = log.subject ?? existing.subject;
+    existing.notes = log.notes ?? existing.notes;
+    existing.ts = Date.now();
+    write(q);
+    return;
+  }
+  const next = q.filter((l) => l.date !== log.date); // upsert by date
+  next.push({ ...log, ts: Date.now() });
+  write(next);
 };
 
 export const removeFromQueue = (date: string) => {
@@ -101,13 +115,24 @@ export const flushPending = async (userId: string): Promise<{ logs: number; sess
   const q = read();
   for (const log of q) {
     try {
+      let hoursToWrite = Number(log.hours) || 0;
+      if (log.additive) {
+        // Read current DB value and add the queued delta — prevents double-counting AND prevents overwrite
+        const { data: existing } = await supabase
+          .from('study_logs')
+          .select('hours')
+          .eq('user_id', userId)
+          .eq('date', log.date)
+          .maybeSingle();
+        hoursToWrite = Number((existing as any)?.hours || 0) + hoursToWrite;
+      }
       const { error } = await supabase
         .from('study_logs')
         .upsert(
           {
             user_id: userId,
             date: log.date,
-            hours: log.hours,
+            hours: hoursToWrite,
             subject: log.subject || null,
             notes: log.notes || null,
           },

@@ -630,7 +630,7 @@ const Explore = () => {
                   {userCoords && <span className="ml-auto text-blue-600 font-semibold">📍 Your location active</span>}
                 </div>
                 <div className="relative">
-                  <MarkerMap markers={mapItems} onMarkerClick={setSelectedMapId} height={520} userLocation={userCoords} />
+                  <MarkerMap markers={mapItems} onMarkerClick={setSelectedMapId} height={520} userLocation={userCoords} selectedId={selectedMapId} />
                   {selected && (
                     <motion.button
                       initial={{ y: 40, opacity: 0 }}
