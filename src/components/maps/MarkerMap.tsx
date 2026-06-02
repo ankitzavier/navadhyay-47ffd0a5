@@ -20,6 +20,8 @@ interface MarkerMapProps {
   center?: { lat: number; lng: number };
   /** When provided, renders a blue dot for the user's live location. */
   userLocation?: { lat: number; lng: number } | null;
+  /** Externally controlled selected marker id — map will pan/highlight when this changes. */
+  selectedId?: string | null;
 }
 
 let mapsLoaderPromise: Promise<any> | null = null;
