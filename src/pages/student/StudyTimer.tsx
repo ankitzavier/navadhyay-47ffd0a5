@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
 import FlipClockOverlay from '@/components/student/FlipClockOverlay';
+import BreakOverlay from '@/components/student/BreakOverlay';
 
 
 type Mode = 'study' | 'work';
@@ -208,6 +209,33 @@ const Garden = ({ hours }: { hours: number }) => {
   );
 };
 
+/* ---------- Settings input that commits onBlur/Enter (no live reset to 1) ---------- */
+const CfgNumberInput = ({ label, value, min, max, disabled, onCommit }: {
+  label: string; value: number; min: number; max: number; disabled?: boolean; onCommit: (v: number) => void;
+}) => {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = () => {
+    const n = parseInt(draft, 10);
+    const v = Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : value;
+    setDraft(String(v));
+    if (v !== value) onCommit(v);
+  };
+  return (
+    <div>
+      <label className="text-xs font-medium block mb-1">{label}</label>
+      <input
+        type="number" inputMode="numeric" min={min} max={max} value={draft} disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); } }}
+        className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+      />
+    </div>
+  );
+};
+
+
 
 const StudyTimer = () => {
   const navigate = useNavigate();
@@ -285,6 +313,7 @@ const StudyTimer = () => {
   const [todayMin, setTodayMin] = useState(0);
   const [streak, setStreak] = useState(0);
   const [showOnLb, setShowOnLb] = useState(true);
+  const [weekFocused, setWeekFocused] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -296,7 +325,6 @@ const StudyTimer = () => {
       ]);
       const tHrs = Number((logs || []).find((l: any) => l.date === today)?.hours || 0);
       setTodayMin(Math.round(tHrs * 60));
-      // streak: consecutive days back from today with hours > 0
       let s = 0;
       const map = new Map<string, number>();
       (logs || []).forEach((l: any) => map.set(l.date, Number(l.hours)));
@@ -305,6 +333,13 @@ const StudyTimer = () => {
         if ((map.get(d) || 0) > 0) s++; else break;
       }
       setStreak(s);
+      // Last 7 days (oldest → today) focused minutes
+      const wk: number[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+        wk.push(Math.round((map.get(d) || 0) * 60));
+      }
+      setWeekFocused(wk);
       if (prof) setShowOnLb((prof as any).show_on_leaderboard !== false);
     })();
   }, [user, state.phase === 'done']);
@@ -535,26 +570,14 @@ const StudyTimer = () => {
                   </div>
                 </div>
 
-                {/* Custom numeric inputs — any value */}
+                {/* Custom numeric inputs — commit on blur/Enter so typing doesn't reset to 1 */}
                 <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-xs font-medium block mb-1">Focus (min)</label>
-                    <input type="number" min={1} max={180} value={state.cfg.focus} disabled={state.running}
-                      onChange={(e) => { const v = Math.max(1, Math.min(180, parseInt(e.target.value) || 1)); updateCfg({ focus: v }); }}
-                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium block mb-1">Break (min)</label>
-                    <input type="number" min={0} max={60} value={state.cfg.break} disabled={state.running}
-                      onChange={(e) => { const v = Math.max(0, Math.min(60, parseInt(e.target.value) || 0)); updateCfg({ break: v }); }}
-                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium block mb-1">Cycles</label>
-                    <input type="number" min={1} max={10} value={state.cfg.cycles} disabled={state.running}
-                      onChange={(e) => { const v = Math.max(1, Math.min(10, parseInt(e.target.value) || 1)); updateCfg({ cycles: v }); }}
-                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
-                  </div>
+                  <CfgNumberInput label="Focus (min)" min={1} max={180} value={state.cfg.focus} disabled={state.running}
+                    onCommit={(v) => updateCfg({ focus: v })} />
+                  <CfgNumberInput label="Break (min)" min={0} max={60} value={state.cfg.break} disabled={state.running}
+                    onCommit={(v) => updateCfg({ break: v })} />
+                  <CfgNumberInput label="Cycles" min={1} max={10} value={state.cfg.cycles} disabled={state.running}
+                    onCommit={(v) => updateCfg({ cycles: v })} />
                 </div>
 
                 <p className="text-[11px] text-muted-foreground">Total focus time: <strong>{state.cfg.focus * state.cfg.cycles} minutes</strong> across {state.cfg.cycles} {state.cfg.cycles === 1 ? 'cycle' : 'cycles'}.</p>
@@ -715,6 +738,24 @@ const StudyTimer = () => {
         running={state.running}
         onToggleRun={() => (state.running ? pause() : start())}
         cyclePct={overallPct}
+      />
+
+      {/* Cinematic break screen — auto-opens during break phase */}
+      <BreakOverlay
+        open={state.phase === 'break'}
+        onClose={() => {
+          // Skip break early → jump to next focus cycle
+          setState((prev) => {
+            if (prev.phase !== 'break') return prev;
+            const nextCycle = prev.cycle + 1;
+            return { ...prev, phase: 'focus', cycle: nextCycle, remainingMs: prev.cfg.focus * 60 * 1000, lastTick: Date.now() };
+          });
+        }}
+        remainingMs={state.remainingMs}
+        totalMs={state.cfg.break * 60 * 1000}
+        running={state.running}
+        onToggleRun={() => (state.running ? pause() : start())}
+        weekData={weekFocused}
       />
     </div>
   );

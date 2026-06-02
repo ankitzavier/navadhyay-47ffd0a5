@@ -11,6 +11,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import FloatingChatButton from '@/components/FloatingChatButton';
 import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import TodoList from '@/components/student/TodoList';
+import NotesStatsStrip from '@/components/student/NotesStatsStrip';
 import { ArrowLeft, Plus, Trash2, Edit2, StickyNote, CalendarIcon, Bell, AlertCircle, Tag, X, Search, ListTodo, WifiOff, Share2, FileDown, Paperclip, Image as ImageIcon, Link2, FileText } from 'lucide-react';
 import { exportNotesToPdf, type ExportNote } from '@/lib/notesPdf';
 import {
@@ -393,6 +394,9 @@ const StudentNotes = () => {
           )}
         </div>
       </div>
+
+      {/* Stats strip — quick at-a-glance progress */}
+      <NotesStatsStrip notes={notes} />
 
       {viewMode === 'todos' ? (
         <div className="px-4 mt-3 max-w-lg mx-auto">
