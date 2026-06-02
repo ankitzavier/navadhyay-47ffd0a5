@@ -106,8 +106,10 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
       });
       marker.addListener('click', () => {
         try {
+          // Always re-center on every click so different pins always re-pan
           mapRef.current?.panTo({ lat: m.lat, lng: m.lng });
-          if ((mapRef.current?.getZoom?.() || 0) < 14) mapRef.current?.setZoom(15);
+          const z = mapRef.current?.getZoom?.() || 0;
+          if (z < 15) mapRef.current?.setZoom(15);
         } catch {}
         onMarkerClickRef.current?.(m.id);
       });
