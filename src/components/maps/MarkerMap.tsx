@@ -55,8 +55,13 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
   const mapRef = useRef<any>(null);
   const markerObjs = useRef<any[]>([]);
   const userMarkerRef = useRef<any>(null);
+  const onMarkerClickRef = useRef(onMarkerClick);
+  const fittedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Keep latest click handler without re-creating markers each parent render
+  useEffect(() => { onMarkerClickRef.current = onMarkerClick; }, [onMarkerClick]);
 
   useEffect(() => {
     let mounted = true;
@@ -77,13 +82,15 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // (re)render markers when list changes
+  // Stable signature so we only refit when the marker SET actually changes
+  const markersKey = markers.map((m) => `${m.id}@${m.lat.toFixed(5)},${m.lng.toFixed(5)}`).join('|');
+
   useEffect(() => {
     const google = (window as any).google;
     if (!google?.maps || !mapRef.current) return;
     markerObjs.current.forEach((m) => m.setMap(null));
     markerObjs.current = [];
-    if (markers.length === 0) return;
+    if (markers.length === 0) { fittedRef.current = false; return; }
     const bounds = new google.maps.LatLngBounds();
     markers.forEach((m) => {
       const marker = new google.maps.Marker({
@@ -95,20 +102,28 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
           : undefined,
         label: !m.color && m.emoji ? { text: m.emoji, fontSize: '18px' } : undefined,
       });
-      marker.addListener('click', () => onMarkerClick?.(m.id));
+      marker.addListener('click', () => {
+        try {
+          mapRef.current?.panTo({ lat: m.lat, lng: m.lng });
+          if ((mapRef.current?.getZoom?.() || 0) < 14) mapRef.current?.setZoom(15);
+        } catch {}
+        onMarkerClickRef.current?.(m.id);
+      });
       markerObjs.current.push(marker);
       bounds.extend({ lat: m.lat, lng: m.lng });
     });
     if (userLocation) bounds.extend(userLocation);
-    if (fitToMarkers && markers.length > 0) {
+    if (fitToMarkers && !fittedRef.current) {
       if (markers.length === 1 && !userLocation) {
         mapRef.current.setCenter({ lat: markers[0].lat, lng: markers[0].lng });
         mapRef.current.setZoom(15);
       } else {
         mapRef.current.fitBounds(bounds, 60);
       }
+      fittedRef.current = true;
     }
-  }, [markers, fitToMarkers, onMarkerClick, userLocation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markersKey, fitToMarkers]);
 
   // User location dot
   useEffect(() => {
