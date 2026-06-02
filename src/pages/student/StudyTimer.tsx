@@ -286,6 +286,7 @@ const StudyTimer = () => {
   const [todayMin, setTodayMin] = useState(0);
   const [streak, setStreak] = useState(0);
   const [showOnLb, setShowOnLb] = useState(true);
+  const [weekFocused, setWeekFocused] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -297,7 +298,6 @@ const StudyTimer = () => {
       ]);
       const tHrs = Number((logs || []).find((l: any) => l.date === today)?.hours || 0);
       setTodayMin(Math.round(tHrs * 60));
-      // streak: consecutive days back from today with hours > 0
       let s = 0;
       const map = new Map<string, number>();
       (logs || []).forEach((l: any) => map.set(l.date, Number(l.hours)));
@@ -306,6 +306,13 @@ const StudyTimer = () => {
         if ((map.get(d) || 0) > 0) s++; else break;
       }
       setStreak(s);
+      // Last 7 days (oldest → today) focused minutes
+      const wk: number[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+        wk.push(Math.round((map.get(d) || 0) * 60));
+      }
+      setWeekFocused(wk);
       if (prof) setShowOnLb((prof as any).show_on_leaderboard !== false);
     })();
   }, [user, state.phase === 'done']);
