@@ -151,6 +151,19 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
     });
   }, [userLocation]);
 
+  // Pan to externally selected marker (keeps detail panel and map in sync)
+  useEffect(() => {
+    if (!mapRef.current || !selectedId) return;
+    const m = markers.find((x) => x.id === selectedId);
+    if (!m) return;
+    try {
+      mapRef.current.panTo({ lat: m.lat, lng: m.lng });
+      const z = mapRef.current.getZoom?.() || 0;
+      if (z < 15) mapRef.current.setZoom(15);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, markersKey]);
+
   return (
     <div className={`relative rounded-2xl overflow-hidden border border-border bg-muted ${className}`}>
       <div ref={divRef} style={{ height, width: '100%' }} />
