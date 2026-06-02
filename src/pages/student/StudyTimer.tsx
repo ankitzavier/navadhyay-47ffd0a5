@@ -209,6 +209,33 @@ const Garden = ({ hours }: { hours: number }) => {
   );
 };
 
+/* ---------- Settings input that commits onBlur/Enter (no live reset to 1) ---------- */
+const CfgNumberInput = ({ label, value, min, max, disabled, onCommit }: {
+  label: string; value: number; min: number; max: number; disabled?: boolean; onCommit: (v: number) => void;
+}) => {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = () => {
+    const n = parseInt(draft, 10);
+    const v = Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : value;
+    setDraft(String(v));
+    if (v !== value) onCommit(v);
+  };
+  return (
+    <div>
+      <label className="text-xs font-medium block mb-1">{label}</label>
+      <input
+        type="number" inputMode="numeric" min={min} max={max} value={draft} disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); } }}
+        className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+      />
+    </div>
+  );
+};
+
+
 
 const StudyTimer = () => {
   const navigate = useNavigate();
