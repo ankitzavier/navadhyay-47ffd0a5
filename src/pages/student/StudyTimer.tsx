@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
-import { flushPending, queueSessionIncrement, queueTimerCfg, flushTimerCfg } from '@/lib/offlineStudy';
+import { flushPending, queueSessionIncrement, queueTimerCfg, flushTimerCfg, queueLog } from '@/lib/offlineStudy';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
