@@ -739,6 +739,24 @@ const StudyTimer = () => {
         onToggleRun={() => (state.running ? pause() : start())}
         cyclePct={overallPct}
       />
+
+      {/* Cinematic break screen — auto-opens during break phase */}
+      <BreakOverlay
+        open={state.phase === 'break'}
+        onClose={() => {
+          // Skip break early → jump to next focus cycle
+          setState((prev) => {
+            if (prev.phase !== 'break') return prev;
+            const nextCycle = prev.cycle + 1;
+            return { ...prev, phase: 'focus', cycle: nextCycle, remainingMs: prev.cfg.focus * 60 * 1000, lastTick: Date.now() };
+          });
+        }}
+        remainingMs={state.remainingMs}
+        totalMs={state.cfg.break * 60 * 1000}
+        running={state.running}
+        onToggleRun={() => (state.running ? pause() : start())}
+        weekData={weekFocused}
+      />
     </div>
   );
 };
