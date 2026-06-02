@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
 import FlipClockOverlay from '@/components/student/FlipClockOverlay';
+import BreakOverlay from '@/components/student/BreakOverlay';
 
 
 type Mode = 'study' | 'work';
