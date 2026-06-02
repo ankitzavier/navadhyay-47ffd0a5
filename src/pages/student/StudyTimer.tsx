@@ -427,40 +427,69 @@ const StudyTimer = () => {
     return () => { if (tickRef.current) window.clearInterval(tickRef.current); };
   }, [state.running, state.phase]);
 
-  // Completion → log to DB
-  const finishedRef = useRef(false);
+  // Completion → log to DB (guarded so reload/offline never double-counts or loses hours)
+  const LOGGED_KEY = 'focus_timer_logged_ids_v1';
+  const isAlreadyLogged = (id: string): boolean => {
+    try {
+      const raw = localStorage.getItem(LOGGED_KEY);
+      const ids: string[] = raw ? JSON.parse(raw) : [];
+      return ids.includes(id);
+    } catch { return false; }
+  };
+  const markLogged = (id: string) => {
+    try {
+      const raw = localStorage.getItem(LOGGED_KEY);
+      const ids: string[] = raw ? JSON.parse(raw) : [];
+      if (!ids.includes(id)) ids.push(id);
+      // Keep last 50 ids
+      localStorage.setItem(LOGGED_KEY, JSON.stringify(ids.slice(-50)));
+    } catch {}
+  };
   useEffect(() => {
-    if (state.phase === 'done' && !finishedRef.current) {
-      finishedRef.current = true;
-      burstConfetti();
-      haptic([200, 100, 200, 100, 300]);
-      toast.success(`🎉 Session complete! ${state.cfg.focus * state.cfg.cycles} min focused`, { duration: 5000 });
-      if (user) {
-        const today = new Date().toISOString().split('T')[0];
-        const hrs = (state.focusSecondsAccrued / 3600).toFixed(2);
-        if (!navigator.onLine) { queueSessionIncrement(); }
-        else {
-          // Upsert today's study_log + increment session count
-          (async () => {
-            const { data: existing } = await supabase.from('study_logs').select('id, hours')
-              .eq('user_id', user.id).eq('date', today).maybeSingle();
-            if (existing) {
-              await supabase.from('study_logs').update({ hours: Number(existing.hours) + Number(hrs) }).eq('id', existing.id);
-            } else {
-              await supabase.from('study_logs').insert({ user_id: user.id, date: today, hours: Number(hrs), subject: state.mode === 'study' ? 'Focus Timer' : 'Work Session' } as any);
-            }
-            // (study_sessions increment handled below)
-            // Increment study_sessions
-            const { data: prof } = await supabase.from('profiles').select('study_sessions').eq('user_id', user.id).maybeSingle();
-            await supabase.from('profiles').update({ study_sessions: ((prof as any)?.study_sessions || 0) + 1 } as any).eq('user_id', user.id);
-            queryClient.invalidateQueries({ queryKey: ['study-logs'] });
-            queryClient.invalidateQueries({ queryKey: ['ranking'] });
-          })();
+    if (state.phase !== 'done') return;
+    // Unique id per completed session — survives reloads, prevents re-logging
+    const completionId = `${state.mode}_${state.lastTick}_${state.focusSecondsAccrued}`;
+    if (isAlreadyLogged(completionId)) return;
+    markLogged(completionId);
+    burstConfetti();
+    haptic([200, 100, 200, 100, 300]);
+    toast.success(`🎉 Session complete! ${state.cfg.focus * state.cfg.cycles} min focused`, { duration: 5000 });
+    if (!user) return;
+    const today = new Date().toISOString().split('T')[0];
+    const hrs = Number((state.focusSecondsAccrued / 3600).toFixed(4));
+    const subjectName = state.mode === 'study' ? 'Focus Timer' : 'Work Session';
+    const queueEverything = () => {
+      queueLog({ date: today, hours: hrs, subject: subjectName, additive: true });
+      queueSessionIncrement();
+    };
+    if (!navigator.onLine) { queueEverything(); return; }
+    (async () => {
+      try {
+        const { data: existing, error: selErr } = await supabase.from('study_logs').select('id, hours')
+          .eq('user_id', user.id).eq('date', today).maybeSingle();
+        if (selErr) throw selErr;
+        if (existing) {
+          const { error } = await supabase.from('study_logs')
+            .update({ hours: Number(existing.hours) + hrs }).eq('id', existing.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('study_logs')
+            .insert({ user_id: user.id, date: today, hours: hrs, subject: subjectName } as any);
+          if (error) throw error;
         }
+        const { data: prof } = await supabase.from('profiles').select('study_sessions').eq('user_id', user.id).maybeSingle();
+        const { error: pErr } = await supabase.from('profiles')
+          .update({ study_sessions: ((prof as any)?.study_sessions || 0) + 1 } as any).eq('user_id', user.id);
+        if (pErr) throw pErr;
+        queryClient.invalidateQueries({ queryKey: ['study-logs'] });
+        queryClient.invalidateQueries({ queryKey: ['ranking'] });
+      } catch {
+        // Network or DB error — fall back to offline queue so nothing is lost
+        queueEverything();
+        toast.info('Saved locally — will sync when back online');
       }
-    }
-    if (state.phase !== 'done') finishedRef.current = false;
-  }, [state.phase, state.focusSecondsAccrued, state.cfg, state.mode, user, queryClient]);
+    })();
+  }, [state.phase, state.lastTick, state.focusSecondsAccrued, state.cfg, state.mode, user, queryClient]);
 
   const switchMode = (m: Mode) => {
     if (state.running) { toast.error('Pause the timer first to switch modes'); return; }
