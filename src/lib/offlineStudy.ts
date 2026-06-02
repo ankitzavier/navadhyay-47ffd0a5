@@ -77,9 +77,21 @@ const write = (q: PendingLog[]) => {
 export const getQueue = (): PendingLog[] => read();
 
 export const queueLog = (log: Omit<PendingLog, 'ts'>) => {
-  const q = read().filter(l => l.date !== log.date); // upsert by date
-  q.push({ ...log, ts: Date.now() });
-  write(q);
+  const q = read();
+  const existing = q.find((l) => l.date === log.date);
+  if (existing && (log.additive || existing.additive)) {
+    // Combine into a single additive entry so we never lose hours across multiple offline completions
+    existing.hours = Number(existing.hours || 0) + Number(log.hours || 0);
+    existing.additive = true;
+    existing.subject = log.subject ?? existing.subject;
+    existing.notes = log.notes ?? existing.notes;
+    existing.ts = Date.now();
+    write(q);
+    return;
+  }
+  const next = q.filter((l) => l.date !== log.date); // upsert by date
+  next.push({ ...log, ts: Date.now() });
+  write(next);
 };
 
 export const removeFromQueue = (date: string) => {
