@@ -52,7 +52,7 @@ function pinIcon(color: string) {
   return `data:image/svg+xml;utf8,${svg.replace(/#/g, '%23')}`;
 }
 
-const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitToMarkers = true, center, userLocation }: MarkerMapProps) => {
+const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitToMarkers = true, center, userLocation, selectedId }: MarkerMapProps) => {
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markerObjs = useRef<any[]>([]);
