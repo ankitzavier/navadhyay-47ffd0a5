@@ -58,6 +58,8 @@ export interface PendingLog {
   subject?: string | null;
   notes?: string | null;
   ts: number;
+  /** When true, on flush the hours are ADDED to whatever already exists for that date in the DB. */
+  additive?: boolean;
 }
 
 const read = (): PendingLog[] => {
