@@ -543,26 +543,14 @@ const StudyTimer = () => {
                   </div>
                 </div>
 
-                {/* Custom numeric inputs — any value */}
+                {/* Custom numeric inputs — commit on blur/Enter so typing doesn't reset to 1 */}
                 <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-xs font-medium block mb-1">Focus (min)</label>
-                    <input type="number" min={1} max={180} value={state.cfg.focus} disabled={state.running}
-                      onChange={(e) => { const v = Math.max(1, Math.min(180, parseInt(e.target.value) || 1)); updateCfg({ focus: v }); }}
-                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium block mb-1">Break (min)</label>
-                    <input type="number" min={0} max={60} value={state.cfg.break} disabled={state.running}
-                      onChange={(e) => { const v = Math.max(0, Math.min(60, parseInt(e.target.value) || 0)); updateCfg({ break: v }); }}
-                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium block mb-1">Cycles</label>
-                    <input type="number" min={1} max={10} value={state.cfg.cycles} disabled={state.running}
-                      onChange={(e) => { const v = Math.max(1, Math.min(10, parseInt(e.target.value) || 1)); updateCfg({ cycles: v }); }}
-                      className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50" />
-                  </div>
+                  <CfgNumberInput label="Focus (min)" min={1} max={180} value={state.cfg.focus} disabled={state.running}
+                    onCommit={(v) => updateCfg({ focus: v })} />
+                  <CfgNumberInput label="Break (min)" min={0} max={60} value={state.cfg.break} disabled={state.running}
+                    onCommit={(v) => updateCfg({ break: v })} />
+                  <CfgNumberInput label="Cycles" min={1} max={10} value={state.cfg.cycles} disabled={state.running}
+                    onCommit={(v) => updateCfg({ cycles: v })} />
                 </div>
 
                 <p className="text-[11px] text-muted-foreground">Total focus time: <strong>{state.cfg.focus * state.cfg.cycles} minutes</strong> across {state.cfg.cycles} {state.cfg.cycles === 1 ? 'cycle' : 'cycles'}.</p>
