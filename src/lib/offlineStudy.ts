@@ -115,13 +115,24 @@ export const flushPending = async (userId: string): Promise<{ logs: number; sess
   const q = read();
   for (const log of q) {
     try {
+      let hoursToWrite = Number(log.hours) || 0;
+      if (log.additive) {
+        // Read current DB value and add the queued delta — prevents double-counting AND prevents overwrite
+        const { data: existing } = await supabase
+          .from('study_logs')
+          .select('hours')
+          .eq('user_id', userId)
+          .eq('date', log.date)
+          .maybeSingle();
+        hoursToWrite = Number((existing as any)?.hours || 0) + hoursToWrite;
+      }
       const { error } = await supabase
         .from('study_logs')
         .upsert(
           {
             user_id: userId,
             date: log.date,
-            hours: log.hours,
+            hours: hoursToWrite,
             subject: log.subject || null,
             notes: log.notes || null,
           },
