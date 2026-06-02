@@ -394,6 +394,9 @@ const StudentNotes = () => {
         </div>
       </div>
 
+      {/* Stats strip — quick at-a-glance progress */}
+      <NotesStatsStrip notes={notes} />
+
       {viewMode === 'todos' ? (
         <div className="px-4 mt-3 max-w-lg mx-auto">
           <TodoList searchQuery={searchQuery} />
