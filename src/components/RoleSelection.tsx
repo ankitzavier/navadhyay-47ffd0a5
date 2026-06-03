@@ -1,5 +1,6 @@
 import brandLogo from '@/assets/navadhyay-logo.png';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,16 +10,30 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
 const RoleSelection = () => {
-  const { user, activateRole, availableRoles } = useAuth();
+  const { user, profile, activateRole, availableRoles, refreshProfile } = useAuth();
+  const navigate = useNavigate();
   const [selected, setSelected] = useState<'admin' | 'student' | null>(null);
   const [saving, setSaving] = useState(false);
   const hasMultipleDashboards = availableRoles.length > 1;
+
+  // If admin signup is awaiting (or was rejected by) master approval, push to the gate.
+  useEffect(() => {
+    const status = (profile as any)?.admin_status;
+    if ((status === 'pending' || status === 'rejected') && !availableRoles.includes('admin')) {
+      navigate('/admin/pending', { replace: true });
+    }
+  }, [profile, availableRoles, navigate]);
 
   const handleSelect = async () => {
     if (!selected || !user) return;
     setSaving(true);
     try {
       await activateRole(selected);
+      if (selected === 'admin') {
+        await refreshProfile();
+        // Admin role can no longer be self-assigned — route to the pending screen.
+        navigate('/admin/pending', { replace: true });
+      }
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
     } finally {

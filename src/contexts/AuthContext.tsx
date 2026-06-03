@@ -54,6 +54,15 @@ export const useAuth = () => useContext(AuthContext);
 export async function assignRole(role: 'admin' | 'student') {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
+  if (role === 'admin') {
+    // Admins are no longer self-assigned. Flag the profile as pending so the
+    // master admin can review and grant the role from the master console.
+    await supabase
+      .from('profiles')
+      .update({ admin_status: 'pending' } as any)
+      .eq('user_id', user.id);
+    return;
+  }
   const { data: existing } = await supabase.from('user_roles').select('id').eq('user_id', user.id).eq('role', role).maybeSingle();
   if (!existing) {
     await supabase.from('user_roles').insert({ user_id: user.id, role });

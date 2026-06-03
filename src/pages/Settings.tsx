@@ -58,18 +58,23 @@ const Settings = () => {
   useEffect(() => {
     if (library) {
       const lib: any = library;
-      // Parse contact_phone JSON ({phone, whatsapp}) — falls back to plain string
+      // Phone is no longer exposed via direct table reads — fetch it through
+      // the owner-only RPC and merge it into the form once it arrives.
       let phoneVal = '';
       let waVal = '';
-      if (lib.contact_phone) {
+      (async () => {
+        const { data: secret } = await supabase.rpc('get_library_phone', { _library_id: lib.id });
+        if (!secret) return;
+        let p = '', w = '';
         try {
-          const parsed = typeof lib.contact_phone === 'string' ? JSON.parse(lib.contact_phone) : lib.contact_phone;
-          phoneVal = parsed?.phone || '';
-          waVal = parsed?.whatsapp || '';
+          const parsed = typeof secret === 'string' ? JSON.parse(secret) : secret;
+          p = parsed?.phone || '';
+          w = parsed?.whatsapp || '';
         } catch {
-          phoneVal = String(lib.contact_phone);
+          p = String(secret);
         }
-      }
+        setForm((prev) => ({ ...prev, phone: prev.phone || p, whatsapp: prev.whatsapp || w }));
+      })();
       setForm((prev) => ({
         ...prev,
         name: prev.name || lib.name || '',
