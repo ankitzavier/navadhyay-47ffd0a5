@@ -1724,6 +1724,13 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase.from('profiles').update({ admin_status: status, is_verified: status === 'approved' } as any).eq('user_id', userId);
       if (error) throw error;
+      if (status === 'approved') {
+        // Grant the admin role via the master-admin-only insert policy.
+        const { data: existing } = await supabase.from('user_roles').select('id').eq('user_id', userId).eq('role', 'admin').maybeSingle();
+        if (!existing) {
+          await supabase.from('user_roles').insert({ user_id: userId, role: 'admin' });
+        }
+      }
       await supabase.from('notifications').insert({
         user_id: userId,
         title: status === 'approved' ? 'Welcome aboard! 🎉' : 'Account declined',
