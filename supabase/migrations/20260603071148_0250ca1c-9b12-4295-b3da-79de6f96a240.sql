@@ -1,0 +1,1 @@
+REVOKE SELECT (accept_token) ON public.workspace_members FROM PUBLIC, anon, authenticated;
