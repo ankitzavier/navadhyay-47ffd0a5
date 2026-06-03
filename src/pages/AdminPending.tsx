@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShieldAlert, MessageCircle, LogOut, Mail } from 'lucide-react';
+import { ShieldAlert, MessageCircle, LogOut, Mail, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,31 +8,47 @@ import { useAuth } from '@/contexts/AuthContext';
 const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
 
 /**
- * Account-suspended view. Only shown when an admin is explicitly
- * `is_blocked = true`. Master approval is no longer required for
- * normal admins — they go straight to the dashboard at signup.
+ * Admin gate shown for two cases:
+ * - `is_blocked = true`: account was explicitly suspended.
+ * - `admin_status = 'pending' | 'rejected'`: admin signup is awaiting (or was
+ *   declined by) master-admin approval. Self-assigning the admin role is no
+ *   longer allowed for security reasons.
  */
 const AdminPending = () => {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, profile } = useAuth();
+  const isBlocked = (profile as any)?.is_blocked;
+  const isRejected = (profile as any)?.admin_status === 'rejected';
+  const pending = !isBlocked && !isRejected;
+
+  const headline = isBlocked
+    ? 'Account suspended 🚫'
+    : isRejected
+      ? 'Application declined'
+      : 'Approval pending ⏳';
+  const blurb = isBlocked
+    ? 'Aapka admin account suspend kar diya gaya hai. Agar ye galti se hua, founder se contact karein.'
+    : isRejected
+      ? 'Aapka admin request approve nahi hua. Details ke liye founder se contact karein.'
+      : 'Aapka admin signup master admin ki review me hai. Approval ke baad aap turant dashboard access kar paayenge.';
+  const Icon = pending ? Clock : ShieldAlert;
+  const tone = pending ? 'accent' : 'destructive';
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         <Card className="shadow-lg border-0 overflow-hidden">
-          <div className="p-6 text-center bg-destructive/10">
-            <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-destructive/20">
-              <ShieldAlert className="w-8 h-8 text-destructive" />
+          <div className={`p-6 text-center bg-${tone}/10`}>
+            <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-${tone}/20`}>
+              <Icon className={`w-8 h-8 text-${tone}`} />
             </div>
-            <h1 className="text-xl font-bold text-foreground">Account suspended 🚫</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Aapka admin account suspend kar diya gaya hai. Agar ye galti se hua, founder se contact karein.
-            </p>
+            <h1 className="text-xl font-bold text-foreground">{headline}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{blurb}</p>
           </div>
 
           <CardContent className="p-6 space-y-3">
             <a
-              href={`mailto:${FOUNDER_EMAIL}?subject=Admin%20account%20appeal`}
+              href={`mailto:${FOUNDER_EMAIL}?subject=Admin%20account%20${pending ? 'approval' : 'appeal'}`}
               className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-accent hover:bg-accent/5 transition-colors"
             >
               <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
