@@ -1031,6 +1031,10 @@ const AdminsList = memo(({ search }: { search: string }) => {
                   </p>
                 </button>
                 <div className="flex items-center gap-1 shrink-0">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" title={isOpen ? 'Hide libraries' : 'Show libraries'}
+                    onClick={() => toggleExpand(a.user_id)}>
+                    <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                  </Button>
                   <Button variant="secondary" size="icon" className="h-7 w-7" title="Send in-app message"
                     onClick={() => setMsgTarget({ userId: a.user_id, name: a.display_name || 'Admin', libId: a.libraries[0]?.id })}>
                     <MessageSquare className="w-3.5 h-3.5" />
