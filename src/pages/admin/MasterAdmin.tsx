@@ -149,6 +149,8 @@ const MasterAdmin = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case 'home': return <HomeOverview onJump={setActiveTab} />;
+      case 'users': return <UsersPanel search={search} />;
       case 'students': return <StudentsList search={search} />;
       case 'admins': return <AdminsList search={search} />;
       case 'moderation': return <ModerationQueue search={search} />;
@@ -158,7 +160,7 @@ const MasterAdmin = () => {
       case 'workspace': return <WorkspacePanel />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'feedback': return <ReviewsList search={search} />;
-      default: return <StudentsList search={search} />;
+      default: return <HomeOverview onJump={setActiveTab} />;
     }
   };
 
