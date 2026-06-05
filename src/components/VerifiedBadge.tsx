@@ -16,11 +16,12 @@ const VerifiedBadge = ({ verified, className, iconOnly = false }: VerifiedBadgeP
   if (!verified) return null;
   if (iconOnly) {
     return (
-      <BadgeCheck
-        className={cn('w-3.5 h-3.5 text-sky-500 fill-sky-400/30', className)}
-        aria-label="Verified by Navadhyay"
-        title="Verified by Navadhyay"
-      />
+      <span title="Verified by Navadhyay" className="inline-flex">
+        <BadgeCheck
+          className={cn('w-3.5 h-3.5 text-sky-500 fill-sky-400/30', className)}
+          aria-label="Verified by Navadhyay"
+        />
+      </span>
     );
   }
   return (
