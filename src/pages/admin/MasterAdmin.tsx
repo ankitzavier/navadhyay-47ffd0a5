@@ -18,7 +18,7 @@ import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
-  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2,
+  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2, Home as HomeIcon, ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
@@ -28,9 +28,10 @@ import { ListingFilters } from '@/components/master/ListingFilters';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
+type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
+  { key: 'home', label: 'Home', icon: HomeIcon },
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
   { key: 'moderation', label: 'Moderation Queue', icon: ShieldAlert },
@@ -41,9 +42,11 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
+// Mobile bottom nav: [Home] [Users]  (+)  [Mod] [More]
+// The center "+" is rendered as a raised FAB inside the bar.
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
-  { key: 'students', label: 'Students', icon: GraduationCap },
-  { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'home', label: 'Home', icon: HomeIcon },
+  { key: 'users', label: 'Users', icon: Users },
   { key: 'moderation', label: 'Mod', icon: ShieldAlert },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
@@ -53,7 +56,7 @@ const MasterAdmin = () => {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<TabKey>('students');
+  const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [moreOpen, setMoreOpen] = useState(false);
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(() => {
@@ -146,6 +149,8 @@ const MasterAdmin = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case 'home': return <HomeOverview onJump={setActiveTab} />;
+      case 'users': return <UsersPanel search={search} />;
       case 'students': return <StudentsList search={search} />;
       case 'admins': return <AdminsList search={search} />;
       case 'moderation': return <ModerationQueue search={search} />;
@@ -155,7 +160,7 @@ const MasterAdmin = () => {
       case 'workspace': return <WorkspacePanel />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'feedback': return <ReviewsList search={search} />;
-      default: return <StudentsList search={search} />;
+      default: return <HomeOverview onJump={setActiveTab} />;
     }
   };
 
@@ -270,90 +275,112 @@ const MasterAdmin = () => {
     );
   }
 
-  // Mobile layout
+  // Mobile layout — new shell: greeting header + 5-slot bottom nav with center FAB.
+  const showSearch = activeTab !== 'home';
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <Shield className="w-4 h-4 text-primary-foreground" />
+    <div className="min-h-screen bg-background pb-24">
+      {/* Greeting header — no app logo, no inline "+" */}
+      <div className="sticky top-0 z-30 bg-background/85 backdrop-blur-lg border-b border-border px-4 py-3">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] text-muted-foreground">Welcome 👋</p>
+            <h1 className="text-2xl font-bold text-foreground leading-tight tracking-tight">Master</h1>
+            <p className="text-[10px] text-muted-foreground truncate">{user.email || MASTER_EMAIL}</p>
           </div>
-          <div className="flex-1">
-            <h1 className="text-base font-bold text-foreground">Master Admin</h1>
-            <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
-          </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setWizardOpen(true)}>
-            <Plus className="w-4 h-4 text-accent" />
-          </Button>
-          <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
+          <Button variant="destructive" size="sm" className="gap-1.5 text-xs h-8 shrink-0" onClick={signOut}>
             <LogOut className="w-3.5 h-3.5" /> Logout
           </Button>
         </div>
       </div>
 
       <div className="px-4 mt-4 pb-4">
-        <StatsCards />
-        <div className="relative my-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
+        {showSearch && (
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+        )}
         {renderContent()}
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border safe-area-bottom">
-        <div className="flex items-center justify-around h-16">
-          {mobileNavItems.map(item => {
-            const showBadge = item.key === 'admin-approvals' && pendingAdminCount > 0;
-            return (
-              <button key={item.key} onClick={() => handleTabChange(item.key)}
-                className={`relative flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
-                  (item.key === 'more' ? moreOpen : activeTab === item.key) ? 'text-accent' : 'text-muted-foreground'
-                }`}>
-                <item.icon className="w-5 h-5" />
-                <span className="text-[10px] font-medium">{item.label}</span>
-                {showBadge && (
-                  <span className="absolute top-0 right-2 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
-                    {pendingAdminCount > 9 ? '9+' : pendingAdminCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      {/* Mobile Bottom Nav with center FAB */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-t border-border safe-area-bottom">
+        <div className="relative grid grid-cols-5 items-center h-16 px-2">
+          {/* Slot 1 */}
+          <BottomItem item={mobileNavItems[0]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[0].key)} />
+          {/* Slot 2 */}
+          <BottomItem item={mobileNavItems[1]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[1].key)} badgeCount={pendingAdminCount} />
+          {/* Slot 3: raised "+" FAB */}
+          <div className="flex justify-center">
+            <button
+              onClick={() => setWizardOpen(true)}
+              className="-mt-7 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg shadow-accent/30 flex items-center justify-center active:scale-95 transition-transform"
+              aria-label="Create listing"
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.5} />
+            </button>
+          </div>
+          {/* Slot 4 */}
+          <BottomItem item={mobileNavItems[2]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[2].key)} />
+          {/* Slot 5 */}
+          <BottomItem item={mobileNavItems[3]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[3].key)} />
         </div>
       </div>
 
-      {/* More menu dialog */}
-      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-        <DialogContent className="max-w-xs">
-          <DialogHeader><DialogTitle>More Options</DialogTitle></DialogHeader>
-          <DialogDescription className="sr-only">Additional navigation options</DialogDescription>
-          <div className="space-y-2 mt-2">
-            {[
-              { key: 'listings' as TabKey, label: 'Listings', icon: ClipboardList },
-              { key: 'workspace' as TabKey, label: 'Workspace', icon: Users2 },
-              { key: 'earn-apps' as TabKey, label: 'Earn Apps', icon: Coins },
-              { key: 'feedback' as TabKey, label: 'Feedback', icon: MessageSquare },
-            ].map(item => (
+      {/* Full-screen More page */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
+          <div className="sticky top-0 bg-background/95 backdrop-blur border-b border-border px-4 py-3 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-foreground">More</h2>
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMoreOpen(false)}>
+              <XIcon className="w-5 h-5" />
+            </Button>
+          </div>
+          <div className="p-4 space-y-2 pb-32">
+            {([
+              { key: 'listings' as TabKey, label: 'Listings', desc: 'All marketplace posts', icon: ClipboardList },
+              { key: 'workspace' as TabKey, label: 'Workspace', desc: 'Team, editors, staff invites', icon: Users2 },
+              { key: 'coaching' as TabKey, label: 'Coaching Centers', desc: 'Manage institutions', icon: Settings },
+              { key: 'earn-apps' as TabKey, label: 'Earn Apps', desc: 'Earning partner apps', icon: Coins },
+              { key: 'feedback' as TabKey, label: 'Feedback', desc: 'Reviews & user replies', icon: MessageSquare },
+              { key: 'admin-approvals' as TabKey, label: 'Admin Requests', desc: 'Approve new admins', icon: UserCheck },
+            ]).map(item => (
               <button key={item.key} onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
-                <item.icon className="w-5 h-5 text-muted-foreground" />
-                {item.label}
+                className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+                <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                  <item.icon className="w-5 h-5 text-accent" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                  <p className="text-[11px] text-muted-foreground">{item.desc}</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </button>
             ))}
             <button onClick={() => { shareInvite(); setMoreOpen(false); }}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
-              <Share2 className="w-5 h-5 text-muted-foreground" />
-              Invite People
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Invite People</p>
+                <p className="text-[11px] text-muted-foreground">Share signup link on WhatsApp</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
             <button onClick={() => { copyInviteLink(); setMoreOpen(false); }}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
-              <Copy className="w-5 h-5 text-muted-foreground" />
-              Copy Invite Link
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Copy className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Copy Invite Link</p>
+                <p className="text-[11px] text-muted-foreground">{inviteLink}</p>
+              </div>
             </button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+      )}
 
       <AddListingWizard
         open={wizardOpen}
@@ -368,6 +395,196 @@ const MasterAdmin = () => {
   );
 };
 
+/* Bottom-nav item used in the mobile shell */
+const BottomItem = ({ item, activeTab, moreOpen, onClick, badgeCount }: {
+  item: { key: TabKey; label: string; icon: any };
+  activeTab: TabKey;
+  moreOpen: boolean;
+  onClick: () => void;
+  badgeCount?: number;
+}) => {
+  const isActive = item.key === 'more' ? moreOpen : activeTab === item.key;
+  const Icon = item.icon;
+  return (
+    <button onClick={onClick}
+      className={`relative flex flex-col items-center gap-0.5 py-1.5 transition-colors ${
+        isActive ? 'text-accent' : 'text-muted-foreground'
+      }`}>
+      <Icon className="w-5 h-5" />
+      <span className="text-[10px] font-medium">{item.label}</span>
+      {!!badgeCount && badgeCount > 0 && (
+        <span className="absolute top-0 right-2 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
+          {badgeCount > 9 ? '9+' : badgeCount}
+        </span>
+      )}
+    </button>
+  );
+};
+
+
+
+/* ── Home Overview — quick stats + recent activity ── */
+const HomeOverview = memo(({ onJump }: { onJump: (k: TabKey) => void }) => {
+  const { data: recentStudents = [] } = useQuery({
+    queryKey: ['home-recent-students'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'student').limit(50);
+      const ids = (roles || []).map((r: any) => r.user_id);
+      if (!ids.length) return [];
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, city, created_at').in('user_id', ids).order('created_at', { ascending: false }).limit(5);
+      return data || [];
+    },
+  });
+
+  const { data: recentAdmins = [] } = useQuery({
+    queryKey: ['home-recent-admins'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, city, admin_status, created_at').in('admin_status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(5);
+      return data || [];
+    },
+  });
+
+  const { data: recentListings = [] } = useQuery({
+    queryKey: ['home-recent-listings'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data } = await supabase.from('listings').select('id, title, image_url, type, city, approval_status, created_at').order('created_at', { ascending: false }).limit(5);
+      return data || [];
+    },
+  });
+
+  return (
+    <div className="space-y-5">
+      <StatsCards />
+
+      {/* Recent Students */}
+      <SectionCard title="Recent Students" onView={() => onJump('students')}>
+        {recentStudents.length === 0 ? (
+          <EmptyRow label="No students yet" />
+        ) : (
+          recentStudents.map((s: any) => (
+            <div key={s.user_id} className="flex items-center gap-3 py-2">
+              <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
+                {s.avatar_url ? <img src={s.avatar_url} alt="" className="w-full h-full object-cover" /> : <GraduationCap className="w-4 h-4 text-accent" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{s.display_name || 'Unnamed'}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{s.city || '—'}</p>
+              </div>
+              <p className="text-[10px] text-muted-foreground shrink-0">{timeAgo(s.created_at)}</p>
+            </div>
+          ))
+        )}
+      </SectionCard>
+
+      {/* Recent Admins */}
+      <SectionCard title="Recent Admins" onView={() => onJump('admins')}>
+        {recentAdmins.length === 0 ? (
+          <EmptyRow label="No admin signups" />
+        ) : (
+          recentAdmins.map((a: any) => (
+            <div key={a.user_id} className="flex items-center gap-3 py-2">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden shrink-0">
+                {a.avatar_url ? <img src={a.avatar_url} alt="" className="w-full h-full object-cover" /> : <BookOpen className="w-4 h-4 text-primary" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-medium text-foreground truncate">{a.display_name || 'Unnamed'}</p>
+                  {a.admin_status === 'pending' && <Badge variant="outline" className="text-[9px] h-4 px-1.5 border-amber-500 text-amber-600">Pending</Badge>}
+                  {a.admin_status === 'approved' && <Star className="w-3 h-3 fill-accent text-accent" />}
+                </div>
+                <p className="text-[10px] text-muted-foreground truncate">{a.city || '—'}</p>
+              </div>
+              <p className="text-[10px] text-muted-foreground shrink-0">{timeAgo(a.created_at)}</p>
+            </div>
+          ))
+        )}
+      </SectionCard>
+
+      {/* Latest Listings */}
+      <SectionCard title="Latest Listings" onView={() => onJump('listings')}>
+        {recentListings.length === 0 ? (
+          <EmptyRow label="No listings yet" />
+        ) : (
+          recentListings.map((l: any) => (
+            <div key={l.id} className="flex items-center gap-3 py-2">
+              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                {l.image_url ? <img src={l.image_url} alt="" className="w-full h-full object-cover" /> : <ClipboardList className="w-4 h-4 text-muted-foreground" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{l.title || 'Untitled'}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <Badge variant="secondary" className="text-[9px] h-4 px-1.5 capitalize">{l.type}</Badge>
+                  {l.approval_status === 'pending' && <Badge variant="outline" className="text-[9px] h-4 px-1.5 border-amber-500 text-amber-600">Pending</Badge>}
+                  {l.approval_status === 'approved' && <Badge className="text-[9px] h-4 px-1.5 bg-green-500/15 text-green-700 dark:text-green-400 border-0">Approved</Badge>}
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground shrink-0">{timeAgo(l.created_at)}</p>
+            </div>
+          ))
+        )}
+      </SectionCard>
+    </div>
+  );
+});
+HomeOverview.displayName = 'HomeOverview';
+
+const SectionCard = ({ title, onView, children }: { title: string; onView: () => void; children: React.ReactNode }) => (
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="text-sm font-bold text-foreground">{title}</h3>
+        <button onClick={onView} className="text-[11px] font-medium text-accent inline-flex items-center gap-0.5 hover:underline">
+          View all <ChevronRight className="w-3 h-3" />
+        </button>
+      </div>
+      <div className="divide-y divide-border">{children}</div>
+    </CardContent>
+  </Card>
+);
+
+const EmptyRow = ({ label }: { label: string }) => (
+  <p className="text-xs text-muted-foreground text-center py-4">{label}</p>
+);
+
+const timeAgo = (iso?: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso).getTime();
+  const diff = Math.max(0, Date.now() - d);
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const days = Math.floor(h / 24);
+  return `${days}d`;
+};
+
+/* ── Users Panel — segmented Students / Admins ── */
+const UsersPanel = memo(({ search }: { search: string }) => {
+  const [tab, setTab] = useState<'students' | 'admins'>('students');
+  return (
+    <div className="space-y-3">
+      <div className="inline-flex bg-muted rounded-full p-0.5">
+        {([
+          { key: 'students' as const, label: 'Students', icon: GraduationCap },
+          { key: 'admins' as const, label: 'Admins', icon: BookOpen },
+        ]).map(t => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+            className={`flex items-center gap-1.5 px-4 h-9 text-xs rounded-full transition-colors ${
+              tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground'
+            }`}>
+            <t.icon className="w-3.5 h-3.5" /> {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'students' ? <StudentsList search={search} /> : <AdminsList search={search} />}
+    </div>
+  );
+});
+UsersPanel.displayName = 'UsersPanel';
 
 /* ── Stats Cards ── */
 const StatsCards = () => {
