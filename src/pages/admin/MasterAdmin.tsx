@@ -637,6 +637,7 @@ const StudentsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
+  const [detailUser, setDetailUser] = useState<{ userId: string; role: 'student' | 'admin' } | null>(null);
 
   const { data: students = [], isLoading } = useQuery({
     queryKey: ['master-students'],
