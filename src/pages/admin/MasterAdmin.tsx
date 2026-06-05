@@ -1150,6 +1150,8 @@ const AdminsList = memo(({ search }: { search: string }) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <UserDetailDialog target={detailUser} onClose={() => setDetailUser(null)} />
     </div>
   );
 });
