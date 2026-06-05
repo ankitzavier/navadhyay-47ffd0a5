@@ -1016,13 +1016,13 @@ const AdminsList = memo(({ search }: { search: string }) => {
           <Card key={a.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
             <CardContent className="p-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <button onClick={() => setDetailUser({ userId: a.user_id, role: 'admin' })} className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden" title="View profile">
                   {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
-                </div>
-                <button className="flex-1 min-w-0 text-left" onClick={() => toggleExpand(a.user_id)}>
+                </button>
+                <button className="flex-1 min-w-0 text-left" onClick={() => setDetailUser({ userId: a.user_id, role: 'admin' })}>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
-                    {isVerified && <Star className="w-3 h-3 fill-accent text-accent shrink-0" />}
+                    <VerifiedBadge verified={isVerified} iconOnly />
                     {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
                   <p className="text-[10px] text-muted-foreground truncate">
