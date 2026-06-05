@@ -423,6 +423,169 @@ const BottomItem = ({ item, activeTab, moreOpen, onClick, badgeCount }: {
 
 
 
+/* ── Home Overview — quick stats + recent activity ── */
+const HomeOverview = memo(({ onJump }: { onJump: (k: TabKey) => void }) => {
+  const { data: recentStudents = [] } = useQuery({
+    queryKey: ['home-recent-students'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data: roles } = await supabase.from('user_roles').select('user_id').eq('role', 'student').limit(50);
+      const ids = (roles || []).map((r: any) => r.user_id);
+      if (!ids.length) return [];
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, city, created_at').in('user_id', ids).order('created_at', { ascending: false }).limit(5);
+      return data || [];
+    },
+  });
+
+  const { data: recentAdmins = [] } = useQuery({
+    queryKey: ['home-recent-admins'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data } = await supabase.from('profiles').select('user_id, display_name, avatar_url, city, admin_status, created_at').in('admin_status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(5);
+      return data || [];
+    },
+  });
+
+  const { data: recentListings = [] } = useQuery({
+    queryKey: ['home-recent-listings'],
+    staleTime: 30000,
+    queryFn: async () => {
+      const { data } = await supabase.from('listings').select('id, title, image_url, type, city, approval_status, created_at').order('created_at', { ascending: false }).limit(5);
+      return data || [];
+    },
+  });
+
+  return (
+    <div className="space-y-5">
+      <StatsCards />
+
+      {/* Recent Students */}
+      <SectionCard title="Recent Students" onView={() => onJump('students')}>
+        {recentStudents.length === 0 ? (
+          <EmptyRow label="No students yet" />
+        ) : (
+          recentStudents.map((s: any) => (
+            <div key={s.user_id} className="flex items-center gap-3 py-2">
+              <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
+                {s.avatar_url ? <img src={s.avatar_url} alt="" className="w-full h-full object-cover" /> : <GraduationCap className="w-4 h-4 text-accent" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{s.display_name || 'Unnamed'}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{s.city || '—'}</p>
+              </div>
+              <p className="text-[10px] text-muted-foreground shrink-0">{timeAgo(s.created_at)}</p>
+            </div>
+          ))
+        )}
+      </SectionCard>
+
+      {/* Recent Admins */}
+      <SectionCard title="Recent Admins" onView={() => onJump('admins')}>
+        {recentAdmins.length === 0 ? (
+          <EmptyRow label="No admin signups" />
+        ) : (
+          recentAdmins.map((a: any) => (
+            <div key={a.user_id} className="flex items-center gap-3 py-2">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden shrink-0">
+                {a.avatar_url ? <img src={a.avatar_url} alt="" className="w-full h-full object-cover" /> : <BookOpen className="w-4 h-4 text-primary" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-medium text-foreground truncate">{a.display_name || 'Unnamed'}</p>
+                  {a.admin_status === 'pending' && <Badge variant="outline" className="text-[9px] h-4 px-1.5 border-amber-500 text-amber-600">Pending</Badge>}
+                  {a.admin_status === 'approved' && <Star className="w-3 h-3 fill-accent text-accent" />}
+                </div>
+                <p className="text-[10px] text-muted-foreground truncate">{a.city || '—'}</p>
+              </div>
+              <p className="text-[10px] text-muted-foreground shrink-0">{timeAgo(a.created_at)}</p>
+            </div>
+          ))
+        )}
+      </SectionCard>
+
+      {/* Latest Listings */}
+      <SectionCard title="Latest Listings" onView={() => onJump('listings')}>
+        {recentListings.length === 0 ? (
+          <EmptyRow label="No listings yet" />
+        ) : (
+          recentListings.map((l: any) => (
+            <div key={l.id} className="flex items-center gap-3 py-2">
+              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                {l.image_url ? <img src={l.image_url} alt="" className="w-full h-full object-cover" /> : <ClipboardList className="w-4 h-4 text-muted-foreground" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{l.title || 'Untitled'}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <Badge variant="secondary" className="text-[9px] h-4 px-1.5 capitalize">{l.type}</Badge>
+                  {l.approval_status === 'pending' && <Badge variant="outline" className="text-[9px] h-4 px-1.5 border-amber-500 text-amber-600">Pending</Badge>}
+                  {l.approval_status === 'approved' && <Badge className="text-[9px] h-4 px-1.5 bg-green-500/15 text-green-700 dark:text-green-400 border-0">Approved</Badge>}
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground shrink-0">{timeAgo(l.created_at)}</p>
+            </div>
+          ))
+        )}
+      </SectionCard>
+    </div>
+  );
+});
+HomeOverview.displayName = 'HomeOverview';
+
+const SectionCard = ({ title, onView, children }: { title: string; onView: () => void; children: React.ReactNode }) => (
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="text-sm font-bold text-foreground">{title}</h3>
+        <button onClick={onView} className="text-[11px] font-medium text-accent inline-flex items-center gap-0.5 hover:underline">
+          View all <ChevronRight className="w-3 h-3" />
+        </button>
+      </div>
+      <div className="divide-y divide-border">{children}</div>
+    </CardContent>
+  </Card>
+);
+
+const EmptyRow = ({ label }: { label: string }) => (
+  <p className="text-xs text-muted-foreground text-center py-4">{label}</p>
+);
+
+const timeAgo = (iso?: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso).getTime();
+  const diff = Math.max(0, Date.now() - d);
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const days = Math.floor(h / 24);
+  return `${days}d`;
+};
+
+/* ── Users Panel — segmented Students / Admins ── */
+const UsersPanel = memo(({ search }: { search: string }) => {
+  const [tab, setTab] = useState<'students' | 'admins'>('students');
+  return (
+    <div className="space-y-3">
+      <div className="inline-flex bg-muted rounded-full p-0.5">
+        {([
+          { key: 'students' as const, label: 'Students', icon: GraduationCap },
+          { key: 'admins' as const, label: 'Admins', icon: BookOpen },
+        ]).map(t => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+            className={`flex items-center gap-1.5 px-4 h-9 text-xs rounded-full transition-colors ${
+              tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground'
+            }`}>
+            <t.icon className="w-3.5 h-3.5" /> {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'students' ? <StudentsList search={search} /> : <AdminsList search={search} />}
+    </div>
+  );
+});
+UsersPanel.displayName = 'UsersPanel';
+
 /* ── Stats Cards ── */
 const StatsCards = () => {
   const { data } = useQuery({
