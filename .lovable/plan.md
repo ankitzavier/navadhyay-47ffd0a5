@@ -1,91 +1,67 @@
-# Plan: Offline Mode + Notes/To-Do Switch + Flip-Clock Focus + Filter Fix
+## Master Admin — Mobile-first redesign
 
-## 1. Offline support for Notes & Study Timer 📴
+Scope is presentation-only for `src/pages/admin/MasterAdmin.tsx` plus a polished `Workspace` panel. No schema changes; existing queries/realtime stay.
 
-**Goal**: Notes aur Study Timer bina internet ke bhi 100% work karein.
+### 1. Header (mobile)
+- Remove the shield/app-logo tile and the standalone "+" icon.
+- Show a 2-line greeting:
+  - Line 1: "Welcome 👋" (small, muted)
+  - Line 2: **"Master"** (bold, display font) — with `ankitzavier@gmail.com` as a tiny line under it.
+- Keep the red **Logout** pill on the right (unchanged behavior).
 
-- **Notes** — already localStorage me save hote hain ✅. Bas ensure karunga:
-  - Page open ho offline bhi (no network blockers)
-  - Toast: "Offline mode — saved locally" jab `navigator.onLine === false`
-  - Auto-sync placeholder (notes pure local hi rahenge, koi cloud sync nahi — fast & private)
-- **Study Timer** — already localStorage-backed hai. Add karunga:
-  - Visible "Offline" pill jab net nahi
-  - Timer tick, plant grow, coffee fill — sab offline kaam karega
-  - Jab online wapas ho → queued sessions auto-flush (already `flushPending` hai, bas verify)
-- **PWA hint**: agar PWA enabled nahi to manifest cache check + ensure routes `/student/notes` aur `/student/timer` offline-shell se accessible hain.
-
-## 2. My Notes me Notes ↔ To-Do List switch 🔁
-
-Header me ek **switch icon** (toggle) add karunga right side me, "New" button ke pehle:
+### 2. Bottom navigation (5 slots, center FAB)
+Replace the current 4-tab bar with:
 
 ```
-[← back]  My Notes 📝  [📝 ⇄ ✅]  [+ New]
+[ Home ]  [ Users ]   ( + )   [ Mod ]  [ More ]
 ```
 
-- Click karne par view switch ho jayega: **Notes** ↔ **To-Do List**
-- Active mode `localStorage` me save (`student-view-mode`)
-- **To-Do List** features (naya, local-only):
-  - Add task (text + optional due date + priority)
-  - Checkbox to mark done (strike-through animation)
-  - Filter chips: All / Pending / Completed / Today
-  - Drag handle for reorder (simple up/down)
-  - Delete + edit
-  - Same priority colors as notes (low/med/high)
-  - Storage key: `student-todos`
-- Same search bar + pull-to-refresh works for both
+- **Home** → new overview screen (section 3).
+- **Users** → single page with a segmented toggle at top: **Students / Admins** (reuses existing `StudentsList` + `AdminsList`). Lets the master find anyone from one place.
+- **Center "+"** → raised circular FAB that opens the existing `AddListingWizard`.
+- **Mod** → moderation queue (section 4).
+- **More** → navigates to a dedicated full page `/master-admin/more` (not a dialog) listing: Listings, Workspace, Earn Apps, Feedback, Coaching Centers, Invite People, Copy Invite Link. Each row is a large tappable card; tapping routes back into the master admin with that tab active.
 
-## 3. Focus Timer → Hidden Full-Screen Flip-Clock 🕒
+Admin-approvals pending badge stays on the Users tab.
 
-Study Timer page ke **timer section heading ke right** me ek subtle expand/maximize icon (`Maximize2` from lucide). Click karne par:
+### 3. Home tab — overview
+A new `HomeOverview` panel (mobile + desktop):
+- Top: existing 5 stat cards (Students / Admins / Libraries / Listings / Apps).
+- "Recent Students" — last 5 signups, avatar + name + city, tap → opens that user (existing detail).
+- "Recent Admins" — last 5 admin signups with pending badge.
+- "Latest Listings" — last 5 listings with thumbnail + status chip.
+- Each section has a "View all →" link that switches to the matching tab.
+- Clean cards, generous spacing, no dense tables on mobile.
 
-- Full-screen overlay khulta hai (black bg, immersive)
-- **Real-time flip-clock animation**:
-  - 2-digit minutes + 2-digit seconds (HH:MM:SS for long sessions)
-  - Har digit ek "card" jo top-half flip down karta hai jab number change ho (Framer Motion `rotateX` animation)
-  - Smooth 3D perspective effect
-- Bottom: phase label (Focus / Break), cycle progress, mini Pause/Resume button
-- Exit button (top-right) ya `Esc` key se close
-- Wake lock API se screen on rahe (jab supported)
-- Pure CSS/Framer animation — no external deps
+### 4. Moderation — pending-only + approved history
+- Mod tab shows **only flagged content** (18+/safety-scanner flagged posts). Default tab = **Pending**; second tab = **Approved** (history of items the master cleared). Rejected tab kept but de-emphasized.
+- Pending cards get a clearer "Flag reason" chip, full media preview, and prominent Approve / Reject buttons.
+- Approved tab shows the same card style with a green "Approved on …" badge so the master can audit decisions.
+- Logic already exists in `ModerationQueue`; this is a visual + filter tightening.
 
-Same flip-clock kaam karega offline bhi (no API calls).
+### 5. Listings — professional layout
+- Replace dense rows with a card grid (image, title, owner, price, status chip, type pill).
+- Sticky filter bar (type, status, city) using existing `ListingFilters`.
+- Row actions in an overflow menu (Edit / Delete / Mark verified).
+- Empty + loading states use existing skeletons.
 
-## 4. Marketplace Filters "no mapped result" fix 🛒
+### 6. Workspace — Lovable-style
+Rework the Workspace panel inside MasterAdmin (separate from owner-level `src/pages/admin/Workspace.tsx`):
+- Header: "Team" with description "Invite editors, admins, and staff to help run Navadhyay."
+- **Roles segmented control**: Admin · Editor · Staff · Viewer.
+- **Invite form** (single card): Name, Phone, Email, Password (optional pre-set), Role → creates a pending request in `workspace_members`.
+- **Requests inbox**: when a staff/admin registers via the invite link, their request appears here with Accept / Reject buttons. Accept assigns the chosen role; Reject deletes the row.
+- **Active members list**: avatar, name, email, role badge, remove button.
+- Uses existing `workspace_members` table and the existing invite-code flow — no migration needed.
 
-Explore page (`src/pages/student/Explore.tsx`) me filter combine logic me bug investigate karunga. Suspected issues:
-- `posterType === 'admin'` filter `adminUserIds` empty hone par sab kuch hide kar deta hai
-- City/pin/area `eq` queries case-sensitive ya extra-whitespace fail karte hain
-- `priceRange` upper bound 0 hone par sab block
+### 7. Desktop
+Desktop sidebar keeps its current ChatGPT-style layout. Home/Users/Mod/More changes are mirrored as sidebar items so the IA stays consistent, but the FAB only appears on mobile (desktop already has the "Add Listing" button in the sidebar footer).
 
-Fix approach:
-- Empty filter arrays → skip filter (don't return zero rows)
-- City/area: `ilike '%val%'` instead of strict equality
-- Admin filter: agar `adminUserIds` load nahi hua to filter skip karein with loading state
-- Empty state me **"Clear all filters"** button add karunga so user stuck na ho
-- Counter: "X listings · filters active: Y"
+### Files touched
+- `src/pages/admin/MasterAdmin.tsx` — header, bottom nav, Users toggle, Home overview, Mod tighten, Listings grid, Workspace rework.
+- `src/pages/admin/MasterMore.tsx` *(new)* — full-page More menu.
+- `src/App.tsx` — route for `/master-admin/more`.
 
-## 📁 Files to change / create
-
-| File | Action |
-|---|---|
-| `src/pages/student/StudentNotes.tsx` | Add view-mode toggle + render To-Do view |
-| `src/components/student/TodoList.tsx` | **New** — to-do list component (local storage) |
-| `src/pages/student/StudyTimer.tsx` | Add maximize icon + offline pill |
-| `src/components/student/FlipClockOverlay.tsx` | **New** — full-screen flip-clock |
-| `src/components/student/FlipDigit.tsx` | **New** — single flipping digit card |
-| `src/pages/student/Explore.tsx` | Fix filter combine logic + "Clear filters" CTA |
-
-## 🛠 Technical notes
-
-- Flip-clock: Framer Motion `motion.div` with `rotateX: [0, -90]` on top half + `[90, 0]` on bottom half, keyed on digit value via `AnimatePresence`.
-- Wake lock: `navigator.wakeLock.request('screen')` inside flip overlay, release on close.
-- To-Do storage: `{ id, text, done, priority, dueAt, order, createdAt }[]` in `localStorage['student-todos']`.
-- No backend / migration needed. No new dependencies (lucide + framer-motion already in project).
-
-## ✅ Out of scope
-
-- Cloud sync for notes/todos (user wants offline-first, keep it local)
-- Payment / pricing changes
-- Any other unrelated pages
-
-Approve karo to main implement kar deta hu 🚀
+### Out of scope
+- No DB migrations, no auth changes, no edits to student-side pages.
+- Existing approval flow, moderation logic, and invite tokens are reused as-is.
