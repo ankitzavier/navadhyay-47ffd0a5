@@ -56,7 +56,7 @@ const MasterAdmin = () => {
   const { user, signOut } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<TabKey>('students');
+  const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [moreOpen, setMoreOpen] = useState(false);
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(() => {
