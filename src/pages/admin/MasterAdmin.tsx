@@ -697,18 +697,19 @@ const StudentsList = memo(({ search }: { search: string }) => {
           <Card key={s.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
             <CardContent className="p-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                <button onClick={() => setDetailUser({ userId: s.user_id, role: 'student' })} className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
                   {s.avatar_url ? <img src={s.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <GraduationCap className="w-5 h-5 text-accent" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                </button>
+                <button className="flex-1 min-w-0 text-left" onClick={() => setDetailUser({ userId: s.user_id, role: 'student' })}>
+                  <div className="flex items-center gap-1.5">
                     <p className="text-sm font-semibold text-foreground truncate">{s.display_name || 'Unnamed'}</p>
+                    <VerifiedBadge verified={(s as any).is_verified} iconOnly />
                     {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
                   <p className="text-[10px] text-muted-foreground">{s.city || '—'} • {s.college_name || '—'}</p>
                   <p className="text-[10px] text-muted-foreground">{s.course || '—'} • {s.class_name || '—'}</p>
                   {s.referral_code && <p className="text-[10px] text-primary mt-0.5">Referral: {s.referral_code} ({s.referral_count || 0} refs)</p>}
-                </div>
+                </button>
                 <div className="flex flex-col gap-1 shrink-0">
                   <Button variant={isBlocked ? 'outline' : 'secondary'} size="sm" className="text-xs h-7"
                     onClick={() => blockMutation.mutate({ userId: s.user_id, block: !isBlocked })} disabled={blockMutation.isPending}>
@@ -725,6 +726,8 @@ const StudentsList = memo(({ search }: { search: string }) => {
         );
       })}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No students found</p>}
+
+      <UserDetailDialog target={detailUser} onClose={() => setDetailUser(null)} />
 
       {/* Safe Delete Confirmation Dialog */}
       <Dialog open={!!deleteConfirm} onOpenChange={(open) => { if (!open) { setDeleteConfirm(null); setDeleteInput(''); } }}>
