@@ -16,20 +16,23 @@ const VerifiedBadge = ({ verified, className, iconOnly = false }: VerifiedBadgeP
   if (!verified) return null;
   if (iconOnly) {
     return (
-      <BadgeCheck
-        className={cn('w-3.5 h-3.5 text-accent fill-accent/20', className)}
-        aria-label="Verified"
-      />
+      <span title="Verified by Navadhyay" className="inline-flex">
+        <BadgeCheck
+          className={cn('w-3.5 h-3.5 text-sky-500 fill-sky-400/30', className)}
+          aria-label="Verified by Navadhyay"
+        />
+      </span>
     );
   }
   return (
     <span
+      title="Verified by Navadhyay"
       className={cn(
-        'inline-flex items-center gap-0.5 text-[10px] font-semibold text-accent bg-accent/10 px-1.5 py-0.5 rounded-full',
+        'inline-flex items-center gap-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded-full',
         className,
       )}
     >
-      <BadgeCheck className="w-2.5 h-2.5" /> Verified
+      <BadgeCheck className="w-2.5 h-2.5 fill-sky-400/30" /> Verified
     </span>
   );
 };

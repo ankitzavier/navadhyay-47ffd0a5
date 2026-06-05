@@ -25,6 +25,7 @@ import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePi
 import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { AddListingWizard } from '@/components/master/AddListingWizard';
 import { ListingFilters } from '@/components/master/ListingFilters';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
@@ -85,33 +86,35 @@ const MasterAdmin = () => {
   // Realtime: any profile / listing / library change refreshes the relevant queries
   // so the master sees flagged items, approvals & verifications without a refresh.
   useEffect(() => {
+    const invalidateAll = () => {
+      queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+      queryClient.invalidateQueries({ queryKey: ['master-students'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home-recent-students'] });
+      queryClient.invalidateQueries({ queryKey: ['home-recent-admins'] });
+      queryClient.invalidateQueries({ queryKey: ['home-recent-listings'] });
+    };
     const channel = supabase
       .channel('master-admin-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
-        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
-        queryClient.invalidateQueries({ queryKey: ['master-students'] });
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, invalidateAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => {
         queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
         queryClient.invalidateQueries({ queryKey: ['master-listings'] });
         queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+        queryClient.invalidateQueries({ queryKey: ['home-recent-listings'] });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'libraries' }, () => {
         queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
         queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
         queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+        queryClient.invalidateQueries({ queryKey: ['home-recent-admins'] });
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
         queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
-        // New admin / student signup → live update lists & stats
-        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
-        queryClient.invalidateQueries({ queryKey: ['master-students'] });
-        queryClient.invalidateQueries({ queryKey: ['master-stats'] });
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, invalidateAll)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [queryClient]);
@@ -630,10 +633,144 @@ const StatsCards = () => {
 };
 
 /* ── Students List ── */
+/* ── Lightweight detail dialog: shows profile info + reviews for a student or admin ── */
+const UserDetailDialog = ({ target, onClose }: { target: { userId: string; role: 'student' | 'admin' } | null; onClose: () => void }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ['master-user-detail', target?.userId, target?.role],
+    enabled: !!target,
+    queryFn: async () => {
+      const userId = target!.userId;
+      const [profileRes, librariesRes, reviewsAboutRes] = await Promise.all([
+        supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+        target!.role === 'admin'
+          ? supabase.from('libraries').select('id, name, business_type, is_verified, city').eq('admin_id', userId)
+          : Promise.resolve({ data: [] as any[] }),
+        Promise.resolve({ data: [] as any[] }),
+      ]);
+      const profile: any = profileRes.data;
+      const libraries: any[] = (librariesRes as any).data || [];
+      let reviews: any[] = [];
+      if (target!.role === 'admin' && libraries.length) {
+        const libIds = libraries.map(l => l.id);
+        const { data: r } = await supabase.from('reviews').select('id, rating, text, created_at, library_id, user_id').in('library_id', libIds).order('created_at', { ascending: false }).limit(20);
+        reviews = r || [];
+      } else {
+        const { data: r } = await supabase.from('reviews').select('id, rating, text, created_at, library_id').eq('user_id', userId).order('created_at', { ascending: false }).limit(20);
+        reviews = r || [];
+      }
+      return { profile, libraries, reviews };
+    },
+  });
+
+  const profile: any = data?.profile;
+  const libraries: any[] = data?.libraries || [];
+  const reviews: any[] = data?.reviews || [];
+
+  return (
+    <Dialog open={!!target} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {target?.role === 'admin' ? 'Admin profile' : 'Student profile'}
+          </DialogTitle>
+        </DialogHeader>
+        {isLoading || !profile ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">Loading…</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-14 h-14 rounded-full bg-muted overflow-hidden flex items-center justify-center shrink-0">
+                {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" /> : (target?.role === 'admin' ? <BookOpen className="w-6 h-6 text-primary" /> : <GraduationCap className="w-6 h-6 text-accent" />)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <p className="text-base font-bold text-foreground truncate">{profile.display_name || 'Unnamed'}</p>
+                  <VerifiedBadge verified={profile.is_verified} />
+                </div>
+                {profile.username && <p className="text-[11px] text-accent">@{profile.username}</p>}
+                <p className="text-[11px] text-muted-foreground capitalize">{target?.role}{profile.admin_status === 'pending' ? ' • Pending approval' : ''}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {profile.city && <InfoRow label="City" value={profile.city} />}
+              {profile.pin_code && <InfoRow label="Pin code" value={profile.pin_code} />}
+              {profile.course && <InfoRow label="Course" value={profile.course} />}
+              {profile.class_name && <InfoRow label="Class" value={profile.class_name} />}
+              {profile.college_name && <InfoRow label="College" value={profile.college_name} />}
+              {profile.created_at && <InfoRow label="Joined" value={new Date(profile.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} />}
+            </div>
+            {profile.bio && (
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">About</p>
+                <p className="text-xs text-foreground">{profile.bio}</p>
+              </div>
+            )}
+
+            {target?.role === 'admin' && (
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5">Libraries / Institutions</p>
+                {libraries.length === 0 ? (
+                  <p className="text-xs text-muted-foreground italic">No institutions added.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {libraries.map((l) => (
+                      <div key={l.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-medium text-foreground truncate">{l.name}</p>
+                            <VerifiedBadge verified={l.is_verified} iconOnly />
+                          </div>
+                          <p className="text-[10px] text-muted-foreground capitalize">{l.business_type}{l.city ? ` • ${l.city}` : ''}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5">
+                Reviews {target?.role === 'admin' ? '(received)' : '(written)'}
+              </p>
+              {reviews.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic">No reviews yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {reviews.map((r) => (
+                    <div key={r.id} className="p-2 rounded-lg bg-muted/40">
+                      <div className="flex items-center gap-1 mb-0.5">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className={`w-3 h-3 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />
+                        ))}
+                        <span className="text-[10px] text-muted-foreground ml-1">{new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                      </div>
+                      {r.text && <p className="text-xs text-foreground">{r.text}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const InfoRow = ({ label, value }: { label: string; value: string }) => (
+  <div className="p-2 rounded-lg bg-muted/40">
+    <p className="text-[9px] uppercase tracking-wide text-muted-foreground">{label}</p>
+    <p className="text-xs font-medium text-foreground truncate">{value}</p>
+  </div>
+);
+
 const StudentsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
   const [deleteInput, setDeleteInput] = useState('');
+  const [detailUser, setDetailUser] = useState<{ userId: string; role: 'student' | 'admin' } | null>(null);
 
   const { data: students = [], isLoading } = useQuery({
     queryKey: ['master-students'],
@@ -693,18 +830,19 @@ const StudentsList = memo(({ search }: { search: string }) => {
           <Card key={s.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
             <CardContent className="p-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                <button onClick={() => setDetailUser({ userId: s.user_id, role: 'student' })} className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center shrink-0 overflow-hidden">
                   {s.avatar_url ? <img src={s.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <GraduationCap className="w-5 h-5 text-accent" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                </button>
+                <button className="flex-1 min-w-0 text-left" onClick={() => setDetailUser({ userId: s.user_id, role: 'student' })}>
+                  <div className="flex items-center gap-1.5">
                     <p className="text-sm font-semibold text-foreground truncate">{s.display_name || 'Unnamed'}</p>
+                    <VerifiedBadge verified={(s as any).is_verified} iconOnly />
                     {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
                   <p className="text-[10px] text-muted-foreground">{s.city || '—'} • {s.college_name || '—'}</p>
                   <p className="text-[10px] text-muted-foreground">{s.course || '—'} • {s.class_name || '—'}</p>
                   {s.referral_code && <p className="text-[10px] text-primary mt-0.5">Referral: {s.referral_code} ({s.referral_count || 0} refs)</p>}
-                </div>
+                </button>
                 <div className="flex flex-col gap-1 shrink-0">
                   <Button variant={isBlocked ? 'outline' : 'secondary'} size="sm" className="text-xs h-7"
                     onClick={() => blockMutation.mutate({ userId: s.user_id, block: !isBlocked })} disabled={blockMutation.isPending}>
@@ -721,6 +859,8 @@ const StudentsList = memo(({ search }: { search: string }) => {
         );
       })}
       {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">No students found</p>}
+
+      <UserDetailDialog target={detailUser} onClose={() => setDetailUser(null)} />
 
       {/* Safe Delete Confirmation Dialog */}
       <Dialog open={!!deleteConfirm} onOpenChange={(open) => { if (!open) { setDeleteConfirm(null); setDeleteInput(''); } }}>
@@ -763,6 +903,7 @@ const AdminsList = memo(({ search }: { search: string }) => {
   const [msgTarget, setMsgTarget] = useState<{ userId: string; name: string; libId?: string } | null>(null);
   const [msgText, setMsgText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [detailUser, setDetailUser] = useState<{ userId: string; role: 'student' | 'admin' } | null>(null);
 
   const toggleExpand = (uid: string) =>
     setExpanded((prev) => {
@@ -875,13 +1016,13 @@ const AdminsList = memo(({ search }: { search: string }) => {
           <Card key={a.id} className={isBlocked ? 'border-destructive/30 bg-destructive/5' : ''}>
             <CardContent className="p-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <button onClick={() => setDetailUser({ userId: a.user_id, role: 'admin' })} className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden" title="View profile">
                   {a.avatar_url ? <img src={a.avatar_url} className="w-10 h-10 rounded-full object-cover" alt="" /> : <BookOpen className="w-5 h-5 text-primary" />}
-                </div>
-                <button className="flex-1 min-w-0 text-left" onClick={() => toggleExpand(a.user_id)}>
+                </button>
+                <button className="flex-1 min-w-0 text-left" onClick={() => setDetailUser({ userId: a.user_id, role: 'admin' })}>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="text-sm font-semibold text-foreground truncate">{a.display_name || 'Unnamed Admin'}</p>
-                    {isVerified && <Star className="w-3 h-3 fill-accent text-accent shrink-0" />}
+                    <VerifiedBadge verified={isVerified} iconOnly />
                     {isBlocked && <Badge variant="destructive" className="text-[9px] px-1.5 py-0">Blocked</Badge>}
                   </div>
                   <p className="text-[10px] text-muted-foreground truncate">
@@ -890,6 +1031,10 @@ const AdminsList = memo(({ search }: { search: string }) => {
                   </p>
                 </button>
                 <div className="flex items-center gap-1 shrink-0">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" title={isOpen ? 'Hide libraries' : 'Show libraries'}
+                    onClick={() => toggleExpand(a.user_id)}>
+                    <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                  </Button>
                   <Button variant="secondary" size="icon" className="h-7 w-7" title="Send in-app message"
                     onClick={() => setMsgTarget({ userId: a.user_id, name: a.display_name || 'Admin', libId: a.libraries[0]?.id })}>
                     <MessageSquare className="w-3.5 h-3.5" />
@@ -1005,6 +1150,8 @@ const AdminsList = memo(({ search }: { search: string }) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <UserDetailDialog target={detailUser} onClose={() => setDetailUser(null)} />
     </div>
   );
 });
@@ -1862,6 +2009,9 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
                   <Badge variant="outline" className="text-[10px]">{x._table === 'listings' ? x.type : x.business_type}</Badge>
+                  {x._table === 'listings' && (x.type === '18+' || (Array.isArray(x.tags) && (x.tags.includes('18+') || x.tags.includes('adult')))) && (
+                    <Badge className="text-[10px] bg-red-600 hover:bg-red-600 text-white border-0">🔞 18+</Badge>
+                  )}
                   {x.flagged && <Badge variant="destructive" className="text-[10px] gap-1"><Flag className="w-2.5 h-2.5" /> Flagged</Badge>}
                   {x._code && <span className="text-[10px] font-mono text-accent bg-accent/10 px-1.5 py-0.5 rounded">{x._code}</span>}
                   {owner?.username && <span className="text-[10px] text-muted-foreground">@{owner.username}</span>}
