@@ -275,90 +275,112 @@ const MasterAdmin = () => {
     );
   }
 
-  // Mobile layout
+  // Mobile layout — new shell: greeting header + 5-slot bottom nav with center FAB.
+  const showSearch = activeTab !== 'home';
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <Shield className="w-4 h-4 text-primary-foreground" />
+    <div className="min-h-screen bg-background pb-24">
+      {/* Greeting header — no app logo, no inline "+" */}
+      <div className="sticky top-0 z-30 bg-background/85 backdrop-blur-lg border-b border-border px-4 py-3">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] text-muted-foreground">Welcome 👋</p>
+            <h1 className="text-2xl font-bold text-foreground leading-tight tracking-tight">Master</h1>
+            <p className="text-[10px] text-muted-foreground truncate">{user.email || MASTER_EMAIL}</p>
           </div>
-          <div className="flex-1">
-            <h1 className="text-base font-bold text-foreground">Master Admin</h1>
-            <p className="text-[10px] text-muted-foreground">{MASTER_EMAIL}</p>
-          </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setWizardOpen(true)}>
-            <Plus className="w-4 h-4 text-accent" />
-          </Button>
-          <Button variant="destructive" size="sm" className="gap-1.5 text-xs" onClick={signOut}>
+          <Button variant="destructive" size="sm" className="gap-1.5 text-xs h-8 shrink-0" onClick={signOut}>
             <LogOut className="w-3.5 h-3.5" /> Logout
           </Button>
         </div>
       </div>
 
       <div className="px-4 mt-4 pb-4">
-        <StatsCards />
-        <div className="relative my-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
+        {showSearch && (
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+        )}
         {renderContent()}
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border safe-area-bottom">
-        <div className="flex items-center justify-around h-16">
-          {mobileNavItems.map(item => {
-            const showBadge = item.key === 'admin-approvals' && pendingAdminCount > 0;
-            return (
-              <button key={item.key} onClick={() => handleTabChange(item.key)}
-                className={`relative flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
-                  (item.key === 'more' ? moreOpen : activeTab === item.key) ? 'text-accent' : 'text-muted-foreground'
-                }`}>
-                <item.icon className="w-5 h-5" />
-                <span className="text-[10px] font-medium">{item.label}</span>
-                {showBadge && (
-                  <span className="absolute top-0 right-2 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
-                    {pendingAdminCount > 9 ? '9+' : pendingAdminCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      {/* Mobile Bottom Nav with center FAB */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-t border-border safe-area-bottom">
+        <div className="relative grid grid-cols-5 items-center h-16 px-2">
+          {/* Slot 1 */}
+          <BottomItem item={mobileNavItems[0]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[0].key)} />
+          {/* Slot 2 */}
+          <BottomItem item={mobileNavItems[1]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[1].key)} badgeCount={pendingAdminCount} />
+          {/* Slot 3: raised "+" FAB */}
+          <div className="flex justify-center">
+            <button
+              onClick={() => setWizardOpen(true)}
+              className="-mt-7 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg shadow-accent/30 flex items-center justify-center active:scale-95 transition-transform"
+              aria-label="Create listing"
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.5} />
+            </button>
+          </div>
+          {/* Slot 4 */}
+          <BottomItem item={mobileNavItems[2]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[2].key)} />
+          {/* Slot 5 */}
+          <BottomItem item={mobileNavItems[3]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[3].key)} />
         </div>
       </div>
 
-      {/* More menu dialog */}
-      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-        <DialogContent className="max-w-xs">
-          <DialogHeader><DialogTitle>More Options</DialogTitle></DialogHeader>
-          <DialogDescription className="sr-only">Additional navigation options</DialogDescription>
-          <div className="space-y-2 mt-2">
-            {[
-              { key: 'listings' as TabKey, label: 'Listings', icon: ClipboardList },
-              { key: 'workspace' as TabKey, label: 'Workspace', icon: Users2 },
-              { key: 'earn-apps' as TabKey, label: 'Earn Apps', icon: Coins },
-              { key: 'feedback' as TabKey, label: 'Feedback', icon: MessageSquare },
-            ].map(item => (
+      {/* Full-screen More page */}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
+          <div className="sticky top-0 bg-background/95 backdrop-blur border-b border-border px-4 py-3 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-foreground">More</h2>
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMoreOpen(false)}>
+              <XIcon className="w-5 h-5" />
+            </Button>
+          </div>
+          <div className="p-4 space-y-2 pb-32">
+            {([
+              { key: 'listings' as TabKey, label: 'Listings', desc: 'All marketplace posts', icon: ClipboardList },
+              { key: 'workspace' as TabKey, label: 'Workspace', desc: 'Team, editors, staff invites', icon: Users2 },
+              { key: 'coaching' as TabKey, label: 'Coaching Centers', desc: 'Manage institutions', icon: Settings },
+              { key: 'earn-apps' as TabKey, label: 'Earn Apps', desc: 'Earning partner apps', icon: Coins },
+              { key: 'feedback' as TabKey, label: 'Feedback', desc: 'Reviews & user replies', icon: MessageSquare },
+              { key: 'admin-approvals' as TabKey, label: 'Admin Requests', desc: 'Approve new admins', icon: UserCheck },
+            ]).map(item => (
               <button key={item.key} onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
-                <item.icon className="w-5 h-5 text-muted-foreground" />
-                {item.label}
+                className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+                <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                  <item.icon className="w-5 h-5 text-accent" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                  <p className="text-[11px] text-muted-foreground">{item.desc}</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </button>
             ))}
             <button onClick={() => { shareInvite(); setMoreOpen(false); }}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
-              <Share2 className="w-5 h-5 text-muted-foreground" />
-              Invite People
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Invite People</p>
+                <p className="text-[11px] text-muted-foreground">Share signup link on WhatsApp</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
             <button onClick={() => { copyInviteLink(); setMoreOpen(false); }}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/50 hover:bg-muted text-sm font-medium text-foreground">
-              <Copy className="w-5 h-5 text-muted-foreground" />
-              Copy Invite Link
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Copy className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Copy Invite Link</p>
+                <p className="text-[11px] text-muted-foreground">{inviteLink}</p>
+              </div>
             </button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+      )}
 
       <AddListingWizard
         open={wizardOpen}
@@ -372,6 +394,33 @@ const MasterAdmin = () => {
     </div>
   );
 };
+
+/* Bottom-nav item used in the mobile shell */
+const BottomItem = ({ item, activeTab, moreOpen, onClick, badgeCount }: {
+  item: { key: TabKey; label: string; icon: any };
+  activeTab: TabKey;
+  moreOpen: boolean;
+  onClick: () => void;
+  badgeCount?: number;
+}) => {
+  const isActive = item.key === 'more' ? moreOpen : activeTab === item.key;
+  const Icon = item.icon;
+  return (
+    <button onClick={onClick}
+      className={`relative flex flex-col items-center gap-0.5 py-1.5 transition-colors ${
+        isActive ? 'text-accent' : 'text-muted-foreground'
+      }`}>
+      <Icon className="w-5 h-5" />
+      <span className="text-[10px] font-medium">{item.label}</span>
+      {!!badgeCount && badgeCount > 0 && (
+        <span className="absolute top-0 right-2 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
+          {badgeCount > 9 ? '9+' : badgeCount}
+        </span>
+      )}
+    </button>
+  );
+};
+
 
 
 /* ── Stats Cards ── */
