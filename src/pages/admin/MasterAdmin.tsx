@@ -903,6 +903,7 @@ const AdminsList = memo(({ search }: { search: string }) => {
   const [msgTarget, setMsgTarget] = useState<{ userId: string; name: string; libId?: string } | null>(null);
   const [msgText, setMsgText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [detailUser, setDetailUser] = useState<{ userId: string; role: 'student' | 'admin' } | null>(null);
 
   const toggleExpand = (uid: string) =>
     setExpanded((prev) => {
