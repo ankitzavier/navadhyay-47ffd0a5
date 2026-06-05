@@ -18,7 +18,7 @@ import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
-  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2,
+  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2, Home as HomeIcon, ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
@@ -28,9 +28,10 @@ import { ListingFilters } from '@/components/master/ListingFilters';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
+type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
+  { key: 'home', label: 'Home', icon: HomeIcon },
   { key: 'students', label: 'Students', icon: GraduationCap },
   { key: 'admins', label: 'Admins', icon: BookOpen },
   { key: 'moderation', label: 'Moderation Queue', icon: ShieldAlert },
@@ -41,9 +42,11 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'feedback', label: 'Feedback', icon: MessageSquare },
 ];
 
+// Mobile bottom nav: [Home] [Users]  (+)  [Mod] [More]
+// The center "+" is rendered as a raised FAB inside the bar.
 const mobileNavItems: { key: TabKey; label: string; icon: any }[] = [
-  { key: 'students', label: 'Students', icon: GraduationCap },
-  { key: 'admins', label: 'Admins', icon: BookOpen },
+  { key: 'home', label: 'Home', icon: HomeIcon },
+  { key: 'users', label: 'Users', icon: Users },
   { key: 'moderation', label: 'Mod', icon: ShieldAlert },
   { key: 'more', label: 'More', icon: MoreHorizontal },
 ];
