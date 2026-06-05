@@ -85,33 +85,35 @@ const MasterAdmin = () => {
   // Realtime: any profile / listing / library change refreshes the relevant queries
   // so the master sees flagged items, approvals & verifications without a refresh.
   useEffect(() => {
+    const invalidateAll = () => {
+      queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
+      queryClient.invalidateQueries({ queryKey: ['master-admins'] });
+      queryClient.invalidateQueries({ queryKey: ['master-students'] });
+      queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['home-recent-students'] });
+      queryClient.invalidateQueries({ queryKey: ['home-recent-admins'] });
+      queryClient.invalidateQueries({ queryKey: ['home-recent-listings'] });
+    };
     const channel = supabase
       .channel('master-admin-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['pending-admin-count'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-approvals'] });
-        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
-        queryClient.invalidateQueries({ queryKey: ['master-students'] });
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, invalidateAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => {
         queryClient.invalidateQueries({ queryKey: ['mod-listings'] });
         queryClient.invalidateQueries({ queryKey: ['master-listings'] });
         queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+        queryClient.invalidateQueries({ queryKey: ['home-recent-listings'] });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'libraries' }, () => {
         queryClient.invalidateQueries({ queryKey: ['mod-libraries'] });
         queryClient.invalidateQueries({ queryKey: ['master-coaching'] });
         queryClient.invalidateQueries({ queryKey: ['master-stats'] });
+        queryClient.invalidateQueries({ queryKey: ['home-recent-admins'] });
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
         queryClient.invalidateQueries({ queryKey: ['master-feedback'] });
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
-        // New admin / student signup → live update lists & stats
-        queryClient.invalidateQueries({ queryKey: ['master-admins'] });
-        queryClient.invalidateQueries({ queryKey: ['master-students'] });
-        queryClient.invalidateQueries({ queryKey: ['master-stats'] });
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, invalidateAll)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [queryClient]);
