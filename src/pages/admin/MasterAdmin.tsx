@@ -25,6 +25,7 @@ import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePi
 import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { AddListingWizard } from '@/components/master/AddListingWizard';
 import { ListingFilters } from '@/components/master/ListingFilters';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
