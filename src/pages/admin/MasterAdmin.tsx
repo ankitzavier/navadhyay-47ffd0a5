@@ -1864,6 +1864,9 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
                   <Badge variant="outline" className="text-[10px]">{x._table === 'listings' ? x.type : x.business_type}</Badge>
+                  {x._table === 'listings' && (x.type === '18+' || (Array.isArray(x.tags) && (x.tags.includes('18+') || x.tags.includes('adult')))) && (
+                    <Badge className="text-[10px] bg-red-600 hover:bg-red-600 text-white border-0">🔞 18+</Badge>
+                  )}
                   {x.flagged && <Badge variant="destructive" className="text-[10px] gap-1"><Flag className="w-2.5 h-2.5" /> Flagged</Badge>}
                   {x._code && <span className="text-[10px] font-mono text-accent bg-accent/10 px-1.5 py-0.5 rounded">{x._code}</span>}
                   {owner?.username && <span className="text-[10px] text-muted-foreground">@{owner.username}</span>}
