@@ -633,6 +633,139 @@ const StatsCards = () => {
 };
 
 /* ── Students List ── */
+/* ── Lightweight detail dialog: shows profile info + reviews for a student or admin ── */
+const UserDetailDialog = ({ target, onClose }: { target: { userId: string; role: 'student' | 'admin' } | null; onClose: () => void }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ['master-user-detail', target?.userId, target?.role],
+    enabled: !!target,
+    queryFn: async () => {
+      const userId = target!.userId;
+      const [profileRes, librariesRes, reviewsAboutRes] = await Promise.all([
+        supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+        target!.role === 'admin'
+          ? supabase.from('libraries').select('id, name, business_type, is_verified, city').eq('admin_id', userId)
+          : Promise.resolve({ data: [] as any[] }),
+        Promise.resolve({ data: [] as any[] }),
+      ]);
+      const profile: any = profileRes.data;
+      const libraries: any[] = (librariesRes as any).data || [];
+      let reviews: any[] = [];
+      if (target!.role === 'admin' && libraries.length) {
+        const libIds = libraries.map(l => l.id);
+        const { data: r } = await supabase.from('reviews').select('id, rating, text, created_at, library_id, user_id').in('library_id', libIds).order('created_at', { ascending: false }).limit(20);
+        reviews = r || [];
+      } else {
+        const { data: r } = await supabase.from('reviews').select('id, rating, text, created_at, library_id').eq('user_id', userId).order('created_at', { ascending: false }).limit(20);
+        reviews = r || [];
+      }
+      return { profile, libraries, reviews };
+    },
+  });
+
+  const profile: any = data?.profile;
+  const libraries: any[] = data?.libraries || [];
+  const reviews: any[] = data?.reviews || [];
+
+  return (
+    <Dialog open={!!target} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {target?.role === 'admin' ? 'Admin profile' : 'Student profile'}
+          </DialogTitle>
+        </DialogHeader>
+        {isLoading || !profile ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">Loading…</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-14 h-14 rounded-full bg-muted overflow-hidden flex items-center justify-center shrink-0">
+                {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" /> : (target?.role === 'admin' ? <BookOpen className="w-6 h-6 text-primary" /> : <GraduationCap className="w-6 h-6 text-accent" />)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <p className="text-base font-bold text-foreground truncate">{profile.display_name || 'Unnamed'}</p>
+                  <VerifiedBadge verified={profile.is_verified} />
+                </div>
+                {profile.username && <p className="text-[11px] text-accent">@{profile.username}</p>}
+                <p className="text-[11px] text-muted-foreground capitalize">{target?.role}{profile.admin_status === 'pending' ? ' • Pending approval' : ''}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {profile.city && <InfoRow label="City" value={profile.city} />}
+              {profile.pin_code && <InfoRow label="Pin code" value={profile.pin_code} />}
+              {profile.course && <InfoRow label="Course" value={profile.course} />}
+              {profile.class_name && <InfoRow label="Class" value={profile.class_name} />}
+              {profile.college_name && <InfoRow label="College" value={profile.college_name} />}
+              {profile.created_at && <InfoRow label="Joined" value={new Date(profile.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} />}
+            </div>
+            {profile.bio && (
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">About</p>
+                <p className="text-xs text-foreground">{profile.bio}</p>
+              </div>
+            )}
+
+            {target?.role === 'admin' && (
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5">Libraries / Institutions</p>
+                {libraries.length === 0 ? (
+                  <p className="text-xs text-muted-foreground italic">No institutions added.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {libraries.map((l) => (
+                      <div key={l.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-medium text-foreground truncate">{l.name}</p>
+                            <VerifiedBadge verified={l.is_verified} iconOnly />
+                          </div>
+                          <p className="text-[10px] text-muted-foreground capitalize">{l.business_type}{l.city ? ` • ${l.city}` : ''}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5">
+                Reviews {target?.role === 'admin' ? '(received)' : '(written)'}
+              </p>
+              {reviews.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic">No reviews yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {reviews.map((r) => (
+                    <div key={r.id} className="p-2 rounded-lg bg-muted/40">
+                      <div className="flex items-center gap-1 mb-0.5">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className={`w-3 h-3 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'}`} />
+                        ))}
+                        <span className="text-[10px] text-muted-foreground ml-1">{new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                      </div>
+                      {r.text && <p className="text-xs text-foreground">{r.text}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const InfoRow = ({ label, value }: { label: string; value: string }) => (
+  <div className="p-2 rounded-lg bg-muted/40">
+    <p className="text-[9px] uppercase tracking-wide text-muted-foreground">{label}</p>
+    <p className="text-xs font-medium text-foreground truncate">{value}</p>
+  </div>
+);
+
 const StudentsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [deleteConfirm, setDeleteConfirm] = useState<{ userId: string; name: string } | null>(null);
