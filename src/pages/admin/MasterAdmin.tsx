@@ -165,6 +165,7 @@ const MasterAdmin = () => {
       case 'workspace': return <WorkspacePanel />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'feedback': return <ReviewsList search={search} />;
+      case 'security': return <SecurityTimelinePanel onJump={(t) => setActiveTab(t as TabKey)} />;
       default: return <HomeOverview onJump={setActiveTab} />;
     }
   };
