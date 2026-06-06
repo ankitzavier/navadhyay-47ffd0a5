@@ -18,8 +18,9 @@ import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
-  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2, Home as HomeIcon, ChevronRight,
+  ShieldAlert, ShieldCheck, UserCheck, KeyRound, Flag, X as XIcon, Users2, Home as HomeIcon, ChevronRight,
 } from 'lucide-react';
+import { SecurityTimelinePanel } from '@/components/master/SecurityTimelinePanel';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
 import { ListingFormDialog } from '@/components/ListingFormDialog';
@@ -29,7 +30,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
+type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'security' | 'settings' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'home', label: 'Home', icon: HomeIcon },
@@ -41,6 +42,7 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'workspace', label: 'Workspace', icon: Users2 },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
   { key: 'feedback', label: 'Feedback', icon: MessageSquare },
+  { key: 'security', label: 'Security Timeline', icon: ShieldCheck },
 ];
 
 // Mobile bottom nav: [Home] [Users]  (+)  [Mod] [More]
@@ -163,6 +165,7 @@ const MasterAdmin = () => {
       case 'workspace': return <WorkspacePanel />;
       case 'earn-apps': return <EarnAppsList search={search} />;
       case 'feedback': return <ReviewsList search={search} />;
+      case 'security': return <SecurityTimelinePanel onJump={(t) => setActiveTab(t as TabKey)} />;
       default: return <HomeOverview onJump={setActiveTab} />;
     }
   };
@@ -347,6 +350,7 @@ const MasterAdmin = () => {
               { key: 'earn-apps' as TabKey, label: 'Earn Apps', desc: 'Earning partner apps', icon: Coins },
               { key: 'feedback' as TabKey, label: 'Feedback', desc: 'Reviews & user replies', icon: MessageSquare },
               { key: 'admin-approvals' as TabKey, label: 'Admin Requests', desc: 'Approve new admins', icon: UserCheck },
+              { key: 'security' as TabKey, label: 'Security Timeline', desc: 'Recent privacy & safety fixes', icon: ShieldCheck },
             ]).map(item => (
               <button key={item.key} onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
                 className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
