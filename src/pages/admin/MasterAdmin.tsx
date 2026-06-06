@@ -18,8 +18,9 @@ import {
   Users, GraduationCap, Shield, Search, BookOpen, Coins, Ban, CheckCircle, Star,
   ExternalLink, LogOut, Plus, Edit2, Trash2, MessageSquare, ClipboardList, Settings,
   MoreHorizontal, Eye, Share2, Copy, AlertTriangle, Mail, PanelLeftClose, PanelLeftOpen, Send,
-  ShieldAlert, UserCheck, KeyRound, Flag, X as XIcon, Users2, Home as HomeIcon, ChevronRight,
+  ShieldAlert, ShieldCheck, UserCheck, KeyRound, Flag, X as XIcon, Users2, Home as HomeIcon, ChevronRight,
 } from 'lucide-react';
+import { SecurityTimelinePanel } from '@/components/master/SecurityTimelinePanel';
 import { toast } from 'sonner';
 import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePicker';
 import { ListingFormDialog } from '@/components/ListingFormDialog';
