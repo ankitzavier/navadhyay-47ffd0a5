@@ -350,6 +350,7 @@ const MasterAdmin = () => {
               { key: 'earn-apps' as TabKey, label: 'Earn Apps', desc: 'Earning partner apps', icon: Coins },
               { key: 'feedback' as TabKey, label: 'Feedback', desc: 'Reviews & user replies', icon: MessageSquare },
               { key: 'admin-approvals' as TabKey, label: 'Admin Requests', desc: 'Approve new admins', icon: UserCheck },
+              { key: 'security' as TabKey, label: 'Security Timeline', desc: 'Recent privacy & safety fixes', icon: ShieldCheck },
             ]).map(item => (
               <button key={item.key} onClick={() => { setActiveTab(item.key); setMoreOpen(false); }}
                 className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
