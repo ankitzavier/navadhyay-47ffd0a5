@@ -29,7 +29,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
-type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'settings' | 'more';
+type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'security' | 'settings' | 'more';
 
 const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'home', label: 'Home', icon: HomeIcon },
@@ -41,6 +41,7 @@ const sidebarItems: { key: TabKey; label: string; icon: any }[] = [
   { key: 'workspace', label: 'Workspace', icon: Users2 },
   { key: 'earn-apps', label: 'Earn Apps', icon: Coins },
   { key: 'feedback', label: 'Feedback', icon: MessageSquare },
+  { key: 'security', label: 'Security Timeline', icon: ShieldCheck },
 ];
 
 // Mobile bottom nav: [Home] [Users]  (+)  [Mod] [More]
