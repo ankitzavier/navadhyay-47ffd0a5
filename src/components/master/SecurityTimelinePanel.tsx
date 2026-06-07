@@ -1,8 +1,13 @@
+import { useMemo, useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   ShieldCheck, Phone, EyeOff, KeyRound, Radio, Lock, AlertTriangle, ChevronRight,
+  Search, ArrowDownUp, CheckCircle2, Circle,
 } from 'lucide-react';
 
 type Severity = 'high' | 'medium' | 'low';
@@ -11,8 +16,8 @@ interface SecurityFix {
   id: string;
   date: string; // ISO
   title: string;
-  plain: string; // simple explanation
-  why: string; // why it matters
+  plain: string;
+  why: string;
   severity: Severity;
   icon: any;
   affects: { label: string; tab?: string; href?: string }[];
@@ -54,9 +59,7 @@ const FIXES: SecurityFix[] = [
     why: 'Prevents anyone from joining a private workspace using a stolen invite link.',
     severity: 'high',
     icon: KeyRound,
-    affects: [
-      { label: 'Workspace', tab: 'workspace' },
-    ],
+    affects: [{ label: 'Workspace', tab: 'workspace' }],
   },
   {
     id: 'realtime-profiles',
@@ -79,9 +82,7 @@ const FIXES: SecurityFix[] = [
     why: 'Closes a side-channel an unauthenticated viewer could use to watch activity.',
     severity: 'medium',
     icon: Lock,
-    affects: [
-      { label: 'All live dashboards', tab: 'home' },
-    ],
+    affects: [{ label: 'All live dashboards', tab: 'home' }],
   },
   {
     id: 'adult-moderation',
@@ -123,87 +124,244 @@ const sevLabel: Record<Severity, string> = {
   low: 'Minor',
 };
 
+type SevFilter = 'all' | Severity;
+type SortMode = 'newest' | 'oldest';
+
 interface Props {
   onJump?: (tab: string) => void;
 }
 
 export function SecurityTimelinePanel({ onJump }: Props) {
+  const { user } = useAuth();
+  const storageKey = `navadhyay_sec_read_${user?.id || 'guest'}`;
+
+  const [read, setRead] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState('');
+  const [sev, setSev] = useState<SevFilter>('all');
+  const [sort, setSort] = useState<SortMode>('newest');
+  const [hideRead, setHideRead] = useState(false);
+
+  // Load saved progress per admin
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) setRead(JSON.parse(raw));
+      else setRead({});
+    } catch {
+      setRead({});
+    }
+  }, [storageKey]);
+
+  const persist = (next: Record<string, boolean>) => {
+    setRead(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
+  };
+
+  const toggleRead = (id: string) => persist({ ...read, [id]: !read[id] });
+  const markAll = (value: boolean) => {
+    const next: Record<string, boolean> = {};
+    FIXES.forEach((f) => { next[f.id] = value; });
+    persist(next);
+  };
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = FIXES.filter((f) => {
+      if (sev !== 'all' && f.severity !== sev) return false;
+      if (hideRead && read[f.id]) return false;
+      if (!q) return true;
+      return (
+        f.title.toLowerCase().includes(q) ||
+        f.plain.toLowerCase().includes(q) ||
+        f.why.toLowerCase().includes(q) ||
+        f.affects.some((a) => a.label.toLowerCase().includes(q))
+      );
+    });
+    list = [...list].sort((a, b) =>
+      sort === 'newest' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date),
+    );
+    return list;
+  }, [query, sev, sort, hideRead, read]);
+
+  const total = FIXES.length;
+  const readCount = FIXES.filter((f) => read[f.id]).length;
+  const progressPct = Math.round((readCount / total) * 100);
+
+  const sevChips: { key: SevFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'high', label: 'Critical' },
+    { key: 'medium', label: 'Important' },
+    { key: 'low', label: 'Minor' },
+  ];
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-4 space-y-4 pb-24">
-      {/* Header */}
+      {/* Header + progress */}
       <div className="rounded-2xl bg-gradient-to-br from-emerald-500/10 via-sky-500/10 to-indigo-500/10 border border-border p-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="text-base font-bold text-foreground">Security timeline</h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Every privacy and safety fix we ship, in plain English. Tap a chip to jump to the part of the app it affects.
+              Privacy & safety fixes in plain English. Mark each one as read so you can track what you've reviewed.
             </p>
+            <div className="mt-2.5">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
+                <span>{readCount} of {total} reviewed</span>
+                <span>{progressPct}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 transition-all"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 mt-3">
+              <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => markAll(true)}>
+                Mark all read
+              </Button>
+              {readCount > 0 && (
+                <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => markAll(false)}>
+                  Reset
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Timeline */}
-      <div className="relative pl-5">
-        <div className="absolute left-2 top-1 bottom-1 w-px bg-border" aria-hidden />
-        <ol className="space-y-3">
-          {FIXES.map((fix) => {
-            const Icon = fix.icon;
-            return (
-              <li key={fix.id} className="relative">
-                <span className="absolute -left-[14px] top-4 w-3 h-3 rounded-full bg-background border-2 border-emerald-500" aria-hidden />
-                <Card className="overflow-hidden">
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                        <Icon className="w-4 h-4 text-foreground" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge variant="outline" className={`text-[10px] ${sevStyles[fix.severity]}`}>
-                            {sevLabel[fix.severity]}
-                          </Badge>
-                          <span className="text-[11px] text-muted-foreground">
-                            {new Date(fix.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </span>
-                        </div>
-                        <p className="text-sm font-semibold text-foreground mt-1.5 leading-snug">
-                          {fix.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                          {fix.plain}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground/80 italic mt-1.5">
-                          Why it matters: {fix.why}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 mt-3">
-                          {fix.affects.map((a) => (
-                            <Button
-                              key={a.label}
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2.5 text-[11px] gap-1"
-                              onClick={() => a.tab && onJump?.(a.tab)}
-                            >
-                              {a.label}
-                              <ChevronRight className="w-3 h-3" />
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            );
-          })}
-        </ol>
+      {/* Filters */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search fixes (e.g. phone, invite, profile)"
+            className="pl-9 h-10"
+          />
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+          {sevChips.map((c) => (
+            <button
+              key={c.key}
+              onClick={() => setSev(c.key)}
+              className={`shrink-0 px-3 h-8 rounded-full text-xs font-medium border transition-colors ${
+                sev === c.key
+                  ? 'bg-foreground text-background border-foreground'
+                  : 'bg-background text-foreground border-border hover:bg-muted'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+          <button
+            onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
+            className="shrink-0 ml-auto inline-flex items-center gap-1 px-3 h-8 rounded-full text-xs font-medium border border-border hover:bg-muted"
+            title="Toggle date sort"
+          >
+            <ArrowDownUp className="w-3.5 h-3.5" />
+            {sort === 'newest' ? 'Newest' : 'Oldest'}
+          </button>
+        </div>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+          <Checkbox checked={hideRead} onCheckedChange={(v) => setHideRead(!!v)} />
+          Hide items I've already read
+        </label>
       </div>
 
+      {/* Timeline */}
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="p-6 text-center text-sm text-muted-foreground">
+            No security fixes match your filters.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="relative pl-5">
+          <div className="absolute left-2 top-1 bottom-1 w-px bg-border" aria-hidden />
+          <ol className="space-y-3">
+            {filtered.map((fix) => {
+              const Icon = fix.icon;
+              const isRead = !!read[fix.id];
+              return (
+                <li key={fix.id} className="relative">
+                  <span
+                    className={`absolute -left-[14px] top-4 w-3 h-3 rounded-full border-2 ${
+                      isRead ? 'bg-emerald-500 border-emerald-500' : 'bg-background border-emerald-500'
+                    }`}
+                    aria-hidden
+                  />
+                  <Card className={`overflow-hidden transition-opacity ${isRead ? 'opacity-70' : ''}`}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4 text-foreground" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className={`text-[10px] ${sevStyles[fix.severity]}`}>
+                              {sevLabel[fix.severity]}
+                            </Badge>
+                            <span className="text-[11px] text-muted-foreground">
+                              {new Date(fix.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </span>
+                            {isRead && (
+                              <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-700 border-emerald-500/30 dark:text-emerald-400">
+                                Read
+                              </Badge>
+                            )}
+                          </div>
+                          <p className={`text-sm font-semibold mt-1.5 leading-snug ${isRead ? 'text-muted-foreground line-through decoration-1' : 'text-foreground'}`}>
+                            {fix.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                            {fix.plain}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground/80 italic mt-1.5">
+                            Why it matters: {fix.why}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 mt-3">
+                            {fix.affects.map((a) => (
+                              <Button
+                                key={a.label}
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2.5 text-[11px] gap-1"
+                                onClick={() => a.tab && onJump?.(a.tab)}
+                              >
+                                {a.label}
+                                <ChevronRight className="w-3 h-3" />
+                              </Button>
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => toggleRead(fix.id)}
+                            className={`mt-3 inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 h-7 rounded-full border transition-colors ${
+                              isRead
+                                ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30 dark:text-emerald-400'
+                                : 'bg-background text-foreground border-border hover:bg-muted'
+                            }`}
+                          >
+                            {isRead ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
+                            {isRead ? 'Marked as read' : 'Mark as read'}
+                          </button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+
       <p className="text-[11px] text-muted-foreground text-center pt-2">
-        Updated automatically when new security fixes ship.
+        Your read progress is saved on this device for your admin account.
       </p>
     </div>
   );
