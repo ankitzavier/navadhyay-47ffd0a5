@@ -2237,19 +2237,54 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
     const posMatch = !posFilter ||
       (p.education_level || '').toLowerCase().includes(posFilter.toLowerCase()) ||
       (p.course || '').toLowerCase().includes(posFilter.toLowerCase());
-    return searchMatch && nameMatch && posMatch;
+    const types = typesByAdmin[p.user_id] || [];
+    const chipMatch =
+      statusChip === 'all' ||
+      (statusChip === 'pending' && p.admin_status === 'pending') ||
+      (statusChip === 'approved' && p.admin_status === 'approved') ||
+      (statusChip === 'verified' && !!p.is_verified) ||
+      (statusChip === 'coaching' && (types.includes('coaching') || types.includes('school'))) ||
+      (statusChip === 'pg' && types.includes('pg')) ||
+      (statusChip === 'hostel' && types.includes('hostel'));
+    return searchMatch && nameMatch && posMatch && chipMatch;
   });
 
   if (isLoading) return <SkeletonList />;
 
+  const chips: { key: StatusChip; label: string }[] = [
+    { key: 'all', label: 'All requests' },
+    { key: 'pending', label: 'Pending' },
+    { key: 'approved', label: 'Approved' },
+    { key: 'verified', label: '⭐ Verified' },
+    { key: 'coaching', label: 'Coaching' },
+    { key: 'pg', label: 'PG' },
+    { key: 'hostel', label: 'Hostel' },
+  ];
+
   return (
     <div className="space-y-3">
+      {/* Status chips */}
+      <div className="flex gap-1.5 flex-wrap">
+        {chips.map(c => (
+          <button
+            key={c.key}
+            onClick={() => setStatusChip(c.key)}
+            className={`px-3 h-8 text-[11px] rounded-full border transition-colors ${
+              statusChip === c.key
+                ? 'border-accent bg-accent text-accent-foreground font-semibold'
+                : 'border-border bg-background text-muted-foreground hover:border-accent/40'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
         <Input placeholder="Filter by name…" value={nameFilter} onChange={e => setNameFilter(e.target.value)} className="h-8 text-xs w-44" />
         <Input placeholder="Filter by position/role…" value={posFilter} onChange={e => setPosFilter(e.target.value)} className="h-8 text-xs w-44" />
-        {(nameFilter || posFilter) && (
-          <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setPosFilter(''); }}>Clear</Button>
+        {(nameFilter || posFilter || statusChip !== 'all') && (
+          <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setPosFilter(''); setStatusChip('all'); }}>Clear</Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} admin request(s)</p>
