@@ -372,6 +372,21 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
             className="mt-1 h-11"
           />
         </div>
+
+        {/* Live map preview — confirms the pin before publishing */}
+        {(form.google_maps_link || form.address || form.pin_code) && (
+          <div>
+            <Label className="text-xs flex items-center gap-1 mb-1">
+              <MapPin className="w-3 h-3" /> Map preview
+            </Label>
+            <MapPreview
+              query={form.google_maps_link || [form.address, form.area, form.city, form.pin_code].filter(Boolean).join(', ')}
+              height={160}
+              showOpenButton={false}
+            />
+            <p className="text-[10px] text-muted-foreground mt-1">This is what students will see on the listing page.</p>
+          </div>
+        )}
         <div>
           <Label>Google Review link</Label>
           <Input
