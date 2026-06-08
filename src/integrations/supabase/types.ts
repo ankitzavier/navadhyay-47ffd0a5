@@ -426,6 +426,7 @@ export type Database = {
       }
       hostels: {
         Row: {
+          added_by_master: boolean
           address: string | null
           amenities: string[] | null
           city: string | null
@@ -441,6 +442,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          added_by_master?: boolean
           address?: string | null
           amenities?: string[] | null
           city?: string | null
@@ -456,6 +458,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          added_by_master?: boolean
           address?: string | null
           amenities?: string[] | null
           city?: string | null
@@ -475,6 +478,7 @@ export type Database = {
       libraries: {
         Row: {
           about: string | null
+          added_by_master: boolean
           address: string | null
           admin_id: string
           amenities: string[] | null
@@ -519,6 +523,7 @@ export type Database = {
         }
         Insert: {
           about?: string | null
+          added_by_master?: boolean
           address?: string | null
           admin_id: string
           amenities?: string[] | null
@@ -563,6 +568,7 @@ export type Database = {
         }
         Update: {
           about?: string | null
+          added_by_master?: boolean
           address?: string | null
           admin_id?: string
           amenities?: string[] | null
@@ -634,6 +640,7 @@ export type Database = {
       listings: {
         Row: {
           access_code: string | null
+          added_by_master: boolean
           address: string | null
           approval_status: string
           area: string | null
@@ -664,6 +671,7 @@ export type Database = {
         }
         Insert: {
           access_code?: string | null
+          added_by_master?: boolean
           address?: string | null
           approval_status?: string
           area?: string | null
@@ -694,6 +702,7 @@ export type Database = {
         }
         Update: {
           access_code?: string | null
+          added_by_master?: boolean
           address?: string | null
           approval_status?: string
           area?: string | null
@@ -875,6 +884,7 @@ export type Database = {
       }
       pgs: {
         Row: {
+          added_by_master: boolean
           address: string | null
           amenities: string[] | null
           city: string | null
@@ -890,6 +900,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          added_by_master?: boolean
           address?: string | null
           amenities?: string[] | null
           city?: string | null
@@ -905,6 +916,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          added_by_master?: boolean
           address?: string | null
           amenities?: string[] | null
           city?: string | null
