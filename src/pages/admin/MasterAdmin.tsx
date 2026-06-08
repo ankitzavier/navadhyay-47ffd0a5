@@ -293,9 +293,11 @@ const MasterAdmin = () => {
             <h1 className="text-2xl font-bold text-foreground leading-tight tracking-tight">Master</h1>
             <p className="text-[10px] text-muted-foreground truncate">{user.email || MASTER_EMAIL}</p>
           </div>
-          <Button variant="destructive" size="sm" className="gap-1.5 text-xs h-8 shrink-0" onClick={signOut}>
-            <LogOut className="w-3.5 h-3.5" /> Logout
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md ring-2 ring-background">
+              <Shield className="w-5 h-5 text-primary-foreground" />
+            </div>
+          </div>
         </div>
       </div>
 
