@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
+import MapPreview from '@/components/maps/MapPreview';
 
 type Category = { value: string; label: string; emoji: string; placeholder: string };
 
