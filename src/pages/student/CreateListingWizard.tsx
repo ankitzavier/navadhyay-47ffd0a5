@@ -536,6 +536,20 @@ const CreateListingWizard = () => {
           <p className="text-[10px] text-muted-foreground mt-1">On = address chat me hi share hoga. Off = baaki students ko bhi dikhega (recommended).</p>
         </div>
 
+        {/* Live map preview so the listing owner can confirm the pin */}
+        {!form.hide_address && (form.address || form.pin_code) && (
+          <div>
+            <Label className="text-xs flex items-center gap-1 mb-1">
+              <MapPin className="w-3 h-3" /> Map preview
+            </Label>
+            <MapPreview
+              query={[form.address, form.area, form.city, form.pin_code].filter(Boolean).join(', ')}
+              height={150}
+              showOpenButton={false}
+            />
+          </div>
+        )}
+
         <div>
           <div className="flex items-center justify-between mb-1">
             <Label className="text-xs">Phone</Label>
