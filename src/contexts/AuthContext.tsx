@@ -54,18 +54,18 @@ export const useAuth = () => useContext(AuthContext);
 export async function assignRole(role: 'admin' | 'student') {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
-  if (role === 'admin') {
-    // Admins are no longer self-assigned. Flag the profile as pending so the
-    // master admin can review and grant the role from the master console.
-    await supabase
-      .from('profiles')
-      .update({ admin_status: 'pending' } as any)
-      .eq('user_id', user.id);
-    return;
-  }
+  // Real-time onboarding: admins (library/coaching owners) get the role
+  // immediately on sign-up. Their listings go live right away; Master Admin
+  // can still un-verify or take items down later from the moderation queue.
   const { data: existing } = await supabase.from('user_roles').select('id').eq('user_id', user.id).eq('role', role).maybeSingle();
   if (!existing) {
     await supabase.from('user_roles').insert({ user_id: user.id, role });
+  }
+  if (role === 'admin') {
+    await supabase
+      .from('profiles')
+      .update({ admin_status: 'approved' } as any)
+      .eq('user_id', user.id);
   }
 }
 
