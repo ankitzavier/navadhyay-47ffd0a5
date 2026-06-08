@@ -2161,6 +2161,30 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [nameFilter, setNameFilter] = useState('');
   const [posFilter, setPosFilter] = useState('');
+  type StatusChip = 'all' | 'pending' | 'approved' | 'verified' | 'coaching' | 'pg' | 'hostel';
+  const [statusChip, setStatusChip] = useState<StatusChip>('all');
+
+  // Pull library/listing summaries so we can filter by business type chips.
+  const { data: typesByAdmin = {} } = useQuery({
+    queryKey: ['admin-approvals-types'],
+    staleTime: 60000,
+    queryFn: async () => {
+      const [libs, lst] = await Promise.all([
+        supabase.from('libraries').select('admin_id, business_type'),
+        supabase.from('listings').select('user_id, type'),
+      ]);
+      const map: Record<string, Set<string>> = {};
+      (libs.data || []).forEach((l: any) => {
+        if (!l.admin_id) return;
+        (map[l.admin_id] = map[l.admin_id] || new Set()).add((l.business_type || '').toLowerCase());
+      });
+      (lst.data || []).forEach((l: any) => {
+        if (!l.user_id) return;
+        (map[l.user_id] = map[l.user_id] || new Set()).add((l.type || '').toLowerCase());
+      });
+      return Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.from(v)])) as Record<string, string[]>;
+    },
+  });
 
   const { data: pending = [], isLoading } = useQuery({
     queryKey: ['admin-approvals'],
