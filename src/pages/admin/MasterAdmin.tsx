@@ -384,7 +384,42 @@ const MasterAdmin = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground">Copy Invite Link</p>
-                <p className="text-[11px] text-muted-foreground">{inviteLink}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{inviteLink}</p>
+              </div>
+            </button>
+
+            {/* Share with friends — native share, falls back to copy */}
+            <button
+              onClick={async () => {
+                const shareUrl = window.location.origin;
+                const shareData = { title: 'Navadhyay', text: 'Check out Navadhyay — study, find libraries & earn!', url: shareUrl };
+                try {
+                  if (navigator.share) await navigator.share(shareData);
+                  else { await navigator.clipboard.writeText(shareUrl); toast.success('Link copied!'); }
+                } catch {}
+                setMoreOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Share with friends</p>
+                <p className="text-[11px] text-muted-foreground">Send the app link to anyone</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </button>
+
+            {/* Logout — destructive, anchored at the bottom of More */}
+            <button
+              onClick={() => { setMoreOpen(false); signOut(); }}
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-destructive/5 border border-destructive/30 hover:bg-destructive/10 text-left mt-4">
+              <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5 text-destructive" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-destructive">Log out</p>
+                <p className="text-[11px] text-muted-foreground">Sign out of the Master Admin account</p>
               </div>
             </button>
           </div>
