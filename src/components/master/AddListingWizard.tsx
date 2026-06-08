@@ -159,7 +159,11 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
         fee: parseFloat(b.fee) || 0,
       }));
 
-    if (isCoaching) {
+    // Library / Coaching / School all live in the `libraries` table.
+    // Hostel & PG go into `listings`.
+    const useLibrariesTable = isCoaching || category === 'library';
+
+    if (useLibrariesTable) {
       const { error } = await supabase.from('libraries').insert({
         admin_id: user.id,
         name: form.name.trim(),
@@ -178,14 +182,15 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
         contact_phone: form.contact_phone || null,
         approval_status: 'approved',
         logo_url: form.logo_url || null,
-        classes: form.classes.length ? form.classes : null,
-        streams: form.streams.length ? form.streams : null,
+        classes: isCoaching && form.classes.length ? form.classes : null,
+        streams: isCoaching && form.streams.length ? form.streams : null,
         open_time: form.open_time || null,
         close_time: form.close_time || null,
         is_active: form.is_active,
         batches: cleanBatches.length ? cleanBatches : null,
         verified_by_admin: true,
         is_verified: true,
+        added_by_master: true,
       } as any);
       setSaving(false);
       if (error) return toast.error(error.message);
@@ -203,6 +208,7 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
         google_review_link: form.google_review_link || null,
         contact: form.contact_phone || null,
         approval_status: 'approved',
+        added_by_master: true,
       } as any);
       setSaving(false);
       if (error) return toast.error(error.message);
