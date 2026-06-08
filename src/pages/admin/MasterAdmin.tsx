@@ -569,29 +569,79 @@ const timeAgo = (iso?: string | null) => {
   return `${days}d`;
 };
 
-/* ── Users Panel — segmented Students / Admins ── */
+/* ── Users Panel — segmented Students / Admins / Added by Master ── */
 const UsersPanel = memo(({ search }: { search: string }) => {
-  const [tab, setTab] = useState<'students' | 'admins'>('students');
+  const [tab, setTab] = useState<'students' | 'admins' | 'master-listed'>('students');
   return (
     <div className="space-y-3">
-      <div className="inline-flex bg-muted rounded-full p-0.5">
+      <div className="inline-flex bg-muted rounded-full p-0.5 flex-wrap">
         {([
           { key: 'students' as const, label: 'Students', icon: GraduationCap },
           { key: 'admins' as const, label: 'Admins', icon: BookOpen },
+          { key: 'master-listed' as const, label: 'Added by Master', icon: Star },
         ]).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-4 h-9 text-xs rounded-full transition-colors ${
+            className={`flex items-center gap-1.5 px-3 h-9 text-xs rounded-full transition-colors ${
               tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground'
             }`}>
             <t.icon className="w-3.5 h-3.5" /> {t.label}
           </button>
         ))}
       </div>
-      {tab === 'students' ? <StudentsList search={search} /> : <AdminsList search={search} />}
+      {tab === 'students' && <StudentsList search={search} />}
+      {tab === 'admins' && <AdminsList search={search} />}
+      {tab === 'master-listed' && <MasterListedPanel search={search} />}
     </div>
   );
 });
 UsersPanel.displayName = 'UsersPanel';
+
+/* ── Master-Listed Panel — items added directly by Master Admin ── */
+const MasterListedPanel = memo(({ search }: { search: string }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ['master-listed', search],
+    staleTime: 30000,
+    queryFn: async () => {
+      const [libs, lst] = await Promise.all([
+        supabase.from('libraries').select('id, name, business_type, city, address, is_verified, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
+        supabase.from('listings').select('id, title, type, city, address, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
+      ]);
+      const libRows = (libs.data || []).map((l: any) => ({ ...l, _kind: 'library' as const }));
+      const lstRows = (lst.data || []).map((l: any) => ({ ...l, _kind: 'listing' as const, name: l.title }));
+      return [...libRows, ...lstRows];
+    },
+  });
+  const s = search.toLowerCase();
+  const rows = (data || []).filter((r: any) =>
+    !s || (r.name || '').toLowerCase().includes(s) || (r.city || '').toLowerCase().includes(s)
+  );
+  if (isLoading) return <SkeletonList />;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">{rows.length} item(s) curated by Master Admin · shown with a yellow ⭐</p>
+      {rows.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Nothing added yet ✨</p>}
+      {rows.map((r: any) => (
+        <Card key={`${r._kind}-${r.id}`}>
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+              <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="font-semibold text-sm text-foreground truncate">{r.name || 'Untitled'}</p>
+                <VerifiedBadge addedByMaster verified iconOnly />
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {(r.business_type || r.type || r._kind)} · {r.city || '—'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+});
+MasterListedPanel.displayName = 'MasterListedPanel';
 
 /* ── Stats Cards ── */
 const StatsCards = () => {
