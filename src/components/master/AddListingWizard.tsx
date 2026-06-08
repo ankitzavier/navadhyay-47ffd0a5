@@ -82,13 +82,12 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
   // Only Coaching and School get the Class & Course step. Plain Library has no classes.
   const isCoaching = category === 'coaching' || category === 'school';
 
-  const handleLogoUpload = async (file: File) => {
+  const handleLogoUpload = async (blob: Blob, ext = 'png') => {
     if (!user) return;
     setUploading(true);
     try {
-      const ext = file.name.split('.').pop() || 'png';
       const path = `coaching-logos/${user.id}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from('library-images').upload(path, file, { upsert: true });
+      const { error } = await supabase.storage.from('library-images').upload(path, blob, { upsert: true, contentType: blob.type || 'image/png' });
       if (error) throw error;
       const { data } = supabase.storage.from('library-images').getPublicUrl(path);
       setForm((f) => ({ ...f, logo_url: data.publicUrl }));
