@@ -52,6 +52,7 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
   const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<WizardCategory>(defaultCategory || 'coaching');
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const [form, setForm] = useState({
     name: '', specialty: '', description: '', logo_url: '',
     classes: [] as string[], streams: [] as string[], other_course: '',
