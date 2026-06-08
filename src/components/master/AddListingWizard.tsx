@@ -632,6 +632,17 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
           )}
         </div>
       </DialogContent>
+      <ImageCropDialog
+        open={!!cropFile}
+        file={cropFile}
+        aspect={1}
+        title="Crop logo (1:1)"
+        onClose={() => setCropFile(null)}
+        onCropped={(blob) => {
+          setCropFile(null);
+          handleLogoUpload(blob, 'png');
+        }}
+      />
     </Dialog>
   );
 };
