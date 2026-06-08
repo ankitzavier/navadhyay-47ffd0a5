@@ -14,6 +14,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import MapPreview from '@/components/maps/MapPreview';
+import { ImageCropDialog } from '@/components/ImageCropDialog';
 
 export type WizardCategory = 'library' | 'coaching' | 'hostel' | 'pg' | 'school';
 
