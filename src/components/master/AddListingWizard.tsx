@@ -14,6 +14,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import MapPreview from '@/components/maps/MapPreview';
+import { ImageCropDialog } from '@/components/ImageCropDialog';
 
 export type WizardCategory = 'library' | 'coaching' | 'hostel' | 'pg' | 'school';
 
@@ -50,6 +52,7 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
   const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<WizardCategory>(defaultCategory || 'coaching');
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const [form, setForm] = useState({
     name: '', specialty: '', description: '', logo_url: '',
     classes: [] as string[], streams: [] as string[], other_course: '',
@@ -76,15 +79,15 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
   }, [open, defaultCategory]);
 
   // Library/Coaching/School all save to `libraries` table (get full schedule + classes/streams form)
-  const isCoaching = category === 'coaching' || category === 'school' || category === 'library';
+  // Only Coaching and School get the Class & Course step. Plain Library has no classes.
+  const isCoaching = category === 'coaching' || category === 'school';
 
-  const handleLogoUpload = async (file: File) => {
+  const handleLogoUpload = async (blob: Blob, ext = 'png') => {
     if (!user) return;
     setUploading(true);
     try {
-      const ext = file.name.split('.').pop() || 'png';
       const path = `coaching-logos/${user.id}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from('library-images').upload(path, file, { upsert: true });
+      const { error } = await supabase.storage.from('library-images').upload(path, blob, { upsert: true, contentType: blob.type || 'image/png' });
       if (error) throw error;
       const { data } = supabase.storage.from('library-images').getPublicUrl(path);
       setForm((f) => ({ ...f, logo_url: data.publicUrl }));
@@ -156,7 +159,11 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
         fee: parseFloat(b.fee) || 0,
       }));
 
-    if (isCoaching) {
+    // Library / Coaching / School all live in the `libraries` table.
+    // Hostel & PG go into `listings`.
+    const useLibrariesTable = isCoaching || category === 'library';
+
+    if (useLibrariesTable) {
       const { error } = await supabase.from('libraries').insert({
         admin_id: user.id,
         name: form.name.trim(),
@@ -175,14 +182,15 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
         contact_phone: form.contact_phone || null,
         approval_status: 'approved',
         logo_url: form.logo_url || null,
-        classes: form.classes.length ? form.classes : null,
-        streams: form.streams.length ? form.streams : null,
+        classes: isCoaching && form.classes.length ? form.classes : null,
+        streams: isCoaching && form.streams.length ? form.streams : null,
         open_time: form.open_time || null,
         close_time: form.close_time || null,
         is_active: form.is_active,
         batches: cleanBatches.length ? cleanBatches : null,
         verified_by_admin: true,
         is_verified: true,
+        added_by_master: true,
       } as any);
       setSaving(false);
       if (error) return toast.error(error.message);
@@ -200,6 +208,7 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
         google_review_link: form.google_review_link || null,
         contact: form.contact_phone || null,
         approval_status: 'approved',
+        added_by_master: true,
       } as any);
       setSaving(false);
       if (error) return toast.error(error.message);
@@ -363,6 +372,21 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
             className="mt-1 h-11"
           />
         </div>
+
+        {/* Live map preview — confirms the pin before publishing */}
+        {(form.google_maps_link || form.address || form.pin_code) && (
+          <div>
+            <Label className="text-xs flex items-center gap-1 mb-1">
+              <MapPin className="w-3 h-3" /> Map preview
+            </Label>
+            <MapPreview
+              query={form.google_maps_link || [form.address, form.area, form.city, form.pin_code].filter(Boolean).join(', ')}
+              height={160}
+              showOpenButton={false}
+            />
+            <p className="text-[10px] text-muted-foreground mt-1">This is what students will see on the listing page.</p>
+          </div>
+        )}
         <div>
           <Label>Google Review link</Label>
           <Input
@@ -450,26 +474,48 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
                     <Info className="w-3.5 h-3.5" /> Identity & branding
                   </div>
 
-                  {/* Logo uploader */}
+                  {/* Logo uploader — square preview with crop */}
                   <div className="flex items-center gap-3">
-                    <label className="relative w-16 h-16 rounded-full bg-muted border-2 border-dashed border-border flex items-center justify-center cursor-pointer overflow-hidden hover:border-accent transition-colors shrink-0">
+                    <div className="relative w-20 h-20 rounded-2xl bg-muted border-2 border-dashed border-border overflow-hidden shrink-0">
                       {form.logo_url ? (
-                        <img src={form.logo_url} alt="logo" className="w-full h-full object-cover" />
+                        <img src={form.logo_url} alt="logo preview" className="w-full h-full object-cover" />
                       ) : uploading ? (
-                        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                        </div>
                       ) : (
-                        <Upload className="w-5 h-5 text-muted-foreground" />
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Upload className="w-6 h-6 text-muted-foreground" />
+                        </div>
                       )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])}
-                      />
-                    </label>
-                    <div className="text-xs text-muted-foreground">
-                      <p className="font-medium text-foreground">Logo (optional)</p>
-                      <p className="text-[10px]">PNG/JPG, square works best</p>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-foreground">Logo / cover image</p>
+                      <p className="text-[10px] text-muted-foreground mb-2">Square 1:1 looks best. You can crop after picking.</p>
+                      <div className="flex gap-1.5 flex-wrap">
+                        <label className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border text-[11px] cursor-pointer hover:bg-muted">
+                          <Upload className="w-3 h-3" /> {form.logo_url ? 'Change' : 'Upload'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) setCropFile(f);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {form.logo_url && (
+                          <button
+                            type="button"
+                            onClick={() => setForm({ ...form, logo_url: '' })}
+                            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border text-[11px] text-destructive hover:bg-destructive/5"
+                          >
+                            <Trash2 className="w-3 h-3" /> Remove
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -586,6 +632,17 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
           )}
         </div>
       </DialogContent>
+      <ImageCropDialog
+        open={!!cropFile}
+        file={cropFile}
+        aspect={1}
+        title="Crop logo (1:1)"
+        onClose={() => setCropFile(null)}
+        onCropped={(blob) => {
+          setCropFile(null);
+          handleLogoUpload(blob, 'png');
+        }}
+      />
     </Dialog>
   );
 };

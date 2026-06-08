@@ -293,9 +293,11 @@ const MasterAdmin = () => {
             <h1 className="text-2xl font-bold text-foreground leading-tight tracking-tight">Master</h1>
             <p className="text-[10px] text-muted-foreground truncate">{user.email || MASTER_EMAIL}</p>
           </div>
-          <Button variant="destructive" size="sm" className="gap-1.5 text-xs h-8 shrink-0" onClick={signOut}>
-            <LogOut className="w-3.5 h-3.5" /> Logout
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md ring-2 ring-background">
+              <Shield className="w-5 h-5 text-primary-foreground" />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -382,7 +384,42 @@ const MasterAdmin = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground">Copy Invite Link</p>
-                <p className="text-[11px] text-muted-foreground">{inviteLink}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{inviteLink}</p>
+              </div>
+            </button>
+
+            {/* Share with friends — native share, falls back to copy */}
+            <button
+              onClick={async () => {
+                const shareUrl = window.location.origin;
+                const shareData = { title: 'Navadhyay', text: 'Check out Navadhyay — study, find libraries & earn!', url: shareUrl };
+                try {
+                  if (navigator.share) await navigator.share(shareData);
+                  else { await navigator.clipboard.writeText(shareUrl); toast.success('Link copied!'); }
+                } catch {}
+                setMoreOpen(false);
+              }}
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-card border border-border hover:bg-muted text-left">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5 text-accent" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Share with friends</p>
+                <p className="text-[11px] text-muted-foreground">Send the app link to anyone</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </button>
+
+            {/* Logout — destructive, anchored at the bottom of More */}
+            <button
+              onClick={() => { setMoreOpen(false); signOut(); }}
+              className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl bg-destructive/5 border border-destructive/30 hover:bg-destructive/10 text-left mt-4">
+              <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5 text-destructive" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-destructive">Log out</p>
+                <p className="text-[11px] text-muted-foreground">Sign out of the Master Admin account</p>
               </div>
             </button>
           </div>
@@ -569,29 +606,79 @@ const timeAgo = (iso?: string | null) => {
   return `${days}d`;
 };
 
-/* ── Users Panel — segmented Students / Admins ── */
+/* ── Users Panel — segmented Students / Admins / Added by Master ── */
 const UsersPanel = memo(({ search }: { search: string }) => {
-  const [tab, setTab] = useState<'students' | 'admins'>('students');
+  const [tab, setTab] = useState<'students' | 'admins' | 'master-listed'>('students');
   return (
     <div className="space-y-3">
-      <div className="inline-flex bg-muted rounded-full p-0.5">
+      <div className="inline-flex bg-muted rounded-full p-0.5 flex-wrap">
         {([
           { key: 'students' as const, label: 'Students', icon: GraduationCap },
           { key: 'admins' as const, label: 'Admins', icon: BookOpen },
+          { key: 'master-listed' as const, label: 'Added by Master', icon: Star },
         ]).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-4 h-9 text-xs rounded-full transition-colors ${
+            className={`flex items-center gap-1.5 px-3 h-9 text-xs rounded-full transition-colors ${
               tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground'
             }`}>
             <t.icon className="w-3.5 h-3.5" /> {t.label}
           </button>
         ))}
       </div>
-      {tab === 'students' ? <StudentsList search={search} /> : <AdminsList search={search} />}
+      {tab === 'students' && <StudentsList search={search} />}
+      {tab === 'admins' && <AdminsList search={search} />}
+      {tab === 'master-listed' && <MasterListedPanel search={search} />}
     </div>
   );
 });
 UsersPanel.displayName = 'UsersPanel';
+
+/* ── Master-Listed Panel — items added directly by Master Admin ── */
+const MasterListedPanel = memo(({ search }: { search: string }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ['master-listed', search],
+    staleTime: 30000,
+    queryFn: async () => {
+      const [libs, lst] = await Promise.all([
+        supabase.from('libraries').select('id, name, business_type, city, address, is_verified, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
+        supabase.from('listings').select('id, title, type, city, address, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
+      ]);
+      const libRows = (libs.data || []).map((l: any) => ({ ...l, _kind: 'library' as const }));
+      const lstRows = (lst.data || []).map((l: any) => ({ ...l, _kind: 'listing' as const, name: l.title }));
+      return [...libRows, ...lstRows];
+    },
+  });
+  const s = search.toLowerCase();
+  const rows = (data || []).filter((r: any) =>
+    !s || (r.name || '').toLowerCase().includes(s) || (r.city || '').toLowerCase().includes(s)
+  );
+  if (isLoading) return <SkeletonList />;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">{rows.length} item(s) curated by Master Admin · shown with a yellow ⭐</p>
+      {rows.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Nothing added yet ✨</p>}
+      {rows.map((r: any) => (
+        <Card key={`${r._kind}-${r.id}`}>
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+              <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="font-semibold text-sm text-foreground truncate">{r.name || 'Untitled'}</p>
+                <VerifiedBadge addedByMaster verified iconOnly />
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {(r.business_type || r.type || r._kind)} · {r.city || '—'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+});
+MasterListedPanel.displayName = 'MasterListedPanel';
 
 /* ── Stats Cards ── */
 const StatsCards = () => {
@@ -2074,6 +2161,30 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
   const queryClient = useQueryClient();
   const [nameFilter, setNameFilter] = useState('');
   const [posFilter, setPosFilter] = useState('');
+  type StatusChip = 'all' | 'pending' | 'approved' | 'verified' | 'coaching' | 'pg' | 'hostel';
+  const [statusChip, setStatusChip] = useState<StatusChip>('all');
+
+  // Pull library/listing summaries so we can filter by business type chips.
+  const { data: typesByAdmin = {} } = useQuery({
+    queryKey: ['admin-approvals-types'],
+    staleTime: 60000,
+    queryFn: async () => {
+      const [libs, lst] = await Promise.all([
+        supabase.from('libraries').select('admin_id, business_type'),
+        supabase.from('listings').select('user_id, type'),
+      ]);
+      const map: Record<string, Set<string>> = {};
+      (libs.data || []).forEach((l: any) => {
+        if (!l.admin_id) return;
+        (map[l.admin_id] = map[l.admin_id] || new Set()).add((l.business_type || '').toLowerCase());
+      });
+      (lst.data || []).forEach((l: any) => {
+        if (!l.user_id) return;
+        (map[l.user_id] = map[l.user_id] || new Set()).add((l.type || '').toLowerCase());
+      });
+      return Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.from(v)])) as Record<string, string[]>;
+    },
+  });
 
   const { data: pending = [], isLoading } = useQuery({
     queryKey: ['admin-approvals'],
@@ -2126,19 +2237,54 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
     const posMatch = !posFilter ||
       (p.education_level || '').toLowerCase().includes(posFilter.toLowerCase()) ||
       (p.course || '').toLowerCase().includes(posFilter.toLowerCase());
-    return searchMatch && nameMatch && posMatch;
+    const types = typesByAdmin[p.user_id] || [];
+    const chipMatch =
+      statusChip === 'all' ||
+      (statusChip === 'pending' && p.admin_status === 'pending') ||
+      (statusChip === 'approved' && p.admin_status === 'approved') ||
+      (statusChip === 'verified' && !!p.is_verified) ||
+      (statusChip === 'coaching' && (types.includes('coaching') || types.includes('school'))) ||
+      (statusChip === 'pg' && types.includes('pg')) ||
+      (statusChip === 'hostel' && types.includes('hostel'));
+    return searchMatch && nameMatch && posMatch && chipMatch;
   });
 
   if (isLoading) return <SkeletonList />;
 
+  const chips: { key: StatusChip; label: string }[] = [
+    { key: 'all', label: 'All requests' },
+    { key: 'pending', label: 'Pending' },
+    { key: 'approved', label: 'Approved' },
+    { key: 'verified', label: '⭐ Verified' },
+    { key: 'coaching', label: 'Coaching' },
+    { key: 'pg', label: 'PG' },
+    { key: 'hostel', label: 'Hostel' },
+  ];
+
   return (
     <div className="space-y-3">
+      {/* Status chips */}
+      <div className="flex gap-1.5 flex-wrap">
+        {chips.map(c => (
+          <button
+            key={c.key}
+            onClick={() => setStatusChip(c.key)}
+            className={`px-3 h-8 text-[11px] rounded-full border transition-colors ${
+              statusChip === c.key
+                ? 'border-accent bg-accent text-accent-foreground font-semibold'
+                : 'border-border bg-background text-muted-foreground hover:border-accent/40'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
         <Input placeholder="Filter by name…" value={nameFilter} onChange={e => setNameFilter(e.target.value)} className="h-8 text-xs w-44" />
         <Input placeholder="Filter by position/role…" value={posFilter} onChange={e => setPosFilter(e.target.value)} className="h-8 text-xs w-44" />
-        {(nameFilter || posFilter) && (
-          <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setPosFilter(''); }}>Clear</Button>
+        {(nameFilter || posFilter || statusChip !== 'all') && (
+          <Button variant="ghost" size="sm" className="text-xs h-8" onClick={() => { setNameFilter(''); setPosFilter(''); setStatusChip('all'); }}>Clear</Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground">{filtered.length} admin request(s)</p>
