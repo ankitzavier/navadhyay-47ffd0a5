@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,7 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Crop, Upload } from 'lucide-react';
+import ImageCropDialog from '@/components/ImageCropDialog';
 
 interface EarnApp {
   id: string;
@@ -28,6 +29,19 @@ interface EarnApp {
   created_by: string;
 }
 
+export const EARN_CATEGORIES = [
+  { value: 'browser',    label: 'Browser' },
+  { value: 'apk',        label: 'APK' },
+  { value: 'surveys',    label: 'Surveys' },
+  { value: 'microtasks', label: 'Microtasks' },
+  { value: 'cashback',   label: 'Cashback' },
+  { value: 'financial',  label: 'Financial' },
+  { value: 'gaming',     label: 'Gaming' },
+  { value: 'freelance',  label: 'Freelance' },
+  { value: 'other',      label: 'Other' },
+  { value: '18+',        label: '18+' },
+];
+
 const emptyForm = { name: '', logo_url: '', description: '', play_store_link: '', category: 'browser', tags: '', meta_info: '', is_active: true };
 
 const ManageEarnApps = () => {
@@ -37,6 +51,9 @@ const ManageEarnApps = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [showAll, setShowAll] = useState(true);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: apps = [], isLoading } = useQuery({
     queryKey: ['admin-earn-apps'],
@@ -73,6 +90,7 @@ const ManageEarnApps = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-earn-apps'] });
+      qc.invalidateQueries({ queryKey: ['earn-apps'] });
       toast({ title: editingId ? 'App updated' : 'App added' });
       closeDialog();
     },
@@ -86,6 +104,7 @@ const ManageEarnApps = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-earn-apps'] });
+      qc.invalidateQueries({ queryKey: ['earn-apps'] });
       toast({ title: 'App deleted' });
     },
   });
@@ -111,6 +130,34 @@ const ManageEarnApps = () => {
     setForm(emptyForm);
   };
 
+  const openNew = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+    setDialogOpen(true);
+  };
+
+  const handleFile = (f: File | null) => {
+    if (!f) return;
+    setCropFile(f);
+  };
+
+  const handleCropped = async (blob: Blob) => {
+    setUploading(true);
+    try {
+      const path = `earn-apps/${user!.id}/${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from('library-images').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+      if (error) throw error;
+      const { data } = supabase.storage.from('library-images').getPublicUrl(path);
+      setForm(f => ({ ...f, logo_url: data.publicUrl }));
+      toast({ title: 'Logo uploaded' });
+    } catch (e: any) {
+      toast({ title: 'Upload failed', description: e.message, variant: 'destructive' });
+    } finally {
+      setUploading(false);
+      setCropFile(null);
+    }
+  };
+
   const filteredApps = showAll ? apps : apps.filter(a => a.is_active);
 
   return (
@@ -121,7 +168,7 @@ const ManageEarnApps = () => {
             <h1 className="text-2xl font-bold text-foreground">Earn Apps</h1>
             <p className="text-sm text-muted-foreground">Manage earning opportunities for students</p>
           </div>
-          {/* Add App removed — earn apps are managed from Master Admin */}
+          <Button onClick={openNew} size="sm" className="gap-1"><Plus className="w-4 h-4" /> Add App</Button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -185,7 +232,7 @@ const ManageEarnApps = () => {
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={v => !v && closeDialog()}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingId ? 'Edit App' : 'Add New App'}</DialogTitle>
             </DialogHeader>
@@ -194,10 +241,44 @@ const ManageEarnApps = () => {
                 <Label>App Name *</Label>
                 <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. mCent Browser" />
               </div>
+
+              {/* Logo upload with crop */}
               <div>
-                <Label>Logo URL</Label>
-                <Input value={form.logo_url} onChange={e => setForm(f => ({ ...f, logo_url: e.target.value }))} placeholder="https://..." />
+                <Label>App Logo</Label>
+                <div className="flex items-center gap-3 mt-1">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-muted flex items-center justify-center border border-border shrink-0">
+                    {form.logo_url ? (
+                      <img src={form.logo_url} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <Upload className="w-5 h-5 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1 flex flex-wrap gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={e => handleFile(e.target.files?.[0] || null)}
+                    />
+                    <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
+                      <Upload className="w-3.5 h-3.5 mr-1" /> {form.logo_url ? 'Change' : 'Upload'}
+                    </Button>
+                    {form.logo_url && (
+                      <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                        <Crop className="w-3.5 h-3.5 mr-1" /> Re-crop
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <Input
+                  className="mt-2 text-xs"
+                  value={form.logo_url}
+                  onChange={e => setForm(f => ({ ...f, logo_url: e.target.value }))}
+                  placeholder="Or paste a logo URL"
+                />
               </div>
+
               <div>
                 <Label>Play Store / Download Link</Label>
                 <Input value={form.play_store_link} onChange={e => setForm(f => ({ ...f, play_store_link: e.target.value }))} placeholder="https://play.google.com/..." />
@@ -211,9 +292,9 @@ const ManageEarnApps = () => {
                 <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="browser">Browser</SelectItem>
-                    <SelectItem value="apk">APK</SelectItem>
-                    <SelectItem value="18+">18+</SelectItem>
+                    {EARN_CATEGORIES.map(c => (
+                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -235,6 +316,15 @@ const ManageEarnApps = () => {
             </div>
           </DialogContent>
         </Dialog>
+
+        <ImageCropDialog
+          open={!!cropFile}
+          file={cropFile}
+          aspect={1}
+          onClose={() => setCropFile(null)}
+          onCropped={handleCropped}
+          title="Crop app logo (square)"
+        />
       </div>
     </AdminLayout>
   );

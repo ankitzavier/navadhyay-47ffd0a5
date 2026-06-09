@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+// Tabs removed in favour of horizontal category chips
 import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -137,89 +137,139 @@ const EarnMoney = () => {
       </div>
 
       <div className="px-4 mt-4 max-w-lg mx-auto">
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="w-full grid grid-cols-4">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="browser">Browser</TabsTrigger>
-            <TabsTrigger value="apk">APK</TabsTrigger>
-            <TabsTrigger value="18+">18+</TabsTrigger>
-          </TabsList>
+        {/* Featured strip — quick-launch icons (app-store style) */}
+        {!isLoading && apps.length > 0 && (
+          <div className="mb-4 -mx-4 px-4">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-xs font-semibold text-foreground">Featured apps</h2>
+              <button onClick={() => setActiveTab('all')} className="text-[10px] text-accent font-medium">View all</button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
+              {apps.filter(a => confirmed18 || a.category !== '18+').slice(0, 12).map(app => (
+                <button
+                  key={app.id}
+                  onClick={() => app.play_store_link && window.open(app.play_store_link, '_blank')}
+                  className="snap-start flex flex-col items-center gap-1 w-16 shrink-0"
+                >
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden bg-muted border border-border">
+                    {app.logo_url ? (
+                      <LazyImage src={app.logo_url} alt={app.name} className="w-14 h-14" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-lg font-bold text-muted-foreground">{app.name.charAt(0)}</div>
+                    )}
+                  </div>
+                  <p className="text-[10px] font-medium text-foreground line-clamp-1 w-full text-center">{app.name}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
-          {['all', 'browser', 'apk', '18+'].map(tab => (
-            <TabsContent key={tab} value={tab} className="mt-4 space-y-3">
-              {isLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
-                ))
-              ) : filteredApps.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground py-8">No apps available yet</p>
-              ) : (
-                filteredApps.map(app => {
-                  const avg = getAvgRating(app.id);
-                  const count = getAppReviews(app.id).length;
-                  return (
-                    <Card key={app.id} className="overflow-hidden hover:shadow-md transition-shadow">
-                      <CardContent className="p-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted">
-                            {app.logo_url ? (
-                              <LazyImage src={app.logo_url} alt={app.name} className="w-14 h-14 rounded-xl" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-muted-foreground">
-                                {app.name.charAt(0)}
-                              </div>
-                            )}
+        {/* Browse by category — horizontal chips */}
+        <div className="mb-3">
+          <h2 className="text-xs font-semibold text-foreground mb-2">Browse by category</h2>
+          <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+            {[
+              { v: 'all', l: 'All' },
+              { v: 'browser', l: 'Browser' },
+              { v: 'apk', l: 'APK' },
+              { v: 'surveys', l: 'Surveys' },
+              { v: 'microtasks', l: 'Microtasks' },
+              { v: 'cashback', l: 'Cashback' },
+              { v: 'financial', l: 'Financial' },
+              { v: 'gaming', l: 'Gaming' },
+              { v: 'freelance', l: 'Freelance' },
+              { v: 'other', l: 'Other' },
+              { v: '18+', l: '18+' },
+            ].map(c => (
+              <button
+                key={c.v}
+                onClick={() => handleTabChange(c.v)}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  activeTab === c.v
+                    ? 'bg-accent text-accent-foreground border-accent'
+                    : 'bg-card text-foreground border-border hover:bg-muted'
+                }`}
+              >
+                {c.l}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {isLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
+            ))
+          ) : filteredApps.length === 0 ? (
+            <p className="text-center text-sm text-muted-foreground py-8">No apps available yet</p>
+          ) : (
+            filteredApps.map(app => {
+              const avg = getAvgRating(app.id);
+              const count = getAppReviews(app.id).length;
+              return (
+                <Card key={app.id} className="overflow-hidden hover:shadow-md transition-shadow">
+                  <CardContent className="p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted">
+                        {app.logo_url ? (
+                          <LazyImage src={app.logo_url} alt={app.name} className="w-14 h-14 rounded-xl" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-muted-foreground">
+                            {app.name.charAt(0)}
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-sm font-semibold text-foreground truncate">{app.name}</h3>
-                            <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{app.description || 'Install and earn rewards'}</p>
-                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                              {app.tags?.map(tag => (
-                                <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">{tag}</Badge>
-                              ))}
-                            </div>
-                          </div>
-                          {app.play_store_link && (
-                            <Button size="sm" variant="default" className="shrink-0 text-xs"
-                              onClick={() => window.open(app.play_store_link!, '_blank')}>
-                              <ExternalLink className="w-3 h-3 mr-1" /> Install
-                            </Button>
-                          )}
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-semibold text-foreground truncate">{app.name}</h3>
+                        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{app.description || 'Install and earn rewards'}</p>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          {app.tags?.map(tag => (
+                            <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">{tag}</Badge>
+                          ))}
                         </div>
-                        {/* Rating & Review row */}
-                        <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
-                          <div className="flex items-center gap-1">
-                            {avg > 0 ? (
-                              <>
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                  <Star key={i} className={`w-3 h-3 ${i < Math.round(avg) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} />
-                                ))}
-                                <span className="text-[10px] text-muted-foreground ml-1">{avg.toFixed(1)} ({count})</span>
-                              </>
-                            ) : (
-                              <span className="text-[10px] text-muted-foreground">No reviews yet</span>
-                            )}
-                          </div>
-                          <Button size="sm" variant="ghost" className="text-[10px] h-6 px-2"
-                            onClick={() => {
-                              const existing = reviews.find(r => r.app_id === app.id && r.user_id === user?.id);
-                              if (existing) {
-                                setReviewRating(existing.rating);
-                                setReviewText(existing.review_text || '');
-                              }
-                              setReviewApp(app);
-                            }}>
-                            <Star className="w-3 h-3 mr-1" /> Review
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })
-              )}
-            </TabsContent>
-          ))}
-        </Tabs>
+                      </div>
+                      {app.play_store_link && (
+                        <Button size="sm" variant="default" className="shrink-0 text-xs"
+                          onClick={() => window.open(app.play_store_link!, '_blank')}>
+                          <ExternalLink className="w-3 h-3 mr-1" /> Install
+                        </Button>
+                      )}
+                    </div>
+                    {/* Rating & Review row */}
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
+                      <div className="flex items-center gap-1">
+                        {avg > 0 ? (
+                          <>
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <Star key={i} className={`w-3 h-3 ${i < Math.round(avg) ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30'}`} />
+                            ))}
+                            <span className="text-[10px] text-muted-foreground ml-1">{avg.toFixed(1)} ({count})</span>
+                          </>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground">No reviews yet</span>
+                        )}
+                      </div>
+                      <Button size="sm" variant="ghost" className="text-[10px] h-6 px-2"
+                        onClick={() => {
+                          const existing = reviews.find(r => r.app_id === app.id && r.user_id === user?.id);
+                          if (existing) {
+                            setReviewRating(existing.rating);
+                            setReviewText(existing.review_text || '');
+                          }
+                          setReviewApp(app);
+                        }}>
+                        <Star className="w-3 h-3 mr-1" /> Review
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
+        </div>
+
 
         {/* Referral section */}
         <Card className="mt-6 border-accent/20 bg-accent/5">

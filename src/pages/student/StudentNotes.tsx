@@ -358,18 +358,6 @@ const StudentNotes = () => {
           </div>
           {viewMode === 'notes' && (
             <>
-              {notes.length > 0 && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8"
-                  title="Export notebook as PDF"
-                  aria-label="Export notebook as PDF"
-                  onClick={() => handleExportAll(typeof navigator !== 'undefined' && 'share' in navigator)}
-                >
-                  <FileDown className="w-4 h-4" />
-                </Button>
-              )}
               <Button size="sm" className="h-8 gap-1" onClick={openNew}><Plus className="w-3.5 h-3.5" /> New</Button>
             </>
           )}
@@ -484,7 +472,6 @@ const StudentNotes = () => {
                         )}
                       </div>
                       <div className="flex gap-0.5 shrink-0">
-                        <Button variant="ghost" size="icon" className="h-7 w-7" title="Share / Export as PDF" onClick={() => handleExportOne(note, typeof navigator !== 'undefined' && 'share' in navigator)}><Share2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(note)}><Edit2 className="w-3.5 h-3.5" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(note.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                       </div>
