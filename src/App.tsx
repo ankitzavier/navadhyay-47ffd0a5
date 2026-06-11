@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useLibrary } from "@/hooks/useLibrary";
 import { useProfilePresence } from "@/hooks/useProfilePresence";
+import { useOwnPresence } from "@/hooks/usePresence";
 import RoleSelection from "@/components/RoleSelection";
 import LaunchBanner from "@/components/LaunchBanner";
 import React, { Suspense } from "react";
