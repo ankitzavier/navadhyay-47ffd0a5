@@ -499,15 +499,24 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
           ) : (
             <User className="w-5 h-5 text-accent" />
           )}
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-card rounded-full" />
+          {partnerOnline && (
+            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-card rounded-full" />
+          )}
         </button>
         <button
           onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }}
           className="text-left flex-1 min-w-0"
         >
           <p className="text-sm font-semibold text-foreground truncate">{partnerProfile?.display_name || 'User'}</p>
-          <p className="text-[10px] text-green-600 font-medium">online</p>
+          <p className={`text-[10px] font-medium ${partnerOnline ? 'text-green-600' : 'text-muted-foreground'}`}>
+            {partnerOnline
+              ? 'online'
+              : partnerLastSeen
+                ? `last seen ${formatDistanceToNow(new Date(partnerLastSeen), { addSuffix: true })}`
+                : 'offline'}
+          </p>
         </button>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="p-2 rounded-full hover:bg-muted shrink-0" aria-label="More">
