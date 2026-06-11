@@ -64,25 +64,40 @@ serve(async (req) => {
             .eq("status", "active")
             .maybeSingle();
 
-          // Latest marketplace listings near the student (city or pincode match)
+          // Latest marketplace listings — prefer local matches, fall back to most recent
           let listingsCtx = "";
-          if (profile?.city || profile?.pin_code) {
-            const { data: nearby } = await supabase
+          let nearby: any[] | null = null;
+          if (profile?.pin_code || profile?.city) {
+            const orParts = [
+              profile.pin_code ? `pin_code.eq.${profile.pin_code}` : null,
+              profile.city ? `city.ilike.%${profile.city}%` : null,
+            ].filter(Boolean).join(",");
+            const { data } = await supabase
               .from("listings")
-              .select("id, title, price, type, city, pin_code")
+              .select("id, title, description, price, type, city, pin_code, condition, contact")
               .eq("approval_status", "approved")
-              .or([
-                profile.pin_code ? `pin_code.eq.${profile.pin_code}` : null,
-                profile.city ? `city.ilike.%${profile.city}%` : null,
-              ].filter(Boolean).join(","))
-              .limit(8);
-            if (nearby?.length) {
-              listingsCtx = "\n\nNearby marketplace listings (use these IDs for [GO:/student/listings/<id>] links):\n" +
-                nearby.map((l: any) =>
-                  `- ${l.title} (${l.type}) ₹${l.price ?? 0} · ${l.city || ''} ${l.pin_code || ''} · id=${l.id}`
-                ).join("\n");
-            }
+              .or(orParts)
+              .order("created_at", { ascending: false })
+              .limit(12);
+            nearby = data;
           }
+          if (!nearby || nearby.length === 0) {
+            const { data } = await supabase
+              .from("listings")
+              .select("id, title, description, price, type, city, pin_code, condition, contact")
+              .eq("approval_status", "approved")
+              .order("created_at", { ascending: false })
+              .limit(12);
+            nearby = data;
+          }
+          if (nearby?.length) {
+            listingsCtx = "\n\nReal marketplace listings (use these EXACT ids for [GO:/student/listings/<id>] when recommending; show price, condition & a one-line summary):\n" +
+              nearby.map((l: any) => {
+                const desc = (l.description || '').replace(/\s+/g, ' ').slice(0, 120);
+                return `- id=${l.id} | ${l.title} | ${l.type} | ₹${l.price ?? 0} | ${l.condition || '—'} | ${l.city || ''} ${l.pin_code || ''} | ${desc}`;
+              }).join("\n");
+          }
+
 
           const lib: any = membership?.libraries;
           userContext = `Student profile:
