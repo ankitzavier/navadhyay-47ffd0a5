@@ -219,6 +219,8 @@ const AppRoutes = () => {
   const { user, role, loading } = useAuth();
   // Realtime profile sync — username/avatar updates propagate instantly to every cached query
   useProfilePresence();
+  // Track this user's own online presence so partners see correct online/offline state
+  useOwnPresence();
   if (loading) return <LoadingScreen />;
 
   const MASTER_EMAIL = 'ankitzavier@gmail.com';
