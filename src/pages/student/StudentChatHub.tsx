@@ -340,6 +340,7 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
 const IMG_PREFIX = '[img]';
 
 const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; libraryId: string; prefill?: string | null; onBack: () => void }) => {
+  const { online: partnerOnline, lastSeen: partnerLastSeen } = usePartnerPresence(partnerId);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState(prefill || '');
