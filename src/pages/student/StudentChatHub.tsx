@@ -438,20 +438,41 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
     const text = pendingImage
       ? `${IMG_PREFIX}${pendingImage}${msg.trim() ? '\n' + msg.trim() : ''}`
       : msg.trim();
+    const key = ['dm-messages', user.id, partnerId];
+    // Optimistic insert — instant bubble while the server confirms
+    const optimistic = {
+      id: `tmp-${Date.now()}`,
+      sender_id: user.id,
+      receiver_id: partnerId,
+      text,
+      library_id: libraryId || null,
+      created_at: new Date().toISOString(),
+      read: false,
+      _optimistic: true,
+    };
+    queryClient.setQueryData(key, (prev: any[] = []) => [...prev, optimistic]);
+    const sentText = msg;
+    const sentImg = pendingImage;
+    setMsg('');
+    setPendingImage(null);
     const { error } = await supabase.from('messages').insert({
       sender_id: user.id,
       receiver_id: partnerId,
       text,
       library_id: libraryId || null,
     });
-    if (error) toast.error(error.message.includes('blocked') || error.code === '42501' ? 'You can no longer message this user' : 'Failed to send');
-    else {
-      setMsg('');
-      setPendingImage(null);
-      queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
+    if (error) {
+      // Rollback + restore composer
+      queryClient.setQueryData(key, (prev: any[] = []) => prev.filter(m => m.id !== optimistic.id));
+      setMsg(sentText);
+      setPendingImage(sentImg);
+      toast.error(error.message.includes('blocked') || error.code === '42501' ? 'You can no longer message this user' : 'Failed to send');
+    } else {
+      queryClient.invalidateQueries({ queryKey: key });
     }
     setSending(false);
   };
+
 
   const renderBubbleContent = (text: string) => {
     if (text.startsWith(IMG_PREFIX)) {
