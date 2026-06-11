@@ -10,10 +10,11 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { usePartnerPresence } from '@/hooks/usePresence';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 
 type Tab = 'library' | 'marketplace' | 'hub' | 'community' | 'requests';
 
@@ -339,6 +340,7 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
 const IMG_PREFIX = '[img]';
 
 const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; libraryId: string; prefill?: string | null; onBack: () => void }) => {
+  const { online: partnerOnline, lastSeen: partnerLastSeen } = usePartnerPresence(partnerId);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState(prefill || '');
@@ -436,20 +438,41 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
     const text = pendingImage
       ? `${IMG_PREFIX}${pendingImage}${msg.trim() ? '\n' + msg.trim() : ''}`
       : msg.trim();
+    const key = ['dm-messages', user.id, partnerId];
+    // Optimistic insert — instant bubble while the server confirms
+    const optimistic = {
+      id: `tmp-${Date.now()}`,
+      sender_id: user.id,
+      receiver_id: partnerId,
+      text,
+      library_id: libraryId || null,
+      created_at: new Date().toISOString(),
+      read: false,
+      _optimistic: true,
+    };
+    queryClient.setQueryData(key, (prev: any[] = []) => [...prev, optimistic]);
+    const sentText = msg;
+    const sentImg = pendingImage;
+    setMsg('');
+    setPendingImage(null);
     const { error } = await supabase.from('messages').insert({
       sender_id: user.id,
       receiver_id: partnerId,
       text,
       library_id: libraryId || null,
     });
-    if (error) toast.error(error.message.includes('blocked') || error.code === '42501' ? 'You can no longer message this user' : 'Failed to send');
-    else {
-      setMsg('');
-      setPendingImage(null);
-      queryClient.invalidateQueries({ queryKey: ['dm-messages', user.id, partnerId] });
+    if (error) {
+      // Rollback + restore composer
+      queryClient.setQueryData(key, (prev: any[] = []) => prev.filter(m => m.id !== optimistic.id));
+      setMsg(sentText);
+      setPendingImage(sentImg);
+      toast.error(error.message.includes('blocked') || error.code === '42501' ? 'You can no longer message this user' : 'Failed to send');
+    } else {
+      queryClient.invalidateQueries({ queryKey: key });
     }
     setSending(false);
   };
+
 
   const renderBubbleContent = (text: string) => {
     if (text.startsWith(IMG_PREFIX)) {
@@ -497,15 +520,24 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
           ) : (
             <User className="w-5 h-5 text-accent" />
           )}
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-card rounded-full" />
+          {partnerOnline && (
+            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-card rounded-full" />
+          )}
         </button>
         <button
           onClick={() => { if ((partnerProfile as any)?.username) navigate(`/u/${(partnerProfile as any).username}`); }}
           className="text-left flex-1 min-w-0"
         >
           <p className="text-sm font-semibold text-foreground truncate">{partnerProfile?.display_name || 'User'}</p>
-          <p className="text-[10px] text-green-600 font-medium">online</p>
+          <p className={`text-[10px] font-medium ${partnerOnline ? 'text-green-600' : 'text-muted-foreground'}`}>
+            {partnerOnline
+              ? 'online'
+              : partnerLastSeen
+                ? `last seen ${formatDistanceToNow(new Date(partnerLastSeen), { addSuffix: true })}`
+                : 'offline'}
+          </p>
         </button>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="p-2 rounded-full hover:bg-muted shrink-0" aria-label="More">
