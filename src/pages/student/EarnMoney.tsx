@@ -100,9 +100,17 @@ const EarnMoney = () => {
     },
   });
 
+  const isAdult = (a: EarnApp) => (a.tags || []).includes('18+') || a.category === '18+';
+  const getPlatform = (a: EarnApp) => {
+    const t = (a.tags || []).find(x => x.startsWith('platform:'));
+    return t ? t.slice('platform:'.length) : '';
+  };
+
   const filteredApps = activeTab === 'all'
-    ? apps.filter(a => confirmed18 || a.category !== '18+')
-    : apps.filter(a => a.category === activeTab);
+    ? apps.filter(a => confirmed18 || !isAdult(a))
+    : activeTab === '18+'
+      ? apps.filter(isAdult)
+      : apps.filter(a => a.category === activeTab && (confirmed18 || !isAdult(a)));
 
   const handleTabChange = (value: string) => {
     if (value === '18+' && !confirmed18) {
@@ -145,7 +153,7 @@ const EarnMoney = () => {
               <button onClick={() => setActiveTab('all')} className="text-[10px] text-accent font-medium">View all</button>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
-              {apps.filter(a => confirmed18 || a.category !== '18+').slice(0, 12).map(app => (
+              {apps.filter(a => confirmed18 || !isAdult(a)).slice(0, 12).map(app => (
                 <button
                   key={app.id}
                   onClick={() => app.play_store_link && window.open(app.play_store_link, '_blank')}
@@ -170,17 +178,17 @@ const EarnMoney = () => {
           <h2 className="text-xs font-semibold text-foreground mb-2">Browse by category</h2>
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
             {[
-              { v: 'all', l: 'All' },
-              { v: 'browser', l: 'Browser' },
-              { v: 'apk', l: 'APK' },
-              { v: 'surveys', l: 'Surveys' },
+              { v: 'all',        l: 'All' },
+              { v: 'finance',    l: 'Finance' },
+              { v: 'survey',     l: 'Survey' },
+              { v: 'gaming',     l: 'Gaming' },
+              { v: 'skill',      l: 'Skill' },
+              { v: 'sports',     l: 'Sports' },
+              { v: 'cashback',   l: 'Cashback' },
               { v: 'microtasks', l: 'Microtasks' },
-              { v: 'cashback', l: 'Cashback' },
-              { v: 'financial', l: 'Financial' },
-              { v: 'gaming', l: 'Gaming' },
-              { v: 'freelance', l: 'Freelance' },
-              { v: 'other', l: 'Other' },
-              { v: '18+', l: '18+' },
+              { v: 'freelance',  l: 'Freelance' },
+              { v: 'other',      l: 'Other' },
+              { v: '18+',        l: '18+' },
             ].map(c => (
               <button
                 key={c.v}
@@ -208,11 +216,14 @@ const EarnMoney = () => {
             filteredApps.map(app => {
               const avg = getAvgRating(app.id);
               const count = getAppReviews(app.id).length;
+              const platform = getPlatform(app);
+              const adult = isAdult(app);
+              const catLabel = app.category ? app.category.charAt(0).toUpperCase() + app.category.slice(1) : '';
               return (
-                <Card key={app.id} className="overflow-hidden hover:shadow-md transition-shadow">
+                <Card key={app.id} className="overflow-hidden border border-border bg-card rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
                   <CardContent className="p-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted">
+                      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted border border-border/50">
                         {app.logo_url ? (
                           <LazyImage src={app.logo_url} alt={app.name} className="w-14 h-14 rounded-xl" />
                         ) : (
@@ -224,8 +235,19 @@ const EarnMoney = () => {
                       <div className="flex-1 min-w-0">
                         <h3 className="text-sm font-semibold text-foreground truncate">{app.name}</h3>
                         <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{app.description || 'Install and earn rewards'}</p>
-                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                          {app.tags?.map(tag => (
+                        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                          {catLabel && catLabel !== '18+' && (
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-accent/40 text-accent">{catLabel}</Badge>
+                          )}
+                          {platform && (
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                              {platform === 'browser' ? '🌐 Browser' : platform === 'app' ? '📱 App' : '🌐📱 Both'}
+                            </Badge>
+                          )}
+                          {adult && (
+                            <Badge className="text-[10px] px-1.5 py-0 bg-destructive text-destructive-foreground">18+</Badge>
+                          )}
+                          {app.tags?.filter(t => t !== '18+' && !t.startsWith('platform:')).slice(0, 2).map(tag => (
                             <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">{tag}</Badge>
                           ))}
                         </div>
@@ -233,7 +255,7 @@ const EarnMoney = () => {
                       {app.play_store_link && (
                         <Button size="sm" variant="default" className="shrink-0 text-xs"
                           onClick={() => window.open(app.play_store_link!, '_blank')}>
-                          <ExternalLink className="w-3 h-3 mr-1" /> Install
+                          <ExternalLink className="w-3 h-3 mr-1" /> Open
                         </Button>
                       )}
                     </div>

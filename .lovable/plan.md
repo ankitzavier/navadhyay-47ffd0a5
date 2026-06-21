@@ -1,68 +1,77 @@
-# Fix Bundle v2 — Verify, Moderate, Earn, Listings
+# Plan — Launch banner, landing strip, map fix, Earn revamp
 
-## 1. Map preview — verify both flows + fallback
-**Verify:** Open both wizards and confirm `MapPreview` mounts when address OR map link has text, and that the branded fallback card renders when the iframe `onError` fires or `VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY` is empty.
-- `AddListingWizard` (master) — Links & Map step
-- `CreateListingWizard` (student) — Location step
-- `ListingDetail` page — always show the map (real-time) using the saved address; fallback card when blocked.
-- If any flow is missing the preview, wire it in. No business-logic changes.
+## 1. Launch banner date
 
-## 2. Real-time verification colour rules
-Today the colour is decided by `addedByMaster` only. New rule, applied everywhere `VerifiedBadge` is used:
-- **Yellow ⭐** — row was created by Master Admin (`added_by_master = true`). User-tab + Master listings section.
-- **Blue ✓** — row was created by a real signed-up user AND a master has flipped `is_verified = true`. Updates in real-time when master toggles verify from the moderation queue.
-- Unverified user listings show **no badge**.
-- Wire a Supabase Realtime subscription on `libraries / listings / hostels / pgs` so the badge re-renders the moment master verifies, blocks, or unblocks.
+**File:** `src/components/LaunchBanner.tsx`
 
-## 3. Moderation (More → Admin Approvals) revamp
-Restructure into 4 clear tabs with counts:
+- Change announcement copy from "17 May" → "30 June".
+- Keep current top-strip placement, dismiss behaviour and feedback button unchanged.
+
+## 2. Landing "6 steps" strip → cover all features
+
+**File:** `src/components/landing/HowItWorksStrip.tsx`
+
+Rewrite the 6 tiles so the journey reflects the full product (not only libraries):
+
+```text
+1. Discover    — Libraries, PG, Hostel, Coaching paas
+2. Marketplace — Books, notes, kits — buy/sell
+3. Book / Join — Seats, membership, batches
+4. QR Attend   — Scan & track daily
+5. Study Tools — Timer, tracker, notes, AI
+6. Earn        — Sell notes + verified earning apps
 ```
-[ Pending ] [ Approved ] [ Rejected ] [ 18+ / Flagged ]
+
+- Keep existing animated vector icons; swap labels + sublines only.
+- Section heading: "Everything Navadhyay does for you" (replaces library-only wording).
+
+## 3. Map preview — fix "not showing anywhere"
+
+The env key is present but the embed iframe fails silently when the Embed API isn't enabled or referrer is blocked (Google shows its own error page inside the iframe — `onError` never fires, so our fallback never activates).
+
+**File:** `src/components/maps/MapPreview.tsx`
+
+- Add a load-watchdog: if the iframe hasn't fired `onLoad` within 4 s, OR if it loads but its window title indicates Google's error page, switch to the branded fallback card.
+- Wrap iframe in a sandbox + visibility check; on `onLoad`, mark success.
+- Pre-flight: if the encoded query is just whitespace or `,` (lat/lng empty), show fallback directly.
+- Add a small "Loading map…" skeleton while waiting, so the area is never blank.
+
+**Where it must always appear (verify each renders MapPreview with the right query):**
+
+- `src/components/master/AddListingWizard.tsx` — under Address field while creating.
+- `src/pages/student/CreateListingWizard.tsx` — under Address field while creating.
+- `src/pages/student/ListingDetail.tsx` — detail map.
+- `src/pages/student/LibraryDetail.tsx` — library map.
+
+If the embed continues to fail in production, the fallback card with "Tap to view on Google Maps" guarantees the section is never empty.
+
+## 4. Earn Money — new sub-categories + Browser/App badge + card UI
+
+**Files:**
+- `src/pages/admin/ManageEarnApps.tsx` (master admin CRUD)
+- `src/pages/student/EarnMoney.tsx` (student view)
+
+### Categories
+Replace the single "18+" tag with a real category list:
+
+```text
+Finance · Survey · Gaming · Skill · Sports · Cashback · Microtasks · Freelance · Other
 ```
-- **Pending** — new submissions waiting for review.
-- **Approved** — items master approved. Each row has *Un-verify* and *Take down* actions.
-- **Rejected** — items master rejected; show reason, *Restore* action.
-- **18+ / Flagged** — anything auto-flagged by `scan_listing_content` / `scan_library_content` (already sets `flagged=true, approval_status='pending'`). Master clicks **Approve** → moves to Approved; **Reject** → moves to Rejected with a reason field.
-- Keep existing chip filter (All / Coaching / PG / Hostel) as a sub-filter inside each tab.
-- Realtime refresh so new submissions pop in without manual reload.
 
-## 4. Earn-money section polish
-- **Admin → Manage Earn Apps:** add logo upload with `ImageCropDialog` (square 1:1). Show preview tile + Change + Crop.
-- **Categories:** expand the picker beyond the current short list — add `Surveys`, `Microtasks`, `Cashback`, `Financial`, `Gaming`, `Freelance`, `Other`. Same enum used on student side filter chips.
-- **Student → Earn Money page:** restyle to feel like a normal app store section:
-  - Top: horizontal scrollable **app icons strip** (logo + name, big tap target).
-  - Below: **"Browse by category"** horizontal chips → tap opens a category sheet with all apps.
-  - "View all" link on each row.
-- Keep existing 18+ warning, reviews, Live toggle untouched.
+- Admin form: category `<Select>` with the list above.
+- Adult-only items get a separate `is_adult` checkbox (red 18+ chip on card) instead of being a category.
 
-## 5. Master Admin small UX fixes
-- **Back button** in More-section sub-pages (header gets a left chevron that returns to the More grid).
-- **Listing row actions:** when master taps a listing, show a 3-dot menu with `View details`, `Mark verified / Un-verify`, `Temporarily block` (sets a new `is_blocked boolean` for 7 days), `Delete`.
-- The header profile chip stays; Logout stays in More.
+### Platform badge
+- Admin form: new `platform` field — `Browser` / `App` / `Both`.
+- Card shows a small pill: 🌐 Browser / 📱 App / both.
 
-## 6. Block / unblock users — realtime
-Master can already block users (`profiles.is_blocked`). Wire a Realtime channel so:
-- Blocked user's session is forced to sign-out within seconds.
-- Their listings disappear from student discovery instantly.
-- Unblock restores access without the user needing to refresh.
+(Both `category` and `platform` already exist as free text on `earn_apps` — no schema change needed; we just constrain values from the UI.)
 
-## 7. Listing form — drop extra contact fields
-Today the listing wizard collects name + full address + phone + alt phone + email + maps link + etc. Simplify:
-- Keep: **Title, Category, Description, Price, Photos, Address, Map link, Phone**.
-- Remove: alt phone, secondary email, owner-name duplicate (already on profile), any "WhatsApp number" if different from phone.
-- Below the address input, render the live `MapPreview` so the seller sees the pin in real-time.
-
-## 8. Notes dashboard cleanup
-- Remove the **Export** button from the Notes dashboard.
-- Remove the **Location** chip / field shown under each note card.
-
-## Technical notes
-- New column: `libraries.is_blocked boolean default false`, same for `listings`, `hostels`, `pgs`. Master Admin's "Temporary block" sets it + `blocked_until timestamptz`. RLS update so blocked rows are hidden from `anon`/`authenticated` reads unless `is_master_admin()`.
-- Realtime: add the 4 listing tables + `profiles` to `supabase_realtime` publication if not already.
-- `EarnApps` table: add `logo_url text`, widen `category` text values; backfill is fine.
-- `VerifiedBadge`: change derivation — `source = added_by_master ? 'master' : 'user'`; only render when `(addedByMaster) || (is_verified && !added_by_master)`.
-- Files touched: `MapPreview.tsx`, `AddListingWizard.tsx`, `CreateListingWizard.tsx`, `ListingDetail.tsx`, `LibraryDetail.tsx`, `VerifiedBadge.tsx`, `MasterAdmin.tsx`, `ManageEarnApps.tsx`, `EarnMoney.tsx`, `StudentNotes.tsx`, `AuthContext.tsx`, one migration for `is_blocked` columns + realtime publication.
+### Student card UI
+- Wrap every earning app in a proper bordered card (rounded-2xl, border, soft shadow, hover lift) matching the Notes card style.
+- Card layout: logo (left) · title + 1-line tagline · category chip + platform pill · ★ rating · `Open` CTA.
+- Keep horizontal "Featured" strip and scrollable category chips from previous pass.
 
 ## Out of scope
-- Auto-moderation rules beyond the existing keyword + 18+ trigger.
-- Per-category custom fields on listings (can be a follow-up).
+- No DB migration (using existing text columns).
+- No changes to chat, presence, or moderation flows in this round.

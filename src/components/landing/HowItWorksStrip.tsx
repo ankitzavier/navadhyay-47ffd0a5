@@ -21,12 +21,12 @@ const VecSearch = ({ size = 36, className }: { size?: number; className?: string
 );
 
 const steps = [
-  { Icon: VecSearch, title: 'Search', sub: 'Library, PG, coaching dhundo', tint: 'from-indigo-500/20 to-indigo-500/5', color: 'text-indigo-500' },
-  { Icon: VecHouse, title: 'Visit', sub: 'Apni pasand ki jagah chuno', tint: 'from-pink-500/20 to-pink-500/5', color: 'text-pink-500' },
-  { Icon: VecSeat, title: 'Book Seat', sub: 'Real-time seat reserve', tint: 'from-emerald-500/20 to-emerald-500/5', color: 'text-emerald-500' },
-  { Icon: VecScan, title: 'QR Attendance', sub: 'Scan karo, ho gaya', tint: 'from-amber-500/20 to-amber-500/5', color: 'text-amber-500' },
-  { Icon: VecChart, title: 'Track Study', sub: 'Hours, streak, goals', tint: 'from-sky-500/20 to-sky-500/5', color: 'text-sky-500' },
-  { Icon: VecRupee, title: 'Earn Extra', sub: 'Notes becho, apps se kamao', tint: 'from-violet-500/20 to-violet-500/5', color: 'text-violet-500' },
+  { Icon: VecSearch, title: 'Discover',    sub: 'Library, PG, hostel, coaching paas',         tint: 'from-indigo-500/20 to-indigo-500/5',   color: 'text-indigo-500' },
+  { Icon: VecHouse,  title: 'Marketplace', sub: 'Books, notes, kits — buy & sell',            tint: 'from-pink-500/20 to-pink-500/5',       color: 'text-pink-500' },
+  { Icon: VecSeat,   title: 'Book / Join', sub: 'Seats, membership, batches',                 tint: 'from-emerald-500/20 to-emerald-500/5', color: 'text-emerald-500' },
+  { Icon: VecScan,   title: 'QR Attend',   sub: 'Daily scan & auto tracking',                 tint: 'from-amber-500/20 to-amber-500/5',     color: 'text-amber-500' },
+  { Icon: VecChart,  title: 'Study Tools', sub: 'Timer, tracker, notes, AI',                  tint: 'from-sky-500/20 to-sky-500/5',         color: 'text-sky-500' },
+  { Icon: VecRupee,  title: 'Earn',        sub: 'Sell notes + verified earning apps',         tint: 'from-violet-500/20 to-violet-500/5',   color: 'text-violet-500' },
 ];
 
 const HowItWorksStrip = () => (
@@ -34,10 +34,10 @@ const HowItWorksStrip = () => (
     <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
       <div className="mb-12 text-center">
         <div className="inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.35em] text-accent">
-          <span className="h-px w-8 bg-accent/60" /> Student Journey
+          <span className="h-px w-8 bg-accent/60" /> One app, every need
         </div>
         <h2 className="font-display text-4xl md:text-6xl mt-3 leading-tight">
-          6 steps to your <em className="not-italic text-accent">perfect study day</em>
+          Everything Navadhyay <em className="not-italic text-accent">does for you</em>
         </h2>
       </div>
 
