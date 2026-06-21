@@ -4,7 +4,7 @@ import { Rocket, X, MessageSquareHeart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 
-const STORAGE_KEY = 'navadhyay-launch-banner-v1';
+const STORAGE_KEY = 'navadhyay-launch-banner-v2';
 
 const LaunchBanner = () => {
   const [visible, setVisible] = useState(false);
@@ -41,7 +41,7 @@ const LaunchBanner = () => {
           <div className="max-w-5xl mx-auto px-3 py-2 flex items-center gap-2">
             <Rocket className="w-4 h-4 shrink-0" />
             <p className="text-[12px] sm:text-sm flex-1 leading-snug">
-              <span className="font-semibold">Navadhyay launches 17 May! </span>
+              <span className="font-semibold">Navadhyay launches 30 June! </span>
               <span className="opacity-90">Facing an issue? Share feedback — thanks for supporting us 💙</span>
             </p>
             <button
