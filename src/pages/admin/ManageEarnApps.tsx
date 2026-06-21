@@ -30,19 +30,32 @@ interface EarnApp {
 }
 
 export const EARN_CATEGORIES = [
-  { value: 'browser',    label: 'Browser' },
-  { value: 'apk',        label: 'APK' },
-  { value: 'surveys',    label: 'Surveys' },
-  { value: 'microtasks', label: 'Microtasks' },
-  { value: 'cashback',   label: 'Cashback' },
-  { value: 'financial',  label: 'Financial' },
+  { value: 'finance',    label: 'Finance' },
+  { value: 'survey',     label: 'Survey' },
   { value: 'gaming',     label: 'Gaming' },
+  { value: 'skill',      label: 'Skill' },
+  { value: 'sports',     label: 'Sports' },
+  { value: 'cashback',   label: 'Cashback' },
+  { value: 'microtasks', label: 'Microtasks' },
   { value: 'freelance',  label: 'Freelance' },
   { value: 'other',      label: 'Other' },
-  { value: '18+',        label: '18+' },
 ];
 
-const emptyForm = { name: '', logo_url: '', description: '', play_store_link: '', category: 'browser', tags: '', meta_info: '', is_active: true };
+export const PLATFORM_OPTIONS = [
+  { value: 'browser', label: '🌐 Browser' },
+  { value: 'app',     label: '📱 App' },
+  { value: 'both',    label: '🌐📱 Both' },
+];
+
+// Platform is stored as a `platform:xxx` entry inside the tags[] array
+// to avoid a schema migration. Helpers:
+export const extractPlatform = (tags: string[] | null | undefined): string => {
+  const t = (tags || []).find(x => typeof x === 'string' && x.startsWith('platform:'));
+  return t ? t.slice('platform:'.length) : '';
+};
+export const stripPlatformTag = (tags: string[]) => tags.filter(t => !t.startsWith('platform:'));
+
+const emptyForm = { name: '', logo_url: '', description: '', play_store_link: '', category: 'finance', tags: '', meta_info: '', is_active: true, is_adult: false, platform: 'browser' };
 
 const ManageEarnApps = () => {
   const { user } = useAuth();
@@ -69,13 +82,17 @@ const ManageEarnApps = () => {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      const userTags = form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
+      const tagsClean = stripPlatformTag(userTags).filter(t => t !== '18+');
+      if (form.platform) tagsClean.push(`platform:${form.platform}`);
+      if (form.is_adult) tagsClean.push('18+');
       const payload = {
         name: form.name,
         logo_url: form.logo_url || null,
         description: form.description || null,
         play_store_link: form.play_store_link || null,
         category: form.category,
-        tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+        tags: tagsClean,
         meta_info: form.meta_info || null,
         is_active: form.is_active,
         created_by: user!.id,
@@ -111,15 +128,22 @@ const ManageEarnApps = () => {
 
   const openEdit = (app: EarnApp) => {
     setEditingId(app.id);
+    const allTags = app.tags || [];
+    const platform = extractPlatform(allTags) || 'browser';
+    const visibleTags = stripPlatformTag(allTags).filter(t => t !== '18+');
+    const isAdult = allTags.includes('18+') || app.category === '18+';
+    const normalisedCategory = EARN_CATEGORIES.find(c => c.value === app.category)?.value || 'other';
     setForm({
       name: app.name,
       logo_url: app.logo_url || '',
       description: app.description || '',
       play_store_link: app.play_store_link || '',
-      category: app.category,
-      tags: app.tags?.join(', ') || '',
+      category: normalisedCategory,
+      tags: visibleTags.join(', '),
       meta_info: app.meta_info || '',
       is_active: app.is_active,
+      is_adult: isAdult,
+      platform,
     });
     setDialogOpen(true);
   };
@@ -299,12 +323,27 @@ const ManageEarnApps = () => {
                 </Select>
               </div>
               <div>
+                <Label>Platform</Label>
+                <Select value={form.platform} onValueChange={v => setForm(f => ({ ...f, platform: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PLATFORM_OPTIONS.map(p => (
+                      <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label>Tags (comma-separated)</Label>
-                <Input value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} placeholder="referral, cashback, gaming" />
+                <Input value={form.tags} onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} placeholder="referral, cashback, instant" />
               </div>
               <div>
                 <Label>Meta Info</Label>
                 <Input value={form.meta_info} onChange={e => setForm(f => ({ ...f, meta_info: e.target.value }))} placeholder="Additional info" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={form.is_adult} onCheckedChange={v => setForm(f => ({ ...f, is_adult: v }))} />
+                <Label>18+ only (shows red warning)</Label>
               </div>
               <div className="flex items-center gap-2">
                 <Switch checked={form.is_active} onCheckedChange={v => setForm(f => ({ ...f, is_active: v }))} />
