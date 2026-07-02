@@ -459,7 +459,9 @@ const StudentNotes = () => {
               const prio = PRIORITY_OPTS.find(p => p.key === note.priority) || PRIORITY_OPTS[1];
               const isOverdue = note.remindAt && new Date(note.remindAt).getTime() < Date.now();
               return (
-                <Card key={note.id} className={cn('border-0 shadow-sm border-l-4 bg-card', prio.border)}>
+                <Card key={note.id} className="border border-border shadow-sm bg-card rounded-2xl">
+                  <div className={cn('h-0.5 rounded-t-2xl', prio.dot.replace('bg-', 'bg-'))} aria-hidden />
+
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
