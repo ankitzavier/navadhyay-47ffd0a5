@@ -1,77 +1,55 @@
-# Plan — Launch banner, landing strip, map fix, Earn revamp
+# Navadhyay — Minimal Redesign Plan (Soft Navy)
 
-## 1. Launch banner date
+You picked **whole-app minimal redesign** with the **Soft Navy** direction. That's a big surface — I'll ship it in focused phases so nothing regresses. Each phase is one turn, and you approve before I move on.
 
-**File:** `src/components/LaunchBanner.tsx`
+## Design language (locked across all phases)
 
-- Change announcement copy from "17 May" → "30 June".
-- Keep current top-strip placement, dismiss behaviour and feedback button unchanged.
+- **Palette**: White `#FFFFFF` surface · Navy ink `#0A0A1A` text · Hairline border `#E4E4F0` · Indigo accent `#4F46E5` · Muted `#6B7280`
+- **Radius**: `rounded-2xl` cards, `rounded-xl` inputs, `rounded-full` pills
+- **Depth**: 1px hairline border + `shadow-sm` only (no heavy shadows, no gradients on cards)
+- **Type**: Existing brand fonts kept. Headings tightened (`tracking-tight`, `font-semibold`), body `text-[15px] leading-relaxed`
+- **Motion**: Kept minimal — 150ms ease-out, no bouncy springs on chrome
+- **Rule**: no gradient card backgrounds, no glassmorphism on content cards, no purple. Indigo used only as accent (buttons, active state, focus rings)
 
-## 2. Landing "6 steps" strip → cover all features
+I'll update **`src/index.css` tokens** so every component using semantic tokens (`bg-card`, `border-border`, `text-foreground`, `bg-primary`) inherits the new look automatically — no per-component rewrite where tokens are already used.
 
-**File:** `src/components/landing/HowItWorksStrip.tsx`
+## Phase 1 — Notes card + tokens (this turn)
 
-Rewrite the 6 tiles so the journey reflects the full product (not only libraries):
+1. Rewrite Notes editor block as a **clean bordered card**:
+   - Single white card, hairline border, `rounded-2xl`, `shadow-sm`
+   - Title input (large, borderless, placeholder "Untitled note")
+   - Body textarea (borderless, auto-grow, monospace-friendly line-height)
+   - **Dedicated upload strip** below body: three flat pill buttons (📷 Image · 📎 File · 🔗 Link) + attachment thumbnails row underneath
+   - Footer row: priority chip · tag chip · Save button (indigo)
+   - Fully responsive: full-width on mobile, `max-w-2xl` centered on desktop, 16px padding mobile / 24px desktop
+2. Notes **list cards** simplified: white, hairline border, no gradient, small colored dot for priority
+3. Filter chips + search: flat, hairline, indigo when active
+4. Stats strip: kept but flattened (no gradient background, hairline border)
+5. Update `src/index.css` semantic tokens to Soft Navy so the ripple starts across the app
 
-```text
-1. Discover    — Libraries, PG, Hostel, Coaching paas
-2. Marketplace — Books, notes, kits — buy/sell
-3. Book / Join — Seats, membership, batches
-4. QR Attend   — Scan & track daily
-5. Study Tools — Timer, tracker, notes, AI
-6. Earn        — Sell notes + verified earning apps
-```
+## Phase 2 — Global chrome (next turn)
 
-- Keep existing animated vector icons; swap labels + sublines only.
-- Section heading: "Everything Navadhyay does for you" (replaces library-only wording).
+Bottom nav, headers, bells, FABs → hairline + flat. Remove ambient gradients from page backgrounds. Landing hero simplified.
 
-## 3. Map preview — fix "not showing anywhere"
+## Phase 3 — Student home & discovery
 
-The env key is present but the embed iframe fails silently when the Embed API isn't enabled or referrer is blocked (Google shows its own error page inside the iframe — `onError` never fires, so our fallback never activates).
+StudentHome sections (Browse, Libraries, Streak, Study, Earning) reflattened. Explore cards + Marketplace cards → same bordered-card system.
 
-**File:** `src/components/maps/MapPreview.tsx`
+## Phase 4 — Admin / Master Admin
 
-- Add a load-watchdog: if the iframe hasn't fired `onLoad` within 4 s, OR if it loads but its window title indicates Google's error page, switch to the branded fallback card.
-- Wrap iframe in a sandbox + visibility check; on `onLoad`, mark success.
-- Pre-flight: if the encoded query is just whitespace or `,` (lat/lng empty), show fallback directly.
-- Add a small "Loading map…" skeleton while waiting, so the area is never blank.
+Dashboards, Master Admin tabs, moderation cards → same system. Sidebar cleanup.
 
-**Where it must always appear (verify each renders MapPreview with the right query):**
+## Phase 5 — Auth, onboarding, misc pages
 
-- `src/components/master/AddListingWizard.tsx` — under Address field while creating.
-- `src/pages/student/CreateListingWizard.tsx` — under Address field while creating.
-- `src/pages/student/ListingDetail.tsx` — detail map.
-- `src/pages/student/LibraryDetail.tsx` — library map.
+Login, RoleSelection, Onboarding, Settings, More.
 
-If the embed continues to fail in production, the fallback card with "Tap to view on Google Maps" guarantees the section is never empty.
+## What I will NOT touch
 
-## 4. Earn Money — new sub-categories + Browser/App badge + card UI
+- Any business logic, DB, RLS, functions, backend
+- Feature behavior (attendance, timer math, chat, payments)
+- Brand colors and fonts you already approved for print
+- Files marked auto-gen
 
-**Files:**
-- `src/pages/admin/ManageEarnApps.tsx` (master admin CRUD)
-- `src/pages/student/EarnMoney.tsx` (student view)
+## Kickoff
 
-### Categories
-Replace the single "18+" tag with a real category list:
-
-```text
-Finance · Survey · Gaming · Skill · Sports · Cashback · Microtasks · Freelance · Other
-```
-
-- Admin form: category `<Select>` with the list above.
-- Adult-only items get a separate `is_adult` checkbox (red 18+ chip on card) instead of being a category.
-
-### Platform badge
-- Admin form: new `platform` field — `Browser` / `App` / `Both`.
-- Card shows a small pill: 🌐 Browser / 📱 App / both.
-
-(Both `category` and `platform` already exist as free text on `earn_apps` — no schema change needed; we just constrain values from the UI.)
-
-### Student card UI
-- Wrap every earning app in a proper bordered card (rounded-2xl, border, soft shadow, hover lift) matching the Notes card style.
-- Card layout: logo (left) · title + 1-line tagline · category chip + platform pill · ★ rating · `Open` CTA.
-- Keep horizontal "Featured" strip and scrollable category chips from previous pass.
-
-## Out of scope
-- No DB migration (using existing text columns).
-- No changes to chat, presence, or moderation flows in this round.
+Starting Phase 1 immediately after you approve. If you want a different order (e.g. start with Student Home instead of Notes), tell me before approval.
