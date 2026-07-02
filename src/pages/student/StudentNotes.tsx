@@ -459,7 +459,9 @@ const StudentNotes = () => {
               const prio = PRIORITY_OPTS.find(p => p.key === note.priority) || PRIORITY_OPTS[1];
               const isOverdue = note.remindAt && new Date(note.remindAt).getTime() < Date.now();
               return (
-                <Card key={note.id} className={cn('border-0 shadow-sm border-l-4 bg-card', prio.border)}>
+                <Card key={note.id} className="border border-border shadow-sm bg-card rounded-2xl">
+                  <div className={cn('h-0.5 rounded-t-2xl', prio.dot.replace('bg-', 'bg-'))} aria-hidden />
+
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -534,148 +536,56 @@ const StudentNotes = () => {
 
 
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>{editingNote ? 'Edit Note' : 'New Note'}</DialogTitle></DialogHeader>
-          <div className="space-y-3 mt-2">
-            <Input placeholder="Note title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
-            <Textarea placeholder="Write your note..." value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} rows={6} />
+        <DialogContent className="max-w-2xl p-0 gap-0 rounded-2xl border border-border shadow-sm overflow-hidden">
+          <DialogHeader className="px-5 pt-4 pb-3 border-b border-border">
+            <DialogTitle className="text-base font-semibold tracking-tight">
+              {editingNote ? 'Edit note' : 'New note'}
+            </DialogTitle>
+          </DialogHeader>
 
-            {/* Priority pills */}
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Priority</p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {PRIORITY_OPTS.map(p => {
-                  const active = form.priority === p.key;
-                  return (
-                    <button
-                      key={p.key}
-                      type="button"
-                      onClick={() => setForm({ ...form, priority: p.key })}
-                      className={cn(
-                        'h-9 rounded-lg text-xs font-medium border transition-all inline-flex items-center justify-center gap-1.5',
-                        active
-                          ? 'border-accent bg-accent/10 text-accent ring-2 ring-accent/20'
-                          : 'border-border text-muted-foreground hover:border-accent/30'
-                      )}
-                    >
-                      <span className={cn('w-2 h-2 rounded-full', p.dot)} />
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="max-h-[75vh] overflow-y-auto">
+            {/* Composer — borderless title + body */}
+            <div className="px-5 pt-4 pb-3">
+              <input
+                placeholder="Untitled note"
+                value={form.title}
+                onChange={e => setForm({ ...form, title: e.target.value })}
+                className="w-full bg-transparent border-0 outline-none text-xl font-semibold tracking-tight placeholder:text-muted-foreground/60 focus:ring-0"
+              />
+              <textarea
+                placeholder="Start writing…"
+                value={form.content}
+                onChange={e => setForm({ ...form, content: e.target.value })}
+                rows={6}
+                className="mt-2 w-full bg-transparent border-0 outline-none resize-none text-[15px] leading-relaxed placeholder:text-muted-foreground/60 focus:ring-0"
+              />
             </div>
 
-            {/* Remind me on */}
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Remind me on</p>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full h-10 justify-start text-left font-normal text-xs">
-                    <CalendarIcon className="w-3.5 h-3.5 mr-2" />
-                    {form.remindAt ? format(form.remindAt, 'EEE, d MMM yyyy') : 'Pick a date (optional)'}
-                    {form.remindAt && (
-                      <span
-                        onClick={(e) => { e.stopPropagation(); e.preventDefault(); setForm({ ...form, remindAt: undefined }); }}
-                        className="ml-auto text-[10px] text-muted-foreground hover:text-destructive"
-                      >
-                        Clear
-                      </span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={form.remindAt}
-                    onSelect={(d) => setForm({ ...form, remindAt: d })}
-                    disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
-                    initialFocus
-                    className={cn('p-3 pointer-events-auto')}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Tags */}
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Tags (easy to find)</p>
-              {form.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1 mb-1.5">
-                  {form.tags.map(t => (
-                    <span key={t} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent">
-                      #{t}
-                      <button type="button" onClick={() => removeTag(t)} className="hover:text-destructive">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="relative">
-                <Input
-                  placeholder="Add tag and press Enter (e.g. physics, exam)"
-                  value={form.tagInput}
-                  onChange={e => setForm({ ...form, tagInput: e.target.value })}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
-                  }}
-                  onBlur={() => setTimeout(commitTagInput, 120)}
-                  className="h-9 text-xs"
-                />
-                {(() => {
-                  const q = normalizeTag(form.tagInput);
-                  if (!q) return null;
-                  const matches = allTags.filter(t => t.includes(q) && !form.tags.includes(t)).slice(0, 6);
-                  if (matches.length === 0) return null;
-                  return (
-                    <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border border-border rounded-md shadow-md p-1 max-h-40 overflow-auto">
-                      {matches.map(t => (
-                        <button
-                          key={t}
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            const next = Array.from(new Set([...form.tags, t])).slice(0, 8);
-                            setForm({ ...form, tags: next, tagInput: '' });
-                          }}
-                          className="w-full text-left text-xs px-2 py-1 rounded hover:bg-accent/10 text-foreground"
-                        >
-                          #{t}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })()}
+            {/* Dedicated upload strip */}
+            <div className="px-5 py-3 border-t border-border bg-muted/30">
+              <div className="flex items-center gap-2 flex-wrap">
+                <input ref={imageInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => { onPickImages(e.target.files); e.target.value=''; }} />
+                <input ref={fileInputRef} type="file" multiple hidden onChange={(e) => { onPickFiles(e.target.files); e.target.value=''; }} />
+                <button type="button" onClick={() => imageInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border bg-card text-xs font-medium text-foreground hover:border-accent/40 transition">
+                  <ImageIcon className="w-3.5 h-3.5" /> Image
+                </button>
+                <button type="button" onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border bg-card text-xs font-medium text-foreground hover:border-accent/40 transition">
+                  <Paperclip className="w-3.5 h-3.5" /> File
+                </button>
+                <button type="button" onClick={addLink}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border bg-card text-xs font-medium text-foreground hover:border-accent/40 transition">
+                  <Link2 className="w-3.5 h-3.5" /> Link
+                </button>
+                <span className="ml-auto text-[11px] text-muted-foreground">
+                  {form.attachments.length}/{MAX_ATTACHMENTS_PER_NOTE}
+                </span>
               </div>
-              <div className="flex flex-wrap gap-1 mt-1.5">
-                {SUGGESTED_TAGS.map(t => {
-                  const tag = normalizeTag(t);
-                  const active = form.tags.includes(tag);
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => toggleSuggested(t)}
-                      className={cn(
-                        'text-[10px] px-2 py-0.5 rounded-full border transition-all',
-                        active ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/40'
-                      )}
-                    >
-                      #{tag}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Attachments */}
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Attachments ({form.attachments.length}/{MAX_ATTACHMENTS_PER_NOTE})</p>
               {form.attachments.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-2">
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
                   {form.attachments.map((a) => (
-                    <span key={a.id} className="inline-flex items-center gap-1 max-w-[180px] text-[11px] px-2 py-1 rounded-md bg-muted">
+                    <span key={a.id} className="inline-flex items-center gap-1 max-w-[200px] text-[11px] px-2 py-1 rounded-lg border border-border bg-card">
                       {a.kind === 'image' || (a.kind === 'file' && isImageMime(a.mime))
                         ? <img src={a.url} alt="" className="w-5 h-5 rounded object-cover" />
                         : a.kind === 'link'
@@ -690,36 +600,162 @@ const StudentNotes = () => {
                   ))}
                 </div>
               )}
-              <div className="flex gap-2 flex-wrap">
-                <input ref={imageInputRef} type="file" accept="image/*" multiple hidden onChange={(e) => { onPickImages(e.target.files); e.target.value=''; }} />
-                <input ref={fileInputRef} type="file" multiple hidden onChange={(e) => { onPickFiles(e.target.files); e.target.value=''; }} />
-                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => imageInputRef.current?.click()}>
-                  <ImageIcon className="w-3.5 h-3.5" /> Image
-                </Button>
-                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => fileInputRef.current?.click()}>
-                  <Paperclip className="w-3.5 h-3.5" /> File
-                </Button>
-                <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={addLink}>
-                  <Link2 className="w-3.5 h-3.5" /> Link
-                </Button>
-              </div>
             </div>
 
-            <Button className="w-full" onClick={handleSave}>{editingNote ? 'Update Note' : 'Save Note'}</Button>
+            {/* Meta — priority, reminder, tags */}
+            <div className="px-5 py-4 border-t border-border space-y-4">
+              {/* Priority */}
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Priority</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PRIORITY_OPTS.map(p => {
+                    const active = form.priority === p.key;
+                    return (
+                      <button
+                        key={p.key}
+                        type="button"
+                        onClick={() => setForm({ ...form, priority: p.key })}
+                        className={cn(
+                          'h-9 rounded-full text-xs font-medium border transition-all inline-flex items-center justify-center gap-1.5',
+                          active
+                            ? 'border-accent bg-accent/10 text-accent'
+                            : 'border-border text-muted-foreground hover:border-accent/30'
+                        )}
+                      >
+                        <span className={cn('w-2 h-2 rounded-full', p.dot)} />
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Reminder */}
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Remind me on</p>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-full h-10 justify-start text-left font-normal text-xs rounded-xl border-border">
+                      <CalendarIcon className="w-3.5 h-3.5 mr-2" />
+                      {form.remindAt ? format(form.remindAt, 'EEE, d MMM yyyy') : 'Pick a date (optional)'}
+                      {form.remindAt && (
+                        <span
+                          onClick={(e) => { e.stopPropagation(); e.preventDefault(); setForm({ ...form, remindAt: undefined }); }}
+                          className="ml-auto text-[10px] text-muted-foreground hover:text-destructive"
+                        >
+                          Clear
+                        </span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={form.remindAt}
+                      onSelect={(d) => setForm({ ...form, remindAt: d })}
+                      disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
+                      initialFocus
+                      className={cn('p-3 pointer-events-auto')}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              {/* Tags */}
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Tags</p>
+                {form.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-1.5">
+                    {form.tags.map(t => (
+                      <span key={t} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-accent/10 text-accent">
+                        #{t}
+                        <button type="button" onClick={() => removeTag(t)} className="hover:text-destructive">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="relative">
+                  <Input
+                    placeholder="Add tag and press Enter"
+                    value={form.tagInput}
+                    onChange={e => setForm({ ...form, tagInput: e.target.value })}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTagInput(); }
+                    }}
+                    onBlur={() => setTimeout(commitTagInput, 120)}
+                    className="h-9 text-xs rounded-xl"
+                  />
+                  {(() => {
+                    const q = normalizeTag(form.tagInput);
+                    if (!q) return null;
+                    const matches = allTags.filter(t => t.includes(q) && !form.tags.includes(t)).slice(0, 6);
+                    if (matches.length === 0) return null;
+                    return (
+                      <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border border-border rounded-xl shadow-sm p-1 max-h-40 overflow-auto">
+                        {matches.map(t => (
+                          <button
+                            key={t}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              const next = Array.from(new Set([...form.tags, t])).slice(0, 8);
+                              setForm({ ...form, tags: next, tagInput: '' });
+                            }}
+                            className="w-full text-left text-xs px-2 py-1 rounded-lg hover:bg-accent/10 text-foreground"
+                          >
+                            #{t}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {SUGGESTED_TAGS.map(t => {
+                    const tag = normalizeTag(t);
+                    const active = form.tags.includes(tag);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => toggleSuggested(t)}
+                        className={cn(
+                          'text-[10px] px-2 py-0.5 rounded-full border transition-all',
+                          active ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent/40'
+                        )}
+                      >
+                        #{tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer — sticky save */}
+          <div className="px-5 py-3 border-t border-border bg-card flex items-center justify-end gap-2">
+            <Button variant="ghost" onClick={() => setShowEditor(false)} className="h-9 text-xs">Cancel</Button>
+            <Button onClick={handleSave} className="h-9 text-xs px-5 rounded-full">
+              {editingNote ? 'Update note' : 'Save note'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Red FAB — quick new note */}
+      {/* FAB — flat indigo */}
       {viewMode === 'notes' && !showEditor && (
         <button
           onClick={openNew}
           aria-label="New note"
-          className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full text-white shadow-2xl bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 active:scale-95 transition flex items-center justify-center"
+          className="fixed bottom-24 right-5 z-40 w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-md hover:shadow-lg active:scale-95 transition flex items-center justify-center"
         >
           <Plus className="w-6 h-6" strokeWidth={2.5} />
         </button>
       )}
+
 
       <FloatingChatButton />
       <StudentBottomNav />

@@ -31,11 +31,11 @@
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 234 24% 90%;
-    --input: 234 24% 90%;
+    --border: 240 33% 92%;             /* #E4E4F0 hairline */
+    --input: 240 33% 92%;
     --ring: 243 75% 59%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
     /* Premium gradients & glow */
     --gradient-hero: radial-gradient(ellipse at top, hsl(243 75% 59% / 0.18), transparent 60%), linear-gradient(180deg, hsl(230 30% 98%), hsl(234 40% 96%));
