@@ -244,6 +244,17 @@ const StudyTimer = () => {
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [showFlip, setShowFlip] = useState(false);
 
+  // Auto-open full-screen flip clock in landscape (mobile/tablet)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+    const apply = () => { if (mq.matches) setShowFlip(true); };
+    apply();
+    const handler = (e: MediaQueryListEvent) => setShowFlip(e.matches ? true : false);
+    mq.addEventListener?.('change', handler);
+    return () => mq.removeEventListener?.('change', handler);
+  }, []);
+
   // Load persisted state OR init
   const [state, setState] = useState<Persisted>(() => {
     try {
