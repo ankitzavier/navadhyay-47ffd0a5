@@ -244,6 +244,17 @@ const StudyTimer = () => {
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [showFlip, setShowFlip] = useState(false);
 
+  // Auto-open full-screen flip clock in landscape (mobile/tablet)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+    const apply = () => { if (mq.matches) setShowFlip(true); };
+    apply();
+    const handler = (e: MediaQueryListEvent) => setShowFlip(e.matches ? true : false);
+    mq.addEventListener?.('change', handler);
+    return () => mq.removeEventListener?.('change', handler);
+  }, []);
+
   // Load persisted state OR init
   const [state, setState] = useState<Persisted>(() => {
     try {
@@ -585,8 +596,8 @@ const StudyTimer = () => {
                     {[
                       { f: 25, b: 5, c: 4, label: '25 / 5' },
                       { f: 45, b: 15, c: 3, label: '45 / 15' },
-                      { f: 50, b: 10, c: 3, label: '50 / 10' },
                       { f: 90, b: 20, c: 2, label: '90 / 20' },
+                      { f: 120, b: 30, c: 1, label: '120 / 30' },
                     ].map((p) => {
                       const active = state.cfg.focus === p.f && state.cfg.break === p.b && state.cfg.cycles === p.c;
                       return (
@@ -699,10 +710,6 @@ const StudyTimer = () => {
         </Card>
 
 
-        {/* Garden — grows with focused hours (Study mode only) */}
-        {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
-
-
         {/* Controls */}
         <div className="flex gap-2">
           {!state.running ? (
@@ -720,6 +727,9 @@ const StudyTimer = () => {
           </Button>
         </div>
 
+        {/* Garden — grows with focused hours (Study mode only) */}
+        {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
+
         <Card className="border-0 shadow-sm bg-accent/5">
           <CardContent className="p-4 space-y-2">
             <p className="text-sm font-semibold text-foreground">Tip · {state.mode === 'study' ? 'Pomodoro' : 'Deep Work'}</p>
@@ -730,6 +740,7 @@ const StudyTimer = () => {
             </p>
           </CardContent>
         </Card>
+
 
         {/* Apple-style leaderboard toggle */}
         <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-card border border-border shadow-sm">
