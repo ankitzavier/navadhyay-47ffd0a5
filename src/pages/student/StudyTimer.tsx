@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame, Maximize2 } from 'lucide-react';
+import { ArrowLeft, Wifi, WifiOff, Play, Pause, RotateCcw, RotateCw, Coffee, BookOpen, Settings2, Trophy, ChevronRight, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -243,14 +243,18 @@ const StudyTimer = () => {
   const queryClient = useQueryClient();
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [showFlip, setShowFlip] = useState(false);
+  const [landscapeRequested, setLandscapeRequested] = useState(false);
 
   // Auto-open full-screen flip clock in landscape (mobile/tablet)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-    const apply = () => { if (mq.matches) setShowFlip(true); };
+    const apply = () => { if (mq.matches) { setLandscapeRequested(true); setShowFlip(true); } };
     apply();
-    const handler = (e: MediaQueryListEvent) => setShowFlip(e.matches ? true : false);
+    const handler = (e: MediaQueryListEvent) => {
+      setLandscapeRequested(e.matches);
+      setShowFlip(e.matches ? true : false);
+    };
     mq.addEventListener?.('change', handler);
     return () => mq.removeEventListener?.('change', handler);
   }, []);
@@ -407,6 +411,22 @@ const StudyTimer = () => {
     };
   }, [user, queryClient]);
 
+  const openLandscapeClock = async () => {
+    setLandscapeRequested(true);
+    setShowFlip(true);
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+      await (screen.orientation as any)?.lock?.('landscape');
+    } catch {}
+  };
+
+  const closeLandscapeClock = async () => {
+    setShowFlip(false);
+    setLandscapeRequested(false);
+    try { (screen.orientation as any)?.unlock?.(); } catch {}
+    try { if (document.fullscreenElement) await document.exitFullscreen?.(); } catch {}
+  };
+
   // Tick
   const tickRef = useRef<number | null>(null);
   useEffect(() => {
@@ -418,17 +438,17 @@ const StudyTimer = () => {
         const elapsed = now - prev.lastTick;
         let remaining = prev.remainingMs - elapsed;
         let { phase, cycle, focusSecondsAccrued } = prev;
-        if (remaining <= 0) {
+        while (remaining <= 0 && phase !== 'done') {
           if (phase === 'focus') {
             focusSecondsAccrued += prev.cfg.focus * 60;
             haptic([120, 60, 120]);
             if (cycle + 1 >= prev.cfg.cycles) {
               return { ...prev, phase: 'done', remainingMs: 0, focusSecondsAccrued, running: false, lastTick: now };
             }
-            phase = 'break'; remaining = prev.cfg.break * 60 * 1000;
+            phase = 'break'; remaining += prev.cfg.break * 60 * 1000;
             toast.success(`Cycle ${cycle + 1}/${prev.cfg.cycles} done · ${prev.cfg.break} min break ${prev.mode === 'study' ? '🌿' : '☕'}`);
           } else if (phase === 'break') {
-            cycle += 1; phase = 'focus'; remaining = prev.cfg.focus * 60 * 1000;
+            cycle += 1; phase = 'focus'; remaining += prev.cfg.focus * 60 * 1000;
             toast.info(`Back to focus · cycle ${cycle + 1}/${prev.cfg.cycles}`);
           }
         }
@@ -562,7 +582,7 @@ const StudyTimer = () => {
   const phaseLabel =
     state.phase === 'idle' ? `Ready · ${state.mode === 'study' ? '🌱 grow your plant' : '☕ brew your focus'}` :
     state.phase === 'focus' ? `Focus · cycle ${state.cycle + 1}/${state.cfg.cycles}` :
-    state.phase === 'break' ? `Break · ${state.cfg.break} min` :
+    state.phase === 'break' ? `Break · ${state.cfg.break} min · cycle ${state.cycle + 1}/${state.cfg.cycles}` :
     'Session complete 🎉';
 
   const accent = state.mode === 'study' ? 'from-emerald-500/15 to-sky-500/10' : 'from-amber-500/15 to-orange-500/10';
@@ -680,18 +700,18 @@ const StudyTimer = () => {
         {/* Animation */}
         <Card className={`border-0 shadow-md overflow-hidden bg-gradient-to-br ${accent}`}>
           <CardContent className="p-6">
-            {/* Heading row with hidden full-screen flip-clock trigger on the right */}
+            {/* Heading row with rotate landscape clock trigger on the right */}
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">
                 {state.mode === 'study' ? '🌱 Focus Session' : '☕ Deep Work'}
               </p>
               <button
-                onClick={() => setShowFlip(true)}
-                aria-label="Open full-screen flip clock"
-                title="Full-screen flip clock"
+                onClick={openLandscapeClock}
+                aria-label="Open horizontal flip clock"
+                title="Open horizontal flip clock"
                 className="w-8 h-8 rounded-full bg-foreground/5 hover:bg-foreground/10 inline-flex items-center justify-center text-foreground/70 hover:text-foreground transition"
               >
-                <Maximize2 className="w-4 h-4" />
+                <RotateCw className="w-4 h-4" />
               </button>
             </div>
             <div className="relative mx-auto w-56 h-56">
@@ -772,17 +792,19 @@ const StudyTimer = () => {
 
       <FlipClockOverlay
         open={showFlip}
-        onClose={() => setShowFlip(false)}
+        onClose={closeLandscapeClock}
         remainingMs={state.remainingMs}
         phaseLabel={phaseLabel}
         running={state.running}
         onToggleRun={() => (state.running ? pause() : start())}
+        onReset={reset}
         cyclePct={overallPct}
+        forceDeskClock={landscapeRequested}
       />
 
       {/* Cinematic break screen — auto-opens during break phase */}
       <BreakOverlay
-        open={state.phase === 'break'}
+        open={state.phase === 'break' && !showFlip}
         onClose={() => {
           // Skip break early → jump to next focus cycle
           setState((prev) => {
