@@ -585,8 +585,8 @@ const StudyTimer = () => {
                     {[
                       { f: 25, b: 5, c: 4, label: '25 / 5' },
                       { f: 45, b: 15, c: 3, label: '45 / 15' },
-                      { f: 50, b: 10, c: 3, label: '50 / 10' },
                       { f: 90, b: 20, c: 2, label: '90 / 20' },
+                      { f: 120, b: 30, c: 1, label: '120 / 30' },
                     ].map((p) => {
                       const active = state.cfg.focus === p.f && state.cfg.break === p.b && state.cfg.cycles === p.c;
                       return (
