@@ -699,10 +699,6 @@ const StudyTimer = () => {
         </Card>
 
 
-        {/* Garden — grows with focused hours (Study mode only) */}
-        {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
-
-
         {/* Controls */}
         <div className="flex gap-2">
           {!state.running ? (
@@ -720,6 +716,9 @@ const StudyTimer = () => {
           </Button>
         </div>
 
+        {/* Garden — grows with focused hours (Study mode only) */}
+        {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
+
         <Card className="border-0 shadow-sm bg-accent/5">
           <CardContent className="p-4 space-y-2">
             <p className="text-sm font-semibold text-foreground">Tip · {state.mode === 'study' ? 'Pomodoro' : 'Deep Work'}</p>
@@ -730,6 +729,7 @@ const StudyTimer = () => {
             </p>
           </CardContent>
         </Card>
+
 
         {/* Apple-style leaderboard toggle */}
         <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-card border border-border shadow-sm">
