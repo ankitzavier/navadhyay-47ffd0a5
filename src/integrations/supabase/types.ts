@@ -1543,6 +1543,24 @@ export type Database = {
           username: string
         }[]
       }
+      get_my_workspace_invites: {
+        Args: never
+        Returns: {
+          accepted_at: string
+          created_at: string
+          id: string
+          invited_email: string
+          invited_user_id: string
+          library_id: string
+          owner_id: string
+          requested_name: string
+          requested_phone: string
+          requested_role: string
+          role: string
+          status: string
+          token_expires_at: string
+        }[]
+      }
       get_pg_phone: { Args: { _pg_id: string }; Returns: string }
       has_active_admin_subscription: {
         Args: { _user_id: string }
