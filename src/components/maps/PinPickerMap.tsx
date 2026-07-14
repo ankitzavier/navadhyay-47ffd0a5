@@ -39,8 +39,21 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
+  const geocoderRef = useRef<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
+
+  const reverseGeocode = (lat: number, lng: number) => {
+    const google = (window as any).google;
+    if (!google?.maps) return;
+    if (!geocoderRef.current) geocoderRef.current = new google.maps.Geocoder();
+    geocoderRef.current.geocode({ location: { lat, lng } }, (results: any[], status: string) => {
+      if (status === 'OK' && results?.[0]) {
+        setAddress(results[0].formatted_address);
+      }
+    });
+  };
 
   useEffect(() => {
     let mounted = true;
