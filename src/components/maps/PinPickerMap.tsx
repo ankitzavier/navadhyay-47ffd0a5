@@ -149,6 +149,11 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
               {value.lat.toFixed(5)}, {value.lng.toFixed(5)}
             </div>
           )}
+          {address && (
+            <div className="absolute top-2 right-2 max-w-[70%] bg-background/95 backdrop-blur rounded-md px-2 py-1 text-[10px] text-foreground shadow-md border border-border animate-in fade-in slide-in-from-top-1 duration-300">
+              📍 {address}
+            </div>
+          )}
         </>
       )}
     </div>
