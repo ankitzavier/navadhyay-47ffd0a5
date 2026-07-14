@@ -546,6 +546,11 @@ const Settings = () => {
                     {errors.pin_code && <p className="text-xs text-destructive mt-1">{errors.pin_code}</p>}
                   </div>
                 </div>
+                <OfflineLocationRow
+                  libraryId={library?.id}
+                  name={form.name || library?.name || 'My Library'}
+                  address={[form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ')}
+                />
               </div>
             )}
           </motion.div>
