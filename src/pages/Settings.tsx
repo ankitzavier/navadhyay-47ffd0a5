@@ -16,7 +16,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, decodeFacilities, encodeFacilities } from '@/lib/facilities';
 import { Switch } from '@/components/ui/switch';
-import { getOfflineLocation, saveOfflineLocation, removeOfflineLocation } from '@/lib/mapCache';
+import { getOfflineLocation, saveOfflineLocation, removeOfflineLocation, estimateOfflineStorage, listOfflineLocations } from '@/lib/mapCache';
+import { Progress } from '@/components/ui/progress';
 
 interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
 
@@ -592,36 +593,130 @@ export default Settings;
 function OfflineLocationRow({ libraryId, name, address }: { libraryId?: string; name: string; address: string }) {
   const id = libraryId || 'my-library';
   const [saved, setSaved] = useState<boolean>(() => !!getOfflineLocation(id));
+  const [progress, setProgress] = useState<number>(() => (getOfflineLocation(id) ? 100 : 0));
+  const [busy, setBusy] = useState(false);
+  const [storage, setStorage] = useState(() => estimateOfflineStorage());
+  const [items, setItems] = useState(() => listOfflineLocations());
   const canSave = !!address.trim();
+
+  const refresh = () => {
+    setStorage(estimateOfflineStorage());
+    setItems(listOfflineLocations());
+  };
+
+  const runProgress = (to: number, done: () => void) => {
+    setBusy(true);
+    setProgress(0);
+    let p = 0;
+    const tick = () => {
+      p = Math.min(to, p + (to === 100 ? 12 + Math.random() * 18 : 25));
+      setProgress(p);
+      if (p < to) setTimeout(tick, 60);
+      else { done(); setBusy(false); }
+    };
+    tick();
+  };
 
   const handleToggle = (next: boolean) => {
     if (next) {
       if (!canSave) { toast.error('Add an address first'); return; }
-      saveOfflineLocation({ id, name, address });
-      setSaved(true);
-      toast.success('Saved for offline access');
+      runProgress(100, () => {
+        saveOfflineLocation({ id, name, address });
+        setSaved(true);
+        refresh();
+        toast.success('Saved for offline access');
+      });
     } else {
-      removeOfflineLocation(id);
-      setSaved(false);
-      toast.success('Removed offline copy');
+      runProgress(0, () => {
+        removeOfflineLocation(id);
+        setSaved(false);
+        setProgress(0);
+        refresh();
+        toast.success('Removed offline copy');
+      });
     }
   };
 
   return (
-    <div className="mt-2 rounded-xl border border-dashed border-border bg-muted/30 p-3">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      className="mt-2 rounded-xl border border-dashed border-border bg-muted/30 p-3"
+    >
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
-          {saved ? <Download className="w-4 h-4 text-accent" /> : <WifiOff className="w-4 h-4 text-muted-foreground" />}
+          {busy ? <Loader2 className="w-4 h-4 text-accent animate-spin" />
+            : saved ? <Download className="w-4 h-4 text-accent" />
+            : <WifiOff className="w-4 h-4 text-muted-foreground" />}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-foreground">Download for offline</p>
-          <p className="text-[11px] text-muted-foreground leading-snug">
-            Keeps this address, coordinates and last preview available when the network drops.
+          <p className="text-sm font-medium text-foreground leading-tight">Download for offline</p>
+          <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+            Keeps this address, coordinates &amp; last preview available when the network drops.
           </p>
         </div>
-        <Switch checked={saved} onCheckedChange={handleToggle} disabled={!canSave} />
+        <Switch checked={saved} onCheckedChange={handleToggle} disabled={!canSave || busy} />
       </div>
-    </div>
+
+      {/* Progress bar (only while active or in-progress) */}
+      <AnimatePresence>
+        {(busy || (saved && progress > 0)) && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mt-2.5 overflow-hidden"
+          >
+            <Progress value={progress} className="h-1.5" />
+            <div className="flex items-center justify-between mt-1.5">
+              <span className="text-[10px] text-muted-foreground font-medium">
+                {busy ? `Saving… ${Math.round(progress)}%` : 'Saved locally'}
+              </span>
+              <span className="text-[10px] text-muted-foreground font-mono">
+                ≈ {storage.label} on device
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Cached items list — subtle stagger */}
+      {items.length > 0 && (
+        <div className="mt-3 pt-2.5 border-t border-border/60">
+          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+            Cached ({items.length})
+          </p>
+          <motion.ul
+            className="space-y-1"
+            initial="hidden"
+            animate="show"
+            variants={{
+              hidden: {},
+              show: { transition: { staggerChildren: 0.04, delayChildren: 0.05 } },
+            }}
+          >
+            {items.slice(0, 4).map((loc) => (
+              <motion.li
+                key={loc.id}
+                variants={{
+                  hidden: { opacity: 0, y: 4 },
+                  show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' } },
+                }}
+                className="flex items-center gap-2 text-[11px] text-foreground/80"
+              >
+                <MapPin className="w-3 h-3 text-accent shrink-0" />
+                <span className="truncate flex-1">{loc.name}</span>
+                <span className="text-muted-foreground text-[10px] shrink-0">
+                  {new Date(loc.savedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                </span>
+              </motion.li>
+            ))}
+          </motion.ul>
+        </div>
+      )}
+    </motion.div>
   );
 }
 
