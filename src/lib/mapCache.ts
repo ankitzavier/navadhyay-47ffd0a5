@@ -1,0 +1,112 @@
+/**
+ * Lightweight offline-first cache for map lookups.
+ *
+ * Persists in localStorage so repeat searches / reverse-geocodes on the same
+ * device return instantly and continue to work when the network is weak.
+ *
+ * Also stores "downloaded for offline" location snapshots — used by
+ * MapPreview to render a rich cached card when navigator.onLine is false.
+ */
+
+type LatLng = { lat: number; lng: number };
+
+const REV_KEY = 'nav_rev_geocode_v1';   // "lat,lng" → { address, ts }
+const FWD_KEY = 'nav_fwd_geocode_v1';   // query → { lat, lng, address, ts }
+const OFFLINE_KEY = 'nav_offline_locations_v1'; // id → snapshot
+const TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+
+const round = (n: number) => Math.round(n * 10000) / 10000; // ~11m precision
+
+function readMap<T>(key: string): Record<string, T> {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Record<string, T>) : {};
+  } catch { return {}; }
+}
+function writeMap<T>(key: string, data: Record<string, T>) {
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+}
+
+/* ---------- Reverse geocode ---------- */
+
+export function getCachedReverse(lat: number, lng: number): string | null {
+  const map = readMap<{ address: string; ts: number }>(REV_KEY);
+  const hit = map[`${round(lat)},${round(lng)}`];
+  if (!hit) return null;
+  if (Date.now() - hit.ts > TTL_MS) return null;
+  return hit.address;
+}
+export function setCachedReverse(lat: number, lng: number, address: string) {
+  const map = readMap<{ address: string; ts: number }>(REV_KEY);
+  map[`${round(lat)},${round(lng)}`] = { address, ts: Date.now() };
+  writeMap(REV_KEY, map);
+}
+
+/* ---------- Forward geocode / pin coords ---------- */
+
+export function getCachedForward(query: string): (LatLng & { address?: string }) | null {
+  const k = query.trim().toLowerCase();
+  if (!k) return null;
+  const map = readMap<{ lat: number; lng: number; address?: string; ts: number }>(FWD_KEY);
+  const hit = map[k];
+  if (!hit) return null;
+  if (Date.now() - hit.ts > TTL_MS) return null;
+  return { lat: hit.lat, lng: hit.lng, address: hit.address };
+}
+export function setCachedForward(query: string, coords: LatLng, address?: string) {
+  const k = query.trim().toLowerCase();
+  if (!k) return;
+  const map = readMap<{ lat: number; lng: number; address?: string; ts: number }>(FWD_KEY);
+  map[k] = { ...coords, address, ts: Date.now() };
+  writeMap(FWD_KEY, map);
+}
+
+/* ---------- Offline-saved locations (Settings toggle) ---------- */
+
+export interface OfflineLocation {
+  id: string;         // stable id (library id / user id / custom)
+  name: string;       // display label
+  address: string;
+  lat?: number;
+  lng?: number;
+  savedAt: number;
+}
+
+export function listOfflineLocations(): OfflineLocation[] {
+  const map = readMap<OfflineLocation>(OFFLINE_KEY);
+  return Object.values(map).sort((a, b) => b.savedAt - a.savedAt);
+}
+export function getOfflineLocation(id: string): OfflineLocation | null {
+  const map = readMap<OfflineLocation>(OFFLINE_KEY);
+  return map[id] ?? null;
+}
+export function saveOfflineLocation(loc: Omit<OfflineLocation, 'savedAt'>) {
+  const map = readMap<OfflineLocation>(OFFLINE_KEY);
+  map[loc.id] = { ...loc, savedAt: Date.now() };
+  writeMap(OFFLINE_KEY, map);
+}
+export function removeOfflineLocation(id: string) {
+  const map = readMap<OfflineLocation>(OFFLINE_KEY);
+  delete map[id];
+  writeMap(OFFLINE_KEY, map);
+}
+
+/**
+ * Best-effort lookup: try exact query cache, then a rough address→coords
+ * cache produced by past pin-picker sessions.
+ */
+export function lookupCachedLocation(query: string): (LatLng & { address?: string }) | null {
+  const direct = getCachedForward(query);
+  if (direct) return direct;
+  // scan reverse map for a formatted_address containing the query
+  const rev = readMap<{ address: string; ts: number }>(REV_KEY);
+  const needle = query.trim().toLowerCase();
+  if (!needle) return null;
+  for (const [k, v] of Object.entries(rev)) {
+    if (v.address?.toLowerCase().includes(needle)) {
+      const [lat, lng] = k.split(',').map(Number);
+      return { lat, lng, address: v.address };
+    }
+  }
+  return null;
+}
