@@ -91,6 +91,33 @@ export function removeOfflineLocation(id: string) {
   writeMap(OFFLINE_KEY, map);
 }
 
+/* ---------- Storage estimation ---------- */
+
+/**
+ * Rough on-device footprint of our offline caches, in bytes.
+ * Uses UTF-16 length of the serialised localStorage payload — good
+ * enough to give the user a friendly "≈ 12 KB saved" indicator.
+ */
+export function estimateOfflineStorage(): {
+  bytes: number;
+  label: string;
+  breakdown: { offline: number; forward: number; reverse: number };
+} {
+  const raw = (k: string) => {
+    try { return localStorage.getItem(k)?.length ?? 0; } catch { return 0; }
+  };
+  const offline = raw(OFFLINE_KEY) * 2;
+  const forward = raw(FWD_KEY) * 2;
+  const reverse = raw(REV_KEY) * 2;
+  const bytes = offline + forward + reverse;
+  const label = bytes < 1024
+    ? `${bytes} B`
+    : bytes < 1024 * 1024
+      ? `${(bytes / 1024).toFixed(1)} KB`
+      : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return { bytes, label, breakdown: { offline, forward, reverse } };
+}
+
 /**
  * Best-effort lookup: try exact query cache, then a rough address→coords
  * cache produced by past pin-picker sessions.
