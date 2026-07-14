@@ -83,13 +83,18 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
         }
         marker.addListener('dragend', () => {
           const p = marker.getPosition();
-          if (p) onChange({ lat: p.lat(), lng: p.lng() });
+          if (p) {
+            onChange({ lat: p.lat(), lng: p.lng() });
+            reverseGeocode(p.lat(), p.lng());
+          }
         });
         map.addListener('click', (e: any) => {
           if (!e.latLng) return;
           marker.setPosition(e.latLng);
           onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+          reverseGeocode(e.latLng.lat(), e.latLng.lng());
         });
+        if (value) reverseGeocode(value.lat, value.lng);
         setLoading(false);
       })
       .catch((e) => { setError(e.message); setLoading(false); });
