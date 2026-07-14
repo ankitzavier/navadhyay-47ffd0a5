@@ -585,3 +585,43 @@ const Settings = () => {
 };
 
 export default Settings;
+
+/* ------------------------------------------------------------------ */
+/* Offline-availability toggle for the library address (Step 5)        */
+/* ------------------------------------------------------------------ */
+function OfflineLocationRow({ libraryId, name, address }: { libraryId?: string; name: string; address: string }) {
+  const id = libraryId || 'my-library';
+  const [saved, setSaved] = useState<boolean>(() => !!getOfflineLocation(id));
+  const canSave = !!address.trim();
+
+  const handleToggle = (next: boolean) => {
+    if (next) {
+      if (!canSave) { toast.error('Add an address first'); return; }
+      saveOfflineLocation({ id, name, address });
+      setSaved(true);
+      toast.success('Saved for offline access');
+    } else {
+      removeOfflineLocation(id);
+      setSaved(false);
+      toast.success('Removed offline copy');
+    }
+  };
+
+  return (
+    <div className="mt-2 rounded-xl border border-dashed border-border bg-muted/30 p-3">
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+          {saved ? <Download className="w-4 h-4 text-accent" /> : <WifiOff className="w-4 h-4 text-muted-foreground" />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-foreground">Download for offline</p>
+          <p className="text-[11px] text-muted-foreground leading-snug">
+            Keeps this address, coordinates and last preview available when the network drops.
+          </p>
+        </div>
+        <Switch checked={saved} onCheckedChange={handleToggle} disabled={!canSave} />
+      </div>
+    </div>
+  );
+}
+
