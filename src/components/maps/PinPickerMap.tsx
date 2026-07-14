@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, MapPin, Crosshair } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getCachedReverse, setCachedReverse } from '@/lib/mapCache';
 
 interface PinPickerMapProps {
   value?: { lat: number; lng: number } | null;
@@ -45,12 +46,21 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
   const [address, setAddress] = useState<string | null>(null);
 
   const reverseGeocode = (lat: number, lng: number) => {
+    // Cache hit → paint instantly, skip network entirely.
+    const cached = getCachedReverse(lat, lng);
+    if (cached) {
+      setAddress(cached);
+      return;
+    }
     const google = (window as any).google;
     if (!google?.maps) return;
+    if (!navigator.onLine) return; // stay silent when offline
     if (!geocoderRef.current) geocoderRef.current = new google.maps.Geocoder();
     geocoderRef.current.geocode({ location: { lat, lng } }, (results: any[], status: string) => {
       if (status === 'OK' && results?.[0]) {
-        setAddress(results[0].formatted_address);
+        const formatted = results[0].formatted_address as string;
+        setAddress(formatted);
+        setCachedReverse(lat, lng, formatted);
       }
     });
   };

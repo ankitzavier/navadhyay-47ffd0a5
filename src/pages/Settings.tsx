@@ -9,12 +9,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AdminLayout from '@/components/AdminLayout';
-import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User, Phone, MessageCircle, X, Camera } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, ArrowRight, Plus, Trash2, ImagePlus, BookOpen, Armchair, Info, MapPin, Check, AtSign, User, Phone, MessageCircle, X, Camera, Download, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, decodeFacilities, encodeFacilities } from '@/lib/facilities';
+import { Switch } from '@/components/ui/switch';
+import { getOfflineLocation, saveOfflineLocation, removeOfflineLocation } from '@/lib/mapCache';
 
 interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
 
@@ -544,6 +546,11 @@ const Settings = () => {
                     {errors.pin_code && <p className="text-xs text-destructive mt-1">{errors.pin_code}</p>}
                   </div>
                 </div>
+                <OfflineLocationRow
+                  libraryId={library?.id}
+                  name={form.name || library?.name || 'My Library'}
+                  address={[form.flat, form.area, form.city, form.pin_code].filter(Boolean).join(', ')}
+                />
               </div>
             )}
           </motion.div>
@@ -578,3 +585,43 @@ const Settings = () => {
 };
 
 export default Settings;
+
+/* ------------------------------------------------------------------ */
+/* Offline-availability toggle for the library address (Step 5)        */
+/* ------------------------------------------------------------------ */
+function OfflineLocationRow({ libraryId, name, address }: { libraryId?: string; name: string; address: string }) {
+  const id = libraryId || 'my-library';
+  const [saved, setSaved] = useState<boolean>(() => !!getOfflineLocation(id));
+  const canSave = !!address.trim();
+
+  const handleToggle = (next: boolean) => {
+    if (next) {
+      if (!canSave) { toast.error('Add an address first'); return; }
+      saveOfflineLocation({ id, name, address });
+      setSaved(true);
+      toast.success('Saved for offline access');
+    } else {
+      removeOfflineLocation(id);
+      setSaved(false);
+      toast.success('Removed offline copy');
+    }
+  };
+
+  return (
+    <div className="mt-2 rounded-xl border border-dashed border-border bg-muted/30 p-3">
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+          {saved ? <Download className="w-4 h-4 text-accent" /> : <WifiOff className="w-4 h-4 text-muted-foreground" />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-foreground">Download for offline</p>
+          <p className="text-[11px] text-muted-foreground leading-snug">
+            Keeps this address, coordinates and last preview available when the network drops.
+          </p>
+        </div>
+        <Switch checked={saved} onCheckedChange={handleToggle} disabled={!canSave} />
+      </div>
+    </div>
+  );
+}
+
