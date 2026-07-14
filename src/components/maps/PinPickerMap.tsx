@@ -39,8 +39,21 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
+  const geocoderRef = useRef<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
+
+  const reverseGeocode = (lat: number, lng: number) => {
+    const google = (window as any).google;
+    if (!google?.maps) return;
+    if (!geocoderRef.current) geocoderRef.current = new google.maps.Geocoder();
+    geocoderRef.current.geocode({ location: { lat, lng } }, (results: any[], status: string) => {
+      if (status === 'OK' && results?.[0]) {
+        setAddress(results[0].formatted_address);
+      }
+    });
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -70,13 +83,18 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
         }
         marker.addListener('dragend', () => {
           const p = marker.getPosition();
-          if (p) onChange({ lat: p.lat(), lng: p.lng() });
+          if (p) {
+            onChange({ lat: p.lat(), lng: p.lng() });
+            reverseGeocode(p.lat(), p.lng());
+          }
         });
         map.addListener('click', (e: any) => {
           if (!e.latLng) return;
           marker.setPosition(e.latLng);
           onChange({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+          reverseGeocode(e.latLng.lat(), e.latLng.lng());
         });
+        if (value) reverseGeocode(value.lat, value.lng);
         setLoading(false);
       })
       .catch((e) => { setError(e.message); setLoading(false); });
@@ -129,6 +147,11 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
           {value && (
             <div className="absolute bottom-2 left-2 bg-background/90 backdrop-blur rounded-md px-2 py-1 text-[10px] font-mono text-muted-foreground shadow-sm">
               {value.lat.toFixed(5)}, {value.lng.toFixed(5)}
+            </div>
+          )}
+          {address && (
+            <div className="absolute top-2 right-2 max-w-[70%] bg-background/95 backdrop-blur rounded-md px-2 py-1 text-[10px] text-foreground shadow-md border border-border animate-in fade-in slide-in-from-top-1 duration-300">
+              📍 {address}
             </div>
           )}
         </>
