@@ -16,7 +16,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, decodeFacilities, encodeFacilities } from '@/lib/facilities';
 import { Switch } from '@/components/ui/switch';
-import { getOfflineLocation, saveOfflineLocation, removeOfflineLocation } from '@/lib/mapCache';
+import { getOfflineLocation, saveOfflineLocation, removeOfflineLocation, estimateOfflineStorage, listOfflineLocations } from '@/lib/mapCache';
+import { Progress } from '@/components/ui/progress';
 
 interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
 
