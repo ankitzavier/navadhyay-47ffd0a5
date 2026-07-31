@@ -91,8 +91,9 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
 
           {/* MIDDLE */}
           <main className={`min-w-0 ${hideLeftRail ? "col-span-2" : ""}`}>
-            <div className="max-w-2xl mx-auto">{children}</div>
+            <div className={wide ? "w-full" : "max-w-2xl mx-auto"}>{children}</div>
           </main>
+
 
           {/* RIGHT RAIL */}
           <aside className="sticky top-6 self-start space-y-3">
