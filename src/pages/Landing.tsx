@@ -294,6 +294,14 @@ const Landing = () => {
         </div>
       </header>
 
+      {/* ===== BROWSE & SELL ===== */}
+      <BrowseSellSection
+        onBrowse={() => goToAuth('signup', 'Browse Marketplace')}
+        onSell={() => goToAuth('signup', 'Sell on Navadhyay')}
+      />
+
+
+
       {/* ===== HOW IT WORKS — one strip, 6 animated steps ===== */}
       <div id="how">
         <HowItWorksStrip />
