@@ -211,18 +211,21 @@ const Landing = () => {
               </div>
 
               <h1 className="font-display mt-5 text-[2.25rem] sm:text-5xl lg:text-[4rem] leading-[1.04] tracking-tight text-balance">
-                Your study seat.
+                Navadhyay —
                 <br />
-                Your side income.
+                tumhara safar,
                 <br />
                 <MarkerErase color="hsl(var(--accent))" className="pr-2">
-                  <em className="not-italic">One app.</em>
+                  <em className="not-italic">humara saath.</em>
                 </MarkerErase>
               </h1>
 
+              <p className="mt-4 text-sm sm:text-base text-accent font-medium">
+                Find, learn, earn — all in Navadhyay.
+              </p>
 
-              <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
-                Library dhundo, seat book karo, aur free time me kamao — sab ek hi jagah.
+              <p className="mt-3 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
+                Library, PG, hostel dhoondo India mein kahin bhi — books becho, notes share karo, paisa kamao.
               </p>
 
               {/* Location mode — primary CTA, no signup needed */}
@@ -232,6 +235,7 @@ const Landing = () => {
                 </div>
                 <LocationModeButtons />
               </div>
+
 
               {/* AI search bar — secondary, ask anything */}
               <div id="hero-ai" className="mt-5 max-w-xl">
