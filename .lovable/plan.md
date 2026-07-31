@@ -1,38 +1,50 @@
-## Plan
+## Goal
 
-1. Fix the 25/5 break timer behavior
-   - Make the selected preset the single source of truth for countdown logic.
-   - Ensure when a 25/5 preset finishes its focus phase, the app switches to Break and displays 05:00, not 25:00.
-   - Improve the phase label so it clearly shows Focus or Break with the current cycle.
+Four things: (1) new brand line + Hinglish care line on the landing page, (2) Navadhyay AI search that shows real results instead of bouncing to login, (3) a nicer single-step launch popup, (4) hide QR-attendance UI from students who aren't library members, plus a cleaner desktop layout for Marketplace/Home.
 
-2. Add a real rotate / horizontal timer option
-   - Replace the current fullscreen icon with a clear rotate icon button in the timer card, placed where the user marked it.
-   - Tapping it opens a dedicated horizontal/landscape clock view, even if the phone is still held vertically.
-   - Keep automatic landscape detection too, so rotating the phone can open the focused landscape view.
+---
 
-3. Build a dedicated landscape layout
-   - Do not stretch the portrait card.
-   - In landscape/fullscreen mode, make the timer digits the dominant center element like a desk/wall clock.
-   - Hide secondary UI such as tips, leaderboard, and garden preview.
-   - Keep only essential controls: Pause/Resume, Reset if needed, and Close.
+## 1. Landing page copy & hero
 
-4. Add paper-style flip animation
-   - Upgrade the fullscreen clock digits so minutes/seconds flip with a stronger paper/card fold effect when values change.
-   - Size the flip cards responsively so they fill horizontal space without clipping on mobile landscape.
+- Tagline under the logo/eyebrow: **"Navadhyay — tumhara safar, humara saath"** with sub-line *(Find, learn, earn — all in Navadhyay)*.
+- Replace the current hero paragraph with the care line: **"Library, PG, hostel dhoondo India mein kahin bhi — books becho, notes share karo, paisa kamao."**
+- Keep the "Kahaan dhundna hai?" block but tighten it: one heading line, location buttons, then the AI bar directly under it (no competing CTA rows).
+- Trim duplicated section headings so each section is one clean line + one sub-line (currently "How it works" appears twice — the `HowItWorksStrip` strip and the `#how` section; merge into one).
 
-5. Keep break screen consistent
-   - Either show the same fullscreen flip clock during break, or update the existing break overlay so the break countdown uses the selected break duration correctly.
-   - The Break phase will remain skippable/closable, but closing it will not accidentally reset to a 25-minute focus timer unless the break is intentionally skipped.
+## 2. Ask Navadhyay AI — show results inline
 
-6. Verify behavior
-   - Check presets: 25/5, 45/15, 90/20, and 120/30 drive the actual state.
-   - Use a temporary fast-test path or code-level timer transition checks to confirm focus automatically switches to break and then back to focus with the correct duration.
+Today `AISearchBar` just stores the query and redirects to `/auth`.
 
-## Technical details
+Change to:
+- On submit, call the existing `navi-chat` backend function with the query.
+- Render an inline results panel under the search bar: AI one-line answer + up to 6 real matched cards (listings / libraries / PGs / hostels) with image, title, city/pincode, price.
+- Cards are clickable → sends guest to sign-in, signed-in users straight to the detail page.
+- Loading state = skeleton cards; empty state = friendly "kuch nahi mila, try another pincode".
+- Public/guest reads use only the safe columns already defined in `dbColumns.ts` (no contact/phone fields).
 
-- Main files to update:
-  - `src/pages/student/StudyTimer.tsx`
-  - `src/components/student/FlipClockOverlay.tsx`
-  - Possibly `src/components/student/BreakOverlay.tsx`
-- No database/schema changes are needed.
-- Existing saved timer settings will continue to work, but the UI/state will be tightened so break minutes are applied reliably.
+## 3. Launch popup — one step, better looking
+
+Rework `LaunchBanner`:
+- Single step only (no multi-screen): gradient header strip, rocket badge, headline **"Navadhyay is live — 30 June"**, the new tagline as sub-copy, then one primary **Continue** button and a small text link **Give feedback**.
+- Rounded-2xl card, hairline border, soft shadow, matching the Soft Navy style; fully mobile-safe padding.
+- Same dismiss + localStorage behaviour.
+
+## 4. Student sections — show only what's relevant
+
+- QR attendance entry points (scanner tab tile, home QR card, "Mark attendance" prompts) render **only** when the student has an active library/coaching membership.
+- Non-members instead see a "Join a library to unlock attendance" card that links to discovery.
+- Library-specific widgets (seat status, attendance streak, billing) move into a dedicated "My Library" section so the general student home stays universal.
+
+## 5. Desktop layout cleanup
+
+- **Marketplace (`Explore`)**: hide the left nav rail on desktop (`hideLeftRail`), use a clean 3-column split — filters row on top, wide feed grid in the middle, right rail for tips/earn. Grid becomes even `lg:grid-cols-3` cards with consistent height, one-line title, one-line meta.
+- **Feed ordering**: score items by recency + verified + has-image + distance-to-pincode so good listings surface first, instead of plain `created_at`.
+- **Headings**: every section header becomes a single line (title) + optional muted sub-line; remove the current multi-line stacked headings.
+
+---
+
+### Technical notes
+
+- Files touched: `src/pages/Landing.tsx`, `src/components/landing/AISearchBar.tsx` (+ small results component), `src/components/LaunchBanner.tsx`, `src/pages/student/Explore.tsx`, `src/components/student/StudentDesktopShell.tsx`, `src/pages/student/StudentHome.tsx`, `src/components/StudentBottomNav.tsx`.
+- No schema changes; AI search reuses the existing `navi-chat` function and safe column lists.
+- All colors stay on existing semantic tokens (no hardcoded hex).
