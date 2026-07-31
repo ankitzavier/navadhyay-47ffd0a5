@@ -22,7 +22,7 @@ import MapPreview from '@/components/maps/MapPreview';
 import SaveButton from '@/components/SaveButton';
 import { pushRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { Eye } from 'lucide-react';
-import { LISTING_COLUMNS } from '@/lib/dbColumns';
+import { LISTING_COLUMNS, fetchListingContact } from '@/lib/dbColumns';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
