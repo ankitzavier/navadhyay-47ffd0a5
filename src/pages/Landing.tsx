@@ -23,6 +23,8 @@ import LocationModeButtons from '@/components/landing/LocationModeButtons';
 import HowItWorksStrip from '@/components/landing/HowItWorksStrip';
 import ForOwnersCards from '@/components/landing/ForOwnersCards';
 import FeatureTilesGrid from '@/components/landing/FeatureTilesGrid';
+import BrowseSellSection from '@/components/landing/BrowseSellSection';
+
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
@@ -215,18 +217,35 @@ const Landing = () => {
                 </MarkerErase>
               </h1>
 
-              <p className="mt-4 text-sm sm:text-base text-accent font-medium">
-                Find, learn, earn — all in Navadhyay.
+              <p className="mt-4 text-base sm:text-lg text-accent font-bold">
+                Dhoondo. Seekho. Kamao.
               </p>
 
-              <p className="mt-3 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
-                Library, PG, hostel dhoondo India mein kahin bhi — books becho, notes share karo, paisa kamao.
+              <p className="mt-3 max-w-xl text-base sm:text-lg text-foreground/80 font-medium leading-relaxed">
+                Library, PG, hostel — poore India mein. Books becho, notes share karo, paisa kamao.
               </p>
 
-              {/* Location mode — primary CTA, no signup needed */}
+              {/* Primary CTA */}
+              <div className="mt-7 max-w-xl">
+                <button
+                  onClick={() => goToAuth('signup', 'Get Started')}
+                  className="w-full h-14 rounded-full bg-gradient-indigo text-accent-foreground font-bold text-base shadow-luxe hover:opacity-90 hover:-translate-y-0.5 transition-all inline-flex items-center justify-center gap-2"
+                >
+                  Get Started — Free hai <ArrowRight className="w-5 h-5" />
+                </button>
+                <p className="mt-2 text-center text-xs text-muted-foreground">
+                  30 second mein account banao · Sign up se pehle{' '}
+                  <a href="/privacy" className="text-accent font-semibold underline underline-offset-2">
+                    Terms &amp; Privacy
+                  </a>{' '}
+                  padh lo
+                </p>
+              </div>
+
+              {/* Location mode — no signup needed */}
               <div className="mt-7">
-                <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-2.5">
-                  Kahaan dhundna hai?
+                <div className="text-sm font-bold text-foreground mb-2.5">
+                  Kahaan dhoondna hai?
                 </div>
                 <LocationModeButtons />
               </div>
@@ -243,8 +262,10 @@ const Landing = () => {
                   Sign in <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 <button onClick={() => scrollTo('students')} className="text-muted-foreground hover:text-foreground transition-colors">Browse libraries</button>
+                <button onClick={() => scrollTo('browse-sell')} className="text-muted-foreground hover:text-foreground transition-colors">Sell something</button>
                 <button onClick={() => scrollTo('owners')} className="text-muted-foreground hover:text-foreground transition-colors">For owners</button>
               </div>
+
 
               {/* Stats */}
               <div className="mt-10 grid grid-cols-3 max-w-md border-t border-border/60 pt-6">
@@ -274,6 +295,14 @@ const Landing = () => {
           </div>
         </div>
       </header>
+
+      {/* ===== BROWSE & SELL ===== */}
+      <BrowseSellSection
+        onBrowse={() => goToAuth('signup', 'Browse Marketplace')}
+        onSell={() => goToAuth('signup', 'Sell on Navadhyay')}
+      />
+
+
 
       {/* ===== HOW IT WORKS — one strip, 6 animated steps ===== */}
       <div id="how">
@@ -460,8 +489,8 @@ const Landing = () => {
             <div>
               <div className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground mb-4">Legal</div>
               <ul className="space-y-2.5">
-                <li><a href="/student/privacy" className="hover:text-accent">Privacy</a></li>
-                <li><a href="/student/privacy" className="hover:text-accent">Terms</a></li>
+                <li><a href="/privacy" className="hover:text-accent">Privacy</a></li>
+                <li><a href="/privacy" className="hover:text-accent">Terms</a></li>
               </ul>
             </div>
           </div>
