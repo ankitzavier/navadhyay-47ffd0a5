@@ -2,10 +2,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap, Bookmark, Users, Calculator } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap, Bookmark, Users, Calculator, Copy } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { triggerHaptic } from '@/hooks/usePullToRefresh';
 
 const StudentMore = () => {
   const { signOut, profile, user } = useAuth();
@@ -44,6 +46,13 @@ const StudentMore = () => {
   ];
 
   const p = profile as any;
+  const referralCode = p?.referral_code || '';
+  const copyReferral = () => {
+    if (!referralCode) return;
+    navigator.clipboard.writeText(`Join Navadhyay with my code: ${referralCode}\nhttps://navadhyay.lovable.app/auth?ref=${referralCode}`);
+    triggerHaptic();
+    toast.success('Referral link copied!');
+  };
   const goals = (p?.goals || []) as string[];
   const goalLabel: Record<string, string> = { jee: 'JEE', neet: 'NEET', upsc: 'UPSC', bank: 'Bank/SSC', boards: 'Boards', study: 'Self-study' };
 
@@ -165,7 +174,7 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
+        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><Coins className="w-4 h-4 text-green-600" /></div>
             <div className="flex-1">
@@ -175,6 +184,20 @@ const StudentMore = () => {
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </CardContent>
         </Card>
+
+        {/* Small referral link copy */}
+        <button
+          type="button"
+          onClick={copyReferral}
+          className="w-full mb-6 flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+        >
+          <Copy className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <span className="text-[11px] text-muted-foreground truncate flex-1 text-left font-mono">
+            {referralCode ? `navadhyay.lovable.app/auth?ref=${referralCode}` : 'Referral link unavailable'}
+          </span>
+          <span className="text-[11px] font-semibold text-accent shrink-0">Copy</span>
+        </button>
+
 
 
 

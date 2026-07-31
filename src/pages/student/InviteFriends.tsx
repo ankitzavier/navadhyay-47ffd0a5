@@ -7,6 +7,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/hooks/usePullToRefresh';
 import { motion } from 'framer-motion';
+import referAsset from '@/assets/refer-friends.png.asset.json';
 
 const InviteFriends = () => {
   const { profile } = useAuth();
@@ -112,6 +113,25 @@ const InviteFriends = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Closing illustration */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="text-center pb-4"
+        >
+          <h3 className="text-base font-bold text-foreground">Help Your Friend</h3>
+          <p className="text-xs text-muted-foreground mt-1 mb-2">
+            {profile?.display_name ? `${profile.display_name}, refer` : 'Refer'} your friends and let the love spread!
+          </p>
+          <img
+            src={referAsset.url}
+            alt="Students sharing Navadhyay with friends"
+            loading="lazy"
+            className="w-full max-w-xs mx-auto rounded-2xl"
+          />
+        </motion.div>
       </div>
       <StudentBottomNav />
     </div>
