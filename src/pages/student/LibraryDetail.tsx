@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { LIBRARY_COLUMNS } from '@/lib/dbColumns';
 
 const LibraryDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -39,7 +40,7 @@ const LibraryDetail = () => {
   const { data: library, isLoading } = useQuery({
     queryKey: ['library-detail', id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('libraries').select('*').eq('id', id!).single();
+      const { data, error } = await supabase.from('libraries').select(LIBRARY_COLUMNS).eq('id', id!).single();
       if (error) throw error;
       return data;
     },

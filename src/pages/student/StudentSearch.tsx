@@ -240,7 +240,7 @@ const StudentSearch = () => {
 
       if (shouldFetchListings) {
         promises.push((async () => {
-          let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code').eq('approval_status', 'approved') as any;
+          let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, google_review_link, pin_code').eq('approval_status', 'approved') as any;
           if (type === 'notes') q = q.eq('type', 'notes_books');
           else if (type === 'find_partner') q = q.eq('type', 'find_partner');
           else if (type === 'school') q = q.eq('type', 'school');

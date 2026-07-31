@@ -22,6 +22,7 @@ import MapPreview from '@/components/maps/MapPreview';
 import SaveButton from '@/components/SaveButton';
 import { pushRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { Eye } from 'lucide-react';
+import { LISTING_COLUMNS } from '@/lib/dbColumns';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
@@ -110,7 +111,7 @@ const ListingDetail = () => {
   const { data: listing, isLoading } = useQuery({
     queryKey: ['listing-detail', id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('listings').select('*').eq('id', id!).maybeSingle();
+      const { data, error } = await supabase.from('listings').select(LISTING_COLUMNS).eq('id', id!).maybeSingle();
       if (error) throw error;
       return data;
     },

@@ -14,6 +14,7 @@ import { ArrowLeft, Plus, Trash2, Loader2, Share2, MessageCircle, Lock, Inbox, M
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { LISTING_COLUMNS } from '@/lib/dbColumns';
 
 const StudentListings = () => {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ const StudentListings = () => {
   const { data: listings, isLoading } = useQuery({
     queryKey: ['my-listings', user?.id],
     queryFn: async () => {
-      const { data } = await supabase.from('listings').select('*').eq('user_id', user!.id).order('created_at', { ascending: false });
+      const { data } = await supabase.from('listings').select(LISTING_COLUMNS).eq('user_id', user!.id).order('created_at', { ascending: false });
       return data || [];
     },
     enabled: !!user,

@@ -20,6 +20,7 @@ import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePi
 import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { FeedSkeletonList } from '@/components/ContentSkeleton';
 import { motion } from 'framer-motion';
+import { LISTING_COLUMNS } from '@/lib/dbColumns';
 
 const CATEGORIES = [
   { value: 'notes_books', label: '📝 Books / Notes' },
@@ -59,7 +60,7 @@ const AdminListings = () => {
     queryKey: ['admin-listings', user?.id],
     queryFn: async () => {
       if (!user) return [];
-      const { data } = await supabase.from('listings').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+      const { data } = await supabase.from('listings').select(LISTING_COLUMNS).eq('user_id', user.id).order('created_at', { ascending: false });
       return (data || []) as Listing[];
     },
     enabled: !!user,
