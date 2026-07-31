@@ -280,8 +280,10 @@ const Landing = () => {
         </div>
       </header>
 
-      {/* ===== STUDENT JOURNEY (6 animated steps) ===== */}
-      <HowItWorksStrip />
+      {/* ===== HOW IT WORKS — one strip, 6 animated steps ===== */}
+      <div id="how">
+        <HowItWorksStrip />
+      </div>
 
       {/* ===== FEATURES GRID (6 animated tiles) ===== */}
       <FeatureTilesGrid />
@@ -289,43 +291,6 @@ const Landing = () => {
       {/* ===== FOR OWNERS — animated 3-type cards ===== */}
       <ForOwnersCards />
 
-
-      {/* ===== HOW IT WORKS ===== */}
-      <section id="how" className="border-y border-border/60 bg-secondary/40">
-        <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
-          <div className="flex items-end justify-between mb-12 border-b border-border/60 pb-5">
-            <div>
-              <Eyebrow>How it works</Eyebrow>
-              <h2 className="font-display text-4xl md:text-6xl mt-3 leading-none">
-                Find. Book.{' '}
-                <MarkerErase color="hsl(var(--accent))" delay={1.2}>
-                  <em className="not-italic">Earn.</em>
-                </MarkerErase>
-              </h2>
-            </div>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6 md:gap-8">
-            {howSteps.map(({ icon: Icon, kicker, title, body }, i) => (
-              <motion.div
-                key={kicker}
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-                className="bg-card border border-border rounded-2xl p-6 shadow-soft"
-              >
-                <div className="flex items-center justify-between mb-6">
-                  <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-accent" strokeWidth={1.75} />
-                  </div>
-                  <span className="font-display italic text-2xl text-muted-foreground/50">0{i + 1}</span>
-                </div>
-                <div className="text-[0.65rem] uppercase tracking-[0.3em] text-accent mb-2">{kicker}</div>
-                <h3 className="font-display text-2xl leading-tight mb-2">{title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ===== FOR STUDENTS ===== */}
       <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
