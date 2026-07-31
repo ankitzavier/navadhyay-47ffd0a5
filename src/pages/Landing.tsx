@@ -376,47 +376,50 @@ const Landing = () => {
 
 
       {/* ===== FOR OWNERS ===== */}
-      <section id="owners" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
-        <div className="grid md:grid-cols-12 gap-10 mb-14 items-end">
+      <section id="owners" className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
+        <div className="grid md:grid-cols-12 gap-8 mb-10 items-end">
           <div className="md:col-span-7">
             <Eyebrow>For owners</Eyebrow>
-            <h2 className="font-display text-5xl md:text-7xl mt-3 leading-[1.0]">
+            <h2 className="font-display text-4xl md:text-5xl mt-3 leading-tight">
               Run the library<br />like a business, <em className="italic">not</em> a register.
             </h2>
           </div>
-          <p className="md:col-span-4 md:col-start-9 text-muted-foreground text-lg leading-relaxed">
+          <p className="md:col-span-4 md:col-start-9 text-muted-foreground leading-relaxed">
             One operator dashboard for libraries, PG owners and coaching centres. Members, billing, attendance, analytics — finally in one place.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-border">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {ownerColumns.map(({ icon: Icon, title, body }, i) => (
             <motion.div
               key={title}
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
               transition={{ delay: i * 0.06 }}
-              className="border-b sm:border-r border-border last:border-r-0 [&:nth-child(2)]:lg:border-r-0 last:lg:border-r-0 p-8 group hover:bg-secondary/40 transition-colors"
+              className="rounded-2xl border border-border bg-card p-6 hover:bg-secondary/40 transition-colors"
             >
-              <div className="flex items-start justify-between mb-8">
-                <Icon className="w-6 h-6 text-accent" strokeWidth={1.5} />
-                <span className="font-display italic text-2xl text-muted-foreground/60">0{i + 1}</span>
+              <div className="flex items-start justify-between mb-6">
+                <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-accent" strokeWidth={1.6} />
+                </div>
+                <span className="font-display italic text-xl text-muted-foreground/50">0{i + 1}</span>
               </div>
-              <h3 className="font-display text-2xl leading-tight mb-3">{title}</h3>
+              <h3 className="font-display text-xl leading-tight mb-2">{title}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
             </motion.div>
           ))}
         </div>
 
-        <div className="mt-16 grid md:grid-cols-2 gap-8 items-center bg-secondary/40 border border-border rounded-sm p-8 md:p-12">
+        <div className="mt-12 grid md:grid-cols-2 gap-8 items-center bg-secondary/40 border border-border rounded-2xl p-6 md:p-10">
           <div>
             <Eyebrow>Also inside</Eyebrow>
-            <h3 className="font-display text-4xl md:text-5xl mt-4 leading-tight">Hostels, PGs and coaching — listed without the broker.</h3>
-            <p className="mt-4 text-muted-foreground text-lg">Direct enquiries through our chat. No phone numbers exposed. Verified badges for real listings.</p>
+            <h3 className="font-display text-3xl md:text-4xl mt-4 leading-tight">Hostels, PGs and coaching — listed without the broker.</h3>
+            <p className="mt-4 text-muted-foreground">Direct enquiries through our chat. No phone numbers exposed. Verified badges for real listings.</p>
           </div>
-          <div className="relative aspect-[4/3] rounded-sm overflow-hidden border border-border">
+          <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-border">
             <img src={hostelPgImg} alt="Hostels and PG listings" loading="lazy" className="h-full w-full object-cover" />
           </div>
         </div>
+
       </section>
 
       {/* ===== CLOSING — "Turn the page" (dark canvas, reversed marker erase) ===== */}
