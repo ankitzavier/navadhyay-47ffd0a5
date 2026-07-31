@@ -210,7 +210,7 @@ const Landing = () => {
                 <Sparkles className="w-3 h-3" /> Now with Navadhyay AI
               </div>
 
-              <h1 className="font-display mt-5 text-[2.5rem] sm:text-6xl lg:text-[5rem] leading-[0.98] tracking-tight text-balance">
+              <h1 className="font-display mt-5 text-[2.25rem] sm:text-5xl lg:text-[4rem] leading-[1.04] tracking-tight text-balance">
                 Your study seat.
                 <br />
                 Your side income.
@@ -219,6 +219,7 @@ const Landing = () => {
                   <em className="not-italic">One app.</em>
                 </MarkerErase>
               </h1>
+
 
               <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
                 Library dhundo, seat book karo, aur free time me kamao — sab ek hi jagah.
@@ -323,37 +324,37 @@ const Landing = () => {
       </section>
 
       {/* ===== FOR STUDENTS ===== */}
-      <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
-        <div className="flex items-end justify-between mb-14 border-b border-border/60 pb-6">
+      <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
+        <div className="flex items-end justify-between mb-10 border-b border-border/60 pb-5">
           <div>
             <Eyebrow>For students</Eyebrow>
-            <h2 className="font-display text-5xl md:text-7xl mt-3 leading-none">The student section.</h2>
+            <h2 className="font-display text-4xl md:text-5xl mt-3 leading-tight">The student section.</h2>
           </div>
           <div className="hidden md:block text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Three features →</div>
         </div>
 
-        <div className="space-y-20 md:space-y-28">
+        <div className="space-y-14 md:space-y-20">
           {studentEditorial.map((s, i) => (
             <motion.article
               key={s.title}
-              initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+              initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
               className={`grid md:grid-cols-12 gap-8 md:gap-12 items-center ${i % 2 ? 'md:[&>div:first-child]:order-2' : ''}`}
             >
               <div className="md:col-span-7">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-sm border border-border shadow-soft group">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-border shadow-soft group">
                   <img src={s.img} alt={s.title} loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]" />
-                  <div className="absolute top-4 left-4 bg-background/90 backdrop-blur px-3 py-1 text-[0.6rem] uppercase tracking-[0.3em]">
+                  <div className="absolute top-4 left-4 bg-background/90 backdrop-blur rounded-full px-3 py-1 text-[0.6rem] uppercase tracking-[0.3em]">
                     No. 0{i + 1}
                   </div>
                 </div>
               </div>
               <div className="md:col-span-5">
                 <div className="text-[0.65rem] uppercase tracking-[0.35em] text-accent mb-3">{s.kicker}</div>
-                <h3 className="font-display text-4xl md:text-5xl leading-[1.05] mb-5">{s.title}</h3>
-                <p className="text-lg text-muted-foreground leading-relaxed">{s.body}</p>
-                <button onClick={() => goToAuth('signup', 'Open the app')} className="mt-6 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/40 pb-1 hover:border-foreground transition-colors">
+                <h3 className="font-display text-3xl md:text-4xl leading-[1.1] mb-4">{s.title}</h3>
+                <p className="text-base text-muted-foreground leading-relaxed">{s.body}</p>
+                <button onClick={() => goToAuth('signup', 'Open the app')} className="mt-5 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/30 pb-1 hover:border-foreground transition-colors">
                   Read more inside the app <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -362,59 +363,63 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ===== PULL QUOTE ===== */}
-      <section className="bg-foreground text-background">
-        <div className="max-w-[1100px] mx-auto px-6 md:px-10 py-24 md:py-32 text-center">
-          <Quote className="w-10 h-10 mx-auto opacity-40 mb-6" />
-          <p className="font-display italic text-3xl md:text-5xl leading-tight text-balance">
+      {/* ===== PULL QUOTE — soft card, no full-bleed invert ===== */}
+      <section className="max-w-[1100px] mx-auto px-6 md:px-10 pb-16 md:pb-24">
+        <div className="rounded-2xl border border-border bg-secondary/40 px-6 md:px-14 py-14 md:py-20 text-center">
+          <Quote className="w-8 h-8 mx-auto text-accent/60 mb-5" />
+          <p className="font-display italic text-2xl md:text-3xl leading-snug text-balance text-foreground">
             "I stopped paying for tuition I didn't attend, found a library with my name on a seat, and sold last semester's notes to fund the next."
           </p>
-          <div className="mt-8 text-[0.7rem] uppercase tracking-[0.4em] opacity-70">— Aspirant, UPSC · Patna</div>
+          <div className="mt-6 text-[0.7rem] uppercase tracking-[0.35em] text-muted-foreground">— Aspirant, UPSC · Patna</div>
         </div>
       </section>
 
+
       {/* ===== FOR OWNERS ===== */}
-      <section id="owners" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
-        <div className="grid md:grid-cols-12 gap-10 mb-14 items-end">
+      <section id="owners" className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
+        <div className="grid md:grid-cols-12 gap-8 mb-10 items-end">
           <div className="md:col-span-7">
             <Eyebrow>For owners</Eyebrow>
-            <h2 className="font-display text-5xl md:text-7xl mt-3 leading-[1.0]">
+            <h2 className="font-display text-4xl md:text-5xl mt-3 leading-tight">
               Run the library<br />like a business, <em className="italic">not</em> a register.
             </h2>
           </div>
-          <p className="md:col-span-4 md:col-start-9 text-muted-foreground text-lg leading-relaxed">
+          <p className="md:col-span-4 md:col-start-9 text-muted-foreground leading-relaxed">
             One operator dashboard for libraries, PG owners and coaching centres. Members, billing, attendance, analytics — finally in one place.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-border">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {ownerColumns.map(({ icon: Icon, title, body }, i) => (
             <motion.div
               key={title}
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
               transition={{ delay: i * 0.06 }}
-              className="border-b sm:border-r border-border last:border-r-0 [&:nth-child(2)]:lg:border-r-0 last:lg:border-r-0 p-8 group hover:bg-secondary/40 transition-colors"
+              className="rounded-2xl border border-border bg-card p-6 hover:bg-secondary/40 transition-colors"
             >
-              <div className="flex items-start justify-between mb-8">
-                <Icon className="w-6 h-6 text-accent" strokeWidth={1.5} />
-                <span className="font-display italic text-2xl text-muted-foreground/60">0{i + 1}</span>
+              <div className="flex items-start justify-between mb-6">
+                <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-accent" strokeWidth={1.6} />
+                </div>
+                <span className="font-display italic text-xl text-muted-foreground/50">0{i + 1}</span>
               </div>
-              <h3 className="font-display text-2xl leading-tight mb-3">{title}</h3>
+              <h3 className="font-display text-xl leading-tight mb-2">{title}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
             </motion.div>
           ))}
         </div>
 
-        <div className="mt-16 grid md:grid-cols-2 gap-8 items-center bg-secondary/40 border border-border rounded-sm p-8 md:p-12">
+        <div className="mt-12 grid md:grid-cols-2 gap-8 items-center bg-secondary/40 border border-border rounded-2xl p-6 md:p-10">
           <div>
             <Eyebrow>Also inside</Eyebrow>
-            <h3 className="font-display text-4xl md:text-5xl mt-4 leading-tight">Hostels, PGs and coaching — listed without the broker.</h3>
-            <p className="mt-4 text-muted-foreground text-lg">Direct enquiries through our chat. No phone numbers exposed. Verified badges for real listings.</p>
+            <h3 className="font-display text-3xl md:text-4xl mt-4 leading-tight">Hostels, PGs and coaching — listed without the broker.</h3>
+            <p className="mt-4 text-muted-foreground">Direct enquiries through our chat. No phone numbers exposed. Verified badges for real listings.</p>
           </div>
-          <div className="relative aspect-[4/3] rounded-sm overflow-hidden border border-border">
+          <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-border">
             <img src={hostelPgImg} alt="Hostels and PG listings" loading="lazy" className="h-full w-full object-cover" />
           </div>
         </div>
+
       </section>
 
       {/* ===== CLOSING — "Turn the page" (dark canvas, reversed marker erase) ===== */}
