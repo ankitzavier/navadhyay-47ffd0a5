@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchListingContact } from '@/lib/dbColumns';
+
 import { MapPin, Clock, IndianRupee, ArrowLeft, Phone, Tag, MessageCircle, Star, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
