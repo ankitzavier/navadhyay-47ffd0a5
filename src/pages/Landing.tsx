@@ -324,37 +324,37 @@ const Landing = () => {
       </section>
 
       {/* ===== FOR STUDENTS ===== */}
-      <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
-        <div className="flex items-end justify-between mb-14 border-b border-border/60 pb-6">
+      <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
+        <div className="flex items-end justify-between mb-10 border-b border-border/60 pb-5">
           <div>
             <Eyebrow>For students</Eyebrow>
-            <h2 className="font-display text-5xl md:text-7xl mt-3 leading-none">The student section.</h2>
+            <h2 className="font-display text-4xl md:text-5xl mt-3 leading-tight">The student section.</h2>
           </div>
           <div className="hidden md:block text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Three features →</div>
         </div>
 
-        <div className="space-y-20 md:space-y-28">
+        <div className="space-y-14 md:space-y-20">
           {studentEditorial.map((s, i) => (
             <motion.article
               key={s.title}
-              initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+              initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
               className={`grid md:grid-cols-12 gap-8 md:gap-12 items-center ${i % 2 ? 'md:[&>div:first-child]:order-2' : ''}`}
             >
               <div className="md:col-span-7">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-sm border border-border shadow-soft group">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-border shadow-soft group">
                   <img src={s.img} alt={s.title} loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]" />
-                  <div className="absolute top-4 left-4 bg-background/90 backdrop-blur px-3 py-1 text-[0.6rem] uppercase tracking-[0.3em]">
+                  <div className="absolute top-4 left-4 bg-background/90 backdrop-blur rounded-full px-3 py-1 text-[0.6rem] uppercase tracking-[0.3em]">
                     No. 0{i + 1}
                   </div>
                 </div>
               </div>
               <div className="md:col-span-5">
                 <div className="text-[0.65rem] uppercase tracking-[0.35em] text-accent mb-3">{s.kicker}</div>
-                <h3 className="font-display text-4xl md:text-5xl leading-[1.05] mb-5">{s.title}</h3>
-                <p className="text-lg text-muted-foreground leading-relaxed">{s.body}</p>
-                <button onClick={() => goToAuth('signup', 'Open the app')} className="mt-6 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/40 pb-1 hover:border-foreground transition-colors">
+                <h3 className="font-display text-3xl md:text-4xl leading-[1.1] mb-4">{s.title}</h3>
+                <p className="text-base text-muted-foreground leading-relaxed">{s.body}</p>
+                <button onClick={() => goToAuth('signup', 'Open the app')} className="mt-5 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground/30 pb-1 hover:border-foreground transition-colors">
                   Read more inside the app <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -363,16 +363,17 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ===== PULL QUOTE ===== */}
-      <section className="bg-foreground text-background">
-        <div className="max-w-[1100px] mx-auto px-6 md:px-10 py-24 md:py-32 text-center">
-          <Quote className="w-10 h-10 mx-auto opacity-40 mb-6" />
-          <p className="font-display italic text-3xl md:text-5xl leading-tight text-balance">
+      {/* ===== PULL QUOTE — soft card, no full-bleed invert ===== */}
+      <section className="max-w-[1100px] mx-auto px-6 md:px-10 pb-16 md:pb-24">
+        <div className="rounded-2xl border border-border bg-secondary/40 px-6 md:px-14 py-14 md:py-20 text-center">
+          <Quote className="w-8 h-8 mx-auto text-accent/60 mb-5" />
+          <p className="font-display italic text-2xl md:text-3xl leading-snug text-balance text-foreground">
             "I stopped paying for tuition I didn't attend, found a library with my name on a seat, and sold last semester's notes to fund the next."
           </p>
-          <div className="mt-8 text-[0.7rem] uppercase tracking-[0.4em] opacity-70">— Aspirant, UPSC · Patna</div>
+          <div className="mt-6 text-[0.7rem] uppercase tracking-[0.35em] text-muted-foreground">— Aspirant, UPSC · Patna</div>
         </div>
       </section>
+
 
       {/* ===== FOR OWNERS ===== */}
       <section id="owners" className="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28">
