@@ -108,11 +108,6 @@ const Eyebrow = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-const howSteps = [
-  { icon: Compass, kicker: 'Find', title: 'Discover by pincode', body: 'Libraries, PGs, coaching — all hyper-local to you.' },
-  { icon: BookOpen, kicker: 'Book', title: 'Reserve your seat', body: 'Real-time seat map. Pay only when you sit.' },
-  { icon: Wallet, kicker: 'Earn', title: 'Sell notes, earn extra', body: 'Side income from notes, tuitions and tasks.' },
-];
 
 const studentEditorial = [
   { kicker: 'Discovery', title: 'A library, mapped to your pincode.', body: 'Real-time seat availability, verified ratings, and a quiet corner you didn\'t know existed — three streets away.', img: featDiscoverImg },
