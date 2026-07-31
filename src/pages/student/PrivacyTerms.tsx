@@ -51,7 +51,7 @@ const PrivacyTerms = () => {
 
         <p className="text-center text-xs text-muted-foreground mt-6">Last updated: April 2026</p>
       </div>
-      {!isAdminContext && <StudentBottomNav />}
+      {!isAdminContext && !isGuest && <StudentBottomNav />}
     </div>
   );
 };
