@@ -412,11 +412,26 @@ const Explore = () => {
     }
 
     // ── Sort merged feed ────────────────────────────────────────────────────
+    // "newest" is really a light relevance score: recency + verified + photo +
+    // same-pincode boost, so good listings surface above stale text-only posts.
+    const now = Date.now();
+    const score = (it: FeedItem) => {
+      const ageDays = Math.max(0, (now - new Date(it.created_at).getTime()) / 86_400_000);
+      let s = 100 / (1 + ageDays);             // recency, decays smoothly
+      if (it.is_verified) s += 30;
+      if (it.image) s += 18;
+      if (it.description) s += 4;
+      if (pinCode && it.pin_code === pinCode) s += 25;
+      if (city && it.city && it.city.toLowerCase() === city.toLowerCase()) s += 10;
+      if (it.approval_status === 'pending' || it.flagged) s -= 40;
+      return s;
+    };
     out.sort((a, b) => {
       if (sortBy === 'price_asc') return (a.price ?? Infinity) - (b.price ?? Infinity);
       if (sortBy === 'price_desc') return (b.price ?? -Infinity) - (a.price ?? -Infinity);
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      return score(b) - score(a);
     });
+
 
     setItems(out);
     setLoading(false);
