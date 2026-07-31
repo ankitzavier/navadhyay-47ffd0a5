@@ -684,7 +684,8 @@ const Explore = () => {
 
       {/* Grid (list view) */}
       {viewMode === 'list' && (
-      <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
+      <div className="max-w-6xl mx-auto px-3 py-4 lg:px-0">
+
         {loading && items.length === 0 ? (
           <MediaGridSkeleton count={8} />
         ) : items.length === 0 && !loading ? (
