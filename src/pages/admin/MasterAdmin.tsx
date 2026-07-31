@@ -642,7 +642,7 @@ const MasterListedPanel = memo(({ search }: { search: string }) => {
     queryFn: async () => {
       const [libs, lst] = await Promise.all([
         supabase.from('libraries').select('id, name, business_type, city, address, is_verified, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
-        supabase.from('listings').select('id, title, type, city, address, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
+        supabase.from('listings').select('id, title, type, city, area, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
       ]);
       const libRows = (libs.data || []).map((l: any) => ({ ...l, _kind: 'library' as const }));
       const lstRows = (lst.data || []).map((l: any) => ({ ...l, _kind: 'listing' as const, name: l.title }));
