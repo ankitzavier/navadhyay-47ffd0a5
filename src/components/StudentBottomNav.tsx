@@ -4,15 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isStudentPrimaryTab } from '@/lib/innerPages';
-import { VecHome, VecCompass, VecScanCenter, VecBook, VecDots } from '@/components/vectors';
-
-const navItems = [
-  { icon: VecHome, label: 'Home', path: '/student/home' },
-  { icon: VecCompass, label: 'Discover', path: '/student/search' },
-  { icon: VecScanCenter, label: 'Scanner', path: '/student/scanner', prominent: true },
-  { icon: VecBook, label: 'My Hub', path: '/student/my-library' },
-  { icon: VecDots, label: 'More', path: '/student/more' },
-];
+import { VecHome, VecCompass, VecScanCenter, VecBook, VecDots, VecPlus } from '@/components/vectors';
 
 const StudentBottomNav = () => {
   const location = useLocation();
@@ -34,6 +26,33 @@ const StudentBottomNav = () => {
     enabled: !!user,
     refetchInterval: 30000,
   });
+
+  // QR attendance is only meaningful for students enrolled in a library/coaching.
+  // Everyone else gets a "Sell" shortcut in the centre slot instead.
+  const { data: hasMembership = false } = useQuery({
+    queryKey: ['has-approved-membership', user?.id],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('student_memberships')
+        .select('id', { count: 'exact', head: true })
+        .eq('student_user_id', user!.id)
+        .eq('status', 'approved');
+      return (count || 0) > 0;
+    },
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+
+  const navItems = [
+    { icon: VecHome, label: 'Home', path: '/student/home', prominent: false },
+    { icon: VecCompass, label: 'Discover', path: '/student/search', prominent: false },
+    hasMembership
+      ? { icon: VecScanCenter, label: 'Scanner', path: '/student/scanner', prominent: true }
+      : { icon: VecPlus, label: 'Sell', path: '/student/create-listing', prominent: true },
+    { icon: VecBook, label: 'My Hub', path: '/student/my-library', prominent: false },
+    { icon: VecDots, label: 'More', path: '/student/more', prominent: false },
+  ];
+
 
   return (
     <nav className={`fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border z-50 transition-transform duration-300 md:hidden ${visible ? 'translate-y-0' : 'translate-y-full'}`}>

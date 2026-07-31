@@ -1601,6 +1601,20 @@ export type Database = {
           username: string
         }[]
       }
+      search_public_discovery: {
+        Args: { _limit?: number; _q: string }
+        Returns: {
+          city: string
+          id: string
+          image: string
+          is_verified: boolean
+          kind: string
+          pin_code: string
+          price: number
+          subtitle: string
+          title: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "student"

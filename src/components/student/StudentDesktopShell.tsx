@@ -28,9 +28,12 @@ interface Props {
   children: ReactNode;
   /** Hide the left nav rail (e.g. when the page already has its own header context). */
   hideLeftRail?: boolean;
+  /** Let the middle column use the full width (grids / feeds instead of a reading column). */
+  wide?: boolean;
 }
 
-const StudentDesktopShell = ({ children, hideLeftRail }: Props) => {
+const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
+
   const navigate = useNavigate();
   const location = useLocation();
   const { profile } = useAuth();
@@ -88,8 +91,9 @@ const StudentDesktopShell = ({ children, hideLeftRail }: Props) => {
 
           {/* MIDDLE */}
           <main className={`min-w-0 ${hideLeftRail ? "col-span-2" : ""}`}>
-            <div className="max-w-2xl mx-auto">{children}</div>
+            <div className={wide ? "w-full" : "max-w-2xl mx-auto"}>{children}</div>
           </main>
+
 
           {/* RIGHT RAIL */}
           <aside className="sticky top-6 self-start space-y-3">

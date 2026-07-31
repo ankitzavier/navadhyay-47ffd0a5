@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   ArrowRight, ArrowUpRight, Shield, Loader2, Mail, Menu, X, Moon, Sun,
-  Building2, ScanLine, BarChart3, Sparkles, Quote, Compass, Wallet, BookOpen,
+  Building2, ScanLine, BarChart3, Sparkles, Quote,
 } from 'lucide-react';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
@@ -108,11 +108,6 @@ const Eyebrow = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-const howSteps = [
-  { icon: Compass, kicker: 'Find', title: 'Discover by pincode', body: 'Libraries, PGs, coaching — all hyper-local to you.' },
-  { icon: BookOpen, kicker: 'Book', title: 'Reserve your seat', body: 'Real-time seat map. Pay only when you sit.' },
-  { icon: Wallet, kicker: 'Earn', title: 'Sell notes, earn extra', body: 'Side income from notes, tuitions and tasks.' },
-];
 
 const studentEditorial = [
   { kicker: 'Discovery', title: 'A library, mapped to your pincode.', body: 'Real-time seat availability, verified ratings, and a quiet corner you didn\'t know existed — three streets away.', img: featDiscoverImg },
@@ -211,18 +206,21 @@ const Landing = () => {
               </div>
 
               <h1 className="font-display mt-5 text-[2.25rem] sm:text-5xl lg:text-[4rem] leading-[1.04] tracking-tight text-balance">
-                Your study seat.
+                Navadhyay —
                 <br />
-                Your side income.
+                tumhara safar,
                 <br />
                 <MarkerErase color="hsl(var(--accent))" className="pr-2">
-                  <em className="not-italic">One app.</em>
+                  <em className="not-italic">humara saath.</em>
                 </MarkerErase>
               </h1>
 
+              <p className="mt-4 text-sm sm:text-base text-accent font-medium">
+                Find, learn, earn — all in Navadhyay.
+              </p>
 
-              <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
-                Library dhundo, seat book karo, aur free time me kamao — sab ek hi jagah.
+              <p className="mt-3 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
+                Library, PG, hostel dhoondo India mein kahin bhi — books becho, notes share karo, paisa kamao.
               </p>
 
               {/* Location mode — primary CTA, no signup needed */}
@@ -232,6 +230,7 @@ const Landing = () => {
                 </div>
                 <LocationModeButtons />
               </div>
+
 
               {/* AI search bar — secondary, ask anything */}
               <div id="hero-ai" className="mt-5 max-w-xl">
@@ -276,8 +275,10 @@ const Landing = () => {
         </div>
       </header>
 
-      {/* ===== STUDENT JOURNEY (6 animated steps) ===== */}
-      <HowItWorksStrip />
+      {/* ===== HOW IT WORKS — one strip, 6 animated steps ===== */}
+      <div id="how">
+        <HowItWorksStrip />
+      </div>
 
       {/* ===== FEATURES GRID (6 animated tiles) ===== */}
       <FeatureTilesGrid />
@@ -285,43 +286,6 @@ const Landing = () => {
       {/* ===== FOR OWNERS — animated 3-type cards ===== */}
       <ForOwnersCards />
 
-
-      {/* ===== HOW IT WORKS ===== */}
-      <section id="how" className="border-y border-border/60 bg-secondary/40">
-        <div className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">
-          <div className="flex items-end justify-between mb-12 border-b border-border/60 pb-5">
-            <div>
-              <Eyebrow>How it works</Eyebrow>
-              <h2 className="font-display text-4xl md:text-6xl mt-3 leading-none">
-                Find. Book.{' '}
-                <MarkerErase color="hsl(var(--accent))" delay={1.2}>
-                  <em className="not-italic">Earn.</em>
-                </MarkerErase>
-              </h2>
-            </div>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6 md:gap-8">
-            {howSteps.map(({ icon: Icon, kicker, title, body }, i) => (
-              <motion.div
-                key={kicker}
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-                className="bg-card border border-border rounded-2xl p-6 shadow-soft"
-              >
-                <div className="flex items-center justify-between mb-6">
-                  <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-accent" strokeWidth={1.75} />
-                  </div>
-                  <span className="font-display italic text-2xl text-muted-foreground/50">0{i + 1}</span>
-                </div>
-                <div className="text-[0.65rem] uppercase tracking-[0.3em] text-accent mb-2">{kicker}</div>
-                <h3 className="font-display text-2xl leading-tight mb-2">{title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ===== FOR STUDENTS ===== */}
       <section id="students" className="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24">

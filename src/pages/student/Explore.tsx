@@ -412,11 +412,26 @@ const Explore = () => {
     }
 
     // ── Sort merged feed ────────────────────────────────────────────────────
+    // "newest" is really a light relevance score: recency + verified + photo +
+    // same-pincode boost, so good listings surface above stale text-only posts.
+    const now = Date.now();
+    const score = (it: FeedItem) => {
+      const ageDays = Math.max(0, (now - new Date(it.created_at).getTime()) / 86_400_000);
+      let s = 100 / (1 + ageDays);             // recency, decays smoothly
+      if (it.is_verified) s += 30;
+      if (it.image) s += 18;
+      if (it.description) s += 4;
+      if (pinCode && it.pin_code === pinCode) s += 25;
+      if (city && it.city && it.city.toLowerCase() === city.toLowerCase()) s += 10;
+      if (it.approval_status === 'pending' || it.flagged) s -= 40;
+      return s;
+    };
     out.sort((a, b) => {
       if (sortBy === 'price_asc') return (a.price ?? Infinity) - (b.price ?? Infinity);
       if (sortBy === 'price_desc') return (b.price ?? -Infinity) - (a.price ?? -Infinity);
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      return score(b) - score(a);
     });
+
 
     setItems(out);
     setLoading(false);
@@ -669,7 +684,8 @@ const Explore = () => {
 
       {/* Grid (list view) */}
       {viewMode === 'list' && (
-      <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
+      <div className="max-w-6xl mx-auto px-3 py-4 lg:px-0">
+
         {loading && items.length === 0 ? (
           <MediaGridSkeleton count={8} />
         ) : items.length === 0 && !loading ? (
@@ -685,7 +701,7 @@ const Explore = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
             {items.map((it, i) => {
               const hasPrivacy = it.hide_address || it.hide_contact;
               const underReview = it.flagged && it.approval_status === 'pending';
@@ -773,21 +789,24 @@ const Explore = () => {
                       </Badge>
                     )}
                   </div>
-                  <div className="p-2.5">
-                    {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
-                      <p className="text-sm font-bold text-accent">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
-                    ) : it.price !== null && Number(it.price) === 0 ? (
-                      <p className="text-sm font-bold text-emerald-600">Free 🎁</p>
-                    ) : null}
-                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight mt-0.5">{it.title}</p>
-                    {it.description && (
-                      <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{it.description}</p>
-                    )}
-                    {it.user_id && <PosterHandle userId={it.user_id} />}
-                    {(it.area || it.city) && (
-                      <p className="text-[10px] text-muted-foreground mt-0.5 truncate">📍 {[it.area, it.city].filter(Boolean).join(', ')}</p>
-                    )}
+                  {/* One heading line + one meta line — uniform card height */}
+                  <div className="p-3">
+                    <p className="text-sm font-semibold text-foreground truncate leading-tight">{it.title}</p>
+                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                      {[it.description?.replace(/\s+/g, ' ').trim(), [it.area, it.city].filter(Boolean).join(', ')]
+                        .filter(Boolean)
+                        .join(' · ') || badge.label}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 mt-1.5">
+                      {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
+                        <p className="text-sm font-bold text-accent">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
+                      ) : it.price !== null && Number(it.price) === 0 ? (
+                        <p className="text-sm font-bold text-emerald-600">Free 🎁</p>
+                      ) : <span />}
+                      {it.user_id && <PosterHandle userId={it.user_id} />}
+                    </div>
                   </div>
+
                 </motion.button>
               );
             })}
@@ -812,7 +831,7 @@ const Explore = () => {
   }
 
   return (
-    <StudentDesktopShell>
+    <StudentDesktopShell hideLeftRail wide>
       <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
         {inner}
         <StudentBottomNav />
@@ -820,6 +839,7 @@ const Explore = () => {
       <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
     </StudentDesktopShell>
   );
+
 };
 
 export default Explore;
