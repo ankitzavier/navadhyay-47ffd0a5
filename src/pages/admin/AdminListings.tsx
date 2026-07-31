@@ -49,6 +49,18 @@ const AdminListings = () => {
   const [search, setSearch] = useState('');
   const [codeSearch, setCodeSearch] = useState('');
   const [selected, setSelected] = useState<Listing | null>(null);
+
+  // contact/address come from the server-checked lookup, never the raw table
+  useEffect(() => {
+    if (!selected?.id || (selected as any).contact !== undefined) return;
+    let cancelled = false;
+    (async () => {
+      const priv = await fetchListingContact(selected.id);
+      if (!cancelled) setSelected((prev) => (prev && prev.id === selected.id ? ({ ...prev, ...priv } as any) : prev));
+    })();
+    return () => { cancelled = true; };
+  }, [selected?.id]);
+
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showInquiries, setShowInquiries] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
