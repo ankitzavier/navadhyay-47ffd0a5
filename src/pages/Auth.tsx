@@ -299,7 +299,7 @@ const Auth = () => {
                   {authMode === 'signup' && (
                     <label className="flex items-start gap-2 cursor-pointer">
                       <input type="checkbox" checked={agreedTerms} onChange={e => setAgreedTerms(e.target.checked)} className="rounded border-border mt-0.5" />
-                      <span className="text-xs text-muted-foreground">I agree to the <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a></span>
+                      <span className="text-xs text-muted-foreground">I agree to the <a href="/privacy" className="text-accent underline">Terms & Privacy Policy</a></span>
                     </label>
                   )}
                 </>
@@ -325,7 +325,7 @@ const Auth = () => {
 
         <p className="text-xs text-muted-foreground text-center mt-4">
           By continuing, you agree to our{' '}
-          <a href="/student/privacy" className="text-accent underline">Terms & Privacy Policy</a>
+          <a href="/privacy" className="text-accent underline">Terms & Privacy Policy</a>
         </p>
       </motion.div>
     </div>

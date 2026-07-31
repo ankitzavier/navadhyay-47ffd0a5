@@ -489,8 +489,8 @@ const Landing = () => {
             <div>
               <div className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground mb-4">Legal</div>
               <ul className="space-y-2.5">
-                <li><a href="/student/privacy" className="hover:text-accent">Privacy</a></li>
-                <li><a href="/student/privacy" className="hover:text-accent">Terms</a></li>
+                <li><a href="/privacy" className="hover:text-accent">Privacy</a></li>
+                <li><a href="/privacy" className="hover:text-accent">Terms</a></li>
               </ul>
             </div>
           </div>
