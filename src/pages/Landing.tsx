@@ -23,6 +23,8 @@ import LocationModeButtons from '@/components/landing/LocationModeButtons';
 import HowItWorksStrip from '@/components/landing/HowItWorksStrip';
 import ForOwnersCards from '@/components/landing/ForOwnersCards';
 import FeatureTilesGrid from '@/components/landing/FeatureTilesGrid';
+import BrowseSellSection from '@/components/landing/BrowseSellSection';
+
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
