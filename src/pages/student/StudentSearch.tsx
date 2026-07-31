@@ -169,6 +169,18 @@ const StudentSearch = () => {
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
+  // contact + address are masked server-side when the seller hides them
+  useEffect(() => {
+    if (!selectedListing?.id || (selectedListing as any).contact !== undefined) return;
+    let cancelled = false;
+    (async () => {
+      const priv = await fetchListingContact(selectedListing.id);
+      if (!cancelled) setSelectedListing((prev) => (prev && prev.id === selectedListing.id ? ({ ...prev, ...priv } as any) : prev));
+    })();
+    return () => { cancelled = true; };
+  }, [selectedListing?.id]);
+
+
   // People search — Instagram-style discovery
   const { data: people = [], isLoading: peopleLoading } = useQuery({
     queryKey: ['people-search', debouncedQuery],
