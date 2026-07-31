@@ -210,7 +210,7 @@ const Landing = () => {
                 <Sparkles className="w-3 h-3" /> Now with Navadhyay AI
               </div>
 
-              <h1 className="font-display mt-5 text-[2.5rem] sm:text-6xl lg:text-[5rem] leading-[0.98] tracking-tight text-balance">
+              <h1 className="font-display mt-5 text-[2.25rem] sm:text-5xl lg:text-[4rem] leading-[1.04] tracking-tight text-balance">
                 Your study seat.
                 <br />
                 Your side income.
@@ -219,6 +219,7 @@ const Landing = () => {
                   <em className="not-italic">One app.</em>
                 </MarkerErase>
               </h1>
+
 
               <p className="mt-6 max-w-xl text-base sm:text-lg text-muted-foreground leading-relaxed">
                 Library dhundo, seat book karo, aur free time me kamao — sab ek hi jagah.
