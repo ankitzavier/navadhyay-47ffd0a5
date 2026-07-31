@@ -17,6 +17,7 @@ import { FacilitiesEditor } from '@/components/admin/FacilitiesEditor';
 import { Facility, decodeFacilities, encodeFacilities } from '@/lib/facilities';
 import { Switch } from '@/components/ui/switch';
 import { getOfflineLocation, saveOfflineLocation, removeOfflineLocation, estimateOfflineStorage, listOfflineLocations } from '@/lib/mapCache';
+import OfflineDataManager from '@/components/settings/OfflineDataManager';
 import { Progress } from '@/components/ui/progress';
 
 interface Shift { name: string; start: string; end: string; subject?: string; price?: string | number; }
@@ -682,41 +683,13 @@ function OfflineLocationRow({ libraryId, name, address }: { libraryId?: string; 
         )}
       </AnimatePresence>
 
-      {/* Cached items list — subtle stagger */}
-      {items.length > 0 && (
-        <div className="mt-3 pt-2.5 border-t border-border/60">
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-            Cached ({items.length})
-          </p>
-          <motion.ul
-            className="space-y-1"
-            initial="hidden"
-            animate="show"
-            variants={{
-              hidden: {},
-              show: { transition: { staggerChildren: 0.04, delayChildren: 0.05 } },
-            }}
-          >
-            {items.slice(0, 4).map((loc) => (
-              <motion.li
-                key={loc.id}
-                variants={{
-                  hidden: { opacity: 0, y: 4 },
-                  show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' } },
-                }}
-                className="flex items-center gap-2 text-[11px] text-foreground/80"
-              >
-                <MapPin className="w-3 h-3 text-accent shrink-0" />
-                <span className="truncate flex-1">{loc.name}</span>
-                <span className="text-muted-foreground text-[10px] shrink-0">
-                  {new Date(loc.savedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                </span>
-              </motion.li>
-            ))}
-          </motion.ul>
-        </div>
-      )}
+      {/* Offline data manager — per-item + bulk clearing with freed storage */}
+      <OfflineDataManager
+        key={`${items.length}-${storage.bytes}`}
+        onChange={() => { refresh(); setSaved(!!getOfflineLocation(id)); }}
+      />
     </motion.div>
   );
 }
+
 

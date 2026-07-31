@@ -91,6 +91,42 @@ export function removeOfflineLocation(id: string) {
   writeMap(OFFLINE_KEY, map);
 }
 
+/** Approximate on-device bytes used by a single cached location. */
+export function estimateLocationBytes(id: string): number {
+  const map = readMap<OfflineLocation>(OFFLINE_KEY);
+  const entry = map[id];
+  if (!entry) return 0;
+  try { return JSON.stringify({ [id]: entry }).length * 2; } catch { return 0; }
+}
+
+/** Clear every offline location snapshot. Returns bytes freed. */
+export function clearAllOfflineLocations(): number {
+  const before = (() => { try { return (localStorage.getItem(OFFLINE_KEY)?.length ?? 0) * 2; } catch { return 0; } })();
+  try { localStorage.removeItem(OFFLINE_KEY); } catch {}
+  return before;
+}
+
+/** Clear cached geocoding results (forward + reverse). Returns bytes freed. */
+export function clearGeocodeCaches(): number {
+  const size = (k: string) => { try { return (localStorage.getItem(k)?.length ?? 0) * 2; } catch { return 0; } };
+  const before = size(FWD_KEY) + size(REV_KEY);
+  try { localStorage.removeItem(FWD_KEY); localStorage.removeItem(REV_KEY); } catch {}
+  return before;
+}
+
+/** Clear everything this module stores. Returns bytes freed. */
+export function clearAllOfflineData(): number {
+  return clearAllOfflineLocations() + clearGeocodeCaches();
+}
+
+/** Human-friendly byte label, shared with the Settings UI. */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+
 /* ---------- Storage estimation ---------- */
 
 /**
