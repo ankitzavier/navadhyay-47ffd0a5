@@ -236,6 +236,8 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={user ? getRedirect() : <Landing />} />
+      <Route path="/privacy" element={<PrivacyTerms />} />
+
       <Route path="/auth" element={user ? getRedirect() : <Auth />} />
       <Route path="/select-role" element={user ? (role ? getRedirect() : <RoleSelection />) : <Navigate to="/auth" replace />} />
       <Route path="/reset-password" element={<SuspenseWrapper><ResetPassword /></SuspenseWrapper>} />
