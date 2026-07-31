@@ -1529,6 +1529,13 @@ export type Database = {
         Args: { _listing_id: string }
         Returns: string
       }
+      get_listing_contact: {
+        Args: { _listing_id: string }
+        Returns: {
+          address: string
+          contact: string
+        }[]
+      }
       get_member_profiles_for_admin: {
         Args: { _library_id: string }
         Returns: {

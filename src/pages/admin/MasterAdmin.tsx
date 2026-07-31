@@ -27,6 +27,7 @@ import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { AddListingWizard } from '@/components/master/AddListingWizard';
 import { ListingFilters } from '@/components/master/ListingFilters';
 import VerifiedBadge from '@/components/VerifiedBadge';
+import { LIBRARY_COLUMNS, LISTING_COLUMNS } from '@/lib/dbColumns';
 
 const MASTER_EMAIL = 'ankitzavier@gmail.com';
 
@@ -641,7 +642,7 @@ const MasterListedPanel = memo(({ search }: { search: string }) => {
     queryFn: async () => {
       const [libs, lst] = await Promise.all([
         supabase.from('libraries').select('id, name, business_type, city, address, is_verified, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
-        supabase.from('listings').select('id, title, type, city, address, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
+        supabase.from('listings').select('id, title, type, city, area, created_at').eq('added_by_master', true).order('created_at', { ascending: false }),
       ]);
       const libRows = (libs.data || []).map((l: any) => ({ ...l, _kind: 'library' as const }));
       const lstRows = (lst.data || []).map((l: any) => ({ ...l, _kind: 'listing' as const, name: l.title }));
@@ -1265,7 +1266,7 @@ const ListingsList = memo(({ search }: { search: string }) => {
     queryKey: ['master-listings'],
     staleTime: 30000,
     queryFn: async () => {
-      const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('listings').select(LISTING_COLUMNS).order('created_at', { ascending: false });
       return data || [];
     },
   });
@@ -1813,7 +1814,7 @@ const CoachingList = memo(({ search, userId }: { search: string; userId: string 
     queryKey: ['master-coaching'],
     staleTime: 30000,
     queryFn: async () => {
-      const { data } = await supabase.from('libraries').select('*').eq('business_type', 'coaching').order('created_at', { ascending: false });
+      const { data } = await supabase.from('libraries').select(LIBRARY_COLUMNS).eq('business_type', 'coaching').order('created_at', { ascending: false });
       return data || [];
     },
   });
@@ -1915,10 +1916,10 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
     queryKey: ['mod-listings', tab],
     queryFn: async () => {
       if (tab === 'pending') {
-        const { data } = await supabase.from('listings').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
+        const { data } = await supabase.from('listings').select(LISTING_COLUMNS).or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
         return data || [];
       }
-      const { data } = await supabase.from('listings').select('*').eq('approval_status', tab).gte('created_at', since).order('created_at', { ascending: false });
+      const { data } = await supabase.from('listings').select(LISTING_COLUMNS).eq('approval_status', tab).gte('created_at', since).order('created_at', { ascending: false });
       return data || [];
     },
   });
@@ -1926,10 +1927,10 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
     queryKey: ['mod-libraries', tab],
     queryFn: async () => {
       if (tab === 'pending') {
-        const { data } = await supabase.from('libraries').select('*').or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
+        const { data } = await supabase.from('libraries').select(LIBRARY_COLUMNS).or('approval_status.eq.pending,flagged.eq.true').order('created_at', { ascending: false });
         return data || [];
       }
-      const { data } = await supabase.from('libraries').select('*').eq('approval_status', tab).gte('created_at', since).order('created_at', { ascending: false });
+      const { data } = await supabase.from('libraries').select(LIBRARY_COLUMNS).eq('approval_status', tab).gte('created_at', since).order('created_at', { ascending: false });
       return data || [];
     },
   });

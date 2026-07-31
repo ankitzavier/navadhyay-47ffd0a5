@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { LIBRARY_COLUMNS, LISTING_COLUMNS } from '@/lib/dbColumns';
 
 export const userProfileQueryKey = (username: string) =>
   ['user-profile', username.toLowerCase().replace(/^@/, '')];
@@ -13,10 +14,10 @@ export async function fetchUserProfile(username: string) {
   if (!prof) return { profile: null, library: null, listings: [] as any[] };
 
   const [{ data: libs }, { data: lst }] = await Promise.all([
-    supabase.from('libraries').select('*').eq('admin_id', prof.user_id).limit(1),
+    supabase.from('libraries').select(LIBRARY_COLUMNS).eq('admin_id', prof.user_id).limit(1),
     supabase
       .from('listings')
-      .select('*')
+      .select(LISTING_COLUMNS)
       .eq('user_id', prof.user_id)
       .order('created_at', { ascending: false }),
   ]);

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { fetchListingContact } from '@/lib/dbColumns';
+
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +22,7 @@ import { ListingTypePicker, ListingPickerType } from '@/components/ListingTypePi
 import { ListingFormDialog } from '@/components/ListingFormDialog';
 import { FeedSkeletonList } from '@/components/ContentSkeleton';
 import { motion } from 'framer-motion';
+import { LISTING_COLUMNS } from '@/lib/dbColumns';
 
 const CATEGORIES = [
   { value: 'notes_books', label: '📝 Books / Notes' },
@@ -48,6 +51,18 @@ const AdminListings = () => {
   const [search, setSearch] = useState('');
   const [codeSearch, setCodeSearch] = useState('');
   const [selected, setSelected] = useState<Listing | null>(null);
+
+  // contact/address come from the server-checked lookup, never the raw table
+  useEffect(() => {
+    if (!selected?.id || (selected as any).contact !== undefined) return;
+    let cancelled = false;
+    (async () => {
+      const priv = await fetchListingContact(selected.id);
+      if (!cancelled) setSelected((prev) => (prev && prev.id === selected.id ? ({ ...prev, ...priv } as any) : prev));
+    })();
+    return () => { cancelled = true; };
+  }, [selected?.id]);
+
   const [deleting, setDeleting] = useState<string | null>(null);
   const [showInquiries, setShowInquiries] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -59,7 +74,7 @@ const AdminListings = () => {
     queryKey: ['admin-listings', user?.id],
     queryFn: async () => {
       if (!user) return [];
-      const { data } = await supabase.from('listings').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+      const { data } = await supabase.from('listings').select(LISTING_COLUMNS).eq('user_id', user.id).order('created_at', { ascending: false });
       return (data || []) as Listing[];
     },
     enabled: !!user,

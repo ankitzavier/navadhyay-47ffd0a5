@@ -22,6 +22,7 @@ import MapPreview from '@/components/maps/MapPreview';
 import SaveButton from '@/components/SaveButton';
 import { pushRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { Eye } from 'lucide-react';
+import { LISTING_COLUMNS, fetchListingContact } from '@/lib/dbColumns';
 
 const typeLabels: Record<string, string> = {
   notes_books: '📚 Book / Notes',
@@ -110,12 +111,16 @@ const ListingDetail = () => {
   const { data: listing, isLoading } = useQuery({
     queryKey: ['listing-detail', id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('listings').select('*').eq('id', id!).maybeSingle();
+      const { data, error } = await supabase.from('listings').select(LISTING_COLUMNS).eq('id', id!).maybeSingle();
       if (error) throw error;
-      return data;
+      if (!data) return data;
+      // contact + address are served server-side and masked when the seller hid them
+      const priv = await fetchListingContact(id!);
+      return { ...(data as any), contact: priv.contact, address: priv.address } as any;
     },
     enabled: !!id,
   });
+
 
   const { data: owner } = useQuery({
     queryKey: ['listing-owner', listing?.user_id],

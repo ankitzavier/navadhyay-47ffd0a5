@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchListingContact } from '@/lib/dbColumns';
+
 import { MapPin, Clock, IndianRupee, ArrowLeft, Phone, Tag, MessageCircle, Star, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
@@ -169,6 +171,18 @@ const StudentSearch = () => {
   const [adminUserIds, setAdminUserIds] = useState<string[]>([]);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
+  // contact + address are masked server-side when the seller hides them
+  useEffect(() => {
+    if (!selectedListing?.id || (selectedListing as any).contact !== undefined) return;
+    let cancelled = false;
+    (async () => {
+      const priv = await fetchListingContact(selectedListing.id);
+      if (!cancelled) setSelectedListing((prev) => (prev && prev.id === selectedListing.id ? ({ ...prev, ...priv } as any) : prev));
+    })();
+    return () => { cancelled = true; };
+  }, [selectedListing?.id]);
+
+
   // People search — Instagram-style discovery
   const { data: people = [], isLoading: peopleLoading } = useQuery({
     queryKey: ['people-search', debouncedQuery],
@@ -240,7 +254,7 @@ const StudentSearch = () => {
 
       if (shouldFetchListings) {
         promises.push((async () => {
-          let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, contact, address, google_review_link, pin_code').eq('approval_status', 'approved') as any;
+          let q = supabase.from('listings').select('id, title, type, description, price, city, area, access_code, image_url, tags, user_id, google_review_link, pin_code').eq('approval_status', 'approved') as any;
           if (type === 'notes') q = q.eq('type', 'notes_books');
           else if (type === 'find_partner') q = q.eq('type', 'find_partner');
           else if (type === 'school') q = q.eq('type', 'school');
