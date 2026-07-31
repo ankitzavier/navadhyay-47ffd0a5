@@ -2,10 +2,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StudentBottomNav from '@/components/StudentBottomNav';
-import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap, Bookmark, Users, Calculator } from 'lucide-react';
+import { LogOut, ChevronRight, User, ArrowLeft, PenLine, MessageCircle, Share2, Coins, Building2, BookOpen, MessageSquare, HelpCircle, Flame, Trophy, MapPin, GraduationCap, Bookmark, Users, Calculator, Copy } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { triggerHaptic } from '@/hooks/usePullToRefresh';
 
 const StudentMore = () => {
   const { signOut, profile, user } = useAuth();
@@ -44,6 +46,13 @@ const StudentMore = () => {
   ];
 
   const p = profile as any;
+  const referralCode = p?.referral_code || '';
+  const copyReferral = () => {
+    if (!referralCode) return;
+    navigator.clipboard.writeText(`Join Navadhyay with my code: ${referralCode}\nhttps://navadhyay.lovable.app/auth?ref=${referralCode}`);
+    triggerHaptic();
+    toast.success('Referral link copied!');
+  };
   const goals = (p?.goals || []) as string[];
   const goalLabel: Record<string, string> = { jee: 'JEE', neet: 'NEET', upsc: 'UPSC', bank: 'Bank/SSC', boards: 'Boards', study: 'Self-study' };
 
