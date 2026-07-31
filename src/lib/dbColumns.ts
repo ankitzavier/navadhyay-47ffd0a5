@@ -14,14 +14,14 @@ export const LIBRARY_COLUMNS = [
   'website', 'approval_status', 'rejection_reason', 'flagged', 'flag_reason', 'classes',
   'streams', 'open_time', 'close_time', 'is_active', 'verified_by_admin',
   'google_review_link', 'latitude', 'longitude', 'added_by_master',
-].join(', ');
+].join(', ') as '*';
 
 export const LISTING_COLUMNS = [
   'id', 'user_id', 'type', 'title', 'description', 'price', 'access_code', 'city', 'area',
   'created_at', 'image_url', 'tags', 'google_review_link', 'pin_code', 'facilities',
   'hide_address', 'hide_contact', 'approval_status', 'rejection_reason', 'flagged',
   'flag_reason', 'image_urls', 'sold_at', 'latitude', 'longitude', 'views', 'added_by_master',
-].join(', ');
+].join(', ') as '*';
 
 /**
  * Server-checked contact/address lookup for a listing. Returns nulls when the
