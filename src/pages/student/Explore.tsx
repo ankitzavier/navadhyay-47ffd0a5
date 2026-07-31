@@ -827,7 +827,7 @@ const Explore = () => {
   }
 
   return (
-    <StudentDesktopShell>
+    <StudentDesktopShell hideLeftRail wide>
       <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
         {inner}
         <StudentBottomNav />
@@ -835,6 +835,7 @@ const Explore = () => {
       <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />
     </StudentDesktopShell>
   );
+
 };
 
 export default Explore;
