@@ -8,8 +8,10 @@ import { useAuth } from '@/contexts/AuthContext';
 const PrivacyTerms = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const isAdminContext = role === 'admin' || location.pathname.startsWith('/admin');
+  const isGuest = !user || location.pathname === '/privacy';
+
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="px-4 pt-6 max-w-lg mx-auto">
