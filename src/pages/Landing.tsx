@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   ArrowRight, ArrowUpRight, Shield, Loader2, Mail, Menu, X, Moon, Sun,
-  Building2, ScanLine, BarChart3, Sparkles, Quote, Compass, Wallet, BookOpen,
+  Building2, ScanLine, BarChart3, Sparkles, Quote,
 } from 'lucide-react';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
