@@ -179,9 +179,9 @@ const Auth = () => {
 
           <div className="space-y-3">
             <button onClick={() => setSelectedRole('student')}
-              className="w-full p-5 rounded-2xl border-2 border-border hover:border-accent/50 hover:shadow-md transition-all text-left flex items-center gap-4 active:scale-[0.98]">
-              <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center text-accent">
-                <GraduationCap className="w-7 h-7" />
+              className="w-full p-4 rounded-2xl border-2 border-border hover:border-accent/50 hover:shadow-md transition-all text-left flex items-center gap-4 active:scale-[0.98]">
+              <div className="w-20 h-20 shrink-0 rounded-2xl bg-accent/10 flex items-center justify-center">
+                <img src={studentArt} alt="" loading="lazy" width={768} height={768} className="w-16 h-16 object-contain" />
               </div>
               <div>
                 <p className="font-semibold text-foreground text-base">I am a Student</p>
@@ -190,9 +190,9 @@ const Auth = () => {
             </button>
 
             <button onClick={() => setSelectedRole('admin')}
-              className="w-full p-5 rounded-2xl border-2 border-border hover:border-accent/50 hover:shadow-md transition-all text-left flex items-center gap-4 active:scale-[0.98]">
-              <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center text-accent">
-                <Building2 className="w-7 h-7" />
+              className="w-full p-4 rounded-2xl border-2 border-border hover:border-accent/50 hover:shadow-md transition-all text-left flex items-center gap-4 active:scale-[0.98]">
+              <div className="w-20 h-20 shrink-0 rounded-2xl bg-accent/10 flex items-center justify-center">
+                <img src={adminArt} alt="" loading="lazy" width={768} height={768} className="w-16 h-16 object-contain" />
               </div>
               <div>
                 <p className="font-semibold text-foreground text-base">I am an Admin / Owner</p>
@@ -200,6 +200,7 @@ const Auth = () => {
               </div>
             </button>
           </div>
+
 
           <p className="text-[11px] text-center text-muted-foreground mt-4">
             ⚠️ One Gmail = one role. Pick carefully.
