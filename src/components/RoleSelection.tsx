@@ -33,11 +33,16 @@ const RoleSelection = () => {
     try {
       await activateRole(selected);
       if (selected === 'admin') {
+        // Read the status straight from the DB — the `profile` in React state is
+        // still the pre-activation snapshot right after refreshProfile() resolves.
+        const { data: fresh } = await supabase
+          .from('profiles')
+          .select('admin_status, is_blocked')
+          .eq('id', user.id)
+          .maybeSingle();
         await refreshProfile();
-        // Admins are auto-approved on signup (assignRole sets admin_status:'approved').
-        // Only genuinely pending/rejected/blocked accounts see the gate screen.
-        const status = (profile as any)?.admin_status;
-        const blocked = (profile as any)?.is_blocked;
+        const status = (fresh as any)?.admin_status;
+        const blocked = (fresh as any)?.is_blocked;
         if (blocked || status === 'pending' || status === 'rejected') {
           navigate('/admin/pending', { replace: true });
         } else {
