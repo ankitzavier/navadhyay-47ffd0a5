@@ -12,6 +12,8 @@ import { useProfilePresence } from "@/hooks/useProfilePresence";
 import { useOwnPresence } from "@/hooks/usePresence";
 import RoleSelection from "@/components/RoleSelection";
 import LaunchBanner from "@/components/LaunchBanner";
+import RouteErrorBoundary from "@/components/RouteErrorBoundary";
+import { MASTER_EMAIL } from "@/lib/constants";
 import React, { Suspense } from "react";
 
 // Eager-loaded lightweight entry pages
@@ -121,7 +123,9 @@ const RouteSkeleton = () => (
 );
 
 const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
-  <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
+  <RouteErrorBoundary>
+    <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
+  </RouteErrorBoundary>
 );
 
 const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
@@ -147,7 +151,7 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   if (role !== 'admin') return <Navigate to="/student/home" replace />;
 
   // Master admin bypasses approval gate
-  const MASTER_EMAIL = 'ankitzavier@gmail.com';
+
   const isMaster = user.email === MASTER_EMAIL;
 
   // Frictionless admin login — only hard-blocked accounts are gated.
@@ -223,7 +227,7 @@ const AppRoutes = () => {
   useOwnPresence();
   if (loading) return <LoadingScreen />;
 
-  const MASTER_EMAIL = 'ankitzavier@gmail.com';
+
   const isMaster = user?.email === MASTER_EMAIL;
 
   const getRedirect = () => {

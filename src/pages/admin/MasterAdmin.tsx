@@ -29,7 +29,7 @@ import { ListingFilters } from '@/components/master/ListingFilters';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { LIBRARY_COLUMNS, LISTING_COLUMNS } from '@/lib/dbColumns';
 
-const MASTER_EMAIL = 'ankitzavier@gmail.com';
+import { MASTER_EMAIL } from '@/lib/constants';
 
 type TabKey = 'home' | 'users' | 'students' | 'admins' | 'moderation' | 'admin-approvals' | 'coaching' | 'listings' | 'workspace' | 'earn-apps' | 'feedback' | 'security' | 'settings' | 'more';
 

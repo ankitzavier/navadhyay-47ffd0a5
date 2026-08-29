@@ -7,7 +7,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 
 
-const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
+import { MASTER_EMAIL } from '@/lib/constants';
+const FOUNDER_EMAIL = MASTER_EMAIL;
 
 /**
  * Admin gate shown for two cases:

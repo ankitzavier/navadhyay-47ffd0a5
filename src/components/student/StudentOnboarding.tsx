@@ -15,7 +15,8 @@ interface Props {
   onComplete: () => void;
 }
 
-const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
+import { MASTER_EMAIL } from '@/lib/constants';
+const FOUNDER_EMAIL = MASTER_EMAIL;
 
 const EDUCATION_LEVELS = [
   { value: 'class_10', label: 'Class 10', emoji: '📘' },
