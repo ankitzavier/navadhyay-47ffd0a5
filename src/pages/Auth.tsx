@@ -25,9 +25,9 @@ const Auth = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (user) navigate('/', { replace: true });
-  }, [user, navigate]);
+  // NOTE: the /auth route in App.tsx already redirects signed-in users
+  // (see `getRedirect`), so no navigate() here — it caused a double redirect.
+
 
   useEffect(() => {
     const ref = searchParams.get('ref');

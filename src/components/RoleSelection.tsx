@@ -1,4 +1,7 @@
 import brandLogo from '@/assets/navadhyay-logo.png';
+import adminArt from '@/assets/vector-role-admin.png';
+import studentArt from '@/assets/vector-role-student.png';
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
