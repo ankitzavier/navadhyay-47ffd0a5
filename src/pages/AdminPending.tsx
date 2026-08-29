@@ -1,9 +1,11 @@
+import pendingArt from '@/assets/vector-pending-review.png';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShieldAlert, MessageCircle, LogOut, Mail, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
+
 
 const FOUNDER_EMAIL = 'ankitzavier@gmail.com';
 
