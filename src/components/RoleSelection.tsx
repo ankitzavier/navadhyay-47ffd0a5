@@ -31,8 +31,15 @@ const RoleSelection = () => {
       await activateRole(selected);
       if (selected === 'admin') {
         await refreshProfile();
-        // Admin role can no longer be self-assigned — route to the pending screen.
-        navigate('/admin/pending', { replace: true });
+        // Admins are auto-approved on signup (assignRole sets admin_status:'approved').
+        // Only genuinely pending/rejected/blocked accounts see the gate screen.
+        const status = (profile as any)?.admin_status;
+        const blocked = (profile as any)?.is_blocked;
+        if (blocked || status === 'pending' || status === 'rejected') {
+          navigate('/admin/pending', { replace: true });
+        } else {
+          navigate('/onboarding', { replace: true });
+        }
       }
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
@@ -40,6 +47,7 @@ const RoleSelection = () => {
       setSaving(false);
     }
   };
+
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
