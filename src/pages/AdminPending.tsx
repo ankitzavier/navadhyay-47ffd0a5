@@ -74,14 +74,21 @@ const AdminPending = () => {
               <Mail className="w-4 h-4 text-muted-foreground" />
             </a>
 
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <Button variant="outline" onClick={() => navigate('/student/home')}>
-                Browse as student
-              </Button>
+            <div className={`grid ${isBlocked ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-2`}>
+              {/* `/student/home` is student-only and bounced admins straight back to
+                  the dashboard. `/student/search` is the shared (AuthedRoute) browse
+                  surface, so this button actually works now. Blocked accounts can't
+                  browse at all, so the button is hidden for them. */}
+              {!isBlocked && (
+                <Button variant="outline" onClick={() => navigate('/student/search')}>
+                  Browse listings
+                </Button>
+              )}
               <Button variant="ghost" onClick={signOut} className="text-destructive">
                 <LogOut className="w-4 h-4 mr-1" /> Sign out
               </Button>
             </div>
+
           </CardContent>
         </Card>
       </motion.div>
