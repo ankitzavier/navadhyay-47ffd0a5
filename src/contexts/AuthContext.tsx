@@ -159,12 +159,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const safetyTimeout = setTimeout(() => {
       setLoading(prev => {
         if (prev) {
-          console.warn('Auth loading safety timeout triggered after 5s');
+          // Surfaced instead of silently swallowed — a timeout here means the
+          // role/profile fetch never resolved, which used to look like "logged out".
+          console.warn('Auth loading safety timeout triggered after 8s');
+          import('@/lib/observability').then(o =>
+            (o as any).Sentry?.captureMessage?.('auth_init_timeout', 'warning')
+          ).catch(() => {});
           return false;
         }
         return prev;
       });
-    }, 5000);
+    }, 8000);
 
     // Set up listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
