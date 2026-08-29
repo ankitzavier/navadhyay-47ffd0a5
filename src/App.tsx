@@ -12,6 +12,7 @@ import { useProfilePresence } from "@/hooks/useProfilePresence";
 import { useOwnPresence } from "@/hooks/usePresence";
 import RoleSelection from "@/components/RoleSelection";
 import LaunchBanner from "@/components/LaunchBanner";
+import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import React, { Suspense } from "react";
 
 // Eager-loaded lightweight entry pages
