@@ -121,7 +121,9 @@ const RouteSkeleton = () => (
 );
 
 const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
-  <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
+  <RouteErrorBoundary>
+    <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
+  </RouteErrorBoundary>
 );
 
 const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
