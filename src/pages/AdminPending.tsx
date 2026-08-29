@@ -32,19 +32,30 @@ const AdminPending = () => {
       ? 'Aapka admin request approve nahi hua. Details ke liye founder se contact karein.'
       : 'Aapka admin signup master admin ki review me hai. Approval ke baad aap turant dashboard access kar paayenge.';
   const Icon = pending ? Clock : ShieldAlert;
-  const tone = pending ? 'accent' : 'destructive';
+
+  // NOTE: Tailwind scans source statically, so `bg-${tone}/10` never produced a
+  // real class. Use complete literal class strings instead.
+  const headerBg = pending ? 'bg-accent/10' : 'bg-destructive/10';
+  const badgeBg = pending ? 'bg-accent/20' : 'bg-destructive/20';
+  const iconColor = pending ? 'text-accent' : 'text-destructive';
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         <Card className="shadow-lg border-0 overflow-hidden">
-          <div className={`p-6 text-center bg-${tone}/10`}>
-            <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-${tone}/20`}>
-              <Icon className={`w-8 h-8 text-${tone}`} />
+          <div className={`p-6 text-center ${headerBg}`}>
+            <img
+              src={pendingArt}
+              alt={pending ? 'Application under review' : 'Account access restricted'}
+              className="w-40 h-40 mx-auto mb-2 object-contain"
+            />
+            <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center mb-3 ${badgeBg}`}>
+              <Icon className={`w-6 h-6 ${iconColor}`} />
             </div>
             <h1 className="text-xl font-bold text-foreground">{headline}</h1>
             <p className="text-sm text-muted-foreground mt-1">{blurb}</p>
           </div>
+
 
           <CardContent className="p-6 space-y-3">
             <a
