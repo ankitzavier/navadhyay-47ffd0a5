@@ -145,12 +145,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 } as any).eq('user_id', referrer.user_id);
         }
       }
-    } catch (err) {
-      console.error('fetchRoleAndProfile error:', err);
-    } finally {
-      fetchLock.current = false;
-    }
+    })();
+
+    fetchPromise.current = run
+      .catch((err) => { console.error('fetchRoleAndProfile error:', err); })
+      .finally(() => { fetchPromise.current = null; });
+
+    return fetchPromise.current;
   }, []);
+
 
   useEffect(() => {
     const safetyTimeout = setTimeout(() => {
