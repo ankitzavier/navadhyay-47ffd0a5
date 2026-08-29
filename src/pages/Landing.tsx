@@ -26,7 +26,7 @@ import FeatureTilesGrid from '@/components/landing/FeatureTilesGrid';
 import BrowseSellSection from '@/components/landing/BrowseSellSection';
 
 
-const MASTER_EMAIL = 'ankitzavier@gmail.com';
+import { MASTER_EMAIL } from '@/lib/constants';
 
 /* ---------------- Animated counter ---------------- */
 function Counter({ to, suffix = '' }: { to: number; suffix?: string }) {
