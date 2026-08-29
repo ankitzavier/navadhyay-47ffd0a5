@@ -76,13 +76,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [role, setRole] = useState<AppRole>(null);
   const [availableRoles, setAvailableRoles] = useState<UserRole[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const fetchLock = useRef(false);
+  // Holds the in-flight fetch so concurrent callers await the SAME promise
+  // instead of returning early. Returning early used to let `.finally(setLoading(false))`
+  // run while `role` was still null → guards bounced signed-in users to /select-role.
+  const fetchPromise = useRef<Promise<void> | null>(null);
   const initializedRef = useRef(false);
 
   const fetchRoleAndProfile = useCallback(async (userId: string) => {
-    if (fetchLock.current) return;
-    fetchLock.current = true;
-    try {
+    if (fetchPromise.current) return fetchPromise.current;
+    const run = (async () => {
+
       // Check for pending role from login flow
       const pendingRole = localStorage.getItem('navadhyay_pending_role');
       if (pendingRole === 'admin' || pendingRole === 'student') {
@@ -142,12 +145,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 } as any).eq('user_id', referrer.user_id);
         }
       }
-    } catch (err) {
-      console.error('fetchRoleAndProfile error:', err);
-    } finally {
-      fetchLock.current = false;
-    }
+    })();
+
+    fetchPromise.current = run
+      .catch((err) => { console.error('fetchRoleAndProfile error:', err); })
+      .finally(() => { fetchPromise.current = null; });
+
+    return fetchPromise.current;
   }, []);
+
 
   useEffect(() => {
     const safetyTimeout = setTimeout(() => {

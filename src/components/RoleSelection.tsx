@@ -1,11 +1,14 @@
 import brandLogo from '@/assets/navadhyay-logo.png';
+import adminArt from '@/assets/vector-role-admin.png';
+import studentArt from '@/assets/vector-role-student.png';
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, GraduationCap, Loader2, BookOpen } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -31,8 +34,15 @@ const RoleSelection = () => {
       await activateRole(selected);
       if (selected === 'admin') {
         await refreshProfile();
-        // Admin role can no longer be self-assigned — route to the pending screen.
-        navigate('/admin/pending', { replace: true });
+        // Admins are auto-approved on signup (assignRole sets admin_status:'approved').
+        // Only genuinely pending/rejected/blocked accounts see the gate screen.
+        const status = (profile as any)?.admin_status;
+        const blocked = (profile as any)?.is_blocked;
+        if (blocked || status === 'pending' || status === 'rejected') {
+          navigate('/admin/pending', { replace: true });
+        } else {
+          navigate('/onboarding', { replace: true });
+        }
       }
     } catch (err: any) {
       toast.error(err.message || 'Something went wrong');
@@ -40,6 +50,7 @@ const RoleSelection = () => {
       setSaving(false);
     }
   };
+
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
@@ -51,9 +62,9 @@ const RoleSelection = () => {
         </div>
 
         <div className="space-y-3">
-          <button onClick={() => setSelected('admin')} className={`w-full p-5 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'admin' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selected === 'admin' ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'}`}>
-              <Building2 className="w-7 h-7" />
+          <button onClick={() => setSelected('admin')} className={`w-full p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'admin' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
+            <div className={`w-20 h-20 shrink-0 rounded-2xl flex items-center justify-center ${selected === 'admin' ? 'bg-accent/15' : 'bg-muted'}`}>
+              <img src={adminArt} alt="" loading="lazy" width={768} height={768} className="w-16 h-16 object-contain" />
             </div>
             <div>
               <p className="font-semibold text-foreground text-base">I am an Admin</p>
@@ -61,9 +72,9 @@ const RoleSelection = () => {
             </div>
           </button>
 
-          <button onClick={() => setSelected('student')} className={`w-full p-5 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'student' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selected === 'student' ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'}`}>
-              <GraduationCap className="w-7 h-7" />
+          <button onClick={() => setSelected('student')} className={`w-full p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'student' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
+            <div className={`w-20 h-20 shrink-0 rounded-2xl flex items-center justify-center ${selected === 'student' ? 'bg-accent/15' : 'bg-muted'}`}>
+              <img src={studentArt} alt="" loading="lazy" width={768} height={768} className="w-16 h-16 object-contain" />
             </div>
             <div>
               <p className="font-semibold text-foreground text-base">I am a Student</p>
@@ -71,6 +82,7 @@ const RoleSelection = () => {
             </div>
           </button>
         </div>
+
 
         <Button className="w-full h-12 mt-6 text-base" disabled={!selected || saving} onClick={handleSelect}>
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : hasMultipleDashboards ? 'Open Dashboard →' : 'Continue →'}
