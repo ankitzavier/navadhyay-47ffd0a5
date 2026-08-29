@@ -100,6 +100,13 @@ const Auth = () => {
     }
     if (!email || !password) { toast.error('Please fill all fields'); return; }
     if (authMode === 'signup' && !agreedTerms) { toast.error('Please agree to Terms & Privacy Policy'); return; }
+    if (authMode === 'signup') {
+      // Client-side check so users see the problem instantly instead of a raw server error.
+      if (password.length < 8) { toast.error('Password kam se kam 8 characters ka hona chahiye'); return; }
+      if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+        toast.error('Password mein ek letter aur ek number zaroori hai'); return;
+      }
+    }
     if (selectedRole) {
       localStorage.setItem('navadhyay_pending_role', selectedRole);
     }
