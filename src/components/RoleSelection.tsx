@@ -59,9 +59,9 @@ const RoleSelection = () => {
         </div>
 
         <div className="space-y-3">
-          <button onClick={() => setSelected('admin')} className={`w-full p-5 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'admin' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selected === 'admin' ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'}`}>
-              <Building2 className="w-7 h-7" />
+          <button onClick={() => setSelected('admin')} className={`w-full p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'admin' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
+            <div className={`w-20 h-20 shrink-0 rounded-2xl flex items-center justify-center ${selected === 'admin' ? 'bg-accent/15' : 'bg-muted'}`}>
+              <img src={adminArt} alt="" loading="lazy" width={768} height={768} className="w-16 h-16 object-contain" />
             </div>
             <div>
               <p className="font-semibold text-foreground text-base">I am an Admin</p>
@@ -69,9 +69,9 @@ const RoleSelection = () => {
             </div>
           </button>
 
-          <button onClick={() => setSelected('student')} className={`w-full p-5 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'student' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${selected === 'student' ? 'bg-accent/15 text-accent' : 'bg-muted text-muted-foreground'}`}>
-              <GraduationCap className="w-7 h-7" />
+          <button onClick={() => setSelected('student')} className={`w-full p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-4 ${selected === 'student' ? 'border-accent bg-accent/5 shadow-md' : 'border-border hover:border-accent/30'}`}>
+            <div className={`w-20 h-20 shrink-0 rounded-2xl flex items-center justify-center ${selected === 'student' ? 'bg-accent/15' : 'bg-muted'}`}>
+              <img src={studentArt} alt="" loading="lazy" width={768} height={768} className="w-16 h-16 object-contain" />
             </div>
             <div>
               <p className="font-semibold text-foreground text-base">I am a Student</p>
@@ -79,6 +79,7 @@ const RoleSelection = () => {
             </div>
           </button>
         </div>
+
 
         <Button className="w-full h-12 mt-6 text-base" disabled={!selected || saving} onClick={handleSelect}>
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : hasMultipleDashboards ? 'Open Dashboard →' : 'Continue →'}
