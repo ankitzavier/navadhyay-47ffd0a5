@@ -90,12 +90,15 @@ const MyLibrary = () => {
     { icon: QrCode, label: 'Scan QR', color: 'bg-accent/10 text-accent', action: () => navigate('/student/scanner') },
     { icon: Timer, label: 'Study Timer', color: 'bg-red-500/10 text-red-600', action: () => navigate('/student/study-tracker') },
     { icon: ShoppingBag, label: 'Listings', color: 'bg-purple-500/10 text-purple-600', action: () => navigate('/student/listings') },
-    { icon: BookOpen, label: 'Discover', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/search') },
+    { icon: BookOpen, label: 'Marketplace', color: 'bg-green-500/10 text-green-600', action: () => navigate('/student/explore') },
   ];
 
   const handleRefresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['my-memberships', user?.id] });
-    await queryClient.invalidateQueries({ queryKey: ['hub-announcements', user?.id] });
+    await Promise.all([
+      queryClient.refetchQueries({ queryKey: ['my-memberships', user?.id], type: 'active' }),
+      queryClient.refetchQueries({ queryKey: ['hub-announcements', user?.id], type: 'active' }),
+      queryClient.refetchQueries({ queryKey: ['my-attendance'], type: 'active' }),
+    ]);
     triggerHaptic(30);
   }, [queryClient, user?.id]);
   const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
@@ -171,7 +174,7 @@ const MyLibrary = () => {
             <Inbox className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
             <p className="text-muted-foreground mb-1">No memberships yet</p>
             <p className="text-xs text-muted-foreground mb-4">Browse and join a library from Discover</p>
-            <Button size="sm" onClick={() => navigate('/student/search')}>Browse Libraries</Button>
+            <Button size="sm" onClick={() => navigate('/student/explore?filter=libraries')}>Browse Libraries</Button>
           </motion.div>
         ) : (
           <>

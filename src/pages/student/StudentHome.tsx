@@ -315,7 +315,7 @@ const StudentHome = () => {
             <div className="hidden md:flex items-center gap-1 mr-4">
               {[
                 { label: 'Home', path: '/student/home' },
-                { label: 'Discover', path: '/student/search' },
+                { label: 'Marketplace', path: '/student/explore' },
                 { label: 'My Library', path: '/student/my-library' },
                 { label: 'More', path: '/student/more' },
               ].map(item => (
@@ -450,7 +450,7 @@ const StudentHome = () => {
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">📍 Near You</h2>
-                <button onClick={() => navigate('/student/search?type=library')} className="text-xs text-accent font-medium">See All →</button>
+                <button onClick={() => navigate('/student/explore?filter=libraries')} className="text-xs text-accent font-medium">See All →</button>
               </div>
               <div className="space-y-2">
                 {nearbyLibraries.map((lib: any, i: number) => (

@@ -33,7 +33,7 @@ const AdminPending = () => {
     ? 'Aapka admin account suspend kar diya gaya hai. Agar ye galti se hua, founder se contact karein.'
     : isRejected
       ? 'Aapka admin request approve nahi hua. Details ke liye founder se contact karein.'
-      : 'Aapka admin signup master admin ki review me hai. Approval ke baad aap turant dashboard access kar paayenge.';
+      : 'Aapka admin signup Super Admin ki review me hai. Approval ke baad aap turant dashboard access kar paayenge.';
   const Icon = pending ? Clock : ShieldAlert;
 
   // NOTE: Tailwind scans source statically, so `bg-${tone}/10` never produced a
@@ -76,13 +76,11 @@ const AdminPending = () => {
             </a>
 
             <div className={`grid ${isBlocked ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-2`}>
-              {/* `/student/home` is student-only and bounced admins straight back to
-                  the dashboard. `/student/search` is the shared (AuthedRoute) browse
-                  surface, so this button actually works now. Blocked accounts can't
-                  browse at all, so the button is hidden for them. */}
+              {/* Marketplace uses a shared authenticated route. Blocked accounts
+                  cannot browse, so the button remains hidden for them. */}
               {!isBlocked && (
-                <Button variant="outline" onClick={() => navigate('/student/search')}>
-                  Browse listings
+                <Button variant="outline" onClick={() => navigate('/student/explore')}>
+                  Open Marketplace
                 </Button>
               )}
               <Button variant="ghost" onClick={signOut} className="text-destructive">

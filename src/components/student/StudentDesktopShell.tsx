@@ -1,13 +1,12 @@
 import { ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Search, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles } from "lucide-react";
+import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/student/home" },
-  { icon: Search, label: "Discover", path: "/student/search" },
   { icon: Sparkles, label: "Marketplace", path: "/student/explore" },
   { icon: ScanLine, label: "Scanner", path: "/student/scanner" },
   { icon: BookOpen, label: "My Hub", path: "/student/my-library" },
@@ -67,7 +66,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
                   <button
                     key={item.path}
                     onClick={() => navigate(item.path)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                       active
                         ? "bg-accent/10 text-accent"
                         : "text-foreground hover:bg-muted"
@@ -97,7 +96,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
 
           {/* RIGHT RAIL */}
           <aside className="sticky top-6 self-start space-y-3">
-            <div className="rounded-2xl border border-border bg-card p-4">
+            <div className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Lightbulb className="w-4 h-4 text-amber-500" />
                 <p className="text-xs font-semibold text-foreground">
@@ -109,7 +108,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
 
             <button
               onClick={() => navigate("/student/earn")}
-              className="w-full text-left rounded-2xl border border-border bg-card p-4 hover:bg-muted transition-colors"
+              className="w-full text-left rounded-lg border border-border bg-card p-4 hover:bg-muted transition-colors"
             >
               <div className="flex items-center gap-2 mb-1">
                 <Coins className="w-4 h-4 text-emerald-600" />
@@ -122,7 +121,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
 
             <button
               onClick={() => navigate("/student/leaderboard")}
-              className="w-full text-left rounded-2xl border border-border bg-card p-4 hover:bg-muted transition-colors"
+              className="w-full text-left rounded-lg border border-border bg-card p-4 hover:bg-muted transition-colors"
             >
               <div className="flex items-center gap-2 mb-1">
                 <Trophy className="w-4 h-4 text-yellow-500" />
@@ -137,7 +136,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
 
             <button
               onClick={() => navigate("/student/invite")}
-              className="w-full text-left rounded-2xl border border-border bg-card p-4 hover:bg-muted transition-colors"
+              className="w-full text-left rounded-lg border border-border bg-card p-4 hover:bg-muted transition-colors"
             >
               <div className="flex items-center gap-2 mb-1">
                 <UserPlus className="w-4 h-4 text-accent" />
@@ -154,7 +153,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
               href="https://www.reddit.com/search/?q=indian%20students%20study"
               target="_blank"
               rel="noopener noreferrer"
-              className="block rounded-2xl border border-border bg-card p-4 hover:bg-muted transition-colors"
+              className="block rounded-lg border border-border bg-card p-4 hover:bg-muted transition-colors"
             >
               <p className="text-xs font-semibold text-foreground mb-0.5">
                 💬 Community

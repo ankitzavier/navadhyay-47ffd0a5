@@ -47,7 +47,7 @@ const More = () => {
     { icon: Home, label: 'PG', path: '/student/listings?type=pg', color: 'from-blue-500 to-cyan-500' },
     { icon: BookOpen, label: 'Hostel', path: '/student/listings?type=hostel', color: 'from-purple-500 to-pink-500' },
     { icon: GraduationCap, label: 'Teachers', path: '/student/listings?type=staff', color: 'from-orange-500 to-red-500' },
-    { icon: Compass, label: 'Explore', path: '/student/search', color: 'from-emerald-500 to-teal-500' },
+    { icon: Compass, label: 'Marketplace', path: '/student/explore', color: 'from-emerald-500 to-teal-500' },
   ];
 
   const { data: notices } = useQuery({
