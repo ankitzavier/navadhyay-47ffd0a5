@@ -257,8 +257,8 @@ const MarketplaceChatTab = ({ forcedPartner, prefill, onClearForced, onDmChange 
       <div className="text-center py-16 px-4">
         <Inbox className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
         <p className="font-medium text-foreground">No chats yet</p>
-        <p className="text-sm text-muted-foreground mt-1 mb-4">Discover students, sellers & libraries — start a conversation</p>
-        <Button size="sm" onClick={() => navigate('/student/search')}>Browse listings</Button>
+        <p className="text-sm text-muted-foreground mt-1 mb-4">Find students, sellers and libraries in Marketplace to start a conversation.</p>
+        <Button size="sm" onClick={() => navigate('/student/explore')}>Open Marketplace</Button>
       </div>
     );
   }

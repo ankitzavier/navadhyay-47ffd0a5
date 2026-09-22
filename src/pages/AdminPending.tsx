@@ -76,13 +76,11 @@ const AdminPending = () => {
             </a>
 
             <div className={`grid ${isBlocked ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-2`}>
-              {/* `/student/home` is student-only and bounced admins straight back to
-                  the dashboard. `/student/search` is the shared (AuthedRoute) browse
-                  surface, so this button actually works now. Blocked accounts can't
-                  browse at all, so the button is hidden for them. */}
+              {/* Marketplace uses a shared authenticated route. Blocked accounts
+                  cannot browse, so the button remains hidden for them. */}
               {!isBlocked && (
-                <Button variant="outline" onClick={() => navigate('/student/search')}>
-                  Browse listings
+                <Button variant="outline" onClick={() => navigate('/student/explore')}>
+                  Open Marketplace
                 </Button>
               )}
               <Button variant="ghost" onClick={signOut} className="text-destructive">
