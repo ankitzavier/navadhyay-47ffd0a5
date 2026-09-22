@@ -94,8 +94,11 @@ const MyLibrary = () => {
   ];
 
   const handleRefresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['my-memberships', user?.id] });
-    await queryClient.invalidateQueries({ queryKey: ['hub-announcements', user?.id] });
+    await Promise.all([
+      queryClient.refetchQueries({ queryKey: ['my-memberships', user?.id], type: 'active' }),
+      queryClient.refetchQueries({ queryKey: ['hub-announcements', user?.id], type: 'active' }),
+      queryClient.refetchQueries({ queryKey: ['my-attendance'], type: 'active' }),
+    ]);
     triggerHaptic(30);
   }, [queryClient, user?.id]);
   const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);

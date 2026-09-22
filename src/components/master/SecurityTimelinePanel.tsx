@@ -88,7 +88,7 @@ const FIXES: SecurityFix[] = [
     id: 'adult-moderation',
     date: '2026-06-05',
     title: '18+ posts queued for manual approval',
-    plain: 'Any listing tagged 18+ or "adult" is now auto-flagged and hidden from everyone until a master admin approves it from the Moderation queue.',
+    plain: 'Any listing tagged 18+ or "adult" is now auto-flagged and hidden from everyone until the Super Admin approves it from the Moderation queue.',
     why: 'Prevents adult content from being live-visible to students before review.',
     severity: 'medium',
     icon: AlertTriangle,
@@ -100,7 +100,7 @@ const FIXES: SecurityFix[] = [
   {
     id: 'admin-approval',
     date: '2026-06-03',
-    title: 'New admin signups need master approval',
+    title: 'New admin signups need Super Admin approval',
     plain: 'When someone signs up as an admin, their account stays in a pending state until you approve it from "Admin Requests". They can\'t access library data before then.',
     why: 'Stops random signups from being treated as trusted library owners.',
     severity: 'high',

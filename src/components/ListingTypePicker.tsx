@@ -40,7 +40,7 @@ export const ListingTypePicker = ({ open, onOpenChange, onPick }: Props) => (
           );
         })}
       </div>
-      <p className="text-[11px] text-muted-foreground text-center mt-2">Coaching, libraries, PGs and hostels are added by master admin.</p>
+      <p className="text-[11px] text-muted-foreground text-center mt-2">Coaching, libraries, PGs and hostels are added by the Super Admin.</p>
     </DialogContent>
   </Dialog>
 );

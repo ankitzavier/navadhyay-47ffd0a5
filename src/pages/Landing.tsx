@@ -69,11 +69,11 @@ const MasterAdminLogin = () => {
     const { data, error } = await supabase.auth.verifyOtp({ email: MASTER_EMAIL, token: otp, type: 'email' });
     setVerifying(false);
     if (error) toast.error(error.message);
-    else if (data.session) { toast.success('Welcome, Master Admin'); navigate('/master-admin'); }
+    else if (data.session) { toast.success('Welcome, Super Admin'); navigate('/master-admin'); }
   };
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="opacity-30 hover:opacity-80 transition-opacity" aria-label="Master Admin">
+      <button onClick={() => setOpen(true)} className="opacity-30 hover:opacity-80 transition-opacity" aria-label="Super Admin">
         <Shield className="w-4 h-4 text-muted-foreground" />
       </button>
     );
@@ -82,7 +82,7 @@ const MasterAdminLogin = () => {
     <div className="mt-4 p-4 rounded-lg bg-card border border-border max-w-xs w-full">
       <div className="flex items-center gap-2 mb-3">
         <Shield className="w-4 h-4 text-accent" />
-        <span className="text-xs font-bold tracking-wide uppercase">Master Admin</span>
+        <span className="text-xs font-bold tracking-wide uppercase">Super Admin</span>
       </div>
       <Input value={MASTER_EMAIL} readOnly className="text-xs bg-muted mb-2" />
       {!sent ? (

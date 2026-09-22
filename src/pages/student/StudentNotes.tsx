@@ -75,6 +75,23 @@ const blankForm = (): FormState => ({
   remindAt: undefined, tags: [], tagInput: '', attachments: [],
 });
 
+const readStoredNotes = (): Note[] => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return [];
+  const parsed = JSON.parse(saved) as Partial<Note>[];
+  return parsed.map((note) => ({
+    id: note.id || crypto.randomUUID(),
+    title: note.title || '',
+    content: note.content || '',
+    priority: (note.priority as Priority) || 'med',
+    remindAt: note.remindAt ?? null,
+    tags: Array.isArray(note.tags) ? note.tags.filter(Boolean).map(String) : [],
+    createdAt: note.createdAt || new Date().toISOString(),
+    updatedAt: note.updatedAt || note.createdAt || new Date().toISOString(),
+    attachments: Array.isArray(note.attachments) ? note.attachments : [],
+  }));
+};
+
 const StudentNotes = () => {
   const navigate = useNavigate();
   const [notes, setNotes] = useState<Note[]>([]);
@@ -105,22 +122,8 @@ const StudentNotes = () => {
 
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return;
     try {
-      const parsed = JSON.parse(saved) as Partial<Note>[];
-      const upgraded: Note[] = parsed.map((n) => ({
-        id: n.id || crypto.randomUUID(),
-        title: n.title || '',
-        content: n.content || '',
-        priority: (n.priority as Priority) || 'med',
-        remindAt: n.remindAt ?? null,
-        tags: Array.isArray(n.tags) ? n.tags.filter(Boolean).map(String) : [],
-        createdAt: n.createdAt || new Date().toISOString(),
-        updatedAt: n.updatedAt || n.createdAt || new Date().toISOString(),
-        attachments: Array.isArray((n as any).attachments) ? ((n as any).attachments as NoteAttachment[]) : [],
-      }));
-      setNotes(upgraded);
+      setNotes(readStoredNotes());
     } catch { /* corrupt — start fresh */ }
   }, []);
 
@@ -317,10 +320,7 @@ const StudentNotes = () => {
   };
 
   const handleRefresh = useCallback(async () => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try { setNotes(JSON.parse(saved)); } catch { /* ignore */ }
-    }
+    try { setNotes(readStoredNotes()); } catch { /* retain current notes if storage is corrupt */ }
     triggerHaptic(30);
   }, []);
   const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);

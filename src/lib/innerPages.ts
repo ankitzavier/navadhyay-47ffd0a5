@@ -13,7 +13,7 @@ export const ADMIN_INNER_PAGES = [
 // Anything not in this list is treated as an inner page.
 export const STUDENT_PRIMARY_TABS = [
   '/student/home',
-  '/student/search',
+  '/student/explore',
   '/student/scanner',
   '/student/my-library',
   '/student/more',

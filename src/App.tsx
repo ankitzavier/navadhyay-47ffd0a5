@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -35,7 +35,6 @@ const AttendanceHistory = React.lazy(() => import("./pages/AttendanceHistory"));
 const MembershipRequests = React.lazy(() => import("./pages/MembershipRequests"));
 const AdminChat = React.lazy(() => import("./pages/AdminChat"));
 const StudentHome = React.lazy(() => import("./pages/student/StudentHome"));
-const StudentSearch = React.lazy(() => import("./pages/student/StudentSearch"));
 const StudentProfile = React.lazy(() => import("./pages/student/StudentProfile"));
 const MyLibrary = React.lazy(() => import("./pages/student/MyLibrary"));
 const StudentMore = React.lazy(() => import("./pages/student/StudentMore"));
@@ -78,6 +77,11 @@ const StudentSaves = React.lazy(() => import("./pages/student/StudentSaves"));
 const StudyBuddies = React.lazy(() => import("./pages/student/StudyBuddies"));
 const Calculator = React.lazy(() => import("./pages/student/Calculator"));
 const Ranking = React.lazy(() => import("./pages/student/Ranking"));
+
+const MarketplaceRedirect = () => {
+  const location = useLocation();
+  return <Navigate to={`/student/explore${location.search}`} replace />;
+};
 
 import { useAdminSubscription } from "@/hooks/useAdminSubscription";
 
@@ -277,7 +281,7 @@ const AppRoutes = () => {
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
-      <Route path="/student/search" element={<AuthedRoute><StudentSearch /></AuthedRoute>} />
+      <Route path="/student/search" element={<AuthedRoute><MarketplaceRedirect /></AuthedRoute>} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
       <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
       <Route path="/student/scanner" element={<StudentRoute><StudentScanner /></StudentRoute>} />

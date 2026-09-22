@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Sparkles, Plus, Lock, Star, List, Map as MapIcon, X, Check, MessageCircle, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, Check, MessageCircle, User as UserIcon, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -117,7 +117,7 @@ const Explore = () => {
   const isAdmin = role === 'admin';
 
   const initialFilter = (() => {
-    const q = searchParams.get('filter');
+    const q = searchParams.get('filter') || searchParams.get('type');
     if (!q) return 'all';
     return ALIAS_TO_FILTER[q] || q;
   })();
@@ -130,7 +130,10 @@ const Explore = () => {
   const [userCoords, setUserCoords] = useState<Coords | null>(getUserCoords());
 
   // All search/filter state lives in one object now (managed by MarketplaceSearchBar)
-  const [filters, setFilters] = useState<MarketplaceFilters>({ ...DEFAULT_FILTERS });
+  const [filters, setFilters] = useState<MarketplaceFilters>({
+    ...DEFAULT_FILTERS,
+    query: searchParams.get('q') || '',
+  });
   const debounced = filters.query;
   const city = filters.city;
   const pinCode = filters.pinCode;
@@ -502,15 +505,15 @@ const Explore = () => {
         </div>
       )}
 
-      {/* Sticky header */}
-      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border lg:border-0 lg:static lg:bg-transparent">
-        <div className="max-w-5xl mx-auto px-4 py-3 lg:px-0">
-          <div className="flex items-center gap-2 mb-3">
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border lg:static lg:bg-transparent">
+        <div className="max-w-6xl mx-auto px-4 py-4 lg:px-0 lg:pt-0">
+          <div className="flex items-center gap-3 mb-4">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-            <h1 className="text-lg font-bold text-foreground flex-1 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-accent" /> Marketplace
-            </h1>
-            <Button size="sm" className="gap-1 h-9" onClick={() => navigate('/student/create-listing')}>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-bold text-foreground">Marketplace</h1>
+              <p className="text-xs text-muted-foreground mt-0.5">Books, rooms, services and trusted local places</p>
+            </div>
+            <Button size="sm" className="gap-1 h-9 rounded-lg" onClick={() => navigate('/student/create-listing')}>
               <Plus className="w-4 h-4" /> Sell
             </Button>
           </div>
@@ -532,18 +535,17 @@ const Explore = () => {
           />
 
 
-          {/* Category chips — switch-style selected state with check icon */}
-          <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar">
+          <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar" aria-label="Marketplace categories">
             {CATEGORY_FILTERS.map(f => {
               const active = filter === f.key;
               return (
                 <button
                   key={f.key}
                   onClick={() => setFilter(f.key)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all inline-flex items-center gap-1 ${
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
                     active
-                      ? 'bg-accent text-accent-foreground shadow-md ring-2 ring-accent/20'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80 border border-transparent'
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-card text-muted-foreground hover:text-foreground border-border'
                   }`}
                 >
                   {active && <Check className="w-3 h-3" strokeWidth={3} />}
@@ -553,19 +555,19 @@ const Explore = () => {
             })}
           </div>
 
-          {/* View mode toggle: List ↔ Map */}
-          <div className="flex items-center justify-between pt-2 gap-2">
+          <div className="flex items-center justify-between pt-3 gap-2">
+            <p className="text-xs text-muted-foreground">{loading ? 'Updating results…' : `${items.length} results`}</p>
             {viewMode === 'map' && (
-              <p className="text-[10px] text-muted-foreground italic">📍 Only sellers who opted-in appear on the map</p>
+              <p className="hidden sm:block text-[10px] text-muted-foreground">Only shared locations appear on the map</p>
             )}
-            <div className="inline-flex rounded-full border border-border bg-muted p-0.5 ml-auto">
+            <div className="inline-flex rounded-lg border border-border bg-muted p-0.5 ml-auto">
               <button
                 onClick={() => setViewMode('list')}
-                className={`px-3 py-1 text-xs font-medium rounded-full gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
               ><List className="w-3.5 h-3.5" /> List</button>
               <button
                 onClick={() => setViewMode('map')}
-                className={`px-3 py-1 text-xs font-medium rounded-full gap-1 inline-flex items-center transition-colors ${viewMode === 'map' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md gap-1 inline-flex items-center transition-colors ${viewMode === 'map' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
               ><MapIcon className="w-3.5 h-3.5" /> Map</button>
             </div>
           </div>
@@ -684,7 +686,7 @@ const Explore = () => {
 
       {/* Grid (list view) */}
       {viewMode === 'list' && (
-      <div className="max-w-6xl mx-auto px-3 py-4 lg:px-0">
+        <div className="max-w-6xl mx-auto px-4 py-5 lg:px-0">
 
         {loading && items.length === 0 ? (
           <MediaGridSkeleton count={8} />
@@ -701,7 +703,7 @@ const Explore = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-7">
             {items.map((it, i) => {
               const hasPrivacy = it.hide_address || it.hide_contact;
               const underReview = it.flagged && it.approval_status === 'pending';
@@ -715,7 +717,7 @@ const Explore = () => {
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(i * 0.015, 0.3) }}
-                    className="text-left rounded-2xl bg-card border border-border overflow-hidden hover:shadow-lg transition-shadow flex flex-col"
+                    className="text-left rounded-lg bg-card border border-border overflow-hidden hover:shadow-md transition-shadow flex flex-col"
                   >
                     <button onClick={() => goToDetail(it)} className="aspect-square bg-gradient-to-br from-accent/10 to-accent/5 flex items-center justify-center">
                       {it.image ? (
@@ -752,9 +754,9 @@ const Explore = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(i * 0.015, 0.3) }}
                   onClick={() => goToDetail(it)}
-                  className="text-left rounded-2xl bg-card border border-border overflow-hidden hover:shadow-lg transition-shadow"
+                  className="text-left rounded-lg bg-card border border-border overflow-hidden hover:shadow-md transition-shadow group"
                 >
-                  <div className="aspect-square bg-muted relative">
+                  <div className="aspect-[4/3] bg-muted relative overflow-hidden">
                     {it.image ? (
                       <LazyImage
                         src={it.image}
@@ -789,17 +791,15 @@ const Explore = () => {
                       </Badge>
                     )}
                   </div>
-                  {/* One heading line + one meta line — uniform card height */}
                   <div className="p-3">
-                    <p className="text-sm font-semibold text-foreground truncate leading-tight">{it.title}</p>
-                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                      {[it.description?.replace(/\s+/g, ' ').trim(), [it.area, it.city].filter(Boolean).join(', ')]
-                        .filter(Boolean)
-                        .join(' · ') || badge.label}
+                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-snug min-h-10">{it.title}</p>
+                    <p className="text-[11px] text-muted-foreground truncate mt-1 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      {[it.area, it.city].filter(Boolean).join(', ') || it.description?.replace(/\s+/g, ' ').trim() || badge.label}
                     </p>
-                    <div className="flex items-center justify-between gap-2 mt-1.5">
+                    <div className="flex items-end justify-between gap-2 mt-2 border-t border-border pt-2">
                       {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
-                        <p className="text-sm font-bold text-accent">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
+                        <p className="text-base font-bold text-foreground">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
                       ) : it.price !== null && Number(it.price) === 0 ? (
                         <p className="text-sm font-bold text-emerald-600">Free 🎁</p>
                       ) : <span />}
@@ -831,7 +831,7 @@ const Explore = () => {
   }
 
   return (
-    <StudentDesktopShell hideLeftRail wide>
+    <StudentDesktopShell wide>
       <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
         {inner}
         <StudentBottomNav />

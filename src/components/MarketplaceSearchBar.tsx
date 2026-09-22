@@ -140,7 +140,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
             placeholder={placeholder}
-            className="pl-10 h-11 rounded-2xl text-sm bg-card/80 backdrop-blur"
+            className="pl-10 h-11 rounded-lg text-sm bg-muted/60 border-transparent focus-visible:bg-card"
           />
           {localQuery && (
             <button
@@ -154,7 +154,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
         </div>
         <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl relative shrink-0">
+            <Button variant="outline" size="icon" className="h-11 w-11 rounded-lg relative shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
               {chips.length > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[9px] font-bold flex items-center justify-center">
@@ -169,7 +169,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
               onClick={onAskNaina}
               aria-label="Ask Naina"
               title="Ask Naina — your shopping assistant"
-              className="relative h-11 w-11 rounded-2xl bg-gradient-to-br from-accent to-accent/70 text-accent-foreground shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+              className="relative h-11 w-11 rounded-lg bg-accent text-accent-foreground shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-transform"
             >
               <Compass className="w-4 h-4" />
               <Sparkles className="w-2.5 h-2.5 absolute top-1.5 right-1.5 text-accent-foreground/90" />

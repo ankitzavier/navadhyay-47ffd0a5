@@ -136,7 +136,7 @@ const MasterAdmin = () => {
           <CardContent className="p-8 text-center">
             <Shield className="w-12 h-12 text-destructive mx-auto mb-4" />
             <h2 className="text-lg font-bold text-foreground mb-2">Access Denied</h2>
-            <p className="text-sm text-muted-foreground mb-4">This page is restricted to the master admin.</p>
+            <p className="text-sm text-muted-foreground mb-4">This page is restricted to the Super Admin.</p>
             <Button onClick={() => navigate('/')}>Go Home</Button>
           </CardContent>
         </Card>
@@ -197,7 +197,7 @@ const MasterAdmin = () => {
                 <Shield className="w-5 h-5 text-primary-foreground" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground truncate">Master Admin</p>
+                <p className="text-sm font-bold text-foreground truncate">Super Admin</p>
                 <p className="text-[10px] text-muted-foreground truncate">{MASTER_EMAIL}</p>
               </div>
             </div>
@@ -291,7 +291,7 @@ const MasterAdmin = () => {
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] text-muted-foreground">Welcome 👋</p>
-            <h1 className="text-2xl font-bold text-foreground leading-tight tracking-tight">Master</h1>
+            <h1 className="text-2xl font-bold text-foreground leading-tight tracking-tight">Super Admin</h1>
             <p className="text-[10px] text-muted-foreground truncate">{user.email || MASTER_EMAIL}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -420,7 +420,7 @@ const MasterAdmin = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-destructive">Log out</p>
-                <p className="text-[11px] text-muted-foreground">Sign out of the Master Admin account</p>
+                <p className="text-[11px] text-muted-foreground">Sign out of the Super Admin account</p>
               </div>
             </button>
           </div>
@@ -616,7 +616,7 @@ const UsersPanel = memo(({ search }: { search: string }) => {
         {([
           { key: 'students' as const, label: 'Students', icon: GraduationCap },
           { key: 'admins' as const, label: 'Admins', icon: BookOpen },
-          { key: 'master-listed' as const, label: 'Added by Master', icon: Star },
+          { key: 'master-listed' as const, label: 'Added by Super Admin', icon: Star },
         ]).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`flex items-center gap-1.5 px-3 h-9 text-xs rounded-full transition-colors ${
@@ -656,7 +656,7 @@ const MasterListedPanel = memo(({ search }: { search: string }) => {
   if (isLoading) return <SkeletonList />;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">{rows.length} item(s) curated by Master Admin · shown with a yellow ⭐</p>
+      <p className="text-xs text-muted-foreground">{rows.length} item(s) curated by Super Admin · shown with a yellow ⭐</p>
       {rows.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Nothing added yet ✨</p>}
       {rows.map((r: any) => (
         <Card key={`${r._kind}-${r.id}`}>
@@ -1225,7 +1225,7 @@ const AdminsList = memo(({ search }: { search: string }) => {
                 if (!error) {
                   await supabase.from('notifications').insert({
                     user_id: msgTarget.userId,
-                    title: '📩 Message from Master Admin',
+                    title: '📩 Message from Super Admin',
                     message: msgText.trim().slice(0, 100),
                     type: 'message',
                   } as any);

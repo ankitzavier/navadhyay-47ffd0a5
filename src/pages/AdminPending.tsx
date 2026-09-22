@@ -33,7 +33,7 @@ const AdminPending = () => {
     ? 'Aapka admin account suspend kar diya gaya hai. Agar ye galti se hua, founder se contact karein.'
     : isRejected
       ? 'Aapka admin request approve nahi hua. Details ke liye founder se contact karein.'
-      : 'Aapka admin signup master admin ki review me hai. Approval ke baad aap turant dashboard access kar paayenge.';
+      : 'Aapka admin signup Super Admin ki review me hai. Approval ke baad aap turant dashboard access kar paayenge.';
   const Icon = pending ? Clock : ShieldAlert;
 
   // NOTE: Tailwind scans source statically, so `bg-${tone}/10` never produced a
