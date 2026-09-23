@@ -22,6 +22,13 @@
       "when": 1790181459523,
       "tag": "0002_restore_safe_profile_access",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790181501730,
+      "tag": "0003_tighten_profile_write_permissions",
+      "breakpoints": true
     }
   ]
 }
