@@ -75,15 +75,18 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
   const [filterOpen, setFilterOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState(value.query);
 
-  // Hydrate from sessionStorage once
+  // Hydrate from sessionStorage once — but never clobber an incoming query
+  // (e.g. arriving from Home search with ?q=...)
   useEffect(() => {
     if (!persistKey) return;
     try {
       const raw = sessionStorage.getItem(persistKey);
       if (raw) {
         const saved = JSON.parse(raw) as MarketplaceFilters;
-        onChange({ ...DEFAULT_FILTERS, ...saved });
-        setLocalQuery(saved.query || '');
+        const incomingQuery = value.query;
+        const merged = { ...DEFAULT_FILTERS, ...saved, ...(incomingQuery ? { query: incomingQuery } : {}) };
+        onChange(merged);
+        setLocalQuery(merged.query || '');
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
