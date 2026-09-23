@@ -222,7 +222,7 @@ const Landing = () => {
               </p>
 
               <p className="mt-3 max-w-xl text-base sm:text-lg text-foreground/80 font-medium leading-relaxed">
-                Library, PG, hostel — poore India mein. Books becho, notes share karo, paisa kamao.
+                Study library, PG, hostel aur coaching near you — poore India mein. Books becho, notes share karo, paisa kamao.
               </p>
 
               {/* Primary CTA */}
