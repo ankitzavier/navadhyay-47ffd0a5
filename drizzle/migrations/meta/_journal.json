@@ -8,6 +8,13 @@
       "when": 1790131667192,
       "tag": "0000_restore_hostels_pgs_select_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790179925824,
+      "tag": "0001_restore_profiles_grants",
+      "breakpoints": true
     }
   ]
 }
