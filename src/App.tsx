@@ -135,6 +135,14 @@ const SuspenseWrapper = ({ children }: { children: React.ReactNode }) => (
   </RouteErrorBoundary>
 );
 
+const LegacyTheme = ({ children }: { children: React.ReactNode }) => {
+  React.useEffect(() => {
+    document.documentElement.classList.add("legacy-theme");
+    return () => document.documentElement.classList.remove("legacy-theme");
+  }, []);
+  return <>{children}</>;
+};
+
 const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
   const { user, role, loading } = useAuth();
   if (loading) return <LoadingScreen />;
@@ -284,7 +292,7 @@ const AppRoutes = () => {
       <Route path="/admin/timetable" element={<AdminRoute><Timetable /></AdminRoute>} />
       <Route path="/admin/pending" element={user ? <SuspenseWrapper><AdminPending /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
       <Route path="/admin/subscription" element={user && role === 'admin' ? <SuspenseWrapper><AdminSubscription /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
-      <Route path="/master-admin" element={user ? <SuspenseWrapper><MasterAdmin /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
+      <Route path="/master-admin" element={user ? <LegacyTheme><SuspenseWrapper><MasterAdmin /></SuspenseWrapper></LegacyTheme> : <Navigate to="/auth" replace />} />
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
