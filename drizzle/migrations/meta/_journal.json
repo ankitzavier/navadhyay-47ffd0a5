@@ -29,6 +29,13 @@
       "when": 1790181501730,
       "tag": "0003_tighten_profile_write_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790216010618,
+      "tag": "0004_owner_dashboard",
+      "breakpoints": true
     }
   ]
 }
