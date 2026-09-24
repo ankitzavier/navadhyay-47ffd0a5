@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -36,6 +36,8 @@ const LibraryDetail = () => {
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [ratingFilter, setRatingFilter] = useState<number | null>(null);
   const [aboutExpanded, setAboutExpanded] = useState(false);
+
+  useEffect(() => { if (id) (supabase as any).rpc('increment_place_views', { _kind: 'library', _id: id }); }, [id]);
 
   const { data: library, isLoading } = useQuery({
     queryKey: ['library-detail', id],

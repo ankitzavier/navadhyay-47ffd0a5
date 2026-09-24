@@ -484,6 +484,7 @@ const Landing = () => {
               <ul className="space-y-2.5">
                 <li><button onClick={() => scrollTo('how')} className="hover:text-accent">How it works</button></li>
                 <li><a href="mailto:hello@navadhyay.in" className="hover:text-accent">Contact</a></li>
+                <li><a href="/owners" className="hover:text-accent font-semibold">Are you an owner? List your place</a></li>
               </ul>
             </div>
             <div>

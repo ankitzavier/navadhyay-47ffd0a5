@@ -76,6 +76,9 @@ const AdminSubscription = React.lazy(() => import("./pages/admin/AdminSubscripti
 const StudentSaves = React.lazy(() => import("./pages/student/StudentSaves"));
 const StudyBuddies = React.lazy(() => import("./pages/student/StudyBuddies"));
 const Calculator = React.lazy(() => import("./pages/student/Calculator"));
+const OwnersLanding = React.lazy(() => import("./pages/OwnersLanding"));
+const MyListings = React.lazy(() => import("./pages/owner/MyListings"));
+const ListingEditor = React.lazy(() => import("./pages/owner/ListingEditor"));
 const Ranking = React.lazy(() => import("./pages/student/Ranking"));
 
 const MarketplaceRedirect = () => {
@@ -245,6 +248,7 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={user ? getRedirect() : <Landing />} />
       <Route path="/privacy" element={<SuspenseWrapper><PrivacyTerms /></SuspenseWrapper>} />
+      <Route path="/owners" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
 
       <Route path="/auth" element={user ? getRedirect() : <Auth />} />
       <Route path="/select-role" element={user ? (role ? getRedirect() : <RoleSelection />) : <Navigate to="/auth" replace />} />
@@ -267,6 +271,9 @@ const AppRoutes = () => {
       <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
       <Route path="/admin/chat" element={<AdminRoute><AdminChat /></AdminRoute>} />
       <Route path="/admin/earn-apps" element={<AdminRoute><ManageEarnApps /></AdminRoute>} />
+      <Route path="/admin/my-listings" element={<AdminRoute><MyListings /></AdminRoute>} />
+      <Route path="/admin/my-listings/new" element={<AdminRoute><ListingEditor /></AdminRoute>} />
+      <Route path="/admin/my-listings/:kind/:id" element={<AdminRoute><ListingEditor /></AdminRoute>} />
       <Route path="/admin/listings" element={<AdminRoute><AdminListings /></AdminRoute>} />
       <Route path="/admin/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
       <Route path="/admin/fee-list" element={<AdminRoute><FeeList /></AdminRoute>} />

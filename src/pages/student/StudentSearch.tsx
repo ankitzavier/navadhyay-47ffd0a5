@@ -234,7 +234,7 @@ const StudentSearch = () => {
 
       if (shouldFetchHostels) {
         promises.push((async () => {
-          let q = supabase.from('hostels').select('id, name, address, city, rent, amenities, images');
+          let q = supabase.from('hostels').select('id, name, address, city, rent, amenities, images').eq('is_active', true);
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           const { data } = await q.limit(20);
@@ -244,7 +244,7 @@ const StudentSearch = () => {
 
       if (shouldFetchPgs) {
         promises.push((async () => {
-          let q = supabase.from('pgs').select('id, name, address, city, rent, amenities, images');
+          let q = supabase.from('pgs').select('id, name, address, city, rent, amenities, images').eq('is_active', true);
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           const { data } = await q.limit(20);

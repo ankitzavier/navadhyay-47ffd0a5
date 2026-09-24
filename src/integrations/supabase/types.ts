@@ -434,12 +434,14 @@ export type Database = {
           created_at: string
           id: string
           images: string[] | null
+          is_active: boolean
           latitude: number | null
           longitude: number | null
           name: string
           owner_id: string
           rent: number | null
           updated_at: string
+          views: number
         }
         Insert: {
           added_by_master?: boolean
@@ -450,12 +452,14 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          is_active?: boolean
           latitude?: number | null
           longitude?: number | null
           name: string
           owner_id: string
           rent?: number | null
           updated_at?: string
+          views?: number
         }
         Update: {
           added_by_master?: boolean
@@ -466,12 +470,14 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          is_active?: boolean
           latitude?: number | null
           longitude?: number | null
           name?: string
           owner_id?: string
           rent?: number | null
           updated_at?: string
+          views?: number
         }
         Relationships: []
       }
@@ -519,6 +525,7 @@ export type Database = {
           total_seats: number
           updated_at: string
           verified_by_admin: boolean | null
+          views: number
           website: string | null
         }
         Insert: {
@@ -564,6 +571,7 @@ export type Database = {
           total_seats?: number
           updated_at?: string
           verified_by_admin?: boolean | null
+          views?: number
           website?: string | null
         }
         Update: {
@@ -609,6 +617,7 @@ export type Database = {
           total_seats?: number
           updated_at?: string
           verified_by_admin?: boolean | null
+          views?: number
           website?: string | null
         }
         Relationships: []
@@ -892,12 +901,14 @@ export type Database = {
           created_at: string
           id: string
           images: string[] | null
+          is_active: boolean
           latitude: number | null
           longitude: number | null
           name: string
           owner_id: string
           rent: number | null
           updated_at: string
+          views: number
         }
         Insert: {
           added_by_master?: boolean
@@ -908,12 +919,14 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          is_active?: boolean
           latitude?: number | null
           longitude?: number | null
           name: string
           owner_id: string
           rent?: number | null
           updated_at?: string
+          views?: number
         }
         Update: {
           added_by_master?: boolean
@@ -924,12 +937,14 @@ export type Database = {
           created_at?: string
           id?: string
           images?: string[] | null
+          is_active?: boolean
           latitude?: number | null
           longitude?: number | null
           name?: string
           owner_id?: string
           rent?: number | null
           updated_at?: string
+          views?: number
         }
         Relationships: []
       }
@@ -1521,6 +1536,7 @@ export type Database = {
       }
     }
     Functions: {
+      count_place_saves: { Args: { _id: string }; Returns: number }
       generate_member_code: { Args: { _library_id: string }; Returns: string }
       get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
       get_hostel_phone: { Args: { _hostel_id: string }; Returns: string }
@@ -1582,6 +1598,10 @@ export type Database = {
       }
       increment_listing_views: {
         Args: { _listing_id: string }
+        Returns: undefined
+      }
+      increment_place_views: {
+        Args: { _id: string; _kind: string }
         Returns: undefined
       }
       is_blocked_by: {
