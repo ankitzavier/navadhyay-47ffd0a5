@@ -30,6 +30,7 @@ const More = () => {
   const [listingSaving, setListingSaving] = useState(false);
 
   const menuItems = [
+    { icon: Home, label: 'My Listings', path: '/admin/my-listings', desc: 'Post, edit, pause your library / hostel / PG' },
     { icon: UserCheck, label: 'Student Inquiries', path: '/membership-requests', desc: 'Approve or reject student requests' },
     { icon: Armchair, label: 'Seat Management', path: '/seats', desc: 'View & manage seats' },
     { icon: CalendarClock, label: 'Timetable', path: '/admin/timetable', desc: 'See all shifts / batches in one view' },
