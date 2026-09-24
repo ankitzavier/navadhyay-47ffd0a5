@@ -880,7 +880,7 @@ const StudentsList = memo(({ search }: { search: string }) => {
 
   const blockMutation = useMutation({
     mutationFn: async ({ userId, block }: { userId: string; block: boolean }) => {
-      const { error } = await supabase.from('profiles').update({ is_blocked: block } as any).eq('user_id', userId);
+      const { error } = await (supabase.rpc as any)('master_set_profile_blocked', { _user_id: userId, _blocked: block });
       if (error) throw error;
     },
     onSuccess: (_, { block }) => {
@@ -1055,7 +1055,7 @@ const AdminsList = memo(({ search }: { search: string }) => {
 
   const blockMutation = useMutation({
     mutationFn: async ({ userId, block }: { userId: string; block: boolean }) => {
-      const { error } = await supabase.from('profiles').update({ is_blocked: block } as any).eq('user_id', userId);
+      const { error } = await (supabase.rpc as any)('master_set_profile_blocked', { _user_id: userId, _blocked: block });
       if (error) throw error;
     },
     onSuccess: (_, { block }) => {
@@ -2205,7 +2205,7 @@ const AdminApprovalsList = memo(({ search }: { search: string }) => {
 
   const decide = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
-      const { error } = await supabase.from('profiles').update({ admin_status: status, is_verified: status === 'approved' } as any).eq('user_id', userId);
+      const { error } = await (supabase.rpc as any)('master_decide_admin', { _user_id: userId, _status: status });
       if (error) throw error;
       if (status === 'approved') {
         // Grant the admin role via the master-admin-only insert policy.
