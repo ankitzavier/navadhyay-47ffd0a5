@@ -62,10 +62,7 @@ export async function assignRole(role: 'admin' | 'student') {
     await supabase.from('user_roles').insert({ user_id: user.id, role });
   }
   if (role === 'admin') {
-    await supabase
-      .from('profiles')
-      .update({ admin_status: 'approved' } as any)
-      .eq('user_id', user.id);
+    await (supabase.rpc as any)('approve_own_admin_status');
   }
 }
 
@@ -139,11 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const referralCode = localStorage.getItem('navadhyay_referral');
       if (referralCode && profileRes.data && !(profileRes.data as any).referred_by) {
         localStorage.removeItem('navadhyay_referral');
-        const { data: referrer } = await supabase.from('profiles').select('user_id, referral_count').eq('referral_code', referralCode).maybeSingle();
-        if (referrer && referrer.user_id !== userId) {
-          await supabase.from('profiles').update({ referred_by: referralCode } as any).eq('user_id', userId);
-          await supabase.from('profiles').update({ referral_count: (referrer.referral_count || 0) + 1 } as any).eq('user_id', referrer.user_id);
-        }
+        await (supabase.rpc as any)('apply_referral_code', { _code: referralCode });
       }
     })();
 

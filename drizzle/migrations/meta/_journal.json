@@ -43,6 +43,13 @@
       "when": 1790216055074,
       "tag": "0005_owner_place_saves",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790262537184,
+      "tag": "0006_profile_protected_field_rpcs",
+      "breakpoints": true
     }
   ]
 }

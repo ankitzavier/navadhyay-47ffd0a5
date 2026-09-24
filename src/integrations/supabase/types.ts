@@ -1536,6 +1536,8 @@ export type Database = {
       }
     }
     Functions: {
+      apply_referral_code: { Args: { _code: string }; Returns: boolean }
+      approve_own_admin_status: { Args: never; Returns: undefined }
       count_place_saves: { Args: { _id: string }; Returns: number }
       generate_member_code: { Args: { _library_id: string }; Returns: string }
       get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
@@ -1620,6 +1622,14 @@ export type Database = {
           user_id: string
           username: string
         }[]
+      }
+      master_decide_admin: {
+        Args: { _status: string; _user_id: string }
+        Returns: undefined
+      }
+      master_set_profile_blocked: {
+        Args: { _blocked: boolean; _user_id: string }
+        Returns: undefined
       }
       search_public_discovery: {
         Args: { _limit?: number; _q: string }
