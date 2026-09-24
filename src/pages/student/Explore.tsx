@@ -348,7 +348,8 @@ const Explore = () => {
     if (fetchHostels) {
       let q = supabase
         .from('hostels')
-        .select('id, name, city, address, rent, images, created_at, latitude, longitude') as any;
+        .select('id, name, city, address, rent, images, created_at, latitude, longitude')
+        .eq('is_active', true) as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,city.ilike.%${debounced}%,address.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
       if (sinceISO) q = q.gte('created_at', sinceISO);
@@ -383,7 +384,8 @@ const Explore = () => {
     if (fetchPgs) {
       let q = supabase
         .from('pgs')
-        .select('id, name, city, address, rent, images, created_at, latitude, longitude') as any;
+        .select('id, name, city, address, rent, images, created_at, latitude, longitude')
+        .eq('is_active', true) as any;
       if (debounced) q = q.or(`name.ilike.%${debounced}%,city.ilike.%${debounced}%,address.ilike.%${debounced}%`);
       if (city) q = q.ilike('city', `%${city}%`);
       if (sinceISO) q = q.gte('created_at', sinceISO);

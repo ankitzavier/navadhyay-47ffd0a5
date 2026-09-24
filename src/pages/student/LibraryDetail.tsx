@@ -37,6 +37,8 @@ const LibraryDetail = () => {
   const [ratingFilter, setRatingFilter] = useState<number | null>(null);
   const [aboutExpanded, setAboutExpanded] = useState(false);
 
+  useEffect(() => { if (id) (supabase as any).rpc('increment_place_views', { _kind: 'library', _id: id }); }, [id]);
+
   const { data: library, isLoading } = useQuery({
     queryKey: ['library-detail', id],
     queryFn: async () => {
