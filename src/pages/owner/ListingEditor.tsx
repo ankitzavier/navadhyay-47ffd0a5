@@ -34,7 +34,7 @@ const ListingEditor = () => {
   const [openTime, setOpenTime] = useState('');
   const [closeTime, setCloseTime] = useState('');
   const [seats, setSeats] = useState('');
-  const [facilities, setFacilities] = useState<string[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
   const [images, setImages] = useState<string[]>([]);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
