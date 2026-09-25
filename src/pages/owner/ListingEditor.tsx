@@ -11,9 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import MapPreview from '@/components/maps/MapPreview';
+import FacilitiesEditor from '@/components/admin/FacilitiesEditor';
 import { fetchOwnerPlaces, KIND_LABEL, tableFor, type PlaceKind } from '@/lib/ownerPlaces';
-
-const FACILITIES = ['WiFi', 'AC', 'Power backup', 'Drinking water', 'CCTV', 'Parking', 'Locker', 'Food', 'Laundry', 'Washroom', 'Charging point', 'Newspaper'];
+import { decodeFacilities, encodeFacilities, type Facility } from '@/lib/facilities';
 
 const ListingEditor = () => {
   const { kind: kindParam, id } = useParams<{ kind?: PlaceKind; id?: string }>();
