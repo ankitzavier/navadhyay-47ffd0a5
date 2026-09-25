@@ -164,14 +164,8 @@ const ListingEditor = () => {
 
         <div>
           <Label>Facilities</Label>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {FACILITIES.map((f) => {
-              const on = facilities.includes(f);
-              return (
-                <button key={f} onClick={() => setFacilities((p) => on ? p.filter((x) => x !== f) : [...p, f])}
-                  className={`px-3 py-1.5 rounded-full border text-xs ${on ? 'bg-primary text-primary-foreground border-primary' : 'border-border'}`}>{f}</button>
-              );
-            })}
+          <div className="mt-2">
+            <FacilitiesEditor value={facilities} onChange={setFacilities} />
           </div>
         </div>
 
