@@ -73,18 +73,19 @@ const ListingEditor = () => {
     if (pinCode && !/^\d{6}$/.test(pinCode)) return toast.error('Pin code must be 6 digits');
     setSaving(true);
     const priceNum = price ? Number(price) : null;
+    const amenities = encodeFacilities(facilities);
     let payload: any;
     if (kind === 'library') {
       payload = {
         name: name.trim(), address: address || null, city: city.trim(), pin_code: pinCode || null,
-        monthly_rate: priceNum, description: description || null, images, amenities: facilities,
+        monthly_rate: priceNum, description: description || null, images, amenities,
         opening_time: openTime || null, closing_time: closeTime || null,
         total_seats: seats ? Number(seats) : 10,
       };
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { admin_id: user.id, business_type: 'library', approval_status: 'approved', is_active: true });
     } else {
-      payload = { name: name.trim(), address: address || null, city: city.trim(), rent: priceNum, images, amenities: facilities };
+      payload = { name: name.trim(), address: address || null, city: city.trim(), rent: priceNum, images, amenities };
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { owner_id: user.id, is_active: true });
     }
