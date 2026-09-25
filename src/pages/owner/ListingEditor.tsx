@@ -50,7 +50,7 @@ const ListingEditor = () => {
       setAddress(p.address || ''); setCity(p.city || ''); setPinCode(p.pin_code || '');
       setDescription(p.description || ''); setOpenTime(p.opening_time?.slice(0, 5) || '');
       setCloseTime(p.closing_time?.slice(0, 5) || ''); setSeats(p.total_seats ? String(p.total_seats) : '');
-      setFacilities(p.amenities.filter((a) => FACILITIES.includes(a))); setImages(p.images);
+      setFacilities(decodeFacilities(p.amenities)); setImages(p.images);
       setLoading(false);
     });
   }, [isEdit, id, user, navigate]);
