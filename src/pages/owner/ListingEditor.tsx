@@ -11,9 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageCropDialog } from '@/components/ImageCropDialog';
 import MapPreview from '@/components/maps/MapPreview';
+import FacilitiesEditor from '@/components/admin/FacilitiesEditor';
 import { fetchOwnerPlaces, KIND_LABEL, tableFor, type PlaceKind } from '@/lib/ownerPlaces';
-
-const FACILITIES = ['WiFi', 'AC', 'Power backup', 'Drinking water', 'CCTV', 'Parking', 'Locker', 'Food', 'Laundry', 'Washroom', 'Charging point', 'Newspaper'];
+import { decodeFacilities, encodeFacilities, type Facility } from '@/lib/facilities';
 
 const ListingEditor = () => {
   const { kind: kindParam, id } = useParams<{ kind?: PlaceKind; id?: string }>();
@@ -34,7 +34,7 @@ const ListingEditor = () => {
   const [openTime, setOpenTime] = useState('');
   const [closeTime, setCloseTime] = useState('');
   const [seats, setSeats] = useState('');
-  const [facilities, setFacilities] = useState<string[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
   const [images, setImages] = useState<string[]>([]);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -50,7 +50,7 @@ const ListingEditor = () => {
       setAddress(p.address || ''); setCity(p.city || ''); setPinCode(p.pin_code || '');
       setDescription(p.description || ''); setOpenTime(p.opening_time?.slice(0, 5) || '');
       setCloseTime(p.closing_time?.slice(0, 5) || ''); setSeats(p.total_seats ? String(p.total_seats) : '');
-      setFacilities(p.amenities.filter((a) => FACILITIES.includes(a))); setImages(p.images);
+      setFacilities(decodeFacilities(p.amenities)); setImages(p.images);
       setLoading(false);
     });
   }, [isEdit, id, user, navigate]);
@@ -73,18 +73,19 @@ const ListingEditor = () => {
     if (pinCode && !/^\d{6}$/.test(pinCode)) return toast.error('Pin code must be 6 digits');
     setSaving(true);
     const priceNum = price ? Number(price) : null;
+    const amenities = encodeFacilities(facilities);
     let payload: any;
     if (kind === 'library') {
       payload = {
         name: name.trim(), address: address || null, city: city.trim(), pin_code: pinCode || null,
-        monthly_rate: priceNum, description: description || null, images, amenities: facilities,
+        monthly_rate: priceNum, description: description || null, images, amenities,
         opening_time: openTime || null, closing_time: closeTime || null,
         total_seats: seats ? Number(seats) : 10,
       };
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { admin_id: user.id, business_type: 'library', approval_status: 'approved', is_active: true });
     } else {
-      payload = { name: name.trim(), address: address || null, city: city.trim(), rent: priceNum, images, amenities: facilities };
+      payload = { name: name.trim(), address: address || null, city: city.trim(), rent: priceNum, images, amenities };
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { owner_id: user.id, is_active: true });
     }
@@ -163,14 +164,8 @@ const ListingEditor = () => {
 
         <div>
           <Label>Facilities</Label>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {FACILITIES.map((f) => {
-              const on = facilities.includes(f);
-              return (
-                <button key={f} onClick={() => setFacilities((p) => on ? p.filter((x) => x !== f) : [...p, f])}
-                  className={`px-3 py-1.5 rounded-full border text-xs ${on ? 'bg-primary text-primary-foreground border-primary' : 'border-border'}`}>{f}</button>
-              );
-            })}
+          <div className="mt-2">
+            <FacilitiesEditor value={facilities} onChange={setFacilities} />
           </div>
         </div>
 
