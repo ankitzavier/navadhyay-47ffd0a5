@@ -112,7 +112,7 @@ export const PrivateChatScene = ({ className = '' }: SceneProps) => (
 export const OperationsScene = ({ className = '' }: SceneProps) => (
   <Frame className={className}>
     <rect x="68" y="72" width="504" height="374" rx="32" fill={palette.card} stroke={palette.border} strokeWidth="2" />
-    {[0, 1, 2].map(r => [0, 1, 2, 3].map(c => <motion.rect key={`${r}-${c}`} x={106 + c * 83} y={116 + r * 73} width="58" height="47" rx="12" fill={(r + c) % 4 === 0 ? palette.warning : palette.success} opacity={(r + c) % 4 === 0 ? .8 : .65} initial={{ scale: .8, opacity: 0 }} whileInView={{ scale: 1, opacity: (r + c) % 4 === 0 ? .8 : .65 }} viewport={{ once: true }} transition={{ delay: (r * 4 + c) * .04 }} />)))}
+    {[0, 1, 2].map(r => [0, 1, 2, 3].map(c => <motion.rect key={`${r}-${c}`} x={106 + c * 83} y={116 + r * 73} width="58" height="47" rx="12" fill={(r + c) % 4 === 0 ? palette.warning : palette.success} opacity={(r + c) % 4 === 0 ? .8 : .65} initial={{ scale: .8, opacity: 0 }} whileInView={{ scale: 1, opacity: (r + c) % 4 === 0 ? .8 : .65 }} viewport={{ once: true }} transition={{ delay: (r * 4 + c) * .04 }} />))}
     <rect x="106" y="357" width="126" height="50" rx="14" fill={palette.accent} />
     <path d="m138 381 12 12 25-28" stroke={palette.card} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
     <rect x="260" y="357" width="274" height="17" rx="8" fill={palette.muted} /><rect x="260" y="390" width="191" height="17" rx="8" fill={palette.muted} />
