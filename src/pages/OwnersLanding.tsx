@@ -1,86 +1,252 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { Armchair, BarChart3, MessageCircle, Receipt, Users, Eye, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, CircleCheck, Instagram, LockKeyhole, MessageCircle, Moon, Sun, Youtube } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTheme } from '@/contexts/ThemeContext';
 import brandLogo from '@/assets/navadhyay-logo.png';
+import {
+  AnalyticsScene,
+  BusinessTypeScene,
+  DiscoveryScene,
+  OperationsScene,
+  OwnerHeroScene,
+  PrivateChatScene,
+} from '@/components/landing/OwnerLandingVectors';
 
-const BENEFITS = [
-  { icon: Eye, t: 'Zyada students tak pahuncho', d: 'Aapki library, PG ya hostel pin code ke hisaab se nearby students ko dikhegi.' },
-  { icon: MessageCircle, t: 'Enquiries seedha chat mein', d: 'Students aapko app mein message karte hain — aapka number private rehta hai.' },
-  { icon: Armchair, t: 'Seat & member management', d: 'Seat map, shifts, QR attendance — sab ek jagah.' },
-  { icon: Receipt, t: 'Fees aur billing', d: 'Pending, paid aur overdue fees track karo, reminders automatic.' },
-  { icon: BarChart3, t: 'Views aur saves dekho', d: 'Har listing kitne students ne dekhi aur save ki — live.' },
-  { icon: Users, t: 'Staff ke saath kaam karo', d: 'Team ko invite karo, roles do, kaam baanto.' },
+const businessTypes = [
+  { kind: 'library' as const, title: 'Study library', body: 'Listings, seats, members aur attendance' },
+  { kind: 'coaching' as const, title: 'Coaching centre', body: 'Batches, students aur daily operations' },
+  { kind: 'hostel' as const, title: 'Hostel', body: 'Rooms, facilities, rent aur enquiries' },
+  { kind: 'pg' as const, title: 'PG', body: 'Local discovery aur private conversations' },
 ];
 
-const STEPS = ['Free account banao', 'Library / PG / hostel details daalo', 'Photos aur location add karo', 'Listing turant live — enquiries shuru'];
+const stories = [
+  {
+    label: 'Local discovery',
+    problem: 'Achhi jagah chalate ho, par nearby students ko pata hi nahi chalta.',
+    solution: 'Apne business ko photos, location, pricing, timing aur facilities ke saath online lao.',
+    detail: 'City, pin code aur local area ke through relevant students aapki listing discover kar sakte hain.',
+    Scene: DiscoveryScene,
+  },
+  {
+    label: 'Private enquiries',
+    problem: 'Calls aur messages alag-alag jagah aate hain, aur personal number public ho jata hai.',
+    solution: 'Student enquiries ko Navadhyay ke private chat mein ek jagah handle karo.',
+    detail: 'Public listing par personal contact details dikhaye bina interested students se baat karo.',
+    Scene: PrivateChatScene,
+  },
+  {
+    label: 'Daily operations',
+    problem: 'Members, seats aur attendance ko registers mein manage karna slow hai.',
+    solution: 'Library aur coaching operations ko digital tools ke saath simple rakho.',
+    detail: 'Member records, seat status, shifts ya batches aur QR attendance ko ek connected workspace mein manage karo.',
+    Scene: OperationsScene,
+  },
+  {
+    label: 'Fees & insights',
+    problem: 'Pending fees aur business progress ka clear picture milna mushkil hai.',
+    solution: 'Paid, pending aur overdue fees ke saath useful business summaries dekho.',
+    detail: 'Billing, expenses aur attendance trends se daily decisions ko zyada organised banao.',
+    Scene: AnalyticsScene,
+  },
+];
+
+const steps = [
+  { n: '01', title: 'Owner account banao', body: 'Apna business type choose karke basic profile complete karo.' },
+  { n: '02', title: 'Details add karo', body: 'Photos, location, timing, price aur facilities clearly daalo.' },
+  { n: '03', title: 'Students tak pahuncho', body: 'Listing publish karke private enquiries receive karo.' },
+  { n: '04', title: 'Daily work manage karo', body: 'Available tools se members, attendance aur billing sambhalo.' },
+];
+
+const rotatingBusinesses = ['Library chalate ho?', 'Coaching chalate ho?', 'Hostel chalate ho?', 'PG chalate ho?'];
+
+const fade = {
+  initial: { opacity: 0, y: 16 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '-60px' },
+  transition: { duration: 0.5, ease: [0.2, 0.8, 0.2, 1] as const },
+};
 
 const OwnersLanding = () => {
   const navigate = useNavigate();
-  const start = () => navigate('/auth?role=admin&mode=signup');
+  const { theme, toggleTheme } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const [businessIndex, setBusinessIndex] = useState(0);
+  const signup = () => navigate('/auth?role=admin&mode=signup');
+  const login = () => navigate('/auth?role=admin&mode=login');
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = window.setInterval(() => setBusinessIndex(current => (current + 1) % rotatingBusinesses.length), 2200);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 font-bold">
-          <img src={brandLogo} alt="Navadhyay" className="w-9 h-9 rounded-xl" /> Navadhyay <span className="text-xs font-semibold text-accent">for Owners</span>
-        </Link>
-        <Button variant="outline" size="sm" onClick={() => navigate('/auth?role=admin&mode=login')}>Login</Button>
+      <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <button onClick={() => navigate('/admin')} className="flex items-center gap-2.5" aria-label="Navadhyay for owners home">
+            <img src={brandLogo} alt="Navadhyay" className="w-8 h-8 rounded-lg" />
+            <span className="font-semibold text-lg">Navadhyay</span>
+            <span className="hidden sm:inline text-xs font-semibold text-accent">for Owners</span>
+          </button>
+          <div className="hidden lg:flex items-center gap-7 text-sm text-muted-foreground">
+            <a href="#businesses" className="hover:text-foreground transition-colors">For your business</a>
+            <a href="#solutions" className="hover:text-foreground transition-colors">Solutions</a>
+            <a href="#how-it-works" className="hover:text-foreground transition-colors">How it works</a>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+              {theme === 'dark' ? <Sun /> : <Moon />}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={login}>Sign in</Button>
+            <Button size="sm" onClick={signup}>Register</Button>
+          </div>
+        </div>
+      </nav>
+
+      <header className="relative overflow-hidden border-b border-border/60">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 pt-12 md:pt-20 pb-16 md:pb-24 grid lg:grid-cols-[1.06fr_0.94fr] items-center gap-6 lg:gap-10">
+          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative z-10">
+            <div className="inline-flex items-center rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs text-muted-foreground">
+              Built for local education and stay businesses in India
+            </div>
+            <h1 className="mt-6 text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.06] text-balance">
+              Apna business online lao. Daily kaam simple banao.
+            </h1>
+            <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+              Library, coaching, hostel ya PG list karo. Local students tak pahuncho aur enquiries se operations tak ek jagah manage karo.
+            </p>
+            <div className="mt-6 h-10 flex items-center gap-2 text-lg sm:text-xl font-semibold overflow-hidden" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span key={rotatingBusinesses[businessIndex]} initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -14 }} transition={{ duration: 0.25 }} className="text-accent">
+                  {rotatingBusinesses[businessIndex]}
+                </motion.span>
+              </AnimatePresence>
+              <span>Navadhyay par lao.</span>
+            </div>
+            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <Button size="lg" className="h-12 px-7 gap-2" onClick={signup}>Register your business <ArrowRight /></Button>
+              <Button size="lg" variant="outline" className="h-12 px-7" onClick={login}>Owner login</Button>
+            </div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.1 }} className="relative mx-auto w-full max-w-lg">
+            <div className="absolute inset-12 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
+            <OwnerHeroScene className="relative w-full" />
+          </motion.div>
+        </div>
       </header>
 
-      <section className="max-w-6xl mx-auto px-5 pt-10 pb-16 md:pt-20">
-        <p className="text-sm font-semibold text-accent uppercase tracking-wide">Library, PG aur hostel owners ke liye</p>
-        <h1 className="mt-3 text-4xl md:text-6xl font-extrabold leading-tight max-w-3xl">
-          Apni library, PG ya hostel list karo — <span className="text-primary">bilkul free.</span>
-        </h1>
-        <p className="mt-5 text-lg text-muted-foreground max-w-2xl">
-          Listing post karo, details update karo, seats aur fees manage karo — ek hi dashboard se. Aapke area ke students aapko turant dhoondh payenge.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button size="lg" onClick={start} className="h-12 px-6">Start listing <ArrowRight className="w-4 h-4 ml-1" /></Button>
-          <Button size="lg" variant="outline" className="h-12" onClick={() => navigate('/')}>I'm a student</Button>
+      <section id="businesses" className="max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-20 scroll-mt-20">
+        <motion.div {...fade} className="text-center max-w-2xl mx-auto">
+          <p className="text-xs font-semibold uppercase text-accent">One owner workspace</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold text-balance">Aapka business, aapke way mein.</h2>
+          <p className="mt-3 text-muted-foreground">Har business ke liye clear listing aur practical management tools.</p>
+        </motion.div>
+        <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {businessTypes.map((business, index) => (
+            <motion.div key={business.kind} {...fade} transition={{ ...fade.transition, delay: index * 0.05 }} className="rounded-lg border border-border bg-card p-4 sm:p-5">
+              <BusinessTypeScene kind={business.kind} className="w-full aspect-[1.45/1]" />
+              <h3 className="mt-3 font-semibold">{business.title}</h3>
+              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">{business.body}</p>
+            </motion.div>
+          ))}
         </div>
       </section>
 
-      <section className="bg-muted/40 border-y border-border">
-        <div className="max-w-6xl mx-auto px-5 py-14">
-          <h2 className="text-2xl md:text-3xl font-bold">Aapko kya milega</h2>
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {BENEFITS.map(({ icon: Icon, t, d }) => (
-              <div key={t} className="bg-card border border-border rounded-xl p-5">
-                <Icon className="w-6 h-6 text-primary" />
-                <h3 className="mt-3 font-semibold">{t}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{d}</p>
-              </div>
+      <section id="solutions" className="border-y border-border/60 bg-card/40 scroll-mt-20">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-24">
+          <motion.div {...fade} className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase text-accent">Real owner problems</p>
+            <h2 className="mt-3 text-3xl md:text-5xl font-bold text-balance">Register se digital workspace tak.</h2>
+            <p className="mt-4 text-muted-foreground text-base md:text-lg">Sirf listing nahi—students tak pahunchne aur roz ka kaam organised rakhne ke liye ek connected place.</p>
+          </motion.div>
+          <div className="mt-10 md:mt-16 divide-y divide-border/70">
+            {stories.map(({ label, problem, solution, detail, Scene }, index) => (
+              <motion.article key={label} {...fade} className="grid lg:grid-cols-2 items-center gap-8 lg:gap-16 py-12 md:py-20 first:pt-4">
+                <div className={index % 2 === 1 ? 'lg:order-2' : ''}>
+                  <div className="inline-flex items-center rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent">{label}</div>
+                  <p className="mt-5 text-sm font-semibold text-muted-foreground">Problem</p>
+                  <h3 className="mt-2 text-2xl md:text-4xl font-bold leading-tight text-balance">{problem}</h3>
+                  <div className="mt-6 border-l-2 border-accent pl-5">
+                    <p className="text-sm font-semibold text-accent">Navadhyay solution</p>
+                    <p className="mt-2 text-lg font-semibold leading-relaxed">{solution}</p>
+                    <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{detail}</p>
+                  </div>
+                </div>
+                <motion.div className={`relative mx-auto w-full max-w-md ${index % 2 === 1 ? 'lg:order-1' : ''}`} whileInView={reduceMotion ? undefined : { y: [6, -4, 0] }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
+                  <div className="absolute inset-12 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
+                  <Scene className="relative w-full" />
+                </motion.div>
+              </motion.article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-5 py-14">
-        <h2 className="text-2xl md:text-3xl font-bold">4 steps mein shuru karo</h2>
-        <ol className="mt-8 grid md:grid-cols-4 gap-4">
-          {STEPS.map((s, i) => (
-            <li key={s} className="border border-border rounded-xl p-5">
-              <span className="text-3xl font-extrabold text-primary">{i + 1}</span>
-              <p className="mt-2 font-medium">{s}</p>
-            </li>
+      <section id="how-it-works" className="max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-24 scroll-mt-20">
+        <motion.div {...fade} className="text-center max-w-2xl mx-auto">
+          <p className="text-xs font-semibold uppercase text-accent">Simple from day one</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold">Register karo. List karo. Manage karo.</h2>
+        </motion.div>
+        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
+          {steps.map((step, index) => (
+            <motion.div key={step.n} {...fade} transition={{ ...fade.transition, delay: index * 0.06 }}>
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-accent/10 text-sm font-bold text-accent">{step.n}</span>
+              <h3 className="mt-4 font-semibold text-lg">{step.title}</h3>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{step.body}</p>
+            </motion.div>
           ))}
-        </ol>
-        <div className="mt-10 rounded-2xl bg-primary text-primary-foreground p-8 md:flex items-center justify-between gap-6">
-          <div>
-            <h3 className="text-2xl font-bold">Aaj hi apni listing live karo</h3>
-            <ul className="mt-3 space-y-1 text-sm opacity-90">
-              {['No setup fee', 'Number private rehta hai', 'Kabhi bhi pause ya edit karo'].map((x) => (
-                <li key={x} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4" />{x}</li>
-              ))}
-            </ul>
-          </div>
-          <Button size="lg" variant="secondary" className="mt-6 md:mt-0 h-12" onClick={start}>Start listing</Button>
         </div>
+        <motion.div {...fade} className="mt-14 rounded-lg border border-border bg-card p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="h-11 w-11 shrink-0 rounded-lg bg-success/10 flex items-center justify-center"><LockKeyhole className="w-5 h-5 text-success" /></div>
+          <div className="flex-1">
+            <h3 className="font-semibold">Contact privacy, built in.</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Personal phone number public listing par nahi dikhaya jata. Student conversations Navadhyay ke andar rehti hain.</p>
+          </div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-success"><CircleCheck className="w-4 h-4" /> Private by design</div>
+        </motion.div>
       </section>
 
-      <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">
-        <Link to="/privacy" className="hover:text-foreground">Privacy & Terms</Link> · <Link to="/" className="hover:text-foreground">For students</Link>
+      <section className="max-w-6xl mx-auto px-5 sm:px-6 pb-10">
+        <motion.div {...fade} className="rounded-3xl bg-primary text-primary-foreground px-6 py-14 md:py-20 text-center overflow-hidden relative">
+          <div className="absolute inset-x-0 top-0 h-px bg-primary-foreground/30" aria-hidden="true" />
+          <h2 className="text-2xl md:text-4xl font-bold">Apne business ka next chapter shuru karo.</h2>
+          <p className="mt-3 text-primary-foreground/75">Profile banao, apni jagah list karo aur local students tak pahuncho.</p>
+          <Button size="lg" onClick={signup} className="mt-7 h-12 px-8 gap-2 bg-background text-foreground hover:bg-background/90">Register your business <ArrowRight /></Button>
+        </motion.div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-5 sm:px-6 pb-20">
+        <motion.div {...fade} className="rounded-lg border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <BusinessTypeScene kind="library" className="w-24 shrink-0" />
+          <div className="flex-1">
+            <h3 className="font-semibold">Library, PG, hostel ya coaching dhoondh rahe ho?</h3>
+            <p className="text-sm text-muted-foreground">Student landing par nearby options aur books marketplace explore karo.</p>
+          </div>
+          <Button variant="outline" className="gap-2" onClick={() => navigate('/')}>Go to student side <ArrowRight /></Button>
+        </motion.div>
+      </section>
+
+      <footer className="border-t border-border bg-card/40">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-12 md:py-16">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-10">
+            <div>
+              <div className="flex items-center gap-2.5"><img src={brandLogo} alt="" className="w-9 h-9 rounded-lg" /><span className="font-semibold text-lg">Navadhyay for Owners</span></div>
+              <p className="mt-4 text-sm text-muted-foreground leading-relaxed max-w-xs">Library, coaching, hostel aur PG owners ke liye local discovery aur business management.</p>
+              <div className="mt-5 flex items-center gap-2">
+                {[{ icon: Instagram, label: 'Instagram' }, { icon: Youtube, label: 'YouTube' }, { icon: MessageCircle, label: 'WhatsApp' }].map(({ icon: Icon, label }) => (
+                  <Button key={label} variant="outline" size="icon" disabled title={`${label} link coming soon`} aria-label={`${label} — coming soon`}><Icon /></Button>
+                ))}
+              </div>
+            </div>
+            <div><h3 className="text-sm font-semibold">Owners</h3><div className="mt-4 space-y-3 text-sm text-muted-foreground"><button onClick={signup} className="block hover:text-foreground">Register business</button><button onClick={login} className="block hover:text-foreground">Owner login</button><a href="#solutions" className="block hover:text-foreground">Solutions</a></div></div>
+            <div><h3 className="text-sm font-semibold">Business types</h3><div className="mt-4 space-y-3 text-sm text-muted-foreground"><a href="#businesses" className="block hover:text-foreground">Study library</a><a href="#businesses" className="block hover:text-foreground">Coaching centre</a><a href="#businesses" className="block hover:text-foreground">Hostel &amp; PG</a></div></div>
+            <div><h3 className="text-sm font-semibold">Navadhyay</h3><div className="mt-4 space-y-3 text-sm text-muted-foreground"><button onClick={() => navigate('/')} className="block hover:text-foreground">For students</button><button onClick={() => navigate('/privacy')} className="block hover:text-foreground">Privacy &amp; Terms</button><a href="mailto:hello@navadhyay.in" className="block hover:text-foreground">Contact</a></div></div>
+          </div>
+          <div className="mt-12 pt-6 border-t border-border flex flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground"><span>© {new Date().getFullYear()} Navadhyay. Made for local owners in India.</span><span>Navadhyay — tumhara business, humara saath.</span></div>
+        </div>
       </footer>
     </div>
   );
