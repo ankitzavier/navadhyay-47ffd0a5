@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import type { ReactNode } from 'react';
 
 type SceneProps = {
   className?: string;
@@ -15,7 +16,7 @@ const palette = {
   success: 'hsl(var(--success))',
 };
 
-const Frame = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
+const Frame = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <svg viewBox="0 0 640 520" role="img" className={className} fill="none">
     {children}
   </svg>
