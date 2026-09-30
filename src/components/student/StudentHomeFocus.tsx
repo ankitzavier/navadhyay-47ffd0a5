@@ -1,6 +1,6 @@
 import { useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MessageCircle, Megaphone, ArrowRight, Flame, Lightbulb } from 'lucide-react';
+import { Search, MessageCircle, Megaphone, ArrowRight, Flame, Lightbulb, Home, Compass, ScanLine, LayoutGrid, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VecBook, VecHouse, VecBed, VecPencil, VecCalendar, VecUsers, VecNote, VecChat, VecTimer, VecChart, VecCap, VecDoor, VecTool, VecCommunity } from '@/components/vectors';
@@ -44,14 +44,24 @@ const community = [
   { icon: VecCommunity, label: 'Community', path: '/student/chat-hub?tab=community' },
 ];
 
-function TileGroup({ title, items }: { title: string; items: Array<{ icon: ComponentType<{ className?: string }>; label: string; path: string }> }) {
+type TileTone = 'blue' | 'green' | 'orange' | 'gray';
+
+const toneStyles: Record<TileTone, { section: string; icon: string; eyebrow: string }> = {
+  blue: { section: 'border-student-blue/15 bg-student-blue/5', icon: 'bg-student-blue/12 text-student-blue', eyebrow: 'text-student-blue' },
+  green: { section: 'border-student-green/20 bg-student-green/5', icon: 'bg-student-green/12 text-student-green', eyebrow: 'text-student-green' },
+  orange: { section: 'border-student-orange/20 bg-student-orange/5', icon: 'bg-student-orange/12 text-student-orange', eyebrow: 'text-student-orange' },
+  gray: { section: 'border-student-gray/20 bg-student-gray/5', icon: 'bg-student-gray/12 text-student-gray', eyebrow: 'text-student-gray' },
+};
+
+function TileGroup({ title, items, tone }: { title: string; tone: TileTone; items: Array<{ icon: ComponentType<{ className?: string }>; label: string; path: string }> }) {
   const navigate = useNavigate();
-  return <section className="min-w-0">
-    <h3 className="mb-4 text-xs font-bold uppercase text-muted-foreground">{title}</h3>
+  const styles = toneStyles[tone];
+  return <section className={`min-w-0 rounded-[24px] border p-4 sm:p-5 ${styles.section}`}>
+    <h3 className={`mb-4 text-xs font-bold uppercase ${styles.eyebrow}`}>{title}</h3>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {items.map(({ icon: Icon, label, path }) => <Button key={label} variant="outline" title={label} onClick={() => path ? navigate(path) : toast.info('Coming soon!')}
-        className="group flex h-28 w-full flex-col gap-3 whitespace-normal rounded-md border-student-rim bg-card px-2 py-4 text-center hover:border-student-blue/40 hover:bg-student-blue/5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-student-orange/10 text-student-orange transition-transform group-hover:scale-105"><Icon className="h-5 w-5" /></span>
+        className="group flex h-28 w-full flex-col gap-3 whitespace-normal rounded-[18px] border-student-rim/80 bg-card/85 px-2 py-4 text-center shadow-sm backdrop-blur-xl hover:-translate-y-0.5 hover:border-current">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-[14px] transition-transform group-hover:scale-105 ${styles.icon}`}><Icon className="h-5 w-5" /></span>
         <span className="text-xs font-semibold leading-tight text-student-ink">{label}</span>
       </Button>)}
     </div>
@@ -65,14 +75,17 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
     event.preventDefault();
     if (search.trim()) navigate(`/student/explore?q=${encodeURIComponent(search.trim())}`);
   };
-  return <div className="student-home-design min-h-screen bg-student-surface pb-24 text-student-ink md:pb-12">
+  const mobileNav = [
+    { icon: Home, label: 'Home', path: '/student/home' },
+    { icon: Compass, label: 'Explore', path: '/student/explore' },
+    { icon: ScanLine, label: 'Scan', path: '/student/scanner' },
+    { icon: LayoutGrid, label: 'My Hub', path: '/student/my-library' },
+    { icon: User, label: 'Profile', path: '/student/profile' },
+  ];
+  return <div className="student-home-design min-h-screen bg-student-surface pb-32 text-student-ink md:pb-12">
     <header className="sticky top-0 z-20 border-b border-student-rim bg-student-surface/90 px-5 py-4 backdrop-blur-xl md:px-8">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-        <nav aria-label="Quick navigation" className="flex min-w-0 gap-1 overflow-x-auto text-xs font-semibold sm:gap-3 md:hidden">
-          {[
-            ['Home', '/student/home'], ['Marketplace', '/student/explore'], ['My Library', '/student/my-library'], ['More', '/student/more'],
-          ].map(([label, path]) => <Button key={path} variant="ghost" size="sm" onClick={() => navigate(path)} className={`shrink-0 px-2 text-xs ${path === '/student/home' ? 'text-student-ink' : 'text-muted-foreground'}`}>{label}</Button>)}
-        </nav>
+        <p className="student-heading text-lg font-bold text-student-blue md:hidden">Navadhyay<span className="text-student-orange">.</span></p>
         <div className="flex shrink-0 items-center gap-1">
           <NotificationBell />
           <Button variant="ghost" size="icon" title="Chat" aria-label="Chat" onClick={() => navigate('/student/chat-hub')}><MessageCircle className="h-5 w-5" /></Button>
@@ -90,8 +103,8 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
           <h1 className="student-heading mt-1 text-2xl font-semibold leading-snug sm:text-3xl">{goal ? `Ready for your ${goal} grind, ${name}?` : `Hi, ${name}. Ready to study?`}</h1>
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-md border border-student-orange/20 bg-student-orange/5 p-4 text-sm italic leading-relaxed"><Flame className="mt-0.5 h-4 w-4 shrink-0 text-student-orange" /><p>{quote}</p></div>
-          <div className="flex items-start gap-3 rounded-md border border-student-rim bg-card p-4 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{tip}</p></div>
+          <div className="flex items-start gap-3 rounded-[20px] border border-student-orange/20 bg-student-orange/5 p-4 text-sm italic leading-relaxed"><Flame className="mt-0.5 h-4 w-4 shrink-0 text-student-orange" /><p>{quote}</p></div>
+          <div className="flex items-start gap-3 rounded-[20px] border border-student-green/20 bg-student-green/5 p-4 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-student-green" /><p>{tip}</p></div>
         </div>
         <form onSubmit={submitSearch} role="search" className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -101,8 +114,8 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
       </section>
 
       <div className="space-y-10">
-        <TileGroup title="Browse" items={browse} />
-        <TileGroup title="Study tools" items={tools} />
+        <TileGroup title="Browse" items={browse} tone="blue" />
+        <TileGroup title="Study tools" items={tools} tone="green" />
       </div>
 
       {(announcements.length > 0 || (memberships?.length ?? 0) > 0 || (nearbyLibraries?.length ?? 0) > 0 || (streak?.current ?? 0) > 0) && <section className="grid gap-6 lg:grid-cols-2">
@@ -113,9 +126,17 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
       </section>}
 
       <div className="space-y-10">
-        <TileGroup title="Sell & earn" items={extras} />
-        <TileGroup title="Connect & grow" items={community} />
+        <TileGroup title="Sell & earn" items={extras} tone="orange" />
+        <TileGroup title="Connect & grow" items={community} tone="gray" />
       </div>
     </div>
+    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-4 bottom-[max(14px,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 items-center rounded-[28px] border border-student-rim/70 px-2 py-2 shadow-xl md:hidden">
+      {mobileNav.map(({ icon: Icon, label, path }) => {
+        const active = path === '/student/home';
+        return <Button key={path} variant="ghost" onClick={() => navigate(path)} aria-label={label} className={`h-14 min-w-0 flex-col gap-1 rounded-[20px] px-1 ${active ? 'bg-student-blue text-primary-foreground hover:bg-student-blue hover:text-primary-foreground' : 'text-muted-foreground hover:bg-card/60 hover:text-student-ink'}`}>
+          <Icon className="h-5 w-5" /><span className="max-w-full truncate text-[10px] font-semibold">{label}</span>
+        </Button>;
+      })}
+    </nav>
   </div>;
 }
