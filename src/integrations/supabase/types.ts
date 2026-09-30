@@ -1640,6 +1640,10 @@ export type Database = {
         Args: { _blocked: boolean; _user_id: string }
         Returns: undefined
       }
+      owns_broadcast_channel: {
+        Args: { _channel_id: string; _user_id: string }
+        Returns: boolean
+      }
       search_public_discovery: {
         Args: { _limit?: number; _q: string }
         Returns: {
