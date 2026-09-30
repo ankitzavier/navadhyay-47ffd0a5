@@ -1644,6 +1644,10 @@ export type Database = {
         Args: { _channel_id: string; _user_id: string }
         Returns: boolean
       }
+      save_my_onboarding_profile: {
+        Args: { _profile: Json }
+        Returns: undefined
+      }
       search_public_discovery: {
         Args: { _limit?: number; _q: string }
         Returns: {

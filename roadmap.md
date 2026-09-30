@@ -9,3 +9,5 @@
 - [x] Replace student landing category icons with vector illustrations
 - [x] Direct each landing page to its own role-specific signup without the role picker
 - [x] Simplify the student and owner onboarding presentation; verify landing-to-signup journeys and compilation (new-account onboarding completion not exercised)
+- [x] Secure student and owner onboarding profile saves through a protected self-update action
+- [x] Refine both onboarding flows with clearer Apple-blue progress and selected states
