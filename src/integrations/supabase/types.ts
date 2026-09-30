@@ -1539,6 +1539,15 @@ export type Database = {
       apply_referral_code: { Args: { _code: string }; Returns: boolean }
       approve_own_admin_status: { Args: never; Returns: undefined }
       count_place_saves: { Args: { _id: string }; Returns: number }
+      discover_communities: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+        }[]
+      }
       generate_member_code: { Args: { _library_id: string }; Returns: string }
       get_admin_library_ids: { Args: { _admin_id: string }; Returns: string[] }
       get_hostel_phone: { Args: { _hostel_id: string }; Returns: string }
