@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles } from "lucide-react";
+import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -29,9 +29,10 @@ interface Props {
   hideLeftRail?: boolean;
   /** Let the middle column use the full width (grids / feeds instead of a reading column). */
   wide?: boolean;
+  homeDesign?: boolean;
 }
 
-const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
+const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false }: Props) => {
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -45,6 +46,49 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide }: Props) => {
 
   // Mobile: render children once directly — page keeps its own header + bottom nav. No double-wrap.
   if (isMobile) return <>{children}</>;
+
+  if (homeDesign) return (
+    <div className="student-home-design min-h-screen bg-student-surface text-student-ink">
+      <div className="mx-auto grid max-w-[1640px] grid-cols-[220px_minmax(0,1fr)_248px] xl:grid-cols-[240px_minmax(0,1fr)_272px]">
+        <aside className="sticky top-0 flex h-screen flex-col border-r border-student-rim bg-card/50 px-4 py-7 xl:px-6">
+          <div className="px-3 pb-8">
+            <p className="student-heading text-xs font-semibold uppercase text-student-ink/70">Navadhyay</p>
+            <p className="mt-1 text-xs text-muted-foreground">Hi {profile?.display_name?.split(' ')[0] || 'Student'}</p>
+          </div>
+          <nav aria-label="Student navigation" className="space-y-1">
+            {navItems.map((item) => <Button key={item.path} variant="ghost" onClick={() => navigate(item.path)}
+              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm ${isActive(item.path) ? 'bg-student-blue/10 font-semibold text-student-blue hover:bg-student-blue/15 hover:text-student-blue' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
+              <item.icon className="h-5 w-5" />{item.label}
+            </Button>)}
+          </nav>
+          <Button className="mt-auto w-full gap-2 bg-student-blue text-primary-foreground hover:bg-student-blue/90" onClick={() => navigate('/student/create-listing')}>
+            <Plus />Create listing
+          </Button>
+        </aside>
+        <main className="min-w-0">{children}</main>
+        <aside className="sticky top-0 h-screen overflow-y-auto border-l border-student-rim bg-card/30 px-4 py-8 xl:px-6">
+          <div className="space-y-3">
+            {[
+              { icon: Lightbulb, title: 'Tip of the day', text: tip.replace(/^\p{Extended_Pictographic}\s*/u, ''), action: undefined },
+              { icon: Coins, title: 'Earn money', text: 'Explore ways to earn online', action: '/student/earn' },
+              { icon: Trophy, title: 'Leaderboard', text: 'Top study streaks this week', action: '/student/leaderboard' },
+              { icon: UserPlus, title: 'Invite friends', text: 'Share Navadhyay with friends', action: '/student/invite' },
+              { icon: Users, title: 'Community', text: 'Connect with other students', action: '/student/chat-hub?tab=community' },
+            ].map(({ icon: Icon, title, text, action }) => action ?
+              <Button key={title} variant="outline" onClick={() => navigate(action)} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border-student-rim bg-card px-4 py-4 text-left shadow-sm hover:bg-muted">
+                <span className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-blue" />{title}</span>
+                <span className="mt-2 text-xs font-normal leading-relaxed text-muted-foreground">{text}</span>
+              </Button> :
+              <div key={title} className="rounded-lg border border-student-rim bg-card px-4 py-4 shadow-sm">
+                <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-blue" />{title}</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{text}</p>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background">
