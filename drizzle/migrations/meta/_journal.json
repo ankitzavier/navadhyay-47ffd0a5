@@ -71,6 +71,13 @@
       "when": 1790779401946,
       "tag": "0009_align_announcement_membership_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790779454102,
+      "tag": "0010_remove_recursive_broadcast_rules",
+      "breakpoints": true
     }
   ]
 }
