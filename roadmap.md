@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Build the selected minimal graphite student home while retaining existing student actions and account information
+- [ ] Verify the signed-in desktop and mobile student home, including navigation and dark mode
 - [x] Expand student landing with real problem-to-solution stories
 - [x] Add animated student illustrations and rotating microcopy
 - [x] Add complete footer and owner switch without invented social links
