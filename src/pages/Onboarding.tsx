@@ -389,28 +389,21 @@ const Onboarding = () => {
 
         {/* Step 5 — Congratulations + Subscription prompt */}
         {step === 4 && (
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }}>
-            <Card className="border-0 shadow-xl overflow-hidden">
-              <div className="bg-gradient-to-br from-accent/10 via-background to-primary/5 p-6 text-center">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}
-                  className="w-20 h-20 mx-auto rounded-full bg-green-500/15 flex items-center justify-center mb-4"
-                >
-                  <CheckCircle2 className="w-12 h-12 text-green-500" />
-                </motion.div>
-                <h2 className="text-2xl font-bold text-foreground mb-1">Congratulations, {name}! 🎉</h2>
+           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+             <Card className="border border-border shadow-none overflow-hidden">
+               <div className="p-6 text-center">
+                 <div className="w-16 h-16 mx-auto rounded-2xl bg-accent/10 flex items-center justify-center mb-4">
+                   <CheckCircle2 className="w-9 h-9 text-accent" />
+                 </div>
+                 <h2 className="text-2xl font-bold text-foreground mb-1">You're all set, {name}.</h2>
                 <p className="text-sm text-muted-foreground">
                   Your {typeLabel.toLowerCase()} is live on Navadhyay. Students can now discover you.
                 </p>
               </div>
 
               <CardContent className="p-5">
-                <div className="rounded-2xl border-2 border-accent/30 bg-gradient-to-br from-card to-accent/5 p-5 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 bg-accent text-accent-foreground text-[10px] font-bold px-3 py-1 rounded-bl-lg">
-                    LAUNCH OFFER
-                  </div>
+                 <div className="rounded-xl border border-border bg-muted/30 p-5 relative overflow-hidden">
+                   <p className="text-xs font-semibold text-accent mb-3">LAUNCH OFFER</p>
                   <div className="flex items-center gap-2 mb-2">
                     <Crown className="w-5 h-5 text-accent" />
                     <h3 className="font-bold text-foreground">Admin / Owner Plan</h3>
