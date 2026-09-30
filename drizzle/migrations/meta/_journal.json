@@ -64,6 +64,13 @@
       "when": 1790779260116,
       "tag": "0008_scope_community_tasks_and_broadcast_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790779401946,
+      "tag": "0009_align_announcement_membership_visibility",
+      "breakpoints": true
     }
   ]
 }
