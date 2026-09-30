@@ -19,8 +19,14 @@ const Auth = () => {
   const [searchParams] = useSearchParams();
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
-  const [selectedRole, setSelectedRole] = useState<'admin' | 'student' | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>(() => {
+    const mode = searchParams.get('mode');
+    return mode === 'signup' || mode === 'reset' ? mode : 'login';
+  });
+  const [selectedRole, setSelectedRole] = useState<'admin' | 'student' | null>(() => {
+    const role = searchParams.get('role');
+    return role === 'admin' || role === 'student' ? role : null;
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -42,6 +48,8 @@ const Auth = () => {
     const roleParam = searchParams.get('role');
     if (roleParam === 'admin' || roleParam === 'student') {
       setSelectedRole(roleParam);
+    } else {
+      setSelectedRole(null);
     }
   }, [searchParams]);
 
