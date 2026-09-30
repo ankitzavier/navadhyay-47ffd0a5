@@ -1,9 +1,10 @@
 import { ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles, Users } from "lucide-react";
+import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles, Users, Moon, Sun, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/student/home" },
@@ -36,7 +37,8 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile } = useAuth();
+  const { profile, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const isMobile = useIsMobile();
   const tip = TIPS[new Date().getDate() % TIPS.length];
 
@@ -49,24 +51,30 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
 
   if (homeDesign) return (
     <div className="student-home-design min-h-screen bg-student-surface text-student-ink">
-      <div className="mx-auto grid max-w-[1640px] grid-cols-[220px_minmax(0,1fr)_248px] xl:grid-cols-[240px_minmax(0,1fr)_272px]">
-        <aside className="sticky top-0 flex h-screen flex-col border-r border-student-rim bg-card/50 px-4 py-7 xl:px-6">
+      <div className="mx-auto grid max-w-[1640px] grid-cols-[216px_minmax(0,1fr)] 2xl:grid-cols-[232px_minmax(0,1fr)_248px]">
+        <aside className="sticky top-0 flex h-screen flex-col border-r border-student-rim bg-card px-4 py-7 xl:px-5">
           <div className="px-3 pb-8">
-            <p className="student-heading text-xs font-semibold uppercase text-student-ink/70">Navadhyay</p>
-            <p className="mt-1 text-xs text-muted-foreground">Hi {profile?.display_name?.split(' ')[0] || 'Student'}</p>
+            <p className="student-heading text-xl font-bold text-student-blue">Navadhyay<span className="text-student-orange">.</span></p>
+            <p className="mt-2 text-sm text-muted-foreground">Hi, {profile?.display_name?.split(' ')[0] || 'Student'}</p>
           </div>
           <nav aria-label="Student navigation" className="space-y-1">
             {navItems.map((item) => <Button key={item.path} variant="ghost" onClick={() => navigate(item.path)}
-              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm ${isActive(item.path) ? 'bg-student-blue/10 font-semibold text-student-blue hover:bg-student-blue/15 hover:text-student-blue' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
+              className={`h-11 w-full justify-start gap-3 rounded-md px-3 text-sm ${isActive(item.path) ? 'bg-student-blue/10 font-semibold text-student-blue hover:bg-student-blue/15 hover:text-student-blue' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
               <item.icon className="h-5 w-5" />{item.label}
             </Button>)}
           </nav>
-          <Button className="mt-auto w-full gap-2 bg-student-blue text-primary-foreground hover:bg-student-blue/90" onClick={() => navigate('/student/create-listing')}>
+          <div className="mt-auto space-y-2 border-t border-student-rim pt-4">
+            <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-student-ink" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Turn off dark mode' : 'Turn on dark mode'}>
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}{theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            </Button>
+            <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive" onClick={signOut}><LogOut className="h-5 w-5" />Log out</Button>
+          </div>
+          <Button className="mt-4 w-full gap-2 bg-student-blue text-primary-foreground hover:bg-student-blue/90" onClick={() => navigate('/student/create-listing')}>
             <Plus />Create listing
           </Button>
         </aside>
         <main className="min-w-0">{children}</main>
-        <aside className="sticky top-0 h-screen overflow-y-auto border-l border-student-rim bg-card/30 px-4 py-8 xl:px-6">
+        <aside className="sticky top-0 hidden h-screen overflow-y-auto border-l border-student-rim bg-card/30 px-4 py-8 2xl:block">
           <div className="space-y-3">
             {[
               { icon: Lightbulb, title: 'Tip of the day', text: tip.replace(/^\p{Extended_Pictographic}\s*/u, ''), action: undefined },
