@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowRight, ArrowLeft, Loader2, Sparkles, AtSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { burstConfetti } from '@/lib/confetti';
+import studentArt from '@/assets/vector-role-student.png';
 
 interface Props {
   open: boolean;
@@ -166,7 +167,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={() => { /* locked until done */ }}>
-      <DialogContent className="max-w-md p-0 overflow-hidden border-0 shadow-2xl [&>button]:hidden">
+      <DialogContent className="max-w-md max-h-[92dvh] overflow-y-auto p-0 border border-border bg-background shadow-soft rounded-2xl [&>button]:hidden">
         {/* Progress dots */}
         <div className="px-5 pt-5 pb-3">
           <div className="flex items-center gap-1.5">
@@ -179,25 +180,18 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
               />
             ))}
           </div>
-          <p className="text-[10px] text-muted-foreground mt-2 tracking-wider uppercase">
+          <p className="text-xs text-muted-foreground mt-2">
             Step {step + 1} of {totalSteps}
           </p>
         </div>
 
-        <div className="px-6 pb-6 min-h-[420px] flex flex-col">
+        <div className="px-6 pb-6 min-h-[390px] flex flex-col">
           <AnimatePresence mode="wait">
             {/* 1. Welcome */}
             {step === 0 && (
               <motion.div key="s0" {...screenAnim} className="flex-1 flex flex-col justify-between">
-                <div className="text-center pt-6">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1, rotate: [0, -10, 10, 0] }}
-                    transition={{ delay: 0.1, type: 'spring' }}
-                    className="text-7xl mb-4"
-                  >
-                    👋
-                  </motion.div>
+                 <div className="text-center pt-4">
+                   <img src={studentArt} alt="" className="w-28 h-28 object-contain mx-auto mb-4 rounded-2xl bg-accent/10" />
                   <h2 className="text-2xl font-bold text-foreground mb-2">Padhai ka ek ghar.</h2>
                   <p className="text-sm text-muted-foreground leading-relaxed px-4">
                     Find a quiet seat. Track your hours. Crack your goal —
@@ -207,7 +201,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                 </div>
                 <div className="space-y-2">
                   <Button onClick={next} className="w-full h-12 text-base">
-                    Chalo shuru karte hain ✨ <ArrowRight className="w-4 h-4 ml-1" />
+                     Chalo shuru karte hain <ArrowRight className="w-4 h-4 ml-1" />
                   </Button>
                 </div>
               </motion.div>
@@ -217,8 +211,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
             {step === 1 && (
               <motion.div key="s1" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
-                  <div className="text-5xl mb-3">🎓</div>
-                  <h2 className="text-xl font-bold text-foreground">You are?</h2>
+                   <h2 className="text-2xl font-bold text-foreground">About you</h2>
                   <p className="text-xs text-muted-foreground mb-4">
                     Name + a unique @handle so friends can find you.
                   </p>
@@ -292,8 +285,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
             {step === 2 && (
               <motion.div key="s2" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
-                  <div className="text-5xl mb-3">🎯</div>
-                  <h2 className="text-xl font-bold text-foreground">What's your goal?</h2>
+                   <h2 className="text-2xl font-bold text-foreground">What's your goal?</h2>
                   <p className="text-xs text-muted-foreground mb-4">
                     Pick up to 3. We'll personalize your home feed.
                   </p>
@@ -332,8 +324,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
             {step === 3 && (
               <motion.div key="s3" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
-                  <div className="text-5xl mb-3">👥</div>
-                  <h2 className="text-xl font-bold text-foreground">You identify as?</h2>
+                   <h2 className="text-2xl font-bold text-foreground">You identify as?</h2>
                   <p className="text-xs text-muted-foreground mb-4">
                     Helps us keep things <span className="text-accent font-medium">safe</span> — e.g. female-only library shifts.
                   </p>
@@ -380,8 +371,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
             {step === 4 && (
               <motion.div key="s4" {...screenAnim} className="flex-1 flex flex-col">
                 <div className="flex-1">
-                  <div className="text-5xl mb-3">📍</div>
-                  <h2 className="text-xl font-bold text-foreground">Where are you?</h2>
+                   <h2 className="text-2xl font-bold text-foreground">Where are you?</h2>
                   <p className="text-xs text-muted-foreground mb-4">
                     Hum tumhe tumhare <span className="text-accent font-medium">ilaake ki</span> best library dikhayenge.
                   </p>
@@ -428,7 +418,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                     </div>
                     {!form.city && !form.pin_code && (
                       <p className="text-[11px] text-muted-foreground bg-muted/40 rounded-lg p-2">
-                        💡 Without this we can't show seats near you. (You can skip and add later.)
+                         Add your location to find seats near you. You can also add it later.
                       </p>
                     )}
                   </div>
@@ -443,7 +433,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                     </Button>
                   ) : (
                     <Button className="flex-1" onClick={finish} disabled={saving}>
-                      {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Let's go 🚀</>}
+                       {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Let's go"}
                     </Button>
                   )}
                 </div>
@@ -484,7 +474,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                 </div>
                 <div className="pt-4">
                   <Button onClick={finish} disabled={saving} className="w-full h-12 text-base">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Let's go 🚀</>}
+                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Let's go"}
                   </Button>
                 </div>
               </motion.div>
