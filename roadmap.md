@@ -6,6 +6,6 @@
 - [x] Rebuild public owner landing to match the student page format
 - [x] Add readable animated SVG owner scenes without changing Super Admin
 - [x] Verify owner landing across mobile, desktop, dark mode, and key links
-- [ ] Replace student landing category icons with vector illustrations
-- [ ] Direct each landing page to its own role-specific signup without the role picker
-- [ ] Simplify the student and owner onboarding presentation and verify both journeys
+- [x] Replace student landing category icons with vector illustrations
+- [x] Direct each landing page to its own role-specific signup without the role picker
+- [x] Simplify the student and owner onboarding presentation; verify landing-to-signup journeys and compilation (new-account onboarding completion not exercised)
