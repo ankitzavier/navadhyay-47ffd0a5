@@ -51,12 +51,7 @@ const Auth = () => {
       return;
     }
 
-    if (authMode === 'signup' && selectedRole) {
-      setSelectedRole(null);
-      return;
-    }
-
-    navigate('/');
+    navigate(selectedRole === 'admin' ? '/admin' : '/');
   };
 
   const handleGoogleSignIn = async () => {
@@ -234,9 +229,9 @@ const Auth = () => {
           <h1 className="text-2xl font-bold text-foreground">Navadhyay</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {selectedRole === 'student'
-              ? '🎓 Student Account'
+              ? 'Student account'
               : selectedRole === 'admin'
-                ? '🏢 Admin / Owner Account'
+                ? 'Owner account'
                 : authMode === 'reset'
                   ? 'Reset your password'
                   : 'Sign in to continue'}

@@ -78,10 +78,10 @@ const MasterAdminLogin = () => {
 };
 
 const features = [
-  { icon: BookOpen, title: 'Study libraries', body: 'Seat, timing aur facilities dekho', query: 'library' },
-  { icon: BedDouble, title: 'PG & hostels', body: 'College ke paas stay dhoondo', query: 'hostel' },
-  { icon: GraduationCap, title: 'Coaching', body: 'Local options compare karo', query: 'coaching' },
-  { icon: ShoppingBag, title: 'Buy & sell books', body: 'Books aur notes ka marketplace', query: 'books' },
+  { kind: 'library' as const, title: 'Study libraries', body: 'Seat, timing aur facilities dekho', query: 'library' },
+  { kind: 'stay' as const, title: 'PG & hostels', body: 'College ke paas stay dhoondo', query: 'hostel' },
+  { kind: 'coaching' as const, title: 'Coaching', body: 'Local options compare karo', query: 'coaching' },
+  { kind: 'books' as const, title: 'Buy & sell books', body: 'Books aur notes ka marketplace', query: 'books' },
 ];
 
 const steps = [
@@ -144,7 +144,7 @@ const Landing = () => {
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const [needIndex, setNeedIndex] = useState(0);
-  const goToAuth = (mode: 'login' | 'signup' = 'login') => navigate(`/auth?mode=${mode}`);
+  const goToAuth = (mode: 'login' | 'signup' = 'login') => navigate(`/auth?role=student&mode=${mode}`);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -250,7 +250,7 @@ const Landing = () => {
           <p className="mt-3 text-muted-foreground">Daily student life ke four essentials—simple, local aur connected.</p>
         </motion.div>
         <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {features.map(({ icon: Icon, title, body, query }, i) => (
+          {features.map(({ kind, title, body, query }, i) => (
             <motion.button
               key={title}
               {...fade}
@@ -259,11 +259,9 @@ const Landing = () => {
               onClick={() => explore(query)}
               className="group text-left rounded-2xl border border-border bg-card p-5 hover:border-accent/40 hover:shadow-soft transition-all"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                <Icon className="w-5 h-5 text-accent" strokeWidth={1.7} />
-                </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-accent group-hover:translate-x-0.5 transition-all" />
+              <div className="relative h-28 flex items-center justify-center bg-muted/40 rounded-xl overflow-hidden">
+                <StudentCategoryScene kind={kind} />
+                <ChevronRight className="absolute right-3 top-3 w-4 h-4 text-muted-foreground group-hover:text-accent group-hover:translate-x-0.5 transition-all" />
               </div>
               <h3 className="mt-4 font-semibold">{title}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">{body}</p>
