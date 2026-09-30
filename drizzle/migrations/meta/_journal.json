@@ -78,6 +78,13 @@
       "when": 1790779454102,
       "tag": "0010_remove_recursive_broadcast_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790781139581,
+      "tag": "0011_restore_profiles_self_grants",
+      "breakpoints": true
     }
   ]
 }
