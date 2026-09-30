@@ -198,28 +198,24 @@ const Onboarding = () => {
   const stepTitles = ['Identity', 'Facilities & Pricing', 'Contact & Address', 'Photos', "You're all set!"];
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8">
-      <div className="w-full max-w-md mx-auto">
+    <div className="min-h-screen bg-background px-4 py-8 md:py-14">
+      <div className="w-full max-w-xl mx-auto">
         <div className="flex items-center gap-2 mb-6">
           {Array.from({ length: totalSteps }, (_, i) => (
             <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-muted'}`} />
           ))}
         </div>
 
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-            <BookOpen className="w-5 h-5 text-primary-foreground" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">{stepTitles[step]}</h1>
-            <p className="text-sm text-muted-foreground">Step {step + 1} of {totalSteps}</p>
-          </div>
+        <div className="mb-8">
+          <p className="text-xs text-accent font-semibold mb-2">Your owner workspace · {step + 1} of {totalSteps}</p>
+          <h1 className="text-3xl font-bold text-foreground">{stepTitles[step]}</h1>
+          <p className="text-sm text-muted-foreground mt-2">Set up your place, one step at a time.</p>
         </div>
 
         {/* Step 1 — Identity & Business */}
         {step === 0 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="border-0 shadow-lg">
+             <Card className="border border-border shadow-none bg-card">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><Sparkles className="w-4 h-4 text-accent" /> Tell us about your place</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -274,7 +270,7 @@ const Onboarding = () => {
         {/* Step 2 — Facilities & Pricing */}
         {step === 1 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="border-0 shadow-lg">
+             <Card className="border border-border shadow-none bg-card">
               <CardHeader>
                 <CardTitle className="text-base">Facilities & Pricing</CardTitle>
                 <p className="text-xs text-muted-foreground">AC, Non-AC, Fan, WiFi, books — add anything with quantity & price.</p>
@@ -289,7 +285,7 @@ const Onboarding = () => {
         {/* Step 3 — Contact & Address */}
         {step === 2 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="border-0 shadow-lg">
+             <Card className="border border-border shadow-none bg-card">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><MapPin className="w-4 h-4 text-accent" /> Contact & Address</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -333,7 +329,7 @@ const Onboarding = () => {
         {/* Step 4 — Photos */}
         {step === 3 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="border-0 shadow-lg">
+             <Card className="border border-border shadow-none bg-card">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><Camera className="w-4 h-4 text-accent" /> Logo & Photos</CardTitle></CardHeader>
               <CardContent className="space-y-5">
                 <div>
