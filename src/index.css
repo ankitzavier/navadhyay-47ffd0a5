@@ -30,6 +30,7 @@
     --student-ink: 240 6.49% 15.1%;
     --student-blue: 210 100% 40%;
     --student-rim: 240 10.64% 90.78%;
+    --student-orange: 24 92% 48%;
 
     --glass-bg: 0 0% 100% / 0.62;
     --glass-rim: 0 0% 100% / 0.55;
@@ -80,6 +81,7 @@
     --student-ink: 240 6% 96%;
     --student-blue: 210 100% 65%;
     --student-rim: 240 3% 20%;
+    --student-orange: 28 100% 65%;
 
     --glass-bg: 240 3% 14% / 0.55;
     --glass-rim: 0 0% 100% / 0.1;
@@ -250,7 +252,8 @@
 }
 
 @layer utilities {
-  .student-home-design { font-family: 'Manrope', system-ui, sans-serif; }
+  .student-home-design { font-family: 'Manrope', system-ui, sans-serif; --student-blue: 153 65% 28%; --student-surface: 150 20% 97%; --student-rim: 150 14% 87%; }
+  .dark .student-home-design { --student-blue: 150 55% 62%; --student-surface: 150 10% 10%; --student-rim: 150 9% 23%; }
   .student-home-design h1, .student-home-design h2, .student-home-design h3,
   .student-home-design .student-heading { font-family: 'Sora', system-ui, sans-serif; letter-spacing: 0; }
   .glass {

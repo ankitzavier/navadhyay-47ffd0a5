@@ -48,11 +48,11 @@ function TileGroup({ title, items }: { title: string; items: Array<{ icon: Compo
   const navigate = useNavigate();
   return <section className="min-w-0">
     <h3 className="mb-4 text-xs font-bold uppercase text-muted-foreground">{title}</h3>
-    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {items.map(({ icon: Icon, label, path }) => <Button key={label} variant="outline" title={label} onClick={() => path ? navigate(path) : toast.info('Coming soon!')}
-        className="group flex aspect-square h-auto min-h-24 w-full flex-col gap-2 whitespace-normal rounded-lg border-student-rim bg-card px-1 py-3 text-center shadow-sm hover:border-student-blue/40 hover:bg-card hover:shadow-soft">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-student-blue/10 text-student-blue transition-transform group-hover:scale-105"><Icon className="h-5 w-5" /></span>
-        <span className="text-[11px] font-semibold leading-tight text-student-ink">{label}</span>
+        className="group flex h-28 w-full flex-col gap-3 whitespace-normal rounded-md border-student-rim bg-card px-2 py-4 text-center hover:border-student-blue/40 hover:bg-student-blue/5">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-student-orange/10 text-student-orange transition-transform group-hover:scale-105"><Icon className="h-5 w-5" /></span>
+        <span className="text-xs font-semibold leading-tight text-student-ink">{label}</span>
       </Button>)}
     </div>
   </section>;
@@ -67,7 +67,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
   };
   return <div className="student-home-design min-h-screen bg-student-surface pb-24 text-student-ink md:pb-12">
     <header className="sticky top-0 z-20 border-b border-student-rim bg-student-surface/90 px-5 py-4 backdrop-blur-xl md:px-8">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
         <nav aria-label="Quick navigation" className="flex min-w-0 gap-1 overflow-x-auto text-xs font-semibold sm:gap-3">
           {[
             ['Home', '/student/home'], ['Marketplace', '/student/explore'], ['My Library', '/student/my-library'], ['More', '/student/more'],
@@ -83,15 +83,15 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
       </div>
     </header>
 
-    <div className="mx-auto max-w-4xl space-y-10 px-5 pt-8 md:px-8 md:pt-10">
+    <div className="mx-auto max-w-6xl space-y-10 px-5 pt-8 md:px-8 md:pt-10">
       <section className="space-y-5">
         <div>
           <p className="text-sm font-medium text-muted-foreground">{greeting}</p>
           <h1 className="student-heading mt-1 text-2xl font-semibold leading-snug sm:text-3xl">{goal ? `Ready for your ${goal} grind, ${name}?` : `Hi, ${name}. Ready to study?`}</h1>
         </div>
-        <div className="space-y-2">
-          <div className="flex items-start gap-3 rounded-lg border border-student-blue/10 bg-student-blue/5 p-4 text-sm italic leading-relaxed"><Flame className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{quote}</p></div>
-          <div className="flex items-start gap-3 rounded-lg border border-student-rim bg-card p-4 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{tip}</p></div>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <div className="flex items-start gap-3 rounded-md border border-student-orange/20 bg-student-orange/5 p-4 text-sm italic leading-relaxed"><Flame className="mt-0.5 h-4 w-4 shrink-0 text-student-orange" /><p>{quote}</p></div>
+          <div className="flex items-start gap-3 rounded-md border border-student-rim bg-card p-4 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{tip}</p></div>
         </div>
         <form onSubmit={submitSearch} role="search" className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -100,7 +100,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
         </form>
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="space-y-10">
         <TileGroup title="Browse" items={browse} />
         <TileGroup title="Study tools" items={tools} />
       </div>
@@ -112,7 +112,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
         {(streak?.current ?? 0) > 0 && <div className="rounded-lg border border-student-rim bg-card p-4"><p className="text-xs font-bold uppercase text-muted-foreground">Your streak</p><p className="mt-2 text-2xl font-semibold">{streak?.current} days</p><p className="mt-1 text-xs text-muted-foreground">{streak?.total} attendance days this month</p></div>}
       </section>}
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="space-y-10">
         <TileGroup title="Sell & earn" items={extras} />
         <TileGroup title="Connect & grow" items={community} />
       </div>
