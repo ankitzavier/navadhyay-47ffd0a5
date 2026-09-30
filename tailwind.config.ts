@@ -19,6 +19,12 @@ export default {
         display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
+        student: {
+          surface: "hsl(var(--student-surface))",
+          ink: "hsl(var(--student-ink))",
+          blue: "hsl(var(--student-blue))",
+          rim: "hsl(var(--student-rim))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
