@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MessageCircle, Megaphone, ArrowRight, Flame, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -44,7 +44,7 @@ const community = [
   { icon: VecCommunity, label: 'Community', path: '/student/chat-hub?tab=community' },
 ];
 
-function TileGroup({ title, items }: { title: string; items: typeof browse }) {
+function TileGroup({ title, items }: { title: string; items: Array<{ icon: ComponentType<{ className?: string }>; label: string; path: string }> }) {
   const navigate = useNavigate();
   return <section className="min-w-0">
     <h3 className="mb-4 text-xs font-bold uppercase text-muted-foreground">{title}</h3>
