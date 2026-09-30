@@ -68,7 +68,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
   return <div className="student-home-design min-h-screen bg-student-surface pb-24 text-student-ink md:pb-12">
     <header className="sticky top-0 z-20 border-b border-student-rim bg-student-surface/90 px-5 py-4 backdrop-blur-xl md:px-8">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-        <nav aria-label="Quick navigation" className="flex min-w-0 gap-1 overflow-x-auto text-xs font-semibold sm:gap-3">
+        <nav aria-label="Quick navigation" className="flex min-w-0 gap-1 overflow-x-auto text-xs font-semibold sm:gap-3 md:hidden">
           {[
             ['Home', '/student/home'], ['Marketplace', '/student/explore'], ['My Library', '/student/my-library'], ['More', '/student/more'],
           ].map(([label, path]) => <Button key={path} variant="ghost" size="sm" onClick={() => navigate(path)} className={`shrink-0 px-2 text-xs ${path === '/student/home' ? 'text-student-ink' : 'text-muted-foreground'}`}>{label}</Button>)}
