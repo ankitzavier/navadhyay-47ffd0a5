@@ -47,10 +47,10 @@ const community = [
 type TileTone = 'blue' | 'green' | 'orange' | 'gray';
 
 const toneStyles: Record<TileTone, { section: string; icon: string; eyebrow: string }> = {
-  blue: { section: 'border-student-blue/15 bg-student-blue/5', icon: 'bg-student-blue/12 text-student-blue', eyebrow: 'text-student-blue' },
-  green: { section: 'border-student-green/20 bg-student-green/5', icon: 'bg-student-green/12 text-student-green', eyebrow: 'text-student-green' },
-  orange: { section: 'border-student-orange/20 bg-student-orange/5', icon: 'bg-student-orange/12 text-student-orange', eyebrow: 'text-student-orange' },
-  gray: { section: 'border-student-gray/20 bg-student-gray/5', icon: 'bg-student-gray/12 text-student-gray', eyebrow: 'text-student-gray' },
+  blue: { section: 'border-student-blue/20 bg-student-blue/5', icon: 'bg-student-blue/10 text-student-blue', eyebrow: 'text-student-blue' },
+  green: { section: 'border-student-green/20 bg-student-green/5', icon: 'bg-student-green/10 text-student-green', eyebrow: 'text-student-green' },
+  orange: { section: 'border-student-orange/20 bg-student-orange/5', icon: 'bg-student-orange/10 text-student-orange', eyebrow: 'text-student-orange' },
+  gray: { section: 'border-student-gray/20 bg-student-gray/5', icon: 'bg-student-gray/10 text-student-gray', eyebrow: 'text-student-gray' },
 };
 
 function TileGroup({ title, items, tone }: { title: string; tone: TileTone; items: Array<{ icon: ComponentType<{ className?: string }>; label: string; path: string }> }) {
