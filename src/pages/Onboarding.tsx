@@ -174,12 +174,15 @@ const Onboarding = () => {
       const cleanUsername = adminUsername.replace(/^@/, '').trim().toLowerCase() || null;
       const profileUpdate: any = {
         onboarding_complete: true,
-        city: city || null,
-        pin_code: pinCode || null,
-        area: area || null,
+        city,
+        pin_code: pinCode,
+        area,
       };
       if (cleanUsername && usernameStatus === 'available') profileUpdate.username = cleanUsername;
-      await supabase.from('profiles').update(profileUpdate).eq('user_id', user.id);
+      const { error: profileError } = await supabase.rpc('save_my_onboarding_profile', {
+        _profile: profileUpdate,
+      });
+      if (profileError) throw profileError;
       await refreshProfile();
       queryClient.setQueryData(['library', user.id], createdLibrary);
       await queryClient.invalidateQueries({ queryKey: ['library', user.id] });
@@ -200,9 +203,9 @@ const Onboarding = () => {
   return (
     <div className="min-h-screen bg-background px-4 py-8 md:py-14">
       <div className="w-full max-w-xl mx-auto">
-        <div className="flex items-center gap-2 mb-6">
+        <div className="flex items-center gap-2 mb-6 rounded-full bg-primary/[0.04] p-1.5 ring-1 ring-primary/10">
           {Array.from({ length: totalSteps }, (_, i) => (
-            <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-muted'}`} />
+            <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i <= step ? 'bg-primary shadow-sm' : 'bg-primary/10'}`} />
           ))}
         </div>
 
@@ -215,7 +218,7 @@ const Onboarding = () => {
         {/* Step 1 — Identity & Business */}
         {step === 0 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-             <Card className="border border-border shadow-none bg-card">
+             <Card className="border border-primary/15 shadow-soft bg-card">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><Sparkles className="w-4 h-4 text-accent" /> Tell us about your place</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -255,7 +258,7 @@ const Onboarding = () => {
                   <div className="grid grid-cols-2 gap-2 mt-1.5">
                     {businessTypes.map(({ value, label, icon: Icon }) => (
                       <button key={value} type="button" onClick={() => setSelectedType(value)}
-                        className={`flex items-center gap-2 p-3 rounded-xl border-2 text-left transition-all ${selectedType === value ? 'border-accent bg-accent/5' : 'border-border hover:border-accent/30'}`}>
+                        className={`flex items-center gap-2 p-3 rounded-xl border-2 text-left transition-all ${selectedType === value ? 'border-primary bg-primary/10 shadow-sm' : 'border-border hover:border-primary/35 hover:bg-primary/[0.03]'}`}>
                         <Icon className={`w-4 h-4 ${selectedType === value ? 'text-accent' : 'text-muted-foreground'}`} />
                         <span className="text-sm font-medium">{label}</span>
                       </button>
@@ -270,7 +273,7 @@ const Onboarding = () => {
         {/* Step 2 — Facilities & Pricing */}
         {step === 1 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-             <Card className="border border-border shadow-none bg-card">
+             <Card className="border border-primary/15 shadow-soft bg-card">
               <CardHeader>
                 <CardTitle className="text-base">Facilities & Pricing</CardTitle>
                 <p className="text-xs text-muted-foreground">AC, Non-AC, Fan, WiFi, books — add anything with quantity & price.</p>
@@ -285,7 +288,7 @@ const Onboarding = () => {
         {/* Step 3 — Contact & Address */}
         {step === 2 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-             <Card className="border border-border shadow-none bg-card">
+             <Card className="border border-primary/15 shadow-soft bg-card">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><MapPin className="w-4 h-4 text-accent" /> Contact & Address</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -329,7 +332,7 @@ const Onboarding = () => {
         {/* Step 4 — Photos */}
         {step === 3 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-             <Card className="border border-border shadow-none bg-card">
+             <Card className="border border-primary/15 shadow-soft bg-card">
               <CardHeader><CardTitle className="text-base flex items-center gap-2"><Camera className="w-4 h-4 text-accent" /> Logo & Photos</CardTitle></CardHeader>
               <CardContent className="space-y-5">
                 <div>

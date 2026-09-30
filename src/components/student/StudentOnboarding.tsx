@@ -129,33 +129,32 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
 
   const finish = async () => {
     if (!user) return;
-    burstConfetti();
     setSaving(true);
     const cleanUsername = form.username.replace(/^@/, '').trim().toLowerCase() || null;
-    const { error } = await supabase
-      .from('profiles')
-      .update({
+    const { error } = await supabase.rpc('save_my_onboarding_profile', {
+      _profile: {
         display_name: form.display_name || (profile as any)?.display_name || 'Student',
         username: cleanUsername,
-        education_level: form.education_level || null,
+        education_level: form.education_level,
         goals: form.goals,
-        gender: form.gender || null,
-        class_name: form.class_name || null,
-        course: form.course || null,
-        college_name: form.college_name || null,
-        city: form.city || null,
-        pin_code: form.pin_code || null,
-        mohalla: form.mohalla || null,
-        area: form.area || null,
+        gender: form.gender,
+        class_name: form.class_name,
+        course: form.course,
+        college_name: form.college_name,
+        city: form.city,
+        pin_code: form.pin_code,
+        mohalla: form.mohalla,
+        area: form.area,
         onboarding_complete: true,
-      } as any)
-      .eq('user_id', user.id);
+      },
+    });
     setSaving(false);
     if (error) {
       toast.error(error.message);
       return;
     }
     await refreshProfile();
+    burstConfetti();
     toast.success('Welcome to Navadhyay! 💙');
     onComplete();
   };
@@ -167,15 +166,15 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={() => { /* locked until done */ }}>
-      <DialogContent className="max-w-md max-h-[92dvh] overflow-y-auto p-0 border border-border bg-background shadow-soft rounded-2xl [&>button]:hidden">
+      <DialogContent className="max-w-md max-h-[92dvh] overflow-y-auto p-0 border border-primary/15 bg-background shadow-luxe rounded-2xl [&>button]:hidden">
         {/* Progress dots */}
-        <div className="px-5 pt-5 pb-3">
+        <div className="px-5 pt-5 pb-3 bg-primary/[0.03] border-b border-primary/10">
           <div className="flex items-center gap-1.5">
             {Array.from({ length: totalSteps }).map((_, i) => (
               <div
                 key={i}
                 className={`h-1.5 rounded-full transition-all ${
-                  i === step ? 'flex-[2] bg-accent' : i < step ? 'flex-1 bg-accent/60' : 'flex-1 bg-muted'
+                  i === step ? 'flex-[2] bg-primary shadow-sm' : i < step ? 'flex-1 bg-primary/55' : 'flex-1 bg-primary/10'
                 }`}
               />
             ))}
@@ -191,7 +190,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
             {step === 0 && (
               <motion.div key="s0" {...screenAnim} className="flex-1 flex flex-col justify-between">
                  <div className="text-center pt-4">
-                   <img src={studentArt} alt="" className="w-28 h-28 object-contain mx-auto mb-4 rounded-2xl bg-accent/10" />
+                    <img src={studentArt} alt="" className="w-28 h-28 object-contain mx-auto mb-4 rounded-2xl bg-primary/10 ring-1 ring-primary/15" />
                   <h2 className="text-2xl font-bold text-foreground mb-2">Padhai ka ek ghar.</h2>
                   <p className="text-sm text-muted-foreground leading-relaxed px-4">
                     Find a quiet seat. Track your hours. Crack your goal —
@@ -255,8 +254,8 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                           onClick={() => setForm({ ...form, education_level: opt.value })}
                           className={`p-3 rounded-xl border-2 text-left transition-all ${
                             active
-                              ? 'border-accent bg-accent/10'
-                              : 'border-border hover:border-accent/40'
+                              ? 'border-primary bg-primary/10 shadow-sm'
+                              : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]'
                           }`}
                         >
                           <div className="text-xl mb-0.5">{opt.emoji}</div>
@@ -298,8 +297,8 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                           onClick={() => toggleGoal(g.value)}
                           className={`p-3 rounded-xl border-2 text-left transition-all ${
                             active
-                              ? 'border-accent bg-accent/10'
-                              : 'border-border hover:border-accent/40'
+                              ? 'border-primary bg-primary/10 shadow-sm'
+                              : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]'
                           }`}
                         >
                           <div className="text-xl mb-0.5">{g.emoji}</div>
@@ -337,8 +336,8 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                           onClick={() => setForm({ ...form, gender: g.value })}
                           className={`p-4 rounded-xl border-2 text-center transition-all ${
                             active
-                              ? 'border-accent bg-accent/10'
-                              : 'border-border hover:border-accent/40'
+                              ? 'border-primary bg-primary/10 shadow-sm'
+                              : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]'
                           }`}
                         >
                           <div className="text-3xl mb-1">{g.emoji}</div>
