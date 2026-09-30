@@ -257,10 +257,25 @@
     border-radius: 1.25rem;
   }
   html:not(.legacy-theme) .hig-press {
-    transition: transform 150ms cubic-bezier(.2,.8,.2,1), background-color 150ms, opacity 150ms;
+    transition: transform 220ms cubic-bezier(.2,.8,.2,1), background-color 250ms ease, color 250ms ease, box-shadow 250ms ease, opacity 200ms;
   }
   html:not(.legacy-theme) .hig-press:active {
     transform: scale(0.97);
+  }
+  /* Apple-like smoothness for every interactive control and card */
+  html:not(.legacy-theme) :where(a, button, [role="button"], [role="tab"], input, textarea, select, .hig-card) {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(.2,.8,.2,1);
+  }
+  html:not(.legacy-theme) :where(button, [role="button"], [role="tab"]):active {
+    transform: scale(0.97);
+  }
+  html:not(.legacy-theme) :where(input, textarea):focus-visible {
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.15);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not(.legacy-theme) * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
   }
   html:not(.legacy-theme) .hig-btn {
     border-radius: 9999px;

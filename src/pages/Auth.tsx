@@ -13,7 +13,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, Mail, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -280,12 +280,16 @@ const Auth = () => {
                 </>
               ) : (
                 <>
-                  {authMode === 'signup' && (
-                    <>
-                      <div><Label className="text-xs">Full Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="mt-1 h-10" /></div>
-                      <div><Label className="text-xs">City</Label><Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Your city" className="mt-1 h-10" /></div>
-                    </>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {authMode === 'signup' && (
+                      <motion.div key="signup-fields" className="space-y-3 overflow-hidden"
+                        initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
+                        <div><Label className="text-xs">Full Name</Label><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="mt-1 h-10" /></div>
+                        <div><Label className="text-xs">City</Label><Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Your city" className="mt-1 h-10" /></div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                   <div><Label className="text-xs">Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 h-10" /></div>
                   <div>
                     <div className="flex items-center justify-between">
@@ -298,8 +302,14 @@ const Auth = () => {
                     </div>
                     <div className="relative mt-1">
                       <Input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="h-10 pr-10" />
-                      <button type="button" onClick={() => setShowPassword(s => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      <button type="button" onClick={() => setShowPassword(s => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 grid place-items-center text-muted-foreground hover:text-foreground transition-colors active:scale-90">
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.span key={showPassword ? 'off' : 'on'} className="grid place-items-center"
+                            initial={{ opacity: 0, scale: 0.6, rotate: -20 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                            exit={{ opacity: 0, scale: 0.6, rotate: 20 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </motion.span>
+                        </AnimatePresence>
                       </button>
                     </div>
                   </div>
@@ -330,15 +340,17 @@ const Auth = () => {
 
               {/* Login / Signup toggle — below the main action button */}
               {authMode !== 'reset' && (
-                <div className="flex rounded-xl bg-muted p-1 gap-1">
-                  <button onClick={() => setAuthMode('login')}
-                    className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${authMode === 'login' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground'}`}>
-                    Log In
-                  </button>
-                  <button onClick={() => setAuthMode('signup')}
-                    className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${authMode === 'signup' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground'}`}>
-                    Sign Up
-                  </button>
+                <div className="relative flex rounded-full bg-muted p-1">
+                  {(['login', 'signup'] as const).map((m) => (
+                    <button key={m} type="button" onClick={() => setAuthMode(m)}
+                      className={`relative flex-1 py-2.5 rounded-full text-sm font-semibold transition-colors duration-300 ${authMode === m ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                      {authMode === m && (
+                        <motion.span layoutId="auth-mode-thumb" className="absolute inset-0 rounded-full bg-primary shadow-sm"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                      )}
+                      <span className="relative z-10">{m === 'login' ? 'Log In' : 'Sign Up'}</span>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
