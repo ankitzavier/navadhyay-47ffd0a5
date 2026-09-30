@@ -90,8 +90,8 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
           <h1 className="student-heading mt-1 text-2xl font-semibold leading-snug sm:text-3xl">{goal ? `Ready for your ${goal} grind, ${name}?` : `Hi, ${name}. Ready to study?`}</h1>
         </div>
         <div className="space-y-2">
-          <div className="flex items-start gap-3 rounded-lg border border-student-blue/10 bg-student-blue/5 p-4 text-sm italic leading-relaxed"><Flame className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{quote.replace(/^\S+\s/, '')}</p></div>
-          <div className="flex items-start gap-3 rounded-lg border border-student-rim bg-card p-4 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{tip.replace(/^\S+\s/, '')}</p></div>
+          <div className="flex items-start gap-3 rounded-lg border border-student-blue/10 bg-student-blue/5 p-4 text-sm italic leading-relaxed"><Flame className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{quote}</p></div>
+          <div className="flex items-start gap-3 rounded-lg border border-student-rim bg-card p-4 text-sm leading-relaxed"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-student-blue" /><p>{tip}</p></div>
         </div>
         <form onSubmit={submitSearch} role="search" className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
