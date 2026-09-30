@@ -321,6 +321,20 @@ const Auth = () => {
                   ← Back to login
                 </button>
               )}
+
+              {/* Login / Signup toggle — below the main action button */}
+              {authMode !== 'reset' && (
+                <div className="flex rounded-xl bg-muted p-1 gap-1">
+                  <button onClick={() => setAuthMode('login')}
+                    className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${authMode === 'login' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground'}`}>
+                    Log In
+                  </button>
+                  <button onClick={() => setAuthMode('signup')}
+                    className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${authMode === 'signup' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground'}`}>
+                    Sign Up
+                  </button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
