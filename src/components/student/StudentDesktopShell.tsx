@@ -69,7 +69,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
         <aside className="sticky top-0 h-screen overflow-y-auto border-l border-student-rim bg-card/30 px-4 py-8 xl:px-6">
           <div className="space-y-3">
             {[
-              { icon: Lightbulb, title: 'Tip of the day', text: tip.replace(/^\S+\s/, ''), action: undefined },
+              { icon: Lightbulb, title: 'Tip of the day', text: tip.replace(/^\p{Extended_Pictographic}\s*/u, ''), action: undefined },
               { icon: Coins, title: 'Earn money', text: 'Explore ways to earn online', action: '/student/earn' },
               { icon: Trophy, title: 'Leaderboard', text: 'Top study streaks this week', action: '/student/leaderboard' },
               { icon: UserPlus, title: 'Invite friends', text: 'Share Navadhyay with friends', action: '/student/invite' },

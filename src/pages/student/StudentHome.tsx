@@ -1,5 +1,4 @@
 import { useMemo, useCallback, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,7 +39,6 @@ const getGreeting = () => {
 
 export default function StudentHome() {
   const { profile, user } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showSuccess, setShowSuccess] = useState(false);
   const handleRefresh = useCallback(async () => {
