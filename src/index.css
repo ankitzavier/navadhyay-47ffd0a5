@@ -31,6 +31,8 @@
     --student-blue: 210 100% 40%;
     --student-rim: 240 10.64% 90.78%;
     --student-orange: 24 92% 48%;
+    --student-green: 145 63% 36%;
+    --student-gray: 220 8% 46%;
 
     --glass-bg: 0 0% 100% / 0.62;
     --glass-rim: 0 0% 100% / 0.55;
@@ -82,6 +84,8 @@
     --student-blue: 210 100% 65%;
     --student-rim: 240 3% 20%;
     --student-orange: 28 100% 65%;
+    --student-green: 143 59% 58%;
+    --student-gray: 220 8% 68%;
 
     --glass-bg: 240 3% 14% / 0.55;
     --glass-rim: 0 0% 100% / 0.1;
@@ -252,10 +256,16 @@
 }
 
 @layer utilities {
-  .student-home-design { font-family: 'Manrope', system-ui, sans-serif; --student-blue: 153 65% 28%; --student-surface: 150 20% 97%; --student-rim: 150 14% 87%; }
-  .dark .student-home-design { --student-blue: 150 55% 62%; --student-surface: 150 10% 10%; --student-rim: 150 9% 23%; }
+  .student-home-design { font-family: 'Manrope', system-ui, sans-serif; --student-surface: 210 20% 98%; --student-rim: 220 14% 88%; }
+  .dark .student-home-design { --student-surface: 220 9% 10%; --student-rim: 220 8% 23%; }
   .student-home-design h1, .student-home-design h2, .student-home-design h3,
   .student-home-design .student-heading { font-family: 'Sora', system-ui, sans-serif; letter-spacing: 0; }
+  .student-mobile-dock {
+    background-color: hsl(var(--glass-bg));
+    backdrop-filter: saturate(190%) blur(28px);
+    -webkit-backdrop-filter: saturate(190%) blur(28px);
+    box-shadow: var(--glass-glow), 0 14px 40px -16px hsl(var(--student-ink) / 0.35);
+  }
   .glass {
     background-color: hsl(var(--glass-bg));
     backdrop-filter: saturate(180%) blur(24px);

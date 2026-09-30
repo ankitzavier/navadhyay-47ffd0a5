@@ -25,6 +25,8 @@ export default {
           blue: "hsl(var(--student-blue))",
           rim: "hsl(var(--student-rim))",
           orange: "hsl(var(--student-orange))",
+          green: "hsl(var(--student-green))",
+          gray: "hsl(var(--student-gray))",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

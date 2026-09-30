@@ -59,7 +59,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
           </div>
           <nav aria-label="Student navigation" className="space-y-1">
             {navItems.map((item) => <Button key={item.path} variant="ghost" onClick={() => navigate(item.path)}
-              className={`h-11 w-full justify-start gap-3 rounded-md px-3 text-sm ${isActive(item.path) ? 'bg-student-blue/10 font-semibold text-student-blue hover:bg-student-blue/15 hover:text-student-blue' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
+              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm ${isActive(item.path) ? 'bg-student-blue/10 font-semibold text-student-blue hover:bg-student-blue/15 hover:text-student-blue' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
               <item.icon className="h-5 w-5" />{item.label}
             </Button>)}
           </nav>
@@ -83,12 +83,12 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
               { icon: UserPlus, title: 'Invite friends', text: 'Share Navadhyay with friends', action: '/student/invite' },
               { icon: Users, title: 'Community', text: 'Connect with other students', action: '/student/chat-hub?tab=community' },
             ].map(({ icon: Icon, title, text, action }) => action ?
-              <Button key={title} variant="outline" onClick={() => navigate(action)} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg border-student-rim bg-card px-4 py-4 text-left shadow-sm hover:bg-muted">
-                <span className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-blue" />{title}</span>
+              <Button key={title} variant="outline" onClick={() => navigate(action)} className="h-auto w-full flex-col items-start whitespace-normal rounded-2xl border-student-rim bg-card/80 px-4 py-4 text-left shadow-sm backdrop-blur-xl hover:bg-muted">
+                <span className="flex items-center gap-2 text-sm font-semibold"><Icon className={`h-4 w-4 ${title === 'Earn money' ? 'text-student-green' : title === 'Leaderboard' ? 'text-student-orange' : 'text-student-blue'}`} />{title}</span>
                 <span className="mt-2 text-xs font-normal leading-relaxed text-muted-foreground">{text}</span>
               </Button> :
-              <div key={title} className="rounded-lg border border-student-rim bg-card px-4 py-4 shadow-sm">
-                <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-blue" />{title}</p>
+              <div key={title} className="rounded-2xl border border-student-rim bg-card/80 px-4 py-4 shadow-sm backdrop-blur-xl">
+                <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-green" />{title}</p>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{text}</p>
               </div>
             )}
