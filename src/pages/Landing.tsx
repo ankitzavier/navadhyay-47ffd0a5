@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   ArrowRight, Shield, Loader2, Mail, Moon, Sun,
-  BookOpen, BedDouble, GraduationCap, ShoppingBag, MapPin, Store,
+  MapPin, Store,
   Search, SlidersHorizontal, MessagesSquare, BadgeCheck, Instagram,
   Youtube, MessageCircle, LockKeyhole, CircleCheck, ChevronRight,
 } from 'lucide-react';
@@ -21,6 +21,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import AISearchBar from '@/components/landing/AISearchBar';
 import LocationModeButtons from '@/components/landing/LocationModeButtons';
 import { MASTER_EMAIL } from '@/lib/constants';
+import { StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
 
 /* ---------------- Super admin shield (hidden) ---------------- */
 const MasterAdminLogin = () => {
