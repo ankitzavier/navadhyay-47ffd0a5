@@ -144,7 +144,8 @@ const Landing = () => {
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const [needIndex, setNeedIndex] = useState(0);
-  const goToAuth = (mode: 'login' | 'signup' = 'login') => navigate(`/auth?role=student&mode=${mode}`);
+  const goToAuth = (mode: 'login' | 'signup' = 'login') =>
+    navigate(mode === 'signup' ? '/auth?role=student&mode=signup' : '/auth?mode=login');
 
   useEffect(() => {
     if (reduceMotion) return;

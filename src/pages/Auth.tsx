@@ -64,8 +64,10 @@ const Auth = () => {
   };
 
   const handleGoogleSignIn = async () => {
-    if (selectedRole) {
+    if (authMode === 'signup' && selectedRole) {
       localStorage.setItem('navadhyay_pending_role', selectedRole);
+    } else {
+      localStorage.removeItem('navadhyay_pending_role');
     }
     setLoading(true);
     try {
@@ -111,8 +113,10 @@ const Auth = () => {
         toast.error('Password mein ek letter aur ek number zaroori hai'); return;
       }
     }
-    if (selectedRole) {
+    if (authMode === 'signup' && selectedRole) {
       localStorage.setItem('navadhyay_pending_role', selectedRole);
+    } else {
+      localStorage.removeItem('navadhyay_pending_role');
     }
     setLoading(true);
     try {
@@ -250,7 +254,7 @@ const Auth = () => {
         <Card className="shadow-xl border-0 overflow-hidden">
           <CardContent className="p-5 space-y-4">
             {/* Google button */}
-            <Button onClick={!selectedRole && authMode !== 'signup' ? handleQuickGoogleSignIn : handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
+            <Button onClick={authMode === 'login' ? handleQuickGoogleSignIn : handleGoogleSignIn} className="w-full h-12 text-base font-medium" disabled={loading} variant="outline">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                 <>
                   <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
