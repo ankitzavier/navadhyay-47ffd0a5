@@ -55,13 +55,13 @@ const StudentBottomNav = () => {
 
 
   return (
-    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 rounded-[26px] border border-student-rim/70 px-1.5 py-1.5 shadow-soft md:hidden">
+    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-4 bottom-[max(14px,env(safe-area-inset-bottom))] z-50 rounded-[24px] border border-student-rim/70 px-1.5 py-1.5 shadow-soft md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
         {navItems.map(({ icon: Icon, label, path }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           const showBadge = label === 'More' && unreadCount > 0;
           return (
-            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] px-1 transition-colors ${isActive ? 'bg-student-blue text-primary-foreground' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'}`}>
+            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-colors ${isActive ? 'bg-student-blue text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'}`}>
               <div className="relative">
                 <Icon className="h-5 w-5" />
                 {showBadge && <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadCount > 99 ? '99+' : unreadCount}</span>}

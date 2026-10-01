@@ -10,11 +10,11 @@ import StudentOnboarding from '@/components/student/StudentOnboarding';
 import OnboardingTour from '@/components/OnboardingTour';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { usePullToRefresh, triggerHaptic } from '@/hooks/usePullToRefresh';
-import '@fontsource/sora/400.css';
-import '@fontsource/sora/600.css';
-import '@fontsource/manrope/400.css';
-import '@fontsource/manrope/500.css';
-import '@fontsource/manrope/700.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/dm-sans/400.css';
+import '@fontsource/dm-sans/500.css';
+import '@fontsource/dm-sans/700.css';
 
 const dailyQuotes = [
   'The expert in anything was once a beginner. — Helen Hayes',
