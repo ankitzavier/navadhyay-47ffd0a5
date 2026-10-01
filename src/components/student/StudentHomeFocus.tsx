@@ -67,7 +67,7 @@ function ActionCard({ item, featured = false }: { item: Action; featured?: boole
   const color = tones[item.tone];
   const Icon = item.icon;
   return <Button variant="outline" onClick={() => item.path ? navigate(item.path) : toast.info('Booking is coming soon')}
-    className={`group h-auto min-h-[142px] min-w-0 flex-col items-start justify-between whitespace-normal rounded-2xl border p-4 text-left shadow-none transition-all hover:-translate-y-0.5 hover:shadow-soft sm:min-h-[154px] sm:p-5 ${color.card} ${item.wide ? 'col-span-2 min-h-[116px] sm:min-h-[136px]' : ''} ${featured ? 'md:min-h-[182px]' : ''}`}>
+    className={`group h-auto min-h-[142px] w-full min-w-0 flex-col items-start justify-between whitespace-normal !rounded-2xl border p-4 text-left shadow-none transition-all hover:-translate-y-0.5 hover:shadow-soft sm:min-h-[154px] sm:p-5 ${color.card} ${item.wide ? 'col-span-2 min-h-[116px] sm:min-h-[136px]' : ''} ${featured ? 'md:min-h-[182px]' : ''}`}>
     <span className={`flex h-11 w-11 items-center justify-center rounded-xl shadow-sm ${color.icon}`}><Icon className="h-5 w-5" /></span>
     <span className="mt-6 flex w-full min-w-0 items-end justify-between gap-2">
       <span className="min-w-0"><span className="block text-[15px] font-bold leading-tight text-student-ink sm:text-base">{item.label}</span><span className="mt-1 block text-xs font-normal leading-snug text-muted-foreground">{item.detail}</span></span>
@@ -118,10 +118,10 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
           </form>
         </div>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-          {(memberships?.length ?? 0) > 0 ? <Button variant="outline" onClick={() => navigate('/student/my-library')} className="h-auto min-h-24 justify-start gap-3 rounded-2xl border-student-green/20 bg-student-green/5 p-4 text-left hover:bg-student-green/10">
+          {(memberships?.length ?? 0) > 0 ? <Button variant="outline" onClick={() => navigate('/student/my-library')} className="h-auto min-h-24 justify-start gap-3 !rounded-2xl border-student-green/20 bg-student-green/5 p-4 text-left hover:bg-student-green/10">
             <BookOpen className="h-6 w-6 shrink-0 text-student-green" /><span className="min-w-0"><span className="block text-xs text-muted-foreground">Your library</span><span className="block truncate text-sm font-bold">{memberships?.[0]?.libraries?.name || 'My Library'}</span></span>
-          </Button> : <Button variant="outline" onClick={() => navigate('/student/explore?type=library')} className="h-auto min-h-24 justify-start gap-3 rounded-2xl border-student-green/20 bg-student-green/5 p-4 text-left"><MapPin className="h-6 w-6 shrink-0 text-student-green"/><span><span className="block text-xs text-muted-foreground">Start nearby</span><span className="block text-sm font-bold">Find a library</span></span></Button>}
-          <Button variant="outline" onClick={() => navigate('/student/study-tracker')} className="h-auto min-h-24 justify-start gap-3 rounded-2xl border-student-orange/20 bg-student-orange/5 p-4 text-left hover:bg-student-orange/10">
+          </Button> : <Button variant="outline" onClick={() => navigate('/student/explore?type=library')} className="h-auto min-h-24 justify-start gap-3 !rounded-2xl border-student-green/20 bg-student-green/5 p-4 text-left"><MapPin className="h-6 w-6 shrink-0 text-student-green"/><span><span className="block text-xs text-muted-foreground">Start nearby</span><span className="block text-sm font-bold">Find a library</span></span></Button>}
+          <Button variant="outline" onClick={() => navigate('/student/study-tracker')} className="h-auto min-h-24 justify-start gap-3 !rounded-2xl border-student-orange/20 bg-student-orange/5 p-4 text-left hover:bg-student-orange/10">
             <Flame className="h-6 w-6 shrink-0 text-student-orange" /><span><span className="block text-xs text-muted-foreground">Study streak</span><span className="block text-sm font-bold">{streak?.current ?? 0} days · {streak?.total ?? 0} this month</span></span>
           </Button>
         </div>
