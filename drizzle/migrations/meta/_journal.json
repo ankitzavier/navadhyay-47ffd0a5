@@ -113,6 +113,13 @@
       "when": 1790784450492,
       "tag": "0015_fix_profiles_realtime_update_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790877822248,
+      "tag": "0016_add_master_delete_user_profile",
+      "breakpoints": true
     }
   ]
 }

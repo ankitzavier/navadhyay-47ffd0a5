@@ -892,8 +892,8 @@ const StudentsList = memo(({ search }: { search: string }) => {
 
   const deleteMutation = useMutation({
     mutationFn: async (userId: string) => {
-      await supabase.from('user_roles').delete().eq('user_id', userId);
-      await supabase.from('profiles').delete().eq('user_id', userId);
+      const { error } = await supabase.rpc('master_delete_user_profile', { _user_id: userId });
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success('User permanently deleted');
@@ -902,7 +902,7 @@ const StudentsList = memo(({ search }: { search: string }) => {
       setDeleteConfirm(null);
       setDeleteInput('');
     },
-    onError: () => toast.error('Failed to delete'),
+    onError: (error) => toast.error(error instanceof Error ? error.message : 'Failed to delete'),
   });
 
   const filtered = students.filter(s =>
@@ -1067,8 +1067,8 @@ const AdminsList = memo(({ search }: { search: string }) => {
 
   const deleteMutation = useMutation({
     mutationFn: async (userId: string) => {
-      await supabase.from('user_roles').delete().eq('user_id', userId);
-      await supabase.from('profiles').delete().eq('user_id', userId);
+      const { error } = await supabase.rpc('master_delete_user_profile', { _user_id: userId });
+      if (error) throw error;
     },
     onSuccess: () => {
       toast.success('Admin permanently deleted');
@@ -1077,7 +1077,7 @@ const AdminsList = memo(({ search }: { search: string }) => {
       setDeleteConfirm(null);
       setDeleteInput('');
     },
-    onError: () => toast.error('Failed'),
+    onError: (error) => toast.error(error instanceof Error ? error.message : 'Failed to delete'),
   });
 
   const filtered = admins.filter(a => {

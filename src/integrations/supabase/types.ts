@@ -1636,6 +1636,10 @@ export type Database = {
         Args: { _status: string; _user_id: string }
         Returns: undefined
       }
+      master_delete_user_profile: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       master_set_profile_blocked: {
         Args: { _blocked: boolean; _user_id: string }
         Returns: undefined

@@ -84,7 +84,7 @@ const ListingEditor = () => {
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { admin_id: user.id, business_type: 'library', approval_status: 'approved', is_active: true });
     } else {
-      payload = { name: name.trim(), address: address || null, city: city.trim(), rent: priceNum, images, amenities: facilities.map(f => f.name) };
+      payload = { name: name.trim(), address: address || null, city: city.trim(), rent: priceNum, images, amenities: encodeFacilities(facilities) };
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { owner_id: user.id, is_active: true });
     }
