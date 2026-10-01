@@ -51,15 +51,15 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
 
   if (homeDesign) return (
     <div className="student-home-design min-h-screen bg-student-surface text-student-ink">
-      <div className="mx-auto grid max-w-[1640px] grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_236px]">
+      <div className="mx-auto grid max-w-[1680px] grid-cols-[220px_minmax(0,1fr)] 2xl:grid-cols-[228px_minmax(0,1fr)_252px]">
         <aside className="sticky top-0 flex h-screen flex-col border-r border-student-rim bg-card px-3 py-7 xl:px-4">
           <div className="px-3 pb-8">
-            <p className="student-heading text-xl font-bold text-student-blue">Navadhyay<span className="text-student-orange">.</span></p>
+            <p className="student-heading text-xl font-bold text-student-ink">Navadhyay<span className="text-student-orange">.</span></p>
             <p className="mt-2 text-sm text-muted-foreground">Hi, {profile?.display_name?.split(' ')[0] || 'Student'}</p>
           </div>
           <nav aria-label="Student navigation" className="space-y-1">
             {navItems.map((item) => <Button key={item.path} variant="ghost" onClick={() => navigate(item.path)}
-              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm ${isActive(item.path) ? 'bg-student-blue/10 font-semibold text-student-blue hover:bg-student-blue/15 hover:text-student-blue' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
+              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm ${isActive(item.path) ? 'bg-student-blue font-semibold text-primary-foreground hover:bg-student-blue/90 hover:text-primary-foreground' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
               <item.icon className="h-5 w-5" />{item.label}
             </Button>)}
           </nav>
@@ -74,7 +74,7 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
           </Button>
         </aside>
         <main className="min-w-0">{children}</main>
-        <aside className="sticky top-0 hidden h-screen overflow-y-auto border-l border-student-rim bg-card/50 px-4 py-8 xl:block">
+        <aside className="sticky top-0 hidden h-screen overflow-y-auto border-l border-student-rim bg-card/50 px-4 py-8 2xl:block">
           <p className="mb-4 px-1 text-xs font-semibold uppercase text-muted-foreground">For you</p>
           <div className="space-y-1">
             {[

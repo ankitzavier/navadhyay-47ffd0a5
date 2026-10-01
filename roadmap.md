@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Rebuild student home in the selected modern bento direction across mobile and desktop
+- [x] Rebuild student home in the selected modern bento direction across mobile and desktop
 - [x] Redesign signed-in student home with focused search and calm blue, green, orange and gray action sections
 - [x] Replace overlapping home-only mobile dock with the shared floating student navigation
 - [x] Build the selected minimal graphite student home while retaining existing student actions and account information
