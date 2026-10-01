@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Redesign signed-in student home with focused search and calm blue, green, orange and gray action sections
+- [x] Replace overlapping home-only mobile dock with the shared floating student navigation
 - [x] Build the selected minimal graphite student home while retaining existing student actions and account information
 - [ ] Verify the signed-in desktop and mobile student home, including navigation and dark mode (blocked: available managed session belongs to an owner account)
 - [x] Refresh student home orange/green colours and spacious desktop sections; add desktop sidebar dark mode and logout

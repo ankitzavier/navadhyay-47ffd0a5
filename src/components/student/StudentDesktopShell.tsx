@@ -51,8 +51,8 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
 
   if (homeDesign) return (
     <div className="student-home-design min-h-screen bg-student-surface text-student-ink">
-      <div className="mx-auto grid max-w-[1640px] grid-cols-[216px_minmax(0,1fr)] 2xl:grid-cols-[232px_minmax(0,1fr)_248px]">
-        <aside className="sticky top-0 flex h-screen flex-col border-r border-student-rim bg-card px-4 py-7 xl:px-5">
+      <div className="mx-auto grid max-w-[1640px] grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_236px]">
+        <aside className="sticky top-0 flex h-screen flex-col border-r border-student-rim bg-card px-3 py-7 xl:px-4">
           <div className="px-3 pb-8">
             <p className="student-heading text-xl font-bold text-student-blue">Navadhyay<span className="text-student-orange">.</span></p>
             <p className="mt-2 text-sm text-muted-foreground">Hi, {profile?.display_name?.split(' ')[0] || 'Student'}</p>
@@ -69,13 +69,14 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
             </Button>
             <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive" onClick={signOut}><LogOut className="h-5 w-5" />Log out</Button>
           </div>
-          <Button className="mt-4 w-full gap-2 bg-student-blue text-primary-foreground hover:bg-student-blue/90" onClick={() => navigate('/student/create-listing')}>
+            <Button className="mt-4 w-full gap-2 rounded-lg bg-student-blue text-primary-foreground hover:bg-student-blue/90" onClick={() => navigate('/student/create-listing')}>
             <Plus />Create listing
           </Button>
         </aside>
         <main className="min-w-0">{children}</main>
-        <aside className="sticky top-0 hidden h-screen overflow-y-auto border-l border-student-rim bg-card/30 px-4 py-8 2xl:block">
-          <div className="space-y-3">
+        <aside className="sticky top-0 hidden h-screen overflow-y-auto border-l border-student-rim bg-card/50 px-4 py-8 xl:block">
+          <p className="mb-4 px-1 text-xs font-semibold uppercase text-muted-foreground">For you</p>
+          <div className="space-y-1">
             {[
               { icon: Lightbulb, title: 'Tip of the day', text: tip.replace(/^\p{Extended_Pictographic}\s*/u, ''), action: undefined },
               { icon: Coins, title: 'Earn money', text: 'Explore ways to earn online', action: '/student/earn' },
@@ -83,11 +84,11 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
               { icon: UserPlus, title: 'Invite friends', text: 'Share Navadhyay with friends', action: '/student/invite' },
               { icon: Users, title: 'Community', text: 'Connect with other students', action: '/student/chat-hub?tab=community' },
             ].map(({ icon: Icon, title, text, action }) => action ?
-              <Button key={title} variant="outline" onClick={() => navigate(action)} className="h-auto w-full flex-col items-start whitespace-normal rounded-2xl border-student-rim bg-card/80 px-4 py-4 text-left shadow-sm backdrop-blur-xl hover:bg-muted">
+              <Button key={title} variant="ghost" onClick={() => navigate(action)} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg px-3 py-3 text-left hover:bg-muted">
                 <span className="flex items-center gap-2 text-sm font-semibold"><Icon className={`h-4 w-4 ${title === 'Earn money' ? 'text-student-green' : title === 'Leaderboard' ? 'text-student-orange' : 'text-student-blue'}`} />{title}</span>
                 <span className="mt-2 text-xs font-normal leading-relaxed text-muted-foreground">{text}</span>
               </Button> :
-              <div key={title} className="rounded-2xl border border-student-rim bg-card/80 px-4 py-4 shadow-sm backdrop-blur-xl">
+              <div key={title} className="mb-3 rounded-lg border border-student-rim bg-card px-3 py-4">
                 <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-green" />{title}</p>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{text}</p>
               </div>
