@@ -1,5 +1,4 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,7 +7,6 @@ import { VecHome, VecCompass, VecScanCenter, VecBook, VecDots, VecPlus } from '@
 
 const StudentBottomNav = () => {
   const location = useLocation();
-  const visible = useScrollDirection();
   const { user } = useAuth();
 
   if (!isStudentPrimaryTab(location.pathname)) return null;
@@ -55,8 +53,8 @@ const StudentBottomNav = () => {
 
 
   return (
-    <nav className={`fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border z-50 transition-transform duration-300 md:hidden ${visible ? 'translate-y-0' : 'translate-y-full'}`}>
-      <div className="max-w-lg mx-auto flex items-end justify-around py-1.5">
+    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 rounded-[26px] border border-student-rim/70 px-1.5 py-1.5 shadow-soft md:hidden">
+      <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
         {navItems.map(({ icon: Icon, label, path, prominent }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           const showBadge = label === 'More' && unreadCount > 0;
@@ -65,7 +63,7 @@ const StudentBottomNav = () => {
               prominent ? 'py-1 -mt-3' : 'py-1.5'
             } ${isActive ? 'text-accent' : 'text-muted-foreground hover:text-foreground'}`}>
               {prominent ? (
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg ${isActive ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'}`}>
+                <div className={`flex h-6 w-6 items-center justify-center ${isActive ? 'text-primary-foreground' : 'text-student-blue'}`}>
                   <Icon className="w-6 h-6" />
                 </div>
               ) : (
@@ -78,12 +76,11 @@ const StudentBottomNav = () => {
                   )}
                 </div>
               )}
-              <span className="text-[10px] font-medium truncate">{label}</span>
+              <span className="max-w-full truncate text-[10px] font-semibold">{label}</span>
             </Link>
           );
         })}
       </div>
-      <div className="h-[env(safe-area-inset-bottom)]" />
     </nav>
   );
 };
