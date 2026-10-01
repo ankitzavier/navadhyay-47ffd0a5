@@ -17,7 +17,7 @@ import '@fontsource/manrope/500.css';
 import '@fontsource/manrope/700.css';
 
 const dailyQuotes = [
-  'Small steps every day make a big difference.',
+  'The expert in anything was once a beginner. — Helen Hayes',
   'Education is the most powerful weapon which you can use to change the world. — Nelson Mandela',
   'The beautiful thing about learning is nobody can take it away from you. — B.B King',
   'Success is the sum of small efforts, repeated day in and day out. — Robert Collier',
