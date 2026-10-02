@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles, Users, Moon, Sun, LogOut } from "lucide-react";
+import { Home, ScanLine, BookOpen, MoreHorizontal, User, Plus, Coins, Trophy, UserPlus, Lightbulb, MessageSquare, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
