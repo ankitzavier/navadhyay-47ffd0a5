@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import type { ReactNode } from 'react';
 
 export type HomeScene = 'library' | 'hostel' | 'room' | 'books' | 'booking' | 'partner' | 'notes' | 'ai' | 'timer' | 'tracker' | 'calculator' | 'tuition' | 'sell' | 'rent' | 'services' | 'ranking' | 'community' | 'search' | 'streak' | 'location' | 'announcement' | 'inspiration' | 'tip' | 'earn' | 'invite' | 'home' | 'scanner' | 'hub' | 'more' | 'profile' | 'chat' | 'moon' | 'sun' | 'logout';
 
@@ -7,7 +8,7 @@ const outline = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, stroke
 /** Small illustrated scenes rather than single-stroke glyphs. All colours come from theme tokens. */
 export default function HomeVectorScene({ kind, className = 'h-10 w-10' }: { kind: HomeScene; className?: string }) {
   const reduced = useReducedMotion();
-  const scene: Record<HomeScene, React.ReactNode> = {
+  const scene: Record<HomeScene, ReactNode> = {
     library: <><path d="M11 18h42v32H11z" fill="currentColor" fillOpacity=".13" /><path d="M15 13h34l4 5v32H11V18zM19 50V28h26v22M24 34v10M31 34v10M38 34v10" {...outline}/><path d="M28 13V8h8v5" {...outline}/></>,
     hostel: <><path d="M12 23 32 8l20 15v29H12z" fill="currentColor" fillOpacity=".13"/><path d="M9 25 32 8l23 17M13 23v29h38V23M27 52V36h10v16M19 29h5M40 29h5" {...outline}/><circle cx="32" cy="29" r="2" className="fill-student-yellow"/></>,
     room: <><rect x="9" y="13" width="46" height="39" rx="4" fill="currentColor" fillOpacity=".12"/><path d="M9 52V13h46v39M15 43h34M16 43V30h32v13M19 30v-6h11v6M16 52v-9M48 52v-9" {...outline}/><circle cx="44" cy="22" r="2" className="fill-student-yellow"/></>,

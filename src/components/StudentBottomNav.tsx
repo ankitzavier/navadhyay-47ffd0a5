@@ -3,7 +3,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isStudentPrimaryTab } from '@/lib/innerPages';
-import { VecHome, VecCompass, VecScanCenter, VecBook, VecDots, VecPlus } from '@/components/vectors';
 import HomeVectorScene, { type HomeScene } from '@/components/student/HomeVectorScene';
 
 const StudentBottomNav = () => {
