@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Brighten student home action and status cards, strengthen icons, and refine the shared floating glass dock
 - [x] Make Super Admin user deletion authoritative and report database failures
 - [x] Keep returning-user login role-neutral from the student landing page
 - [x] Preserve hostel and PG facility quantity and price details on save
