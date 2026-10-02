@@ -61,12 +61,13 @@ const StudentBottomNav = () => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           const showBadge = label === 'More' && unreadCount > 0;
           return (
-            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-colors ${isActive ? 'bg-primary text-primary-foreground shadow-soft' : 'text-student-gray hover:bg-card/60 hover:text-student-ink'}`}>
+            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'text-student-gray hover:bg-card/60 hover:text-student-ink'}`}>
               <div className="relative">
                 <Icon className="h-5 w-5" />
                 {showBadge && <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadCount > 99 ? '99+' : unreadCount}</span>}
               </div>
               <span className="max-w-full truncate text-[10px] font-semibold">{label}</span>
+              {isActive && <span aria-hidden="true" className="absolute bottom-0.5 h-1 w-1 rounded-full bg-primary" />}
             </Link>
           );
         })}
