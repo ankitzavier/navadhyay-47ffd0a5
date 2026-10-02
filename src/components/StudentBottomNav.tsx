@@ -55,18 +55,19 @@ const StudentBottomNav = () => {
 
 
   return (
-    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-4 bottom-[max(14px,env(safe-area-inset-bottom))] z-50 rounded-[24px] border border-student-rim/70 px-1.5 py-1.5 shadow-soft md:hidden">
+    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-5 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 rounded-[28px] border px-2 py-2 md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
         {navItems.map(({ icon: Icon, label, path }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           const showBadge = label === 'More' && unreadCount > 0;
           return (
-            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-colors ${isActive ? 'bg-student-blue text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'}`}>
+            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'text-student-gray hover:bg-card/60 hover:text-student-ink'}`}>
               <div className="relative">
                 <Icon className="h-5 w-5" />
                 {showBadge && <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadCount > 99 ? '99+' : unreadCount}</span>}
               </div>
               <span className="max-w-full truncate text-[10px] font-semibold">{label}</span>
+              {isActive && <span aria-hidden="true" className="absolute bottom-0.5 h-1 w-1 rounded-full bg-primary" />}
             </Link>
           );
         })}

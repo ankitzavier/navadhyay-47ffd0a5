@@ -28,13 +28,15 @@
     /* Student home: selected graphite direction */
     --student-surface: 210 33% 98%;
     --student-ink: 240 6.49% 15.1%;
-    --student-blue: 205 76% 38%;
+    --student-blue: 207 87% 43%;
     --student-rim: 240 10.64% 90.78%;
-    --student-orange: 28 78% 55%;
-    --student-green: 155 54% 40%;
+    --student-orange: 27 92% 47%;
+    --student-green: 157 70% 34%;
     --student-gray: 213 11% 29%;
     --student-yellow: 44 94% 58%;
     --student-yellow-ink: 34 82% 32%;
+    --student-dock-bg: 0 0% 100% / 0.72;
+    --student-dock-rim: 0 0% 100% / 0.8;
 
     --glass-bg: 0 0% 100% / 0.62;
     --glass-rim: 0 0% 100% / 0.55;
@@ -90,6 +92,8 @@
     --student-gray: 220 8% 68%;
     --student-yellow: 44 90% 64%;
     --student-yellow-ink: 44 95% 72%;
+    --student-dock-bg: 240 5% 18% / 0.76;
+    --student-dock-rim: 0 0% 100% / 0.16;
 
     --glass-bg: 240 3% 14% / 0.55;
     --glass-rim: 0 0% 100% / 0.1;
@@ -265,10 +269,11 @@
   .student-home-design h1, .student-home-design h2, .student-home-design h3,
   .student-home-design .student-heading { font-family: 'Space Grotesk', system-ui, sans-serif; letter-spacing: 0; }
   .student-mobile-dock {
-    background-color: hsl(var(--glass-bg));
-    backdrop-filter: saturate(190%) blur(28px);
-    -webkit-backdrop-filter: saturate(190%) blur(28px);
-    box-shadow: var(--glass-glow), 0 14px 40px -16px hsl(var(--student-ink) / 0.35);
+    background-color: hsl(var(--student-dock-bg));
+    border-color: hsl(var(--student-dock-rim));
+    backdrop-filter: saturate(180%) blur(30px);
+    -webkit-backdrop-filter: saturate(180%) blur(30px);
+    box-shadow: inset 0 1px 0 hsl(var(--student-dock-rim)), 0 12px 32px -10px hsl(var(--student-ink) / 0.22);
   }
   .glass {
     background-color: hsl(var(--glass-bg));
