@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isStudentPrimaryTab } from '@/lib/innerPages';
 import { VecHome, VecCompass, VecScanCenter, VecBook, VecDots, VecPlus } from '@/components/vectors';
+import HomeVectorScene, { type HomeScene } from '@/components/student/HomeVectorScene';
 
 const StudentBottomNav = () => {
   const location = useLocation();
@@ -44,26 +45,26 @@ const StudentBottomNav = () => {
   if (!isStudentPrimaryTab(location.pathname)) return null;
 
   const navItems = [
-    { icon: VecHome, label: 'Home', path: '/student/home', prominent: false },
-    { icon: VecCompass, label: 'Marketplace', path: '/student/explore', prominent: false },
+    { scene: 'home' as HomeScene, label: 'Home', path: '/student/home' },
+    { scene: 'search' as HomeScene, label: 'Marketplace', path: '/student/explore' },
     hasMembership
-      ? { icon: VecScanCenter, label: 'Scanner', path: '/student/scanner', prominent: true }
-      : { icon: VecPlus, label: 'Sell', path: '/student/create-listing', prominent: true },
-    { icon: VecBook, label: 'My Hub', path: '/student/my-library', prominent: false },
-    { icon: VecDots, label: 'More', path: '/student/more', prominent: false },
+      ? { scene: 'scanner' as HomeScene, label: 'Scanner', path: '/student/scanner' }
+      : { scene: 'sell' as HomeScene, label: 'Sell', path: '/student/create-listing' },
+    { scene: 'hub' as HomeScene, label: 'My Hub', path: '/student/my-library' },
+    { scene: 'more' as HomeScene, label: 'More', path: '/student/more' },
   ];
 
 
   return (
     <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-5 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 rounded-[28px] border px-2 py-2 md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
-        {navItems.map(({ icon: Icon, label, path }) => {
+        {navItems.map(({ scene, label, path }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           const showBadge = label === 'More' && unreadCount > 0;
           return (
             <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] px-1 transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'text-student-gray hover:bg-card/60 hover:text-student-ink'}`}>
               <div className="relative">
-                <Icon className="h-5 w-5" />
+                <HomeVectorScene kind={scene} className="h-6 w-6" />
                 {showBadge && <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadCount > 99 ? '99+' : unreadCount}</span>}
               </div>
               <span className="max-w-full truncate text-[10px] font-semibold">{label}</span>

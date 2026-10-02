@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTheme } from "@/contexts/ThemeContext";
+import HomeVectorScene, { type HomeScene } from './HomeVectorScene';
+
+const homeScenes: Record<string, HomeScene> = { Home: 'home', Marketplace: 'search', Scanner: 'scanner', 'My Hub': 'hub', Chat: 'chat', More: 'more', Profile: 'profile' };
 
 const navItems = [
   { icon: Home, label: "Home", path: "/student/home" },
@@ -60,17 +63,17 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
           <nav aria-label="Student navigation" className="space-y-1">
             {navItems.map((item) => <Button key={item.path} variant="ghost" onClick={() => navigate(item.path)}
               className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm ${isActive(item.path) ? 'bg-student-blue font-semibold text-primary-foreground hover:bg-student-blue/90 hover:text-primary-foreground' : 'font-medium text-muted-foreground hover:bg-muted hover:text-student-ink'}`}>
-              <item.icon className="h-5 w-5" />{item.label}
+               <HomeVectorScene kind={homeScenes[item.label]} className="h-6 w-6" />{item.label}
             </Button>)}
           </nav>
           <div className="mt-auto space-y-2 border-t border-student-rim pt-4">
             <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-student-ink" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Turn off dark mode' : 'Turn on dark mode'}>
-              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}{theme === 'dark' ? 'Light mode' : 'Dark mode'}
+               <HomeVectorScene kind={theme === 'dark' ? 'sun' : 'moon'} className="h-6 w-6" />{theme === 'dark' ? 'Light mode' : 'Dark mode'}
             </Button>
-            <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive" onClick={signOut}><LogOut className="h-5 w-5" />Log out</Button>
+             <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive" onClick={signOut}><HomeVectorScene kind="logout" className="h-6 w-6" />Log out</Button>
           </div>
             <Button className="mt-4 w-full gap-2 rounded-lg bg-student-blue text-primary-foreground hover:bg-student-blue/90" onClick={() => navigate('/student/create-listing')}>
-            <Plus />Create listing
+             <HomeVectorScene kind="sell" className="h-6 w-6" />Create listing
           </Button>
         </aside>
         <main className="min-w-0">{children}</main>
@@ -78,18 +81,18 @@ const StudentDesktopShell = ({ children, hideLeftRail, wide, homeDesign = false 
           <p className="mb-4 px-1 text-xs font-semibold uppercase text-muted-foreground">For you</p>
           <div className="space-y-1">
             {[
-              { icon: Lightbulb, title: 'Tip of the day', text: tip.replace(/^\p{Extended_Pictographic}\s*/u, ''), action: undefined },
-              { icon: Coins, title: 'Earn money', text: 'Explore ways to earn online', action: '/student/earn' },
-              { icon: Trophy, title: 'Leaderboard', text: 'Top study streaks this week', action: '/student/leaderboard' },
-              { icon: UserPlus, title: 'Invite friends', text: 'Share Navadhyay with friends', action: '/student/invite' },
-              { icon: Users, title: 'Community', text: 'Connect with other students', action: '/student/chat-hub?tab=community' },
-            ].map(({ icon: Icon, title, text, action }) => action ?
+               { scene: 'tip' as HomeScene, title: 'Tip of the day', text: tip.replace(/^\p{Extended_Pictographic}\s*/u, ''), action: undefined },
+               { scene: 'earn' as HomeScene, title: 'Earn money', text: 'Explore ways to earn online', action: '/student/earn' },
+               { scene: 'ranking' as HomeScene, title: 'Leaderboard', text: 'Top study streaks this week', action: '/student/leaderboard' },
+               { scene: 'invite' as HomeScene, title: 'Invite friends', text: 'Share Navadhyay with friends', action: '/student/invite' },
+               { scene: 'community' as HomeScene, title: 'Community', text: 'Connect with other students', action: '/student/chat-hub?tab=community' },
+             ].map(({ scene, title, text, action }) => action ?
               <Button key={title} variant="ghost" onClick={() => navigate(action)} className="h-auto w-full flex-col items-start whitespace-normal rounded-lg px-3 py-3 text-left hover:bg-muted">
-                <span className="flex items-center gap-2 text-sm font-semibold"><Icon className={`h-4 w-4 ${title === 'Earn money' ? 'text-student-green' : title === 'Leaderboard' ? 'text-student-orange' : 'text-student-blue'}`} />{title}</span>
+                 <span className="flex items-center gap-2 text-sm font-semibold"><HomeVectorScene kind={scene} className={`h-7 w-7 ${title === 'Earn money' ? 'text-student-green' : title === 'Leaderboard' ? 'text-student-orange' : 'text-student-blue'}`} />{title}</span>
                 <span className="mt-2 text-xs font-normal leading-relaxed text-muted-foreground">{text}</span>
               </Button> :
               <div key={title} className="mb-3 rounded-lg border border-student-rim bg-card px-3 py-4">
-                <p className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-student-green" />{title}</p>
+                 <p className="flex items-center gap-2 text-sm font-semibold"><HomeVectorScene kind={scene} className="h-7 w-7 text-student-green" />{title}</p>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{text}</p>
               </div>
             )}
