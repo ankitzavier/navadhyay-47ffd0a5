@@ -15,11 +15,11 @@ const LocationModeButtons = () => {
       const coords = await requestGeolocation();
       setDiscoveryMode('nearby', coords);
       toast.success('Location mil gayi — nearby dikha rahe hain');
-      navigate('/auth');
+      navigate('/student/explore');
     } catch {
       setDiscoveryMode('all');
       toast.error('Location off hai — All India mode chalu kiya');
-      navigate('/auth');
+      navigate('/student/explore');
     } finally {
       setLoading(null);
     }
@@ -28,7 +28,7 @@ const LocationModeButtons = () => {
   const handleAll = () => {
     setLoading('all');
     setDiscoveryMode('all');
-    navigate('/auth');
+    navigate('/student/explore');
   };
 
   return (

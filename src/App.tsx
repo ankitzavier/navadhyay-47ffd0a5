@@ -14,6 +14,7 @@ import RoleSelection from "@/components/RoleSelection";
 import LaunchBanner from "@/components/LaunchBanner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { MASTER_EMAIL } from "@/lib/constants";
+import { DISCOVERY_RETURN_KEY, safeDiscoveryReturnPath } from '@/lib/publicDiscovery';
 import React, { Suspense } from "react";
 
 // Eager-loaded lightweight entry pages
@@ -69,6 +70,7 @@ const Workspace = React.lazy(() => import("./pages/admin/Workspace"));
 const AdminPending = React.lazy(() => import("./pages/AdminPending"));
 const Timetable = React.lazy(() => import("./pages/admin/Timetable"));
 const Explore = React.lazy(() => import("./pages/student/Explore"));
+const PublicDiscovery = React.lazy(() => import("./pages/PublicDiscovery"));
 const ListingUnderReview = React.lazy(() => import("./pages/student/ListingUnderReview"));
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 const JoinWorkspace = React.lazy(() => import("./pages/JoinWorkspace"));
@@ -248,6 +250,11 @@ const AppRoutes = () => {
   const getRedirect = () => {
     if (!role) return <Navigate to="/select-role" replace />;
     if (isMaster) return <Navigate to="/master-admin" replace />;
+    const pendingDiscovery = safeDiscoveryReturnPath(localStorage.getItem(DISCOVERY_RETURN_KEY));
+    if (pendingDiscovery) {
+      localStorage.removeItem(DISCOVERY_RETURN_KEY);
+      return <Navigate to={pendingDiscovery} replace />;
+    }
     if (role === 'student') return <Navigate to="/student/home" replace />;
     return <Navigate to="/dashboard" replace />;
   };
@@ -297,7 +304,7 @@ const AppRoutes = () => {
 
       {/* Student */}
       <Route path="/student/home" element={<StudentRoute><StudentHome /></StudentRoute>} />
-      <Route path="/student/search" element={<AuthedRoute><MarketplaceRedirect /></AuthedRoute>} />
+      <Route path="/student/search" element={<MarketplaceRedirect />} />
       <Route path="/student/profile" element={<StudentRoute><StudentProfile /></StudentRoute>} />
       <Route path="/student/my-library" element={<StudentRoute><MyLibrary /></StudentRoute>} />
       <Route path="/student/scanner" element={<StudentRoute><StudentScanner /></StudentRoute>} />
@@ -320,7 +327,7 @@ const AppRoutes = () => {
       <Route path="/student/chat-hub" element={<StudentRoute><StudentChatHub /></StudentRoute>} />
       <Route path="/student/faq" element={<StudentRoute><FAQ /></StudentRoute>} />
       <Route path="/student/feedback" element={<StudentRoute><Feedback /></StudentRoute>} />
-      <Route path="/student/explore" element={<AuthedRoute><Explore /></AuthedRoute>} />
+      <Route path="/student/explore" element={user ? <AuthedRoute><Explore /></AuthedRoute> : <SuspenseWrapper><PublicDiscovery /></SuspenseWrapper>} />
       <Route path="/student/saves" element={<StudentRoute><StudentSaves /></StudentRoute>} />
       <Route path="/student/buddies" element={<StudentRoute><StudyBuddies /></StudentRoute>} />
       <Route path="/student/calculator" element={<StudentRoute><Calculator /></StudentRoute>} />

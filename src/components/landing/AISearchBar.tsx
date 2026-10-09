@@ -1,9 +1,12 @@
 import { Sparkles, ArrowRight, Loader2, MapPin, ArrowUpRight } from 'lucide-react';
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { canOpenDiscoveryDetails, discoveryDetailPath, DISCOVERY_RETURN_KEY } from '@/lib/publicDiscovery';
 
 const SUGGESTIONS = [
   'Library near Patna 800001 under ₹800/mo',
@@ -31,16 +34,17 @@ const KIND_LABEL: Record<Hit['kind'], string> = {
   pg: 'PG',
 };
 
-const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boolean; compact?: boolean }) => {
-  const [q, setQ] = useState('');
+const AISearchBar = ({ autoFocus = false, compact = false, initialQuery, browse = false }: { autoFocus?: boolean; compact?: boolean; initialQuery?: string; browse?: boolean }) => {
+  const [q, setQ] = useState(initialQuery ?? '');
   const [sending, setSending] = useState(false);
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [asked, setAsked] = useState('');
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const search = async (raw: string) => {
     const query = raw.trim();
-    if (!query) {
+    if (!query && !browse) {
       toast.error('Type a question to begin');
       return;
     }
@@ -49,9 +53,10 @@ const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boole
     try {
       localStorage.setItem('pending_ai_query', query);
     } catch {}
+    try {
     const { data, error } = await supabase.rpc('search_public_discovery' as any, {
       _q: query,
-      _limit: 6,
+      _limit: browse ? 24 : 6,
     });
     setSending(false);
     if (error) {
@@ -60,7 +65,20 @@ const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boole
       return;
     }
     setHits((data as Hit[]) ?? []);
+    } catch {
+      toast.error('Search abhi busy hai — thodi der me try karo');
+      setHits([]);
+    } finally {
+      setSending(false);
+    }
   };
+
+  useEffect(() => {
+    if (initialQuery !== undefined) {
+      setQ(initialQuery);
+      void search(initialQuery);
+    }
+  }, [initialQuery]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -68,11 +86,17 @@ const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boole
   };
 
   const openHit = (h: Hit) => {
+    const path = discoveryDetailPath(h.kind, h.id);
+    if (canOpenDiscoveryDetails(Boolean(user))) {
+      navigate(path);
+      return;
+    }
     try {
       localStorage.setItem('pending_ai_query', asked);
+      localStorage.setItem(DISCOVERY_RETURN_KEY, path);
     } catch {}
-    toast.success('Sign in karke poori detail dekho');
-    navigate('/auth?mode=signup');
+    toast.info('Poori details ke liye free account banao ya sign in karo');
+    navigate('/auth?role=student&mode=signup');
   };
 
   return (
@@ -89,18 +113,19 @@ const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boole
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Ask Navadhyay AI — library, PG, notes…"
+          aria-label="Search library, PG, hostel or books"
           className="flex-1 bg-transparent outline-none text-sm sm:text-base placeholder:text-muted-foreground/70 min-w-0"
         />
-        <button
+        <Button
           type="submit"
           disabled={sending}
-          className={`shrink-0 inline-flex items-center justify-center rounded-full bg-gradient-indigo text-accent-foreground ${
+          className={`shrink-0 inline-flex items-center justify-center rounded-full bg-accent text-accent-foreground ${
             compact ? 'h-9 w-9' : 'h-11 w-11'
           } shadow-soft hover:opacity-90 transition-opacity disabled:opacity-60`}
           aria-label="Ask"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-        </button>
+        </Button>
       </form>
 
       {!compact && !hits && !sending && (
@@ -143,27 +168,28 @@ const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boole
               <div className="p-3 text-center">
                 <p className="text-sm font-semibold">Kuch nahi mila 🙈</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Doosra pincode ya sheher try karo — ya app khol ke poori list dekho.
+                   Doosra pincode, sheher ya category try karo.
                 </p>
-                <button
-                  onClick={() => navigate('/auth?mode=signup')}
+                <Button variant="ghost"
+                  onClick={() => { setQ(''); void search(''); }}
+                  disabled={!browse}
                   className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent"
                 >
-                  Open the app <ArrowUpRight className="w-3 h-3" />
-                </button>
+                  Browse all <ArrowUpRight className="w-3 h-3" />
+                </Button>
               </div>
             ) : (
               <>
                 <p className="px-1 pb-2 text-[11px] text-muted-foreground">
-                  <span className="text-accent font-semibold">Navadhyay AI</span> ne {hits!.length} option
+                  <span className="text-accent font-semibold">Navadhyay</span> ne {hits?.length ?? 0} option
                   dhoonde “{asked}” ke liye
                 </p>
                 <div className="grid sm:grid-cols-2 gap-1.5">
-                  {hits!.map((h) => (
-                    <button
+                  {(hits ?? []).map((h) => (
+                    <Button variant="ghost"
                       key={`${h.kind}-${h.id}`}
                       onClick={() => openHit(h)}
-                      className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted transition-colors text-left"
+                      className="flex h-auto items-center justify-start gap-3 p-2 rounded-xl hover:bg-muted transition-colors text-left whitespace-normal"
                     >
                       <div className="h-12 w-12 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center text-lg">
                         {h.image ? (
@@ -183,15 +209,15 @@ const AISearchBar = ({ autoFocus = false, compact = false }: { autoFocus?: boole
                           {h.price ? ` · ₹${h.price}` : ''}
                         </p>
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
-                <button
-                  onClick={() => navigate('/auth?mode=signup')}
-                  className="mt-2 w-full h-10 rounded-xl bg-gradient-indigo text-accent-foreground text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                {!browse && <Button
+                  onClick={() => navigate(`/student/explore?q=${encodeURIComponent(asked)}`)}
+                  className="mt-2 w-full h-10 rounded-xl bg-accent text-accent-foreground text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   See all results <ArrowRight className="w-4 h-4" />
-                </button>
+                </Button>}
               </>
             )}
           </motion.div>
