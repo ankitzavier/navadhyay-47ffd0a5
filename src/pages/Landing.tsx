@@ -277,12 +277,14 @@ const Landing = () => {
 
       <section id="solutions" className="border-y border-border/60 bg-card/40 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-24">
-          <motion.div {...fade} className="max-w-2xl">
+          <motion.div {...fade} className="grid md:grid-cols-[1.3fr_0.7fr] items-center gap-6 md:gap-10">
+            <div>
             <p className="text-xs font-semibold uppercase text-accent">Real student problems</p>
             <h2 className="mt-3 text-3xl md:text-5xl font-bold text-balance">Roz ki confusion ko clear choice mein badlo.</h2>
             <p className="mt-4 text-muted-foreground text-base md:text-lg">Navadhyay sirf listings nahi dikhata—tumhe apne area ke options samajhne aur compare karne mein help karta hai.</p>
+            </div>
             <motion.div
-              className="mt-6 flex justify-center"
+              className="flex justify-center w-full"
               animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
               transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
             >
