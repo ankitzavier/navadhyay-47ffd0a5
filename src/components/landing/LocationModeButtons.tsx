@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { MapPin, Globe2, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { requestGeolocation, setDiscoveryMode } from '@/lib/geo';
+import { Button } from '@/components/ui/button';
 
 const LocationModeButtons = () => {
   const navigate = useNavigate();
@@ -32,50 +32,34 @@ const LocationModeButtons = () => {
   };
 
   return (
-    <div className="grid grid-cols-2 gap-3 max-w-xl">
-      <motion.button
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.98 }}
+    <div className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/50 p-1" role="group" aria-label="Choose discovery area">
+      <Button
+        variant="ghost"
         onClick={handleNearby}
         disabled={loading !== null}
-        className="group relative overflow-hidden rounded-2xl border-2 border-accent/40 bg-gradient-to-br from-accent/10 to-accent/5 p-4 text-left transition-all hover:border-accent hover:shadow-luxe disabled:opacity-60"
+        className="h-10 min-w-32 gap-2 rounded-full bg-accent/10 px-4 text-accent hover:bg-accent/20 hover:text-accent disabled:opacity-60"
       >
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-accent/15 flex items-center justify-center">
             {loading === 'nearby' ? (
-              <Loader2 className="w-5 h-5 text-accent animate-spin" />
+               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <MapPin className="w-5 h-5 text-accent" />
+               <MapPin className="h-4 w-4" />
             )}
-          </div>
-          <div>
-            <div className="font-semibold text-sm">Near Me</div>
-            <div className="text-[11px] text-muted-foreground">Aas-paas ki libraries</div>
-          </div>
-        </div>
-      </motion.button>
+        <span>Near Me</span>
+      </Button>
 
-      <motion.button
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.98 }}
+      <Button
+        variant="ghost"
         onClick={handleAll}
         disabled={loading !== null}
-        className="group relative overflow-hidden rounded-2xl border-2 border-border bg-card p-4 text-left transition-all hover:border-foreground/40 hover:shadow-soft disabled:opacity-60"
+        className="h-10 min-w-32 gap-2 rounded-full px-4 text-muted-foreground hover:text-foreground disabled:opacity-60"
       >
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-foreground/5 flex items-center justify-center">
             {loading === 'all' ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Globe2 className="w-5 h-5" />
+               <Globe2 className="h-4 w-4" />
             )}
-          </div>
-          <div>
-            <div className="font-semibold text-sm">All India</div>
-            <div className="text-[11px] text-muted-foreground">Pure desh me browse karo</div>
-          </div>
-        </div>
-      </motion.button>
+        <span>All India</span>
+      </Button>
     </div>
   );
 };

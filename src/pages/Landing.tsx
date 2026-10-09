@@ -21,7 +21,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import AISearchBar from '@/components/landing/AISearchBar';
 import LocationModeButtons from '@/components/landing/LocationModeButtons';
 import { MASTER_EMAIL } from '@/lib/constants';
-import { StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
+import { StudentCategoryScene, StudentChoiceScene } from '@/components/landing/StudentCategoryScenes';
 
 /* ---------------- Super admin shield (hidden) ---------------- */
 const MasterAdminLogin = () => {
@@ -98,6 +98,7 @@ const stories = [
     solution: 'Nearby libraries ko photos, timing, monthly price aur facilities ke saath compare karo.',
     detail: 'Pin code ya mohalla se search karke wahi options dekho jo tumhare daily route mein fit hote hain.',
     image: libraryStory,
+    imageBounds: '96 156 422 868',
     alt: 'Student comparing nearby study library details',
     query: 'library',
   },
@@ -107,6 +108,7 @@ const stories = [
     solution: 'City, pin code aur local area se relevant stays ek jagah discover karo.',
     detail: 'Photos, rent aur facilities pehle dekho—broker clutter aur public phone-number sharing ke bina.',
     image: hostelStory,
+    imageBounds: '201 307 427 664',
     alt: 'Student finding a PG or hostel near college',
     query: 'hostel',
   },
@@ -116,6 +118,7 @@ const stories = [
     solution: 'Apne area ke coaching options aur useful details ek clean view mein dekho.',
     detail: 'Location aur course need ke hisaab se shortlist karo, phir app ke andar enquiry bhejo.',
     image: coachingStory,
+    imageBounds: '164 200 536 768',
     alt: 'Student comparing local coaching options',
     query: 'coaching',
   },
@@ -125,6 +128,7 @@ const stories = [
     solution: 'Students se affordable books aur notes kharido—or apni books aasaani se becho.',
     detail: 'Local marketplace mein useful study material dhoondo aur conversation private rakho.',
     image: booksStory,
+    imageBounds: '0 96 1024 817',
     alt: 'Students buying and selling books and notes',
     query: 'books',
   },
@@ -277,6 +281,13 @@ const Landing = () => {
             <p className="text-xs font-semibold uppercase text-accent">Real student problems</p>
             <h2 className="mt-3 text-3xl md:text-5xl font-bold text-balance">Roz ki confusion ko clear choice mein badlo.</h2>
             <p className="mt-4 text-muted-foreground text-base md:text-lg">Navadhyay sirf listings nahi dikhata—tumhe apne area ke options samajhne aur compare karne mein help karta hai.</p>
+            <motion.div
+              className="mt-6 flex justify-center"
+              animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <StudentChoiceScene />
+            </motion.div>
           </motion.div>
 
           <div className="mt-10 md:mt-16 divide-y divide-border/70">
@@ -300,13 +311,14 @@ const Landing = () => {
                   </Button>
                 </div>
                 <motion.div
-                  className={`relative mx-auto w-full max-w-md ${index % 2 === 1 ? 'lg:order-1' : ''}`}
+                  className={`relative mx-auto flex h-80 w-full max-w-md items-center justify-center md:h-96 ${index % 2 === 1 ? 'lg:order-1' : ''}`}
                   whileInView={reduceMotion ? undefined : { y: [6, -4, 0] }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.8 }}
                 >
-                  <div className="absolute inset-10 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
-                  <img src={story.image} alt={story.alt} loading="lazy" width={1024} height={1024} className="relative w-full aspect-square object-contain" />
+                  <svg viewBox={story.imageBounds} role="img" aria-label={story.alt} className="h-full w-full" preserveAspectRatio="xMidYMid meet">
+                    <image href={story.image} width="1024" height="1024" />
+                  </svg>
                 </motion.div>
               </motion.article>
             ))}
