@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Move problems illustration right on desktop while keeping it centered below on mobile
+- [x] Enable anonymous landing search and summaries, require an account for full details, and verify the flow
 - [x] Add artwork below the student-problems introduction, center mobile story artwork, and compact location choices
 - [x] Replace mixed student home icons with coordinated animated SVG illustrations across sections and navigation
 - [x] Brighten student home action and status cards, strengthen icons, and refine the shared floating glass dock
