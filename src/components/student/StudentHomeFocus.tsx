@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import HomeVectorScene, { type HomeScene } from './HomeVectorScene';
@@ -15,136 +16,165 @@ type Props = {
   announcements: Announcement[]; nearbyLibraries?: Library[]; memberships?: Membership[];
   streak?: { current: number; total: number }; avatarUrl?: string;
 };
-type Action = { scene: HomeScene; label: string; detail: string; path: string; tone: Tone; wide?: boolean };
 type Tone = 'blue' | 'green' | 'orange' | 'yellow' | 'gray';
+type Action = { scene: HomeScene; label: string; detail: string; path: string; tone: Tone };
 
-const discover: Action[] = [
-  { scene: 'library', label: 'Libraries', detail: 'Find a quiet study space', path: '/student/explore?type=library', tone: 'blue' },
-  { scene: 'hostel', label: 'Hostels', detail: 'Explore student stays', path: '/student/explore?type=hostel', tone: 'green' },
-  { scene: 'room', label: 'PG / Rooms', detail: 'Places near your college', path: '/student/explore?type=pg', tone: 'gray' },
-  { scene: 'books', label: 'Notes & Books', detail: 'Buy and sell study material', path: '/student/explore?type=notes', tone: 'yellow', wide: true },
-  { scene: 'booking', label: 'Booking', detail: 'Reserve your study spot', path: '', tone: 'orange' },
-  { scene: 'partner', label: 'Find Partner', detail: 'Study with someone nearby', path: '/student/buddies', tone: 'blue' },
+const daily: Action[] = [
+  { scene: 'scanner', label: 'Scan', detail: 'Entry / exit', path: '/student/scanner', tone: 'blue' },
+  { scene: 'timer', label: 'Focus', detail: '45 min', path: '/student/study-timer', tone: 'green' },
+  { scene: 'notes', label: 'Notes', detail: 'Today', path: '/student/notes', tone: 'yellow' },
+  { scene: 'ai', label: 'Naina AI', detail: 'Ask', path: '/student/chat', tone: 'orange' },
 ];
 
-const studyTools: Action[] = [
-  { scene: 'notes', label: 'Notes', detail: 'Capture what matters', path: '/student/notes', tone: 'yellow' },
-  { scene: 'ai', label: 'Naina AI', detail: 'Ask a study question', path: '/student/chat', tone: 'blue' },
-  { scene: 'timer', label: 'Focus Timer', detail: 'Start a focused session', path: '/student/study-timer', tone: 'green' },
-  { scene: 'tracker', label: 'Study Tracker', detail: 'See your consistency', path: '/student/study-tracker', tone: 'orange' },
+const discover: Action[] = [
+  { scene: 'library', label: 'Libraries', detail: 'Quiet study spaces', path: '/student/explore?type=library', tone: 'blue' },
+  { scene: 'hostel', label: 'Hostels', detail: 'Student stays', path: '/student/explore?type=hostel', tone: 'green' },
+  { scene: 'room', label: 'PG / Rooms', detail: 'Near your college', path: '/student/explore?type=pg', tone: 'orange' },
+  { scene: 'books', label: 'Notes & Books', detail: 'Buy & sell', path: '/student/explore?type=notes', tone: 'yellow' },
+];
+
+const more: Action[] = [
+  { scene: 'tracker', label: 'Study Tracker', detail: 'See your consistency', path: '/student/study-tracker', tone: 'green' },
+  { scene: 'partner', label: 'Find Partner', detail: 'Study with someone nearby', path: '/student/buddies', tone: 'blue' },
+  { scene: 'sell', label: 'Sell Books', detail: 'List books and notes', path: '/student/create-listing?type=notes_books', tone: 'yellow' },
+  { scene: 'tuition', label: 'Home Tuition', detail: 'Teach nearby students', path: '/student/create-listing?type=home_tuition', tone: 'orange' },
+  { scene: 'ranking', label: 'Ranking', detail: 'Weekly leaderboard', path: '/student/ranking', tone: 'yellow' },
+  { scene: 'community', label: 'Community', detail: 'Join the conversation', path: '/student/chat-hub?tab=community', tone: 'green' },
   { scene: 'calculator', label: 'Calculator', detail: 'Solve it quickly', path: '/student/calculator', tone: 'gray' },
 ];
 
-const earning: Action[] = [
-  { scene: 'tuition', label: 'Home Tuition', detail: 'Teach nearby students', path: '/student/create-listing?type=home_tuition', tone: 'blue' },
-  { scene: 'sell', label: 'Sell Books', detail: 'List books and notes', path: '/student/create-listing?type=notes_books', tone: 'yellow' },
-  { scene: 'rent', label: 'Room Rent', detail: 'Post an available room', path: '/student/create-listing?type=room_rent', tone: 'orange' },
-  { scene: 'services', label: 'Services', detail: 'Offer a useful skill', path: '/student/create-listing?type=service', tone: 'green' },
-];
-
-const community: Action[] = [
-  { scene: 'partner', label: 'Find Partner', detail: 'Meet study partners', path: '/student/buddies', tone: 'blue' },
-  { scene: 'ranking', label: 'Ranking', detail: 'See weekly progress', path: '/student/ranking', tone: 'yellow' },
-  { scene: 'community', label: 'Community', detail: 'Join the conversation', path: '/student/chat-hub?tab=community', tone: 'green' },
-];
-
-const tones: Record<Tone, { card: string; icon: string; action: string }> = {
-  blue: { card: 'border-student-blue/25 bg-student-blue/10 hover:bg-student-blue/15', icon: 'bg-student-blue/15 text-student-blue ring-1 ring-student-blue/15', action: 'text-student-blue' },
-  green: { card: 'border-student-green/25 bg-student-green/10 hover:bg-student-green/15', icon: 'bg-student-green/15 text-student-green ring-1 ring-student-green/15', action: 'text-student-green' },
-  orange: { card: 'border-student-orange/25 bg-student-orange/10 hover:bg-student-orange/15', icon: 'bg-student-orange/15 text-student-orange ring-1 ring-student-orange/15', action: 'text-student-orange' },
-  yellow: { card: 'border-student-yellow/35 bg-student-yellow/15 hover:bg-student-yellow/20', icon: 'bg-student-yellow/25 text-student-yellow-ink ring-1 ring-student-yellow/25', action: 'text-student-yellow-ink' },
-  gray: { card: 'border-student-rim bg-student-gray/10 hover:bg-student-gray/15', icon: 'bg-student-gray/15 text-student-gray ring-1 ring-student-gray/15', action: 'text-student-gray' },
+const toneBg: Record<Tone, string> = {
+  blue: 'bg-student-blue/12 text-student-blue', green: 'bg-student-green/12 text-student-green',
+  orange: 'bg-student-orange/12 text-student-orange', yellow: 'bg-student-yellow/20 text-student-yellow-ink',
+  gray: 'bg-student-gray/12 text-student-gray',
 };
+const coverBg: Record<Tone, string> = {
+  blue: 'from-student-blue/30 to-student-blue/5', green: 'from-student-green/30 to-student-green/5',
+  orange: 'from-student-orange/30 to-student-orange/5', yellow: 'from-student-yellow/40 to-student-yellow/5',
+  gray: 'from-student-gray/25 to-student-gray/5',
+};
+const cycle: Tone[] = ['blue', 'green', 'orange'];
 
-function ActionCard({ item, featured = false }: { item: Action; featured?: boolean }) {
-  const navigate = useNavigate();
-  const color = tones[item.tone];
-  return <Button variant="outline" onClick={() => item.path ? navigate(item.path) : toast.info('Booking is coming soon')}
-    className={`group h-auto min-h-[142px] w-full min-w-0 flex-col items-start justify-between whitespace-normal !rounded-2xl border p-4 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-soft sm:min-h-[154px] sm:p-5 ${color.card} ${item.wide ? 'col-span-2 min-h-[116px] sm:min-h-[136px]' : ''} ${featured ? 'md:min-h-[182px]' : ''}`}>
-    <span className={`flex h-14 w-14 items-center justify-center rounded-2xl transition-transform group-hover:-translate-y-0.5 ${color.icon}`}><HomeVectorScene kind={item.scene} className="h-10 w-10" /></span>
-    <span className="mt-6 flex w-full min-w-0 items-end justify-between gap-2">
-      <span className="min-w-0"><span className="block text-[15px] font-bold leading-tight text-student-ink sm:text-base">{item.label}</span><span className="mt-1 block text-xs font-normal leading-snug text-muted-foreground">{item.detail}</span></span>
-      <ArrowRight className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${color.action}`} />
-    </span>
-  </Button>;
-}
-
-function ActionGroup({ title, kicker, items }: { title: string; kicker: string; items: Action[] }) {
-  return <section className="space-y-4">
-    <div><p className="text-xs font-bold uppercase text-muted-foreground">{kicker}</p><h2 className="student-heading mt-1 text-xl font-bold text-student-ink sm:text-2xl">{title}</h2></div>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{items.map(item => <ActionCard key={item.label} item={item} />)}</div>
-  </section>;
+function SectionTitle({ kicker, title, action }: { kicker: string; title: string; action?: { label: string; onClick: () => void } }) {
+  return <div className="flex items-end justify-between gap-3">
+    <div><p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{kicker}</p><h2 className="student-heading mt-0.5 text-lg font-bold text-student-ink sm:text-xl">{title}</h2></div>
+    {action && <Button variant="ghost" size="sm" onClick={action.onClick} className="h-8 rounded-full px-3 text-xs font-semibold text-student-blue">{action.label}<ChevronRight className="h-3.5 w-3.5" /></Button>}
+  </div>;
 }
 
 export default function StudentHomeFocus({ name, goal, greeting, quote, tip, announcements, nearbyLibraries, memberships, streak, avatarUrl }: Props) {
   const navigate = useNavigate();
+  const reduce = useReducedMotion();
   const [search, setSearch] = useState('');
   const firstName = name.trim().split(' ')[0] || 'Student';
+  const myLibrary = memberships?.[0]?.libraries;
+  const today = new Date();
+  const go = (a: Action) => a.path ? navigate(a.path) : toast.info('Coming soon');
+  const rise = (i: number) => reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.05, duration: 0.35, ease: [0.22, 1, 0.36, 1] as const } };
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     navigate(search.trim() ? `/student/explore?q=${encodeURIComponent(search.trim())}` : '/student/explore');
   };
 
   return <div className="student-home-design min-h-screen bg-student-surface pb-32 text-student-ink md:pb-16">
-    <header className="sticky top-0 z-20 border-b border-student-rim/70 bg-student-surface/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3">
-        <div><p className="student-heading text-xl font-bold text-student-ink md:text-base">Navadhyay<span className="text-student-orange">.</span></p><p className="hidden text-xs text-muted-foreground md:block">Student workspace</p></div>
-        <div className="flex items-center gap-1.5">
-          <NotificationBell />
-          <Button variant="ghost" size="icon" title="Chat" aria-label="Chat" onClick={() => navigate('/student/chat-hub')} className="rounded-full"><HomeVectorScene kind="chat" className="h-6 w-6" /></Button>
-          <Button variant="ghost" size="icon" title="Profile" aria-label="Profile" onClick={() => navigate('/student/profile')} className="rounded-full">
-            {avatarUrl ? <img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-card" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-student-blue/10 text-xs font-bold text-student-blue ring-2 ring-card">{firstName.charAt(0).toUpperCase()}</span>}
+    <header className="sticky top-0 z-20 border-b border-student-rim/60 bg-student-surface/75 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Button variant="ghost" size="icon" aria-label="Profile" onClick={() => navigate('/student/profile')} className="h-9 w-9 rounded-full p-0">
+            {avatarUrl ? <img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-student-blue text-sm font-bold text-primary-foreground">{firstName.charAt(0).toUpperCase()}</span>}
           </Button>
+          <div className="leading-tight"><p className="text-[11px] text-muted-foreground">{greeting}</p><p className="student-heading text-sm font-bold">{firstName}</p></div>
+        </div>
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <Button variant="ghost" size="icon" aria-label="Chat" onClick={() => navigate('/student/chat-hub')} className="rounded-full"><HomeVectorScene kind="chat" className="h-6 w-6" /></Button>
         </div>
       </div>
     </header>
 
-    <main className="mx-auto max-w-6xl space-y-10 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-      <section className="grid items-stretch gap-3 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="rounded-2xl border border-student-blue/20 bg-card p-5 shadow-soft sm:p-7">
-          <p className="text-sm font-semibold text-muted-foreground">{greeting}{goal ? ` · ${goal}` : ''}</p>
-          <h1 className="student-heading mt-1 max-w-2xl text-2xl font-bold leading-tight sm:text-4xl">What do you need today, {firstName}?</h1>
-          <form onSubmit={submitSearch} role="search" className="mt-6 flex items-center rounded-xl border border-student-blue/20 bg-student-blue/5 p-1.5 focus-within:border-student-blue/50 focus-within:ring-4 focus-within:ring-student-blue/10">
-            <HomeVectorScene kind="search" className="ml-2 h-7 w-7 text-student-blue" />
-            <Input aria-label="Search libraries, hostels, coaching" placeholder="Library, PG, books, coaching..." value={search} onChange={event => setSearch(event.target.value)} className="h-11 min-w-0 flex-1 border-0 bg-transparent px-3 shadow-none focus-visible:ring-0" />
-            <Button type="submit" size="icon" aria-label="Search" className="h-10 w-10 shrink-0 rounded-lg bg-student-blue text-primary-foreground hover:bg-student-blue/90"><ArrowRight className="h-5 w-5" /></Button>
-          </form>
-        </div>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-1">
-          {(memberships?.length ?? 0) > 0 ? <Button variant="outline" onClick={() => navigate('/student/my-library')} className="h-auto min-h-24 justify-start gap-3 !rounded-2xl border-student-green/25 bg-student-green/10 p-4 text-left shadow-soft hover:bg-student-green/15">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-student-green/15 text-student-green"><HomeVectorScene kind="library" className="h-8 w-8" /></span><span className="min-w-0"><span className="block text-xs text-muted-foreground">Your library</span><span className="block truncate text-sm font-bold">{memberships?.[0]?.libraries?.name || 'My Library'}</span></span>
-          </Button> : <Button variant="outline" onClick={() => navigate('/student/explore?type=library')} className="h-auto min-h-24 justify-start gap-3 !rounded-2xl border-student-green/25 bg-student-green/10 p-4 text-left shadow-soft hover:bg-student-green/15"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-student-green/15 text-student-green"><HomeVectorScene kind="location" className="h-8 w-8" /></span><span><span className="block text-xs text-muted-foreground">Start nearby</span><span className="block text-sm font-bold">Find a library</span></span></Button>}
-          <Button variant="outline" onClick={() => navigate('/student/study-tracker')} className="h-auto min-h-24 justify-start gap-3 !rounded-2xl border-student-orange/25 bg-student-orange/10 p-4 text-left shadow-soft hover:bg-student-orange/15">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-student-orange/15 text-student-orange"><HomeVectorScene kind="streak" className="h-8 w-8" /></span><span><span className="block text-xs text-muted-foreground">Study streak</span><span className="block text-sm font-bold">{streak?.current ?? 0} days · {streak?.total ?? 0} this month</span></span>
-          </Button>
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div><p className="text-xs font-bold uppercase text-student-blue">Discover nearby</p><h2 className="student-heading mt-1 text-xl font-bold sm:text-2xl">Find your next place</h2></div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {discover.map((item, index) => <div key={item.label} className={`${item.wide ? 'col-span-2' : ''} ${index < 2 ? 'md:row-span-2' : ''}`}><ActionCard item={item} featured={index < 2} /></div>)}
-        </div>
-      </section>
-
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1.25fr)_minmax(300px,.75fr)]">
-        <ActionGroup title="Keep learning in motion" kicker="Study tools" items={studyTools} />
-        <section className="space-y-4">
-          <div><p className="text-xs font-bold uppercase text-student-orange">Your area</p><h2 className="student-heading mt-1 text-xl font-bold sm:text-2xl">What’s happening</h2></div>
-          <div className="space-y-3 rounded-2xl border border-student-rim bg-card p-4">
-            {announcements.length > 0 ? announcements.slice(0, 2).map(a => <div key={a.id} className="border-b border-student-rim pb-3 last:border-0 last:pb-0"><p className="flex items-center gap-2 text-sm font-bold"><HomeVectorScene kind="announcement" className="h-6 w-6 text-student-orange" />{a.libraryName}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{a.text.replace('📢 ', '')}</p></div>) : null}
-            {(nearbyLibraries?.length ?? 0) > 0 ? nearbyLibraries?.slice(0, 3).map(lib => <Button key={lib.id} variant="ghost" onClick={() => navigate(`/student/library/${lib.id}`)} className="h-auto w-full justify-start gap-3 rounded-xl p-2.5 text-left"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-student-blue/10"><HomeVectorScene kind="location" className="h-6 w-6 text-student-blue" /></span><span className="min-w-0"><span className="block truncate text-sm font-bold">{lib.name}</span><span className="block truncate text-xs font-normal text-muted-foreground">{lib.monthly_rate ? `₹${lib.monthly_rate}/month` : lib.address}</span></span></Button>) : null}
-            {announcements.length === 0 && (nearbyLibraries?.length ?? 0) === 0 && <div className="py-4 text-center"><HomeVectorScene kind="location" className="mx-auto h-9 w-9 text-student-blue" /><p className="mt-2 text-sm font-bold">Explore your neighbourhood</p><p className="mt-1 text-xs text-muted-foreground">Nearby updates will appear here.</p></div>}
+    <main className="mx-auto max-w-3xl space-y-8 px-4 pt-5 sm:px-6">
+      {/* Today card */}
+      <motion.section {...rise(0)} className="student-today-card relative overflow-hidden rounded-[28px] p-5 text-primary-foreground sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+            <h1 className="student-heading mt-1 text-2xl font-bold leading-tight sm:text-3xl">Your day, {firstName}</h1>
+            {goal && <p className="mt-1 text-sm opacity-85">Goal · {goal}</p>}
           </div>
-        </section>
-      </div>
+          <div className="rounded-2xl bg-primary-foreground/15 px-3 py-2 text-center backdrop-blur-md">
+            <p className="student-heading text-2xl font-bold leading-none">{streak?.current ?? 0}</p>
+            <p className="mt-1 text-[10px] font-semibold uppercase opacity-85">day streak</p>
+          </div>
+        </div>
+        <button type="button" onClick={() => navigate(myLibrary ? '/student/my-library' : '/student/explore?type=library')} className="hig-press mt-5 flex w-full items-center gap-3 rounded-2xl bg-primary-foreground/15 p-3 text-left backdrop-blur-md transition-colors hover:bg-primary-foreground/20">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/90"><HomeVectorScene kind={myLibrary ? 'library' : 'location'} className="h-7 w-7" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-[11px] opacity-80">{myLibrary ? 'Your library' : 'Start nearby'}</span><span className="block truncate text-sm font-bold">{myLibrary?.name || 'Find a library near you'}</span></span>
+          <ChevronRight className="h-4 w-4 opacity-80" />
+        </button>
+      </motion.section>
 
-      <ActionGroup title="Turn what you have into value" kicker="Sell & earn" items={earning} />
-      <ActionGroup title="Progress is better together" kicker="Connect & grow" items={community} />
+      {/* Daily quick actions */}
+      <section className="grid grid-cols-4 gap-2.5">
+        {daily.map((a, i) => <motion.button {...rise(i + 1)} key={a.label} type="button" onClick={() => go(a)} className="hig-press flex flex-col items-center gap-1.5 rounded-[22px] border border-student-rim/70 bg-card px-1 py-3 shadow-soft transition-colors hover:bg-card/70">
+          <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${toneBg[a.tone]}`}><HomeVectorScene kind={a.scene} className="h-8 w-8" /></span>
+          <span className="text-xs font-bold">{a.label}</span>
+          <span className="-mt-1 text-[10px] text-muted-foreground">{a.detail}</span>
+        </motion.button>)}
+      </section>
 
-      <section className="grid gap-3 border-t border-student-rim pt-6 sm:grid-cols-2">
-        <div className="flex gap-3 rounded-2xl bg-student-yellow/10 p-4 text-sm"><HomeVectorScene kind="inspiration" className="h-8 w-8 text-student-yellow-ink" /><p className="text-muted-foreground">{quote}</p></div>
-        <div className="flex gap-3 rounded-2xl bg-student-green/5 p-4 text-sm"><HomeVectorScene kind="tip" className="h-8 w-8 text-student-green" /><p className="text-muted-foreground">{tip}</p></div>
+      {/* Search */}
+      <form onSubmit={submitSearch} role="search" className="flex items-center gap-1 rounded-full border border-student-rim bg-card p-1.5 pl-3 shadow-soft focus-within:ring-4 focus-within:ring-student-blue/10">
+        <HomeVectorScene kind="search" className="h-6 w-6 text-student-blue" />
+        <Input aria-label="Search libraries, hostels, coaching" placeholder="Search library, PG, books…" value={search} onChange={e => setSearch(e.target.value)} className="h-10 min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0" />
+        <Button type="submit" size="icon" aria-label="Search" className="h-10 w-10 shrink-0 rounded-full bg-student-blue text-primary-foreground hover:bg-student-blue/90"><ArrowRight className="h-4 w-4" /></Button>
+      </form>
+
+      {/* Discover rail */}
+      <section className="space-y-3">
+        <SectionTitle kicker="Discover" title="Find your next place" action={{ label: 'See all', onClick: () => navigate('/student/explore') }} />
+        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+          {discover.map(a => <button key={a.label} type="button" onClick={() => go(a)} className="hig-press w-36 shrink-0 snap-start overflow-hidden rounded-[22px] border border-student-rim/70 bg-card text-left shadow-soft sm:w-auto">
+            <span className={`flex h-24 items-center justify-center bg-gradient-to-br ${coverBg[a.tone]}`}><HomeVectorScene kind={a.scene} className="h-14 w-14" /></span>
+            <span className="block p-3"><span className="block text-sm font-bold">{a.label}</span><span className="block text-[11px] text-muted-foreground">{a.detail}</span></span>
+          </button>)}
+        </div>
+      </section>
+
+      {/* Nearby timeline (Luma style) */}
+      <section className="space-y-3">
+        <SectionTitle kicker="Near you" title="Happening around you" />
+        <div className="space-y-2.5">
+          {announcements.slice(0, 2).map(a => {
+            const d = new Date(a.created_at);
+            return <div key={a.id} className="flex gap-3 rounded-[22px] border border-student-rim/70 bg-card p-3 shadow-soft">
+              <div className="flex w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-student-orange/12 py-2 text-student-orange"><span className="text-[10px] font-bold uppercase">{d.toLocaleDateString('en-IN', { month: 'short' })}</span><span className="student-heading text-lg font-bold leading-none">{d.getDate()}</span></div>
+              <div className="min-w-0 py-0.5"><p className="truncate text-sm font-bold">{a.libraryName}</p><p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{a.text.replace('📢 ', '')}</p></div>
+            </div>;
+          })}
+          {nearbyLibraries?.slice(0, 3).map((lib, i) => <button key={lib.id} type="button" onClick={() => navigate(`/student/library/${lib.id}`)} className="hig-press flex w-full items-center gap-3 rounded-[22px] border border-student-rim/70 bg-card p-3 text-left shadow-soft">
+            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${coverBg[cycle[i % 3]]}`}><HomeVectorScene kind="library" className="h-9 w-9" /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{lib.name}</span><span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="h-3 w-3 shrink-0" />{lib.address}</span></span>
+            {lib.monthly_rate ? <span className="shrink-0 rounded-full bg-student-green/12 px-2.5 py-1 text-[11px] font-bold text-student-green">₹{lib.monthly_rate}/mo</span> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+          </button>)}
+          {announcements.length === 0 && (nearbyLibraries?.length ?? 0) === 0 && <div className="rounded-[22px] border border-dashed border-student-rim p-6 text-center"><HomeVectorScene kind="location" className="mx-auto h-10 w-10 text-student-blue" /><p className="mt-2 text-sm font-bold">Nothing nearby yet</p><p className="mt-1 text-xs text-muted-foreground">Updates from libraries near you will show here.</p></div>}
+        </div>
+      </section>
+
+      {/* More list (iOS grouped list) */}
+      <section className="space-y-3">
+        <SectionTitle kicker="Everyday tools" title="Study, earn & connect" />
+        <div className="overflow-hidden rounded-[22px] border border-student-rim/70 bg-card shadow-soft">
+          {more.map(a => <button key={a.label} type="button" onClick={() => go(a)} className="flex w-full items-center gap-3 border-b border-student-rim/60 px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-student-surface">
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneBg[a.tone]}`}><HomeVectorScene kind={a.scene} className="h-7 w-7" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{a.label}</span><span className="block truncate text-xs text-muted-foreground">{a.detail}</span></span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </button>)}
+        </div>
+      </section>
+
+      <section className="grid gap-2.5 sm:grid-cols-2">
+        <div className="flex gap-3 rounded-[22px] bg-student-yellow/12 p-4 text-sm"><HomeVectorScene kind="inspiration" className="h-8 w-8 shrink-0" /><p className="text-muted-foreground">{quote}</p></div>
+        <div className="flex gap-3 rounded-[22px] bg-student-green/10 p-4 text-sm"><HomeVectorScene kind="tip" className="h-8 w-8 shrink-0" /><p className="text-muted-foreground">{tip}</p></div>
       </section>
     </main>
   </div>;
