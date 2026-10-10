@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import LazyImage from '@/components/LazyImage';
 import MapPreview from '@/components/maps/MapPreview';
-import ContentSkeleton from '@/components/ContentSkeleton';
+import { FeedCardSkeleton } from '@/components/ContentSkeleton';
 
 type Place = {
   id: string;
@@ -50,7 +50,7 @@ export default function PlaceDetail() {
   }, [table, id, kind]);
 
   if (loading) {
-    return <div className="min-h-screen bg-background p-4"><ContentSkeleton /></div>;
+    return <div className="min-h-screen bg-background p-4 space-y-3"><FeedCardSkeleton /><FeedCardSkeleton /></div>;
   }
 
   if (notFound || !place) {
@@ -119,7 +119,7 @@ export default function PlaceDetail() {
         {place.latitude != null && place.longitude != null && (
           <section>
             <h2 className="text-sm font-semibold mb-2">Location</h2>
-            <MapPreview lat={place.latitude} lng={place.longitude} />
+            <MapPreview query={`${place.latitude},${place.longitude}`} />
           </section>
         )}
 
