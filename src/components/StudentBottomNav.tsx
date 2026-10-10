@@ -55,7 +55,7 @@ const StudentBottomNav = () => {
 
 
   return (
-    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-5 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 rounded-[28px] border px-2 py-2 md:hidden">
+    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-5 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 rounded-full border px-1.5 py-1.5 md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
         {navItems.map(({ scene, label, path }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
