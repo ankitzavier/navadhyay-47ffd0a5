@@ -484,8 +484,8 @@ const Explore = () => {
   const goToDetail = (it: FeedItem) => {
     if (it.kind === 'listing') navigate(`/student/listings/${it.id}`);
     else if (it.kind === 'library') navigate(`/student/library/${it.id}`);
-    else if (it.kind === 'hostel') navigate(`/student/listings?hostel=${it.id}`);
-    else if (it.kind === 'pg') navigate(`/student/listings?pg=${it.id}`);
+    else if (it.kind === 'hostel') navigate(`/student/place/hostel/${it.id}`);
+    else if (it.kind === 'pg') navigate(`/student/place/pg/${it.id}`);
     else if (it.kind === 'people') {
       if (it.username) navigate(`/u/${it.username}`);
       else if (it.user_id) navigate(`/student/chat-hub?to=${it.user_id}`);

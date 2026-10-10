@@ -43,6 +43,7 @@ const LibraryDetail = React.lazy(() => import("./pages/student/LibraryDetail"));
 const StudentScanner = React.lazy(() => import("./pages/student/StudentScanner"));
 const StudentListings = React.lazy(() => import("./pages/student/StudentListings"));
 const ListingDetail = React.lazy(() => import("./pages/student/ListingDetail"));
+const PlaceDetail = React.lazy(() => import("./pages/student/PlaceDetail"));
 const CreateListing = React.lazy(() => import("./pages/student/CreateListingWizard"));
 const StudentChat = React.lazy(() => import("./pages/student/StudentChat"));
 const Leaderboard = React.lazy(() => import("./pages/student/Leaderboard"));
@@ -312,6 +313,7 @@ const AppRoutes = () => {
       <Route path="/student/library/:id" element={<AuthedRoute><LibraryDetail /></AuthedRoute>} />
       <Route path="/student/listings" element={<AuthedRoute><StudentListings /></AuthedRoute>} />
       <Route path="/student/listings/:id" element={<AuthedRoute><ListingDetail /></AuthedRoute>} />
+      <Route path="/student/place/:kind/:id" element={<AuthedRoute><PlaceDetail /></AuthedRoute>} />
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
       <Route path="/student/listings/under-review/:id" element={<StudentRoute><ListingUnderReview /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
