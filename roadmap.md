@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Verify real student account, accommodation, chat and inquiry connections; repair disconnected flows
+- [ ] Refine mobile navigation with clear vibrant icons and transparent glass, without changing desktop navigation
+- [ ] Verify signed-in mobile discovery and inquiry flow
 - [x] Move problems illustration right on desktop while keeping it centered below on mobile
 - [x] Enable anonymous landing search and summaries, require an account for full details, and verify the flow
 - [x] Add artwork below the student-problems introduction, center mobile story artwork, and compact location choices
