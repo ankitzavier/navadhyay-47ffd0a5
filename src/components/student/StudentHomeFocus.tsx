@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import HomeVectorScene, { type HomeScene } from './HomeVectorScene';
@@ -71,6 +72,12 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
   const today = new Date();
   const go = (a: Action) => a.path ? navigate(a.path) : toast.info('Coming soon');
   const rise = (i: number) => reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.05, duration: 0.35, ease: [0.22, 1, 0.36, 1] as const } };
+  // Mobile/app-only Luma-style motion; desktop web stays unchanged.
+  const isMobile = useIsMobile();
+  const fluid = isMobile && !reduce;
+  const spring = { type: 'spring' as const, stiffness: 380, damping: 28 };
+  const reveal = fluid ? { initial: { opacity: 0, y: 24, scale: 0.98 }, whileInView: { opacity: 1, y: 0, scale: 1 }, viewport: { once: true, amount: 0.2 }, transition: { type: 'spring' as const, stiffness: 220, damping: 26 } } : {};
+  const tap = fluid ? { whileTap: { scale: 0.95 }, transition: spring } : {};
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     navigate(search.trim() ? `/student/explore?q=${encodeURIComponent(search.trim())}` : '/student/explore');
@@ -115,7 +122,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
 
       {/* Daily quick actions */}
       <section className="grid grid-cols-4 gap-2.5">
-        {daily.map((a, i) => <motion.button {...rise(i + 1)} key={a.label} type="button" onClick={() => go(a)} className="hig-press flex flex-col items-center gap-1.5 rounded-[22px] border border-student-rim/70 bg-card px-1 py-3 shadow-soft transition-colors hover:bg-card/70">
+        {daily.map((a, i) => <motion.button {...rise(i + 1)} {...(fluid ? { whileTap: { scale: 0.92 } } : {})} key={a.label} type="button" onClick={() => go(a)} className="hig-press flex flex-col items-center gap-1.5 rounded-[22px] border border-student-rim/70 bg-card px-1 py-3 shadow-soft transition-colors hover:bg-card/70">
           <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${toneBg[a.tone]}`}><HomeVectorScene kind={a.scene} className="h-8 w-8" /></span>
           <span className="text-xs font-bold">{a.label}</span>
           <span className="-mt-1 text-[10px] text-muted-foreground">{a.detail}</span>
@@ -130,18 +137,18 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
       </form>
 
       {/* Discover rail */}
-      <section className="space-y-3">
+      <motion.section {...reveal} className="space-y-3">
         <SectionTitle kicker="Discover" title="Find your next place" action={{ label: 'See all', onClick: () => navigate('/student/explore') }} />
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
-          {discover.map(a => <button key={a.label} type="button" onClick={() => go(a)} className="hig-press w-36 shrink-0 snap-start overflow-hidden rounded-[22px] border border-student-rim/70 bg-card text-left shadow-soft sm:w-auto">
+          {discover.map((a, i) => <motion.button {...tap} {...(fluid ? { initial: { opacity: 0, x: 40 }, whileInView: { opacity: 1, x: 0 }, viewport: { once: true }, transition: { ...spring, delay: i * 0.06 } } : {})} key={a.label} type="button" onClick={() => go(a)} className="hig-press w-36 shrink-0 snap-start overflow-hidden rounded-[22px] border border-student-rim/70 bg-card text-left shadow-soft sm:w-auto">
             <span className={`flex h-24 items-center justify-center bg-gradient-to-br ${coverBg[a.tone]}`}><HomeVectorScene kind={a.scene} className="h-14 w-14" /></span>
             <span className="block p-3"><span className="block text-sm font-bold">{a.label}</span><span className="block text-[11px] text-muted-foreground">{a.detail}</span></span>
-          </button>)}
+          </motion.button>)}
         </div>
-      </section>
+      </motion.section>
 
       {/* Nearby timeline (Luma style) */}
-      <section className="space-y-3">
+      <motion.section {...reveal} className="space-y-3">
         <SectionTitle kicker="Near you" title="Happening around you" />
         <div className="space-y-2.5">
           {announcements.slice(0, 2).map(a => {
@@ -151,31 +158,31 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
               <div className="min-w-0 py-0.5"><p className="truncate text-sm font-bold">{a.libraryName}</p><p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{a.text.replace('📢 ', '')}</p></div>
             </div>;
           })}
-          {nearbyLibraries?.slice(0, 3).map((lib, i) => <button key={lib.id} type="button" onClick={() => navigate(`/student/library/${lib.id}`)} className="hig-press flex w-full items-center gap-3 rounded-[22px] border border-student-rim/70 bg-card p-3 text-left shadow-soft">
+          {nearbyLibraries?.slice(0, 3).map((lib, i) => <motion.button {...tap} key={lib.id} type="button" onClick={() => navigate(`/student/library/${lib.id}`)} className="hig-press flex w-full items-center gap-3 rounded-[22px] border border-student-rim/70 bg-card p-3 text-left shadow-soft">
             <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${coverBg[cycle[i % 3]]}`}><HomeVectorScene kind="library" className="h-9 w-9" /></span>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{lib.name}</span><span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="h-3 w-3 shrink-0" />{lib.address}</span></span>
             {lib.monthly_rate ? <span className="shrink-0 rounded-full bg-student-green/12 px-2.5 py-1 text-[11px] font-bold text-student-green">₹{lib.monthly_rate}/mo</span> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-          </button>)}
+          </motion.button>)}
           {announcements.length === 0 && (nearbyLibraries?.length ?? 0) === 0 && <div className="rounded-[22px] border border-dashed border-student-rim p-6 text-center"><HomeVectorScene kind="location" className="mx-auto h-10 w-10 text-student-blue" /><p className="mt-2 text-sm font-bold">Nothing nearby yet</p><p className="mt-1 text-xs text-muted-foreground">Updates from libraries near you will show here.</p></div>}
         </div>
-      </section>
+      </motion.section>
 
       {/* More list (iOS grouped list) */}
-      <section className="space-y-3">
+      <motion.section {...reveal} className="space-y-3">
         <SectionTitle kicker="Everyday tools" title="Study, earn & connect" />
         <div className="overflow-hidden rounded-[22px] border border-student-rim/70 bg-card shadow-soft">
-          {more.map(a => <button key={a.label} type="button" onClick={() => go(a)} className="flex w-full items-center gap-3 border-b border-student-rim/60 px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-student-surface">
+          {more.map(a => <motion.button {...(fluid ? { whileTap: { scale: 0.98 } } : {})} key={a.label} type="button" onClick={() => go(a)} className="flex w-full items-center gap-3 border-b border-student-rim/60 px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-student-surface">
             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneBg[a.tone]}`}><HomeVectorScene kind={a.scene} className="h-7 w-7" /></span>
             <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{a.label}</span><span className="block truncate text-xs text-muted-foreground">{a.detail}</span></span>
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </button>)}
+          </motion.button>)}
         </div>
-      </section>
+      </motion.section>
 
-      <section className="grid gap-2.5 sm:grid-cols-2">
+      <motion.section {...reveal} className="grid gap-2.5 sm:grid-cols-2">
         <div className="flex gap-3 rounded-[22px] bg-student-yellow/12 p-4 text-sm"><HomeVectorScene kind="inspiration" className="h-8 w-8 shrink-0" /><p className="text-muted-foreground">{quote}</p></div>
         <div className="flex gap-3 rounded-[22px] bg-student-green/10 p-4 text-sm"><HomeVectorScene kind="tip" className="h-8 w-8 shrink-0" /><p className="text-muted-foreground">{tip}</p></div>
-      </section>
+      </motion.section>
     </main>
   </div>;
 }
