@@ -1,4 +1,4 @@
-import { ArrowLeft, MapPin, Phone, MessageCircle, IndianRupee, BadgeCheck } from 'lucide-react';
+import { ArrowLeft, MapPin, MessageCircle, IndianRupee } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import LazyImage from '@/components/LazyImage';
 import MapPreview from '@/components/maps/MapPreview';
 import { FeedCardSkeleton } from '@/components/ContentSkeleton';
+import { decodeFacilities } from '@/lib/facilities';
+import { placeInquiryPath } from '@/lib/placeInquiry';
 
 type Place = {
   id: string;
@@ -24,7 +26,7 @@ export default function PlaceDetail() {
   const { kind, id } = useParams<{ kind: string; id: string }>();
   const navigate = useNavigate();
   const [place, setPlace] = useState<Place | null>(null);
-  const [phone, setPhone] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -32,6 +34,11 @@ export default function PlaceDetail() {
   const label = kind === 'hostel' ? 'Hostel' : 'PG';
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    setLoadError(null);
+    setPlace(null);
     if (!table || !id) { setNotFound(true); setLoading(false); return; }
     (async () => {
       const { data, error } = await supabase
@@ -40,13 +47,14 @@ export default function PlaceDetail() {
         .eq('id', id)
         .eq('is_active', true)
         .maybeSingle();
-      if (error || !data) { setNotFound(true); setLoading(false); return; }
+      if (cancelled) return;
+      if (error) { setLoadError('Could not load this place. Please try again.'); setLoading(false); return; }
+      if (!data) { setNotFound(true); setLoading(false); return; }
       setPlace(data as Place);
       setLoading(false);
       void (supabase as any).rpc('increment_place_views', { _kind: kind, _id: id });
-      const { data: ph } = await (supabase as any).rpc(kind === 'hostel' ? 'get_hostel_phone' : 'get_pg_phone', kind === 'hostel' ? { _hostel_id: id } : { _pg_id: id });
-      if (ph) setPhone(ph as string);
     })();
+    return () => { cancelled = true; };
   }, [table, id, kind]);
 
   if (loading) {
@@ -56,7 +64,7 @@ export default function PlaceDetail() {
   if (notFound || !place) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-lg font-semibold">Yeh {label} ab available nahi hai</p>
+        <p role={loadError ? 'alert' : undefined} className="text-lg font-semibold">{loadError || `Yeh ${label} ab available nahi hai`}</p>
         <Button onClick={() => navigate('/student/explore')}>Explore par wapas jao</Button>
       </div>
     );
@@ -89,7 +97,6 @@ export default function PlaceDetail() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{place.name}</h1>
-            <BadgeCheck className="w-5 h-5 text-accent shrink-0" />
           </div>
           {(place.address || place.city) && (
             <p className="mt-1.5 flex items-start gap-1.5 text-sm text-muted-foreground">
@@ -109,8 +116,8 @@ export default function PlaceDetail() {
           <section>
             <h2 className="text-sm font-semibold mb-2">Facilities</h2>
             <div className="flex flex-wrap gap-2">
-              {place.amenities.map((a) => (
-                <span key={a} className="px-3 py-1.5 rounded-full bg-secondary text-xs font-medium">{a}</span>
+              {decodeFacilities(place.amenities).map((a, i) => (
+                <span key={`${a.name}-${i}`} className="px-3 py-1.5 rounded-full bg-secondary text-xs font-medium">{a.name}{a.qty > 0 ? ` · ${a.qty}` : ''}{a.price > 0 ? ` · ₹${a.price.toLocaleString('en-IN')}` : ''}</span>
               ))}
             </div>
           </section>
@@ -127,15 +134,13 @@ export default function PlaceDetail() {
           <div className="max-w-3xl mx-auto flex gap-3 px-4 py-3">
             <Button
               className="flex-1 h-11 rounded-xl gap-2"
-              onClick={() => navigate(`/student/chat-hub?to=${place.owner_id}`)}
+              onClick={() => {
+                if ((kind !== 'hostel' && kind !== 'pg') || !id) return;
+                navigate(placeInquiryPath(place.owner_id, place.name, kind, id));
+              }}
             >
               <MessageCircle className="w-4 h-4" /> Chat with owner
             </Button>
-            {phone && (
-              <Button variant="outline" className="h-11 rounded-xl gap-2" asChild>
-                <a href={`tel:${phone}`}><Phone className="w-4 h-4" /> Call</a>
-              </Button>
-            )}
           </div>
         </div>
       </main>
