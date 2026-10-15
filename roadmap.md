@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Verify existing student account and accommodation permissions; connect mobile accommodation summaries and context-aware owner inquiries
+- [x] Refine mobile navigation with clear vibrant icons and transparent glass, without changing desktop navigation
+- [ ] Verify an actual PG/hostel inquiry end-to-end — blocked: no PG or hostel records exist; needs a real owner listing and recipient for message testing
 - [x] Move problems illustration right on desktop while keeping it centered below on mobile
 - [x] Enable anonymous landing search and summaries, require an account for full details, and verify the flow
 - [x] Add artwork below the student-problems introduction, center mobile story artwork, and compact location choices

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import HomeVectorScene, { type HomeScene } from './HomeVectorScene';
 import NotificationBell from '@/components/NotificationBell';
 import { toast } from 'sonner';
+import LazyImage from '@/components/LazyImage';
 
 type Announcement = { id: string; libraryName: string; created_at: string; text: string };
 type Library = { id: string; name: string; address: string; monthly_rate: number | null };
@@ -16,6 +17,8 @@ type Props = {
   name: string; goal?: string; greeting: string; quote: string; tip: string;
   announcements: Announcement[]; nearbyLibraries?: Library[]; memberships?: Membership[];
   streak?: { current: number; total: number }; avatarUrl?: string;
+  accommodations?: { id: string; name: string; city: string | null; rent: number | null; images: string[] | null; kind: 'hostel' | 'pg' }[];
+  placesLoading?: boolean; placesError?: boolean;
 };
 type Tone = 'blue' | 'green' | 'orange' | 'yellow' | 'gray';
 type Action = { scene: HomeScene; label: string; detail: string; path: string; tone: Tone };
@@ -63,7 +66,7 @@ function SectionTitle({ kicker, title, action }: { kicker: string; title: string
   </div>;
 }
 
-export default function StudentHomeFocus({ name, goal, greeting, quote, tip, announcements, nearbyLibraries, memberships, streak, avatarUrl }: Props) {
+export default function StudentHomeFocus({ name, goal, greeting, quote, tip, announcements, nearbyLibraries, memberships, streak, avatarUrl, accommodations = [], placesLoading, placesError }: Props) {
   const navigate = useNavigate();
   const reduce = useReducedMotion();
   const [search, setSearch] = useState('');
@@ -166,6 +169,18 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
           {announcements.length === 0 && (nearbyLibraries?.length ?? 0) === 0 && <div className="rounded-[22px] border border-dashed border-student-rim p-6 text-center"><HomeVectorScene kind="location" className="mx-auto h-10 w-10 text-student-blue" /><p className="mt-2 text-sm font-bold">Nothing nearby yet</p><p className="mt-1 text-xs text-muted-foreground">Updates from libraries near you will show here.</p></div>}
         </div>
       </motion.section>
+
+      {isMobile && <motion.section {...reveal} className="space-y-3">
+        <SectionTitle kicker="Places to stay" title="PGs & hostels" action={{ label: 'See all', onClick: () => navigate('/student/explore?type=pg') }} />
+        {placesLoading ? <div role="status" className="h-24 animate-pulse rounded-2xl bg-muted" aria-label="Loading places" /> : placesError ? <p role="alert" className="text-sm text-destructive">Places could not load. Pull down to try again.</p> : accommodations.length === 0 ? <div className="border-y border-student-rim py-5"><p className="text-sm font-semibold">No PGs or hostels listed here yet</p><Button variant="link" className="h-auto px-0 pt-2 text-student-blue" onClick={() => navigate('/student/explore')}>Explore all places<ArrowRight className="h-4 w-4" /></Button></div> : <div className="divide-y divide-student-rim">
+          {accommodations.map(place => <Button key={`${place.kind}-${place.id}`} variant="ghost" onClick={() => navigate(`/student/place/${place.kind}/${place.id}`)} className="h-auto w-full justify-start gap-4 rounded-none px-0 py-4 text-left hover:bg-student-blue/5 hover:text-student-ink whitespace-normal">
+            <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-student-green/12">
+              {place.images?.[0] ? <LazyImage src={place.images[0]} alt={place.name} className="h-full w-full object-cover" /> : <HomeVectorScene kind={place.kind === 'pg' ? 'room' : 'hostel'} className="h-12 w-12" />}
+            </span>
+            <span className="min-w-0 flex-1"><span className="text-[10px] font-semibold uppercase text-student-green">{place.kind === 'pg' ? 'PG / Rooms' : 'Hostel'}</span><span className="mt-1 block text-sm font-bold">{place.name}</span><span className="mt-1 block text-xs text-muted-foreground">{place.city || 'Location not added'}</span>{place.rent != null && <span className="mt-1 block text-xs font-bold text-student-orange">₹{place.rent.toLocaleString('en-IN')} / month</span>}</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Button>)}
+        </div>}
+      </motion.section>}
 
       {/* More list (iOS grouped list) */}
       <motion.section {...reveal} className="space-y-3">

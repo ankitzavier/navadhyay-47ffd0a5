@@ -47,12 +47,27 @@ export default function StudentHome() {
       queryClient.invalidateQueries({ queryKey: ['attendance-streak'] }),
       queryClient.invalidateQueries({ queryKey: ['nearby-libraries'] }),
       queryClient.invalidateQueries({ queryKey: ['student-announcements'] }),
+      queryClient.invalidateQueries({ queryKey: ['home-accommodation'] }),
     ]);
     triggerHaptic(30);
   }, [queryClient]);
   const { isRefreshing, pullDistance, threshold } = usePullToRefresh(handleRefresh);
   const today = new Date().getDate();
   const userCity = profile?.city;
+  const { data: accommodations = [], isLoading: placesLoading, isError: placesError } = useQuery({
+    queryKey: ['home-accommodation', userCity],
+    enabled: !!user,
+    queryFn: async () => {
+      const columns = 'id, name, city, rent, images';
+      let hostels = supabase.from('hostels').select(columns).eq('is_active', true).order('created_at', { ascending: false }).limit(3);
+      let pgs = supabase.from('pgs').select(columns).eq('is_active', true).order('created_at', { ascending: false }).limit(3);
+      if (userCity) { hostels = hostels.ilike('city', userCity); pgs = pgs.ilike('city', userCity); }
+      const [h, p] = await Promise.all([hostels, pgs]);
+      if (h.error) throw h.error;
+      if (p.error) throw p.error;
+      return [...(h.data || []).map(place => ({ ...place, kind: 'hostel' as const })), ...(p.data || []).map(place => ({ ...place, kind: 'pg' as const }))];
+    },
+  });
   const needsOnboarding = Boolean(profile && !profile.onboarding_complete);
 
   const { data: memberships } = useQuery({
@@ -131,6 +146,7 @@ export default function StudentHome() {
       quote={dailyQuotes[today % dailyQuotes.length]} tip={dailyTips[today % dailyTips.length]}
       announcements={announcements} nearbyLibraries={nearbyLibraries} memberships={memberships}
       streak={streak} avatarUrl={profile?.avatar_url || undefined}
+      accommodations={accommodations} placesLoading={placesLoading} placesError={placesError}
     />
     <StudentOnboarding open={needsOnboarding} onComplete={() => { setShowSuccess(true); setTimeout(() => setShowSuccess(false), 1800); }} />
     <Dialog open={showSuccess} onOpenChange={setShowSuccess}>

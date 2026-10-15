@@ -31,7 +31,10 @@ const StudentChatHub = () => {
   const [searchParams] = useSearchParams();
   const queryFromTo = searchParams.get('to');
   const queryPrefill = searchParams.get('prefill');
-  const [activeTab, setActiveTab] = useState<Tab>('marketplace');
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const tab = searchParams.get('tab');
+    return tabs.find(item => item.key === tab)?.key || 'marketplace';
+  });
   const [forcedPartner, setForcedPartner] = useState<string | null>(queryFromTo);
   // Tracks whether any DM is currently open (either via URL or via tap-from-list)
   const [dmOpen, setDmOpen] = useState<boolean>(!!queryFromTo);
@@ -361,19 +364,25 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
     },
   });
 
-  const { data: messages = [], isLoading } = useQuery({
+  const { data: messages = [], isLoading, error: messageError } = useQuery({
     queryKey: ['dm-messages', user?.id, partnerId],
     queryFn: async () => {
-      const { data } = await supabase
+      if (!user) return [];
+      const { data, error } = await supabase
         .from('messages')
         .select('*')
-        .or(`and(sender_id.eq.${user!.id},receiver_id.eq.${partnerId}),and(sender_id.eq.${partnerId},receiver_id.eq.${user!.id})`)
+        .or(`and(sender_id.eq.${user.id},receiver_id.eq.${partnerId}),and(sender_id.eq.${partnerId},receiver_id.eq.${user.id})`)
         .order('created_at', { ascending: true })
         .limit(100);
+      if (error) throw error;
       return data || [];
     },
     enabled: !!user,
+    refetchInterval: 5000,
   });
+  useEffect(() => {
+    if (messageError) toast.error('Could not load messages. Please check your connection.');
+  }, [messageError]);
 
   // Mark as read
   useEffect(() => {

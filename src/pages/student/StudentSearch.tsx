@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchListingContact } from '@/lib/dbColumns';
+import { placeInquiryPath } from '@/lib/placeInquiry';
+import { decodeFacilities } from '@/lib/facilities';
 
 import { MapPin, Clock, IndianRupee, ArrowLeft, Phone, Tag, MessageCircle, Star, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -19,8 +21,8 @@ import LazyImage from '@/components/LazyImage';
 import { User } from 'lucide-react';
 
 interface Library { id: string; name: string; address: string | null; total_seats: number; monthly_rate: number | null; hourly_rate: number | null; opening_time: string | null; closing_time: string | null; pricing_model: string; images?: string[] | null; is_verified?: boolean; }
-interface Hostel { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
-interface PG { id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
+interface Hostel { id: string; owner_id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
+interface PG { id: string; owner_id: string; name: string; address: string | null; city: string | null; rent: number | null; amenities: string[]; images?: string[] | null; }
 interface Listing { id: string; title: string; type: string; description: string | null; price: number | null; city: string | null; area: string | null; access_code: string; image_url?: string | null; tags?: string[]; user_id: string; contact?: string | null; address?: string | null; google_review_link?: string | null; pin_code?: string | null; }
 
 const typeOptions = [
@@ -234,7 +236,7 @@ const StudentSearch = () => {
 
       if (shouldFetchHostels) {
         promises.push((async () => {
-          let q = supabase.from('hostels').select('id, name, address, city, rent, amenities, images').eq('is_active', true);
+          let q = supabase.from('hostels').select('id, owner_id, name, address, city, rent, amenities, images').eq('is_active', true);
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           const { data } = await q.limit(20);
@@ -244,7 +246,7 @@ const StudentSearch = () => {
 
       if (shouldFetchPgs) {
         promises.push((async () => {
-          let q = supabase.from('pgs').select('id, name, address, city, rent, amenities, images').eq('is_active', true);
+          let q = supabase.from('pgs').select('id, owner_id, name, address, city, rent, amenities, images').eq('is_active', true);
           if (debouncedQuery) q = q.or(`name.ilike.%${debouncedQuery}%,address.ilike.%${debouncedQuery}%,city.ilike.%${debouncedQuery}%`);
           if (cityFilter) q = q.ilike('city', `%${cityFilter}%`);
           const { data } = await q.limit(20);
@@ -520,10 +522,10 @@ const StudentSearch = () => {
                         <div className="flex items-center justify-between mt-2">
                           <span className="text-sm font-semibold text-accent">₹{h.rent}/mo</span>
                           {h.amenities && h.amenities.length > 0 && (
-                            <div className="flex gap-1">{h.amenities.slice(0, 2).map(a => <Badge key={a} variant="outline" className="text-[9px]">{a}</Badge>)}</div>
+                            <div className="flex gap-1">{decodeFacilities(h.amenities).slice(0, 2).map(a => <Badge key={a.name} variant="outline" className="text-[9px]">{a.name}</Badge>)}</div>
                           )}
                         </div>
-                        <Button variant="outline" size="sm" className="w-full mt-3 gap-1 text-xs" onClick={() => navigate('/student/chat-hub')}>
+                        <Button variant="outline" size="sm" className="w-full mt-3 gap-1 text-xs" onClick={() => navigate(placeInquiryPath(h.owner_id, h.name, 'hostel', h.id))}>
                           <MessageCircle className="w-3.5 h-3.5" /> Contact
                         </Button>
                       </div>
@@ -550,10 +552,10 @@ const StudentSearch = () => {
                         <div className="flex items-center justify-between mt-2">
                           <span className="text-sm font-semibold text-accent">₹{p.rent}/mo</span>
                           {p.amenities && p.amenities.length > 0 && (
-                            <div className="flex gap-1">{p.amenities.slice(0, 2).map(a => <Badge key={a} variant="outline" className="text-[9px]">{a}</Badge>)}</div>
+                            <div className="flex gap-1">{decodeFacilities(p.amenities).slice(0, 2).map(a => <Badge key={a.name} variant="outline" className="text-[9px]">{a.name}</Badge>)}</div>
                           )}
                         </div>
-                        <Button variant="outline" size="sm" className="w-full mt-3 gap-1 text-xs" onClick={() => navigate('/student/chat-hub')}>
+                        <Button variant="outline" size="sm" className="w-full mt-3 gap-1 text-xs" onClick={() => navigate(placeInquiryPath(p.owner_id, p.name, 'pg', p.id))}>
                           <MessageCircle className="w-3.5 h-3.5" /> Contact
                         </Button>
                       </div>

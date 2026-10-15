@@ -3,7 +3,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isStudentPrimaryTab } from '@/lib/innerPages';
-import HomeVectorScene, { type HomeScene } from '@/components/student/HomeVectorScene';
+import { House, Search, ScanLine, Plus, LayoutGrid, Ellipsis } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const StudentBottomNav = () => {
   const location = useLocation();
@@ -44,31 +45,32 @@ const StudentBottomNav = () => {
   if (!isStudentPrimaryTab(location.pathname)) return null;
 
   const navItems = [
-    { scene: 'home' as HomeScene, label: 'Home', path: '/student/home' },
-    { scene: 'search' as HomeScene, label: 'Marketplace', path: '/student/explore' },
+    { icon: House, label: 'Home', path: '/student/home', tone: 'text-student-blue', active: 'bg-student-blue/15 text-student-blue' },
+    { icon: Search, label: 'Explore', path: '/student/explore', tone: 'text-student-green', active: 'bg-student-green/15 text-student-green' },
     hasMembership
-      ? { scene: 'scanner' as HomeScene, label: 'Scanner', path: '/student/scanner' }
-      : { scene: 'sell' as HomeScene, label: 'Sell', path: '/student/create-listing' },
-    { scene: 'hub' as HomeScene, label: 'My Hub', path: '/student/my-library' },
-    { scene: 'more' as HomeScene, label: 'More', path: '/student/more' },
+      ? { icon: ScanLine, label: 'Scanner', path: '/student/scanner', tone: 'text-student-orange', active: 'bg-student-orange/15 text-student-orange' }
+      : { icon: Plus, label: 'Sell', path: '/student/create-listing', tone: 'text-student-orange', active: 'bg-student-orange/15 text-student-orange' },
+    { icon: LayoutGrid, label: 'My Hub', path: '/student/my-library', tone: 'text-student-green', active: 'bg-student-green/15 text-student-green' },
+    { icon: Ellipsis, label: 'More', path: '/student/more', tone: 'text-student-blue', active: 'bg-student-blue/15 text-student-blue' },
   ];
 
 
   return (
-    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-5 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 rounded-full border px-1.5 py-1.5 md:hidden">
+    <nav aria-label="Student navigation" className="student-mobile-dock fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 rounded-full border p-1.5 md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
-        {navItems.map(({ scene, label, path }) => {
+        {navItems.map(({ icon: Icon, label, path, tone, active }) => {
           const isActive = location.pathname === path || (path !== '/student/home' && location.pathname.startsWith(path));
           const showBadge = label === 'More' && unreadCount > 0;
           return (
-            <Link key={path} to={path} aria-current={isActive ? 'page' : undefined} className={`hig-press relative flex h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 transition-all duration-300 ${isActive ? 'bg-card text-student-blue shadow-soft' : 'text-student-gray hover:text-student-ink'}`}>
+            <Button asChild variant="ghost" key={path} className={`relative h-[58px] min-w-0 flex-col gap-1 rounded-full px-0 py-1 hover:bg-card/40 hover:text-student-ink [&_svg]:size-6 ${isActive ? active : 'text-student-gray'}`}>
+            <Link to={path} aria-label={label} aria-current={isActive ? 'page' : undefined}>
               <div className="relative">
-                <HomeVectorScene kind={scene} className="h-6 w-6" />
+                <Icon aria-hidden="true" className={isActive ? '' : tone} strokeWidth={isActive ? 2.4 : 2} />
                 {showBadge && <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadCount > 99 ? '99+' : unreadCount}</span>}
               </div>
               <span className="max-w-full truncate text-[10px] font-semibold">{label}</span>
-              {isActive && <span aria-hidden="true" className="absolute bottom-0.5 h-1 w-1 rounded-full bg-primary" />}
             </Link>
+            </Button>
           );
         })}
       </div>
