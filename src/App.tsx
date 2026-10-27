@@ -80,6 +80,8 @@ const StudentSaves = React.lazy(() => import("./pages/student/StudentSaves"));
 const StudyBuddies = React.lazy(() => import("./pages/student/StudyBuddies"));
 const Calculator = React.lazy(() => import("./pages/student/Calculator"));
 const OwnersLanding = React.lazy(() => import("./pages/OwnersLanding"));
+const BlogIndex = React.lazy(() => import("./pages/Blog").then(m => ({ default: m.BlogIndex })));
+const BlogPostPage = React.lazy(() => import("./pages/Blog").then(m => ({ default: m.BlogPostPage })));
 const MyListings = React.lazy(() => import("./pages/owner/MyListings"));
 const ListingEditor = React.lazy(() => import("./pages/owner/ListingEditor"));
 const Ranking = React.lazy(() => import("./pages/student/Ranking"));
@@ -265,6 +267,8 @@ const AppRoutes = () => {
       <Route path="/" element={user ? getRedirect() : <Landing />} />
       <Route path="/privacy" element={<SuspenseWrapper><PrivacyTerms /></SuspenseWrapper>} />
       <Route path="/owners" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
+      <Route path="/blog" element={<SuspenseWrapper><BlogIndex /></SuspenseWrapper>} />
+      <Route path="/blog/:slug" element={<SuspenseWrapper><BlogPostPage /></SuspenseWrapper>} />
       <Route path="/admin" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
 
       <Route path="/auth" element={user ? getRedirect() : <Auth />} />
