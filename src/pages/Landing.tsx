@@ -423,6 +423,7 @@ const Landing = () => {
             <div>
               <h3 className="text-sm font-semibold">Company</h3>
               <div className="mt-4 space-y-3 text-sm text-muted-foreground">
+                <a href="/blog" className="block hover:text-foreground">Blog</a>
                 <a href="/admin" className="block hover:text-foreground">For owners</a>
                 <a href="/privacy" className="block hover:text-foreground">Privacy &amp; Terms</a>
                 <a href="mailto:hello@navadhyay.in" className="block hover:text-foreground">Contact</a>
