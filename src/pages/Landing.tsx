@@ -1,3 +1,4 @@
+import LandingFaq, { studentFaqs } from '@/components/landing/LandingFaq';
 import brandLogo from '@/assets/navadhyay-logo.png';
 import studentDiscovery from '@/assets/landing/student-discovery.png';
 import libraryStory from '@/assets/landing/library-problem-solution.png';
@@ -382,6 +383,7 @@ const Landing = () => {
         </motion.div>
       </section>
 
+      <LandingFaq items={studentFaqs} />
       <footer className="border-t border-border bg-card/40">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 py-12 md:py-16">
           <div className="grid sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-10">
