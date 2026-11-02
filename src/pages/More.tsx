@@ -42,6 +42,7 @@ const More = () => {
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
     { icon: CreditCard, label: 'Subscription', path: '/admin/subscription', desc: 'Manage or cancel your plan' },
+    { icon: CalendarClock, label: 'Book a Google Meet', path: '/admin/book-meeting', desc: 'Schedule a call with the Navadhyay team' },
   ];
 
   const quickBrowse = [
