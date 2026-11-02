@@ -120,6 +120,13 @@
       "when": 1790877822248,
       "tag": "0016_add_master_delete_user_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793623106940,
+      "tag": "0017_create_brand_meetings",
+      "breakpoints": true
     }
   ]
 }

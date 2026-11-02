@@ -209,6 +209,48 @@ export type Database = {
         }
         Relationships: []
       }
+      brand_meetings: {
+        Row: {
+          booked_by: string
+          business: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          notes: string | null
+          phone: string
+          scheduled_at: string
+          status: string
+          topic: string
+        }
+        Insert: {
+          booked_by: string
+          business: string
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          notes?: string | null
+          phone: string
+          scheduled_at: string
+          status?: string
+          topic: string
+        }
+        Update: {
+          booked_by?: string
+          business?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string
+          scheduled_at?: string
+          status?: string
+          topic?: string
+        }
+        Relationships: []
+      }
       broadcast_channels: {
         Row: {
           created_at: string
