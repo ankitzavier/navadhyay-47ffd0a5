@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { format, startOfToday } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,6 +20,11 @@ const TOPICS = ['Listing setup help', 'Brand partnership', 'Subscription & prici
 
 const label12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${m.toString().padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; };
 const gcalStamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+const AdminShell = ({ children }: { children: ReactNode }) => <AdminLayout title="Book a Google Meet">{children}</AdminLayout>;
+const GuestShell = ({ children }: { children: ReactNode }) => (
+  <div className="min-h-screen bg-background pt-6"><h1 className="mx-auto max-w-2xl px-4 text-2xl font-semibold">Book a Google Meet</h1>{children}</div>
+);
 
 const BrandMeeting = () => {
   const { user } = useAuth();
@@ -71,8 +76,7 @@ const BrandMeeting = () => {
     setStep(3);
   };
 
-  const Shell = user ? ({ children }: { children: React.ReactNode }) => <AdminLayout title="Book a Google Meet">{children}</AdminLayout>
-    : ({ children }: { children: React.ReactNode }) => <div className="min-h-screen bg-background pt-6"><h1 className="mx-auto max-w-2xl px-4 text-2xl font-semibold">Book a Google Meet</h1>{children}</div>;
+  const Shell = user ? AdminShell : GuestShell;
 
   return (
     <Shell>
