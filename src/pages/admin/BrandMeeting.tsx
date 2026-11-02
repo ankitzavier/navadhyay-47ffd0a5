@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { format, startOfToday } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarDays, CheckCircle2, Clock, Video, ArrowLeft, ArrowRight } from 'lucide-react';
@@ -44,9 +45,28 @@ const BrandMeeting = () => {
   }).toString() : '#';
 
   const detailsValid = form.name.trim() && form.business.trim() && /\S+@\S+\.\S+/.test(form.email) && form.phone.trim().length >= 10;
+  const [saving, setSaving] = useState(false);
+  const [history, setHistory] = useState<any[]>([]);
 
-  const submit = () => {
+  const loadHistory = async () => {
+    if (!user) return;
+    const { data } = await supabase.from('brand_meetings').select('*').order('scheduled_at', { ascending: false }).limit(50);
+    setHistory(data ?? []);
+  };
+  useEffect(() => { loadHistory(); }, [user?.id]);
+
+  const submit = async () => {
     if (!detailsValid) { toast.error('Please fill name, business, valid email and phone'); return; }
+    if (!user || !start) return;
+    setSaving(true);
+    const { error } = await supabase.from('brand_meetings').insert({
+      booked_by: user.id, name: form.name.trim(), business: form.business.trim(), email: form.email.trim(),
+      phone: form.phone.trim(), topic: form.topic, notes: form.notes.trim() || null, scheduled_at: start.toISOString(),
+    });
+    setSaving(false);
+    if (error) { toast.error('Booking save nahi hui: ' + error.message); return; }
+    toast.success('Meeting booked');
+    loadHistory();
     setStep(3);
   };
 
@@ -101,7 +121,7 @@ const BrandMeeting = () => {
                 <div className="space-y-1"><Label>What should we discuss?</Label><Textarea rows={3} maxLength={500} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4" />Back</Button>
-                  <Button className="flex-1" onClick={submit}>Book meeting</Button>
+                  <Button className="flex-1" onClick={submit} disabled={saving}>{saving ? 'Saving…' : 'Book meeting'}</Button>
                 </div>
               </CardContent></Card>
             )}
@@ -122,6 +142,22 @@ const BrandMeeting = () => {
             )}
           </motion.div>
         </AnimatePresence>
+
+        <Card><CardContent className="space-y-3 p-5">
+          <h2 className="text-lg font-semibold">Your meetings</h2>
+          {history.length === 0 ? <p className="text-sm text-muted-foreground">Abhi koi meeting book nahi hui.</p> : history.map(m => {
+            const past = new Date(m.scheduled_at) < new Date();
+            return (
+              <div key={m.id} className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
+                <div>
+                  <p className="font-medium">{m.business} · {m.topic}</p>
+                  <p className="text-muted-foreground">{format(new Date(m.scheduled_at), 'EEE, d MMM yyyy · h:mm a')}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${past ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'}`}>{past ? 'Past' : 'Upcoming'}</span>
+              </div>
+            );
+          })}
+        </CardContent></Card>
       </div>
     </AdminLayout>
   );

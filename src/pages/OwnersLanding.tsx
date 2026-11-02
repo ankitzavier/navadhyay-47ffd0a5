@@ -2,7 +2,7 @@ import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, CircleCheck, Instagram, LockKeyhole, MessageCircle, Moon, Sun, Youtube } from 'lucide-react';
+import { ArrowRight, CircleCheck, Instagram, LockKeyhole, MessageCircle, Moon, Sun, Video, Youtube } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/contexts/ThemeContext';
 import brandLogo from '@/assets/navadhyay-logo.png';
@@ -96,6 +96,7 @@ const OwnersLanding = () => {
             <a href="#businesses" className="hover:text-foreground transition-colors">For your business</a>
             <a href="#solutions" className="hover:text-foreground transition-colors">Solutions</a>
             <a href="#how-it-works" className="hover:text-foreground transition-colors">How it works</a>
+            <a href="#book-meeting" className="hover:text-foreground transition-colors">Book a meeting</a>
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
@@ -216,6 +217,17 @@ const OwnersLanding = () => {
           <h2 className="text-2xl md:text-4xl font-bold">Apne business ka next chapter shuru karo.</h2>
           <p className="mt-3 text-primary-foreground/75">Profile banao, apni jagah list karo aur local students tak pahuncho.</p>
           <Button size="lg" onClick={signup} className="mt-7 h-12 px-8 gap-2 bg-background text-foreground hover:bg-background/90">Register your business <ArrowRight /></Button>
+        </motion.div>
+      </section>
+
+      <section id="book-meeting" className="max-w-6xl mx-auto px-5 sm:px-6 pb-10 scroll-mt-20">
+        <motion.div {...fade} className="rounded-3xl border border-border bg-card p-6 md:p-10 flex flex-col md:flex-row items-start md:items-center gap-6">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><Video className="w-7 h-7" /></div>
+          <div className="flex-1">
+            <h2 className="text-xl md:text-2xl font-bold">Navadhyay team se Google Meet par baat karo</h2>
+            <p className="mt-2 text-sm text-muted-foreground">30 minute ki free call — date aur time chuno, details bharo, aur meeting book ho jayegi.</p>
+          </div>
+          <Button size="lg" className="h-12 px-7 gap-2" onClick={() => navigate('/admin/book-meeting')}>Book a meeting <ArrowRight /></Button>
         </motion.div>
       </section>
 
