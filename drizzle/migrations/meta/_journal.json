@@ -127,6 +127,13 @@
       "when": 1793623106940,
       "tag": "0017_create_brand_meetings",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793623314266,
+      "tag": "0018_public_brand_meeting_booking",
+      "breakpoints": true
     }
   ]
 }

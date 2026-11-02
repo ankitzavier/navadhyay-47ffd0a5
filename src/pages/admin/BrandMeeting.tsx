@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { format, startOfToday } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,6 +20,11 @@ const TOPICS = ['Listing setup help', 'Brand partnership', 'Subscription & prici
 
 const label12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${m.toString().padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; };
 const gcalStamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+const AdminShell = ({ children }: { children: ReactNode }) => <AdminLayout title="Book a Google Meet">{children}</AdminLayout>;
+const GuestShell = ({ children }: { children: ReactNode }) => (
+  <div className="min-h-screen bg-background pt-6"><h1 className="mx-auto max-w-2xl px-4 text-2xl font-semibold">Book a Google Meet</h1>{children}</div>
+);
 
 const BrandMeeting = () => {
   const { user } = useAuth();
@@ -57,12 +62,13 @@ const BrandMeeting = () => {
 
   const submit = async () => {
     if (!detailsValid) { toast.error('Please fill name, business, valid email and phone'); return; }
-    if (!user || !start) return;
+    if (!start) return;
     setSaving(true);
-    const { error } = await supabase.from('brand_meetings').insert({
-      booked_by: user.id, name: form.name.trim(), business: form.business.trim(), email: form.email.trim(),
+    const row = { name: form.name.trim(), business: form.business.trim(), email: form.email.trim(),
       phone: form.phone.trim(), topic: form.topic, notes: form.notes.trim() || null, scheduled_at: start.toISOString(),
-    });
+    };
+    let { error } = user ? await supabase.from('brand_meetings').insert({ ...row, booked_by: user.id }) : { error: { message: 'guest' } as any };
+    if (error) ({ error } = await supabase.from('brand_meetings').insert({ ...row, booked_by: null }));
     setSaving(false);
     if (error) { toast.error('Booking save nahi hui: ' + error.message); return; }
     toast.success('Meeting booked');
@@ -70,8 +76,10 @@ const BrandMeeting = () => {
     setStep(3);
   };
 
+  const Shell = user ? AdminShell : GuestShell;
+
   return (
-    <AdminLayout title="Book a Google Meet">
+    <Shell>
       <div className="mx-auto max-w-2xl space-y-4 p-4 pb-28">
         <div className="flex items-center gap-2">
           {[1, 2, 3].map(n => (
@@ -143,7 +151,7 @@ const BrandMeeting = () => {
           </motion.div>
         </AnimatePresence>
 
-        <Card><CardContent className="space-y-3 p-5">
+        {user && <Card><CardContent className="space-y-3 p-5">
           <h2 className="text-lg font-semibold">Your meetings</h2>
           {history.length === 0 ? <p className="text-sm text-muted-foreground">Abhi koi meeting book nahi hui.</p> : history.map(m => {
             const past = new Date(m.scheduled_at) < new Date();
@@ -157,9 +165,9 @@ const BrandMeeting = () => {
               </div>
             );
           })}
-        </CardContent></Card>
+        </CardContent></Card>}
       </div>
-    </AdminLayout>
+    </Shell>
   );
 };
 

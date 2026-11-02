@@ -211,7 +211,7 @@ export type Database = {
       }
       brand_meetings: {
         Row: {
-          booked_by: string
+          booked_by: string | null
           business: string
           created_at: string
           email: string
@@ -224,7 +224,7 @@ export type Database = {
           topic: string
         }
         Insert: {
-          booked_by: string
+          booked_by?: string | null
           business: string
           created_at?: string
           email: string
@@ -237,7 +237,7 @@ export type Database = {
           topic: string
         }
         Update: {
-          booked_by?: string
+          booked_by?: string | null
           business?: string
           created_at?: string
           email?: string

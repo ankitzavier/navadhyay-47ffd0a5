@@ -298,7 +298,7 @@ const AppRoutes = () => {
       <Route path="/admin/my-listings/:kind/:id" element={<AdminRoute><ListingEditor /></AdminRoute>} />
       <Route path="/admin/listings" element={<AdminRoute><AdminListings /></AdminRoute>} />
       <Route path="/admin/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
-      <Route path="/admin/book-meeting" element={<AdminRoute><BrandMeeting /></AdminRoute>} />
+      <Route path="/admin/book-meeting" element={<SuspenseWrapper><BrandMeeting /></SuspenseWrapper>} />
       <Route path="/admin/fee-list" element={<AdminRoute><FeeList /></AdminRoute>} />
       <Route path="/workspace" element={<AdminRoute><Workspace /></AdminRoute>} />
       <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
