@@ -81,12 +81,28 @@ const BrandMeeting = () => {
   return (
     <Shell>
       <div className="mx-auto max-w-2xl space-y-4 p-4 pb-28">
-        <div className="flex items-center gap-2">
-          {[1, 2, 3].map(n => (
-            <div key={n} className={`h-1.5 flex-1 rounded-full transition-colors ${n <= step ? 'bg-primary' : 'bg-muted'}`} />
-          ))}
+        <div className="rounded-3xl bg-primary p-5 text-primary-foreground">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-foreground/15"><Video className="h-5 w-5" /></div>
+            <div>
+              <p className="font-semibold">30 min Google Meet</p>
+              <p className="text-xs text-primary-foreground/75">Navadhyay team · Free · India time (IST)</p>
+            </div>
+          </div>
+          <ol className="mt-5 grid grid-cols-3 gap-2 text-xs">
+            {['Date & time', 'Details', 'Confirmed'].map((t, i) => {
+              const n = i + 1;
+              return (
+                <li key={t} className="flex items-center gap-2">
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-colors ${n <= step ? 'bg-primary-foreground text-primary' : 'bg-primary-foreground/20'}`}>
+                    {n < step ? <CheckCircle2 className="h-4 w-4" /> : n}
+                  </span>
+                  <span className={n === step ? 'font-semibold' : 'text-primary-foreground/70'}>{t}</span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        <p className="text-sm text-muted-foreground">Step {step} of 3 · 30 min call with the Navadhyay team</p>
 
         <AnimatePresence mode="wait">
           <motion.div key={step} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
@@ -101,7 +117,7 @@ const BrandMeeting = () => {
                     <p className="flex items-center gap-1 text-sm font-medium"><Clock className="h-4 w-4" />{format(date, 'EEEE, d MMM')} · IST</p>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {SLOTS.filter(s => { const [h, m] = s.split(':').map(Number); const d = new Date(date); d.setHours(h, m); return d > new Date(); }).map(s => (
-                        <Button key={s} type="button" variant={slot === s ? 'default' : 'outline'} size="sm" onClick={() => setSlot(s)}>{label12(s)}</Button>
+                        <Button key={s} type="button" variant={slot === s ? 'default' : 'outline'} size="sm" className="h-10 rounded-full transition-transform active:scale-95" onClick={() => setSlot(s)}>{label12(s)}</Button>
                       ))}
                     </div>
                   </div>
