@@ -2,24 +2,22 @@ import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, CircleCheck, Instagram, LockKeyhole, MessageCircle, Moon, Sun, Video, Youtube } from 'lucide-react';
+import { ArrowRight, BarChart3, BadgeCheck, CircleCheck, Instagram, LockKeyhole, MapPin, MessageCircle, Moon, QrCode, Sun, Video, Youtube } from 'lucide-react';
+import OwnerPhotoCard from '@/components/landing/OwnerPhotoCard';
+import imgLibrary from '@/assets/owner/owner-library.jpg';
+import imgHostel from '@/assets/owner/owner-hostel.jpg';
+import imgCoaching from '@/assets/owner/owner-coaching.jpg';
+import imgPg from '@/assets/owner/owner-pg.jpg';
+import imgOwner from '@/assets/owner/owner-portrait.jpg';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/contexts/ThemeContext';
 import brandLogo from '@/assets/navadhyay-logo.png';
-import {
-  AnalyticsScene,
-  BusinessTypeScene,
-  DiscoveryScene,
-  OperationsScene,
-  OwnerHeroScene,
-  PrivateChatScene,
-} from '@/components/landing/OwnerLandingVectors';
 
 const businessTypes = [
-  { kind: 'library' as const, title: 'Study library', body: 'Listings, seats, members aur attendance' },
-  { kind: 'coaching' as const, title: 'Coaching centre', body: 'Batches, students aur daily operations' },
-  { kind: 'hostel' as const, title: 'Hostel', body: 'Rooms, facilities, rent aur enquiries' },
-  { kind: 'pg' as const, title: 'PG', body: 'Local discovery aur private conversations' },
+  { kind: 'library' as const, img: imgLibrary, title: 'Study library', body: 'Listings, seats, members aur attendance' },
+  { kind: 'coaching' as const, img: imgCoaching, title: 'Coaching centre', body: 'Batches, students aur daily operations' },
+  { kind: 'hostel' as const, img: imgHostel, title: 'Hostel', body: 'Rooms, facilities, rent aur enquiries' },
+  { kind: 'pg' as const, img: imgPg, title: 'PG', body: 'Local discovery aur private conversations' },
 ];
 
 const stories = [
@@ -28,28 +26,28 @@ const stories = [
     problem: 'Achhi jagah chalate ho, par nearby students ko pata hi nahi chalta.',
     solution: 'Apne business ko photos, location, pricing, timing aur facilities ke saath online lao.',
     detail: 'City, pin code aur local area ke through relevant students aapki listing discover kar sakte hain.',
-    Scene: DiscoveryScene,
+    img: imgLibrary, badges: [{ icon: <MapPin />, title: 'Nearby students', sub: 'Pin code se discovery', className: '-left-3 top-6' }, { icon: <BadgeCheck />, title: 'Verified listing', className: '-right-3 bottom-8' }],
   },
   {
     label: 'Private enquiries',
     problem: 'Calls aur messages alag-alag jagah aate hain, aur personal number public ho jata hai.',
     solution: 'Student enquiries ko Navadhyay ke private chat mein ek jagah handle karo.',
     detail: 'Public listing par personal contact details dikhaye bina interested students se baat karo.',
-    Scene: PrivateChatScene,
+    img: imgHostel, badges: [{ icon: <MessageCircle />, title: 'Naya enquiry', sub: 'Private chat mein', className: '-right-3 top-6' }, { icon: <LockKeyhole />, title: 'Phone private', className: '-left-3 bottom-8' }],
   },
   {
     label: 'Daily operations',
     problem: 'Members, seats aur attendance ko registers mein manage karna slow hai.',
     solution: 'Library aur coaching operations ko digital tools ke saath simple rakho.',
     detail: 'Member records, seat status, shifts ya batches aur QR attendance ko ek connected workspace mein manage karo.',
-    Scene: OperationsScene,
+    img: imgCoaching, badges: [{ icon: <QrCode />, title: 'QR attendance', sub: 'Ek scan mein entry', className: '-left-3 top-6' }, { icon: <CircleCheck />, title: 'Seat allotted', className: '-right-3 bottom-8' }],
   },
   {
     label: 'Fees & insights',
     problem: 'Pending fees aur business progress ka clear picture milna mushkil hai.',
     solution: 'Paid, pending aur overdue fees ke saath useful business summaries dekho.',
     detail: 'Billing, expenses aur attendance trends se daily decisions ko zyada organised banao.',
-    Scene: AnalyticsScene,
+    img: imgPg, badges: [{ icon: <BarChart3 />, title: 'Fees summary', sub: 'Paid · Pending · Overdue', className: '-right-3 top-6' }, { icon: <CircleCheck />, title: 'Fee received', className: '-left-3 bottom-8' }],
   },
 ];
 
@@ -134,8 +132,13 @@ const OwnersLanding = () => {
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.1 }} className="relative mx-auto w-full max-w-lg">
-            <div className="absolute inset-12 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
-            <OwnerHeroScene className="relative w-full" />
+            <div className="absolute inset-12 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
+            <OwnerPhotoCard src={imgOwner} alt="Library owner managing his business on phone" eager aspect="aspect-[4/5]" className="mx-auto max-w-sm"
+              badges={[
+                { icon: <MessageCircle />, title: '3 nayi enquiries', sub: 'Aaj', className: '-left-4 sm:-left-10 top-10' },
+                { icon: <BarChart3 />, title: '42 seats booked', sub: 'Is mahine', className: '-right-3 sm:-right-8 top-1/2' },
+                { icon: <BadgeCheck />, title: 'Verified by Navadhyay', className: 'left-4 -bottom-4' },
+              ]} />
           </motion.div>
         </div>
       </header>
@@ -148,10 +151,14 @@ const OwnersLanding = () => {
         </motion.div>
         <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3">
           {businessTypes.map((business, index) => (
-            <motion.div key={business.kind} {...fade} transition={{ ...fade.transition, delay: index * 0.05 }} className="rounded-lg border border-border bg-card p-4 sm:p-5">
-              <BusinessTypeScene kind={business.kind} className="w-full aspect-[1.45/1]" />
+            <motion.div key={business.kind} {...fade} transition={{ ...fade.transition, delay: index * 0.05 }} className="group rounded-3xl border border-border bg-card p-2.5 transition-shadow hover:shadow-xl">
+              <div className="overflow-hidden rounded-2xl aspect-[4/3]">
+                <img src={business.img} alt={business.title} loading="lazy" width={1280} height={1024} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              </div>
+              <div className="px-2 pb-2">
               <h3 className="mt-3 font-semibold">{business.title}</h3>
               <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">{business.body}</p>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -165,7 +172,7 @@ const OwnersLanding = () => {
             <p className="mt-4 text-muted-foreground text-base md:text-lg">Sirf listing nahi—students tak pahunchne aur roz ka kaam organised rakhne ke liye ek connected place.</p>
           </motion.div>
           <div className="mt-10 md:mt-16 divide-y divide-border/70">
-            {stories.map(({ label, problem, solution, detail, Scene }, index) => (
+            {stories.map(({ label, problem, solution, detail, img, badges }, index) => (
               <motion.article key={label} {...fade} className="grid lg:grid-cols-2 items-center gap-8 lg:gap-16 py-12 md:py-20 first:pt-4">
                 <div className={index % 2 === 1 ? 'lg:order-2' : ''}>
                   <div className="inline-flex items-center rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent">{label}</div>
@@ -179,7 +186,7 @@ const OwnersLanding = () => {
                 </div>
                 <motion.div className={`relative mx-auto w-full max-w-md ${index % 2 === 1 ? 'lg:order-1' : ''}`} whileInView={reduceMotion ? undefined : { y: [6, -4, 0] }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
                   <div className="absolute inset-12 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
-                  <Scene className="relative w-full" />
+                  <OwnerPhotoCard src={img} alt={label} badges={badges} className="relative w-full" />
                 </motion.div>
               </motion.article>
             ))}
@@ -233,7 +240,7 @@ const OwnersLanding = () => {
 
       <section className="max-w-6xl mx-auto px-5 sm:px-6 pb-20">
         <motion.div {...fade} className="rounded-lg border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <BusinessTypeScene kind="library" className="w-24 shrink-0" />
+          <img src={imgLibrary} alt="Students studying in a library" loading="lazy" width={1280} height={1024} className="h-20 w-28 shrink-0 rounded-2xl object-cover" />
           <div className="flex-1">
             <h3 className="font-semibold">Library, PG, hostel ya coaching dhoondh rahe ho?</h3>
             <p className="text-sm text-muted-foreground">Student landing par nearby options aur books marketplace explore karo.</p>
