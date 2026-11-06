@@ -172,10 +172,14 @@ const BrandMeeting = () => {
           {history.length === 0 ? <p className="text-sm text-muted-foreground">Abhi koi meeting book nahi hui.</p> : history.map(m => {
             const past = new Date(m.scheduled_at) < new Date();
             return (
-              <div key={m.id} className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
-                <div>
-                  <p className="font-medium">{m.business} · {m.topic}</p>
-                  <p className="text-muted-foreground">{format(new Date(m.scheduled_at), 'EEE, d MMM yyyy · h:mm a')}</p>
+              <div key={m.id} className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background p-3 text-sm transition-colors hover:bg-muted/40">
+                <div className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${past ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'}`}>
+                  <span className="text-[10px] font-semibold uppercase leading-none">{format(new Date(m.scheduled_at), 'MMM')}</span>
+                  <span className="text-lg font-bold leading-tight">{format(new Date(m.scheduled_at), 'd')}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{m.business} · {m.topic}</p>
+                  <p className="text-muted-foreground">{format(new Date(m.scheduled_at), 'EEE · h:mm a')} IST</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${past ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'}`}>{past ? 'Past' : 'Upcoming'}</span>
               </div>
