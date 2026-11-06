@@ -240,7 +240,7 @@ const OwnersLanding = () => {
 
       <section className="max-w-6xl mx-auto px-5 sm:px-6 pb-20">
         <motion.div {...fade} className="rounded-lg border border-border bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <BusinessTypeScene kind="library" className="w-24 shrink-0" />
+          <img src={imgLibrary} alt="Students studying in a library" loading="lazy" width={1280} height={1024} className="h-20 w-28 shrink-0 rounded-2xl object-cover" />
           <div className="flex-1">
             <h3 className="font-semibold">Library, PG, hostel ya coaching dhoondh rahe ho?</h3>
             <p className="text-sm text-muted-foreground">Student landing par nearby options aur books marketplace explore karo.</p>
