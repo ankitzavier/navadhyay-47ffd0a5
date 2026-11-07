@@ -133,6 +133,7 @@ export default function PlaceDetail() {
         <div className="fixed bottom-0 inset-x-0 z-20 border-t border-border bg-background/95 backdrop-blur">
           <div className="max-w-3xl mx-auto flex gap-3 px-4 py-3">
             <Button
+              variant="book"
               className="flex-1 h-11 rounded-xl gap-2"
               onClick={() => {
                 if ((kind !== 'hostel' && kind !== 'pg') || !id) return;
