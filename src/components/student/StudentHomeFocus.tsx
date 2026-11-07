@@ -131,8 +131,8 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
       <motion.section {...reveal} className="space-y-3">
         <SectionTitle title="Discover" action={{ label: 'See all', onClick: () => navigate('/student/explore') }} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {discover.map(a => <motion.button {...tap} key={a.label} type="button" onClick={() => navigate(a.path)} className="flex flex-col items-start gap-6 rounded-2xl bg-card p-4 text-left">
-            <a.icon className="h-6 w-6 text-primary" strokeWidth={1.6} />
+          {discover.map(a => <motion.button {...tap} key={a.label} type="button" onClick={() => navigate(a.path)} className="flex flex-col items-start gap-2 overflow-hidden rounded-2xl border border-border/60 bg-card p-3 text-left shadow-sm transition-shadow hover:shadow-lg">
+            <div className="w-full rounded-xl bg-accent/5">{a.scene ? <StudentCategoryScene kind={a.scene} /> : <a.icon className="h-6 w-6 text-accent" />}</div>
             <span><span className="block text-[16px] font-semibold">{a.label}</span><span className="block text-[13px] text-muted-foreground">{a.detail}</span></span>
           </motion.button>)}
         </div>
