@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, Check, MessageCircle, User as UserIcon, MapPin } from 'lucide-react';
+import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, MessageCircle, User as UserIcon, MapPin, LayoutGrid, Library, BedDouble, Building2, BookOpen, Home, GraduationCap, Wrench, Handshake, Users, Gift, Wallet, ShoppingBag, SearchX, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -66,20 +66,21 @@ const ALIAS_TO_FILTER: Record<string, string> = {
 };
 
 const CATEGORY_FILTERS = [
-  { key: 'all', label: '🛍️ All' },
-  { key: 'people', label: '👥 Friends' },
-  { key: 'library', label: '🏫 Library' },
-  { key: 'hostel', label: '🏨 Hostel' },
-  { key: 'pg', label: '🏠 PG' },
-  { key: 'notes_books', label: '📚 Books' },
-  { key: 'room_rent', label: '🪑 Rooms' },
-  { key: 'home_tuition', label: '🎓 Tuition' },
-  
-  { key: 'service', label: '🔧 Services' },
-  { key: 'find_partner', label: '🤝 Partner' },
-  { key: 'free', label: '🎁 Free' },
-  { key: 'under500', label: '💸 Under ₹500' },
+  { key: 'all', label: 'All', icon: LayoutGrid },
+  { key: 'library', label: 'Library', icon: Library },
+  { key: 'pg', label: 'PG', icon: BedDouble },
+  { key: 'hostel', label: 'Hostel', icon: Building2 },
+  { key: 'notes_books', label: 'Books', icon: BookOpen },
+  { key: 'room_rent', label: 'Rooms', icon: Home },
+  { key: 'home_tuition', label: 'Tuition', icon: GraduationCap },
+  { key: 'service', label: 'Services', icon: Wrench },
+  { key: 'find_partner', label: 'Partner', icon: Handshake },
+  { key: 'people', label: 'Friends', icon: Users },
+  { key: 'free', label: 'Free', icon: Gift },
+  { key: 'under500', label: 'Under ₹500', icon: Wallet },
 ];
+
+const PLACE_KINDS: FeedKind[] = ['library', 'hostel', 'pg'];
 
 const MARKET_MODES = [
   { key: 'all', label: '🛍️ All', hint: 'Everything' },
@@ -88,12 +89,12 @@ const MARKET_MODES = [
   { key: 'people', label: '👥 Friends', hint: 'Find friends' },
 ] as const;
 
-const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
-  listing: { emoji: '🛍️', label: 'Listing' },
-  library: { emoji: '🏫', label: 'Library' },
-  hostel:  { emoji: '🏨', label: 'Hostel' },
-  pg:      { emoji: '🏠', label: 'PG' },
-  people:  { emoji: '👤', label: 'Friend' },
+const KIND_BADGE: Record<FeedKind, { icon: LucideIcon; label: string }> = {
+  listing: { icon: ShoppingBag, label: 'Listing' },
+  library: { icon: Library, label: 'Library' },
+  hostel:  { icon: Building2, label: 'Hostel' },
+  pg:      { icon: BedDouble, label: 'PG' },
+  people:  { icon: UserIcon, label: 'Friend' },
 };
 
 const POSTED_WITHIN_OPTIONS = [
@@ -512,10 +513,10 @@ const Explore = () => {
           <div className="flex items-center gap-3 mb-4">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold text-foreground">Marketplace</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Books, rooms, services and trusted local places</p>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">Explore</h1>
+              <p className="text-[13px] text-muted-foreground mt-0.5">Library, PG, hostel aur books — aapke paas</p>
             </div>
-            <Button size="sm" className="gap-1 h-9 rounded-lg" onClick={() => navigate('/student/create-listing')}>
+            <Button size="sm" variant="outline" className="gap-1 h-9 rounded-full" onClick={() => navigate('/student/create-listing')}>
               <Plus className="w-4 h-4" /> Sell
             </Button>
           </div>
@@ -544,13 +545,14 @@ const Explore = () => {
                 <button
                   key={f.key}
                   onClick={() => setFilter(f.key)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                  aria-pressed={active}
+                  className={`h-9 px-3.5 rounded-full border text-[13px] font-medium whitespace-nowrap transition-all active:scale-95 inline-flex items-center gap-1.5 ${
                     active
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-card text-muted-foreground hover:text-foreground border-border'
+                      ? 'bg-accent text-accent-foreground border-accent shadow-sm'
+                      : 'bg-card text-foreground/80 hover:text-foreground border-border/70'
                   }`}
                 >
-                  {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                  <f.icon className={`w-4 h-4 ${active ? '' : 'text-accent'}`} strokeWidth={1.8} />
                   {f.label}
                 </button>
               );
@@ -562,7 +564,7 @@ const Explore = () => {
             {viewMode === 'map' && (
               <p className="hidden sm:block text-[10px] text-muted-foreground">Only shared locations appear on the map</p>
             )}
-            <div className="inline-flex rounded-lg border border-border bg-muted p-0.5 ml-auto">
+            <div className="inline-flex rounded-full bg-muted p-0.5 ml-auto">
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
@@ -658,7 +660,7 @@ const Explore = () => {
                       className="absolute left-3 right-3 bottom-3 bg-card border border-border rounded-2xl shadow-xl p-3 flex items-center gap-3 text-left"
                     >
                       <div className="w-14 h-14 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center text-2xl">
-                        {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : KIND_BADGE[selected.kind].emoji}
+                        {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : (() => { const I = KIND_BADGE[selected.kind].icon; return <I className="w-6 h-6 text-accent" />; })()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{KIND_BADGE[selected.kind].label}</p>
@@ -694,9 +696,9 @@ const Explore = () => {
           <MediaGridSkeleton count={8} />
         ) : items.length === 0 && !loading ? (
           <div className="text-center py-20">
-            <div className="text-5xl mb-3">🛒</div>
-            <p className="text-sm text-foreground font-semibold">Nothing matches your filters</p>
-            <p className="text-xs text-muted-foreground mt-1 mb-4">Try clearing filters or be the first to post 🚀</p>
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10"><SearchX className="h-8 w-8 text-accent" strokeWidth={1.6} /></div>
+            <p className="text-base text-foreground font-semibold">Kuch nahi mila</p>
+            <p className="text-[13px] text-muted-foreground mt-1 mb-5">Filters hatakar dekhein ya pehli post aap karein</p>
             <div className="flex gap-2 justify-center">
               {activeFilterCount > 0 && <Button variant="outline" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Clear filters</Button>}
               <Button onClick={() => navigate('/student/create-listing')} className="gap-1">
@@ -756,7 +758,8 @@ const Explore = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(i * 0.015, 0.3) }}
                   onClick={() => goToDetail(it)}
-                  className="text-left rounded-lg bg-card border border-border overflow-hidden hover:shadow-md transition-shadow group"
+                  whileTap={{ scale: 0.98 }}
+                  className="text-left rounded-2xl bg-card border border-border/60 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 group"
                 >
                   <div className="aspect-[4/3] bg-muted relative overflow-hidden">
                     {it.image ? (
@@ -768,14 +771,14 @@ const Explore = () => {
                         sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl">{badge.emoji}</div>
+                      <div className="w-full h-full flex items-center justify-center bg-accent/5"><badge.icon className="w-10 h-10 text-accent/60" strokeWidth={1.5} /></div>
                     )}
                     {/* Type badge */}
-                    <Badge variant="secondary" className="absolute top-2 left-2 text-[9px] px-1.5 py-0.5 bg-background/90 backdrop-blur gap-0.5">
-                      {badge.emoji} {badge.label}
+                    <Badge variant="secondary" className="absolute top-2 left-2 rounded-full text-[10px] px-2 py-0.5 bg-background/85 backdrop-blur gap-1">
+                      <badge.icon className="w-3 h-3 text-accent" /> {badge.label}
                     </Badge>
                     {it.price !== null && Number(it.price) === 0 && (
-                      <Badge className="absolute bottom-2 left-2 bg-emerald-600 text-white text-[10px] border-0">FREE</Badge>
+                      <Badge className="absolute bottom-2 left-2 rounded-full bg-success text-success-foreground text-[10px] border-0">FREE</Badge>
                     )}
                     {it.is_verified && (
                       <Badge className="absolute top-2 right-2 bg-accent text-accent-foreground text-[9px] gap-0.5 px-1.5 py-0.5">
@@ -801,11 +804,13 @@ const Explore = () => {
                     </p>
                     <div className="flex items-end justify-between gap-2 mt-2 border-t border-border pt-2">
                       {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
-                        <p className="text-base font-bold text-foreground">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
+                        <p className="text-base font-bold text-success">₹{Number(it.price).toLocaleString('en-IN')}<span className="text-[11px] font-medium text-muted-foreground">{it.kind !== 'listing' ? '/mo' : ''}</span></p>
                       ) : it.price !== null && Number(it.price) === 0 ? (
-                        <p className="text-sm font-bold text-emerald-600">Free 🎁</p>
+                        <p className="text-sm font-bold text-success">Free</p>
                       ) : <span />}
-                      {it.user_id && <PosterHandle userId={it.user_id} />}
+                      {PLACE_KINDS.includes(it.kind)
+                        ? <span className="shrink-0 rounded-full bg-success px-3 py-1 text-[12px] font-semibold text-success-foreground">Book</span>
+                        : it.user_id && <PosterHandle userId={it.user_id} />}
                     </div>
                   </div>
 
