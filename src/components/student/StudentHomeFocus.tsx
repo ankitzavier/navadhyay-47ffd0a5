@@ -10,7 +10,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import NotificationBell from '@/components/NotificationBell';
 import LazyImage from '@/components/LazyImage';
-import { StudentChoiceScene, StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
+import logo from '@/assets/navadhyay-logo.png';
+import HomeFeatureSlider from '@/components/student/HomeFeatureSlider';
+import { StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
 
 type Announcement = { id: string; libraryName: string; created_at: string; text: string };
 type Library = { id: string; name: string; address: string; monthly_rate: number | null };
@@ -82,8 +84,11 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
 
   return <div className="min-h-screen bg-muted/40 pb-32 text-foreground md:pb-16">
     <header className="sticky top-0 z-20 bg-background/70 px-4 backdrop-blur-xl sm:px-6">
-      <div className="mx-auto flex h-12 max-w-3xl items-center justify-between">
-        <span className="text-[13px] text-muted-foreground">{today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between">
+        <div className="flex items-center gap-2">
+          <img src={logo} alt="" className="h-8 w-8 rounded-lg object-contain" />
+          <div className="leading-tight"><p className="text-[16px] font-bold tracking-tight">Navadhyay</p><p className="text-[11px] text-muted-foreground">{today.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</p></div>
+        </div>
         <div className="flex items-center gap-1">
           <NotificationBell />
           <Button variant="ghost" size="icon" aria-label="Chat" onClick={() => navigate('/student/chat-hub')} className="rounded-full"><MessageCircle className="h-5 w-5" strokeWidth={1.7} /></Button>
@@ -95,25 +100,18 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
     </header>
 
     <main className="mx-auto max-w-3xl space-y-8 px-4 pt-2 sm:px-6">
-      <motion.section {...reveal} className="space-y-1 px-1">
-        <p className="text-[15px] text-muted-foreground">{greeting}</p>
-        <h1 className="text-[34px] font-bold leading-tight tracking-tight">{firstName}</h1>
-        {goal && <p className="text-[15px] text-muted-foreground">Goal · {goal}</p>}
-      </motion.section>
-
-      <motion.section {...reveal} className="flex items-center gap-2 overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase text-accent">Aapke paas</p>
-          <p className="mt-1 text-[18px] font-semibold leading-snug">Sahi library ya PG, ek tap mein</p>
-          <motion.button {...tap} type="button" onClick={() => navigate('/student/explore')} className="mt-3 inline-flex h-9 items-center gap-1 rounded-full bg-success px-4 text-[14px] font-semibold text-success-foreground">Explore<ArrowRight className="h-4 w-4" /></motion.button>
-        </div>
-        <div className="w-36 shrink-0 sm:w-48"><StudentChoiceScene /></div>
+      <motion.section {...reveal} className="space-y-2 px-1">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight">{greeting}, <span className="text-accent">{firstName}</span></h1>
+        <p className="flex gap-2 text-[14px] leading-snug text-muted-foreground"><Quote className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.8} />{quote}</p>
+        {goal && <p className="text-[13px] text-muted-foreground">Goal · {goal}</p>}
       </motion.section>
 
       <form onSubmit={submitSearch} role="search" className="flex h-12 items-center gap-2 rounded-full border border-border/60 bg-card px-4 shadow-sm focus-within:ring-2 focus-within:ring-accent/40">
         <Search className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.8} />
         <input aria-label="Search libraries, hostels, coaching" placeholder="Search library, PG, books" value={search} onChange={e => setSearch(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground" />
       </form>
+
+      <HomeFeatureSlider />
 
       {/* Compact horizontal rail */}
       <section className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none]">
@@ -177,7 +175,6 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
       </motion.section>
 
       <motion.section {...reveal} className={group}>
-        <div className="flex gap-3 px-4 py-3"><Quote className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.6} /><p className="text-[15px] text-muted-foreground">{quote}</p></div>
         <div className="flex gap-3 px-4 py-3"><Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.6} /><p className="text-[15px] text-muted-foreground">{tip}</p></div>
       </motion.section>
     </main>
