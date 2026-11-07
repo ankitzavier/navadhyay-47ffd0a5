@@ -159,7 +159,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
         <SectionTitle title="PGs & hostels" action={{ label: 'See all', onClick: () => navigate('/student/explore?type=pg') }} />
         {placesLoading ? <div role="status" className="h-24 animate-pulse rounded-2xl bg-card" aria-label="Loading places" />
           : placesError ? <p role="alert" className="px-1 text-[15px] text-destructive">Places could not load. Pull down to try again.</p>
-          : accommodations.length === 0 ? <div className="rounded-2xl bg-card p-5"><p className="text-[15px]">No PGs or hostels listed here yet</p><button type="button" className="mt-2 flex items-center gap-1 text-[15px] text-primary" onClick={() => navigate('/student/explore')}>Explore all places<ArrowRight className="h-4 w-4" /></button></div>
+          : accommodations.length === 0 ? <div className="rounded-2xl bg-card p-5"><p className="text-[15px]">No PGs or hostels listed here yet</p><button type="button" className="mt-2 flex items-center gap-1 text-[15px] text-accent" onClick={() => navigate('/student/explore')}>Explore all places<ArrowRight className="h-4 w-4" /></button></div>
           : <div className={group}>
             {accommodations.map(place => <button key={`${place.kind}-${place.id}`} type="button" onClick={() => navigate(`/student/place/${place.kind}/${place.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
               <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
