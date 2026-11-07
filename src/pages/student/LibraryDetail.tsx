@@ -259,7 +259,7 @@ const LibraryDetail = () => {
                 <Badge variant="secondary" className="capitalize text-[10px]">{membership.status}</Badge>
               </div>
             ) : (
-              <Button className="flex-1 h-11 font-semibold" onClick={() => setShowInquiry(true)}>
+              <Button variant="book" className="flex-1 h-11 font-semibold" onClick={() => setShowInquiry(true)}>
                 Join Library
               </Button>
             )}
@@ -509,7 +509,7 @@ const LibraryDetail = () => {
               )}
             </div>
             <div><Label className="text-xs">Message (optional)</Label><Textarea value={inquiryForm.message} onChange={e => setInquiryForm({ ...inquiryForm, message: e.target.value })} placeholder="Any questions or notes..." className="mt-1" rows={2} /></div>
-            <Button className="w-full h-11" onClick={() => registerMutation.mutate()} disabled={registerMutation.isPending}>
+            <Button variant="book" className="w-full h-11" onClick={() => registerMutation.mutate()} disabled={registerMutation.isPending}>
               {registerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Submit & Request Membership'}
             </Button>
           </div>

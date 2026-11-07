@@ -141,7 +141,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
               </div>;
             })}
             {nearbyLibraries?.slice(0, 3).map(lib => <Row key={lib.id} icon={Library} title={lib.name} sub={lib.address} onClick={() => navigate(`/student/library/${lib.id}`)}
-              trailing={lib.monthly_rate ? <span className="shrink-0 text-[15px] text-muted-foreground">₹{lib.monthly_rate}/mo</span> : undefined} />)}
+              trailing={<span className="shrink-0 rounded-full bg-success px-3 py-1 text-[13px] font-semibold text-success-foreground">{lib.monthly_rate ? `Book · ₹${lib.monthly_rate}` : 'Book'}</span>} />)}
           </div>}
       </motion.section>
 
@@ -155,7 +155,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
               <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
                 {place.images?.[0] ? <LazyImage src={place.images[0]} alt={place.name} className="h-full w-full object-cover" /> : (place.kind === 'pg' ? <BedDouble className="h-6 w-6 text-muted-foreground" strokeWidth={1.6} /> : <Building2 className="h-6 w-6 text-muted-foreground" strokeWidth={1.6} />)}
               </span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-[16px]">{place.name}</span><span className="block text-[13px] text-muted-foreground">{place.kind === 'pg' ? 'PG' : 'Hostel'} · {place.city || 'Location not added'}</span>{place.rent != null && <span className="block text-[13px] font-medium">₹{place.rent.toLocaleString('en-IN')} / month</span>}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[16px]">{place.name}</span><span className="block text-[13px] text-muted-foreground">{place.kind === 'pg' ? 'PG' : 'Hostel'} · {place.city || 'Location not added'}</span>{place.rent != null && <span className="block text-[13px] font-semibold text-success">₹{place.rent.toLocaleString('en-IN')} / month</span>}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
             </button>)}
           </div>}
