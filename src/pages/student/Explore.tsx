@@ -660,7 +660,7 @@ const Explore = () => {
                       className="absolute left-3 right-3 bottom-3 bg-card border border-border rounded-2xl shadow-xl p-3 flex items-center gap-3 text-left"
                     >
                       <div className="w-14 h-14 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center text-2xl">
-                        {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : KIND_BADGE[selected.kind].emoji}
+                        {selected.image ? <LazyImage src={selected.image} alt={selected.title} className="w-full h-full" /> : (() => { const I = KIND_BADGE[selected.kind].icon; return <I className="w-6 h-6 text-accent" />; })()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{KIND_BADGE[selected.kind].label}</p>
@@ -804,7 +804,7 @@ const Explore = () => {
                     </p>
                     <div className="flex items-end justify-between gap-2 mt-2 border-t border-border pt-2">
                       {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
-                        <p className="text-base font-bold text-success">₹{it.price.toLocaleString('en-IN')}<span className="text-[11px] font-medium text-muted-foreground">{it.kind !== 'listing' ? '/mo' : ''}</span></p>
+                        <p className="text-base font-bold text-success">₹{Number(it.price).toLocaleString('en-IN')}<span className="text-[11px] font-medium text-muted-foreground">{it.kind !== 'listing' ? '/mo' : ''}</span></p>
                       ) : it.price !== null && Number(it.price) === 0 ? (
                         <p className="text-sm font-bold text-success">Free</p>
                       ) : <span />}
