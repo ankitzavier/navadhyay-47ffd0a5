@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, Check, MessageCircle, User as UserIcon, MapPin } from 'lucide-react';
+import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, MessageCircle, User as UserIcon, MapPin, LayoutGrid, Library, BedDouble, Building2, BookOpen, Home, GraduationCap, Wrench, Handshake, Users, Gift, Wallet, ShoppingBag, SearchX, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -66,20 +66,21 @@ const ALIAS_TO_FILTER: Record<string, string> = {
 };
 
 const CATEGORY_FILTERS = [
-  { key: 'all', label: '🛍️ All' },
-  { key: 'people', label: '👥 Friends' },
-  { key: 'library', label: '🏫 Library' },
-  { key: 'hostel', label: '🏨 Hostel' },
-  { key: 'pg', label: '🏠 PG' },
-  { key: 'notes_books', label: '📚 Books' },
-  { key: 'room_rent', label: '🪑 Rooms' },
-  { key: 'home_tuition', label: '🎓 Tuition' },
-  
-  { key: 'service', label: '🔧 Services' },
-  { key: 'find_partner', label: '🤝 Partner' },
-  { key: 'free', label: '🎁 Free' },
-  { key: 'under500', label: '💸 Under ₹500' },
+  { key: 'all', label: 'All', icon: LayoutGrid },
+  { key: 'library', label: 'Library', icon: Library },
+  { key: 'pg', label: 'PG', icon: BedDouble },
+  { key: 'hostel', label: 'Hostel', icon: Building2 },
+  { key: 'notes_books', label: 'Books', icon: BookOpen },
+  { key: 'room_rent', label: 'Rooms', icon: Home },
+  { key: 'home_tuition', label: 'Tuition', icon: GraduationCap },
+  { key: 'service', label: 'Services', icon: Wrench },
+  { key: 'find_partner', label: 'Partner', icon: Handshake },
+  { key: 'people', label: 'Friends', icon: Users },
+  { key: 'free', label: 'Free', icon: Gift },
+  { key: 'under500', label: 'Under ₹500', icon: Wallet },
 ];
+
+const PLACE_KINDS: FeedKind[] = ['library', 'hostel', 'pg'];
 
 const MARKET_MODES = [
   { key: 'all', label: '🛍️ All', hint: 'Everything' },
@@ -88,12 +89,12 @@ const MARKET_MODES = [
   { key: 'people', label: '👥 Friends', hint: 'Find friends' },
 ] as const;
 
-const KIND_BADGE: Record<FeedKind, { emoji: string; label: string }> = {
-  listing: { emoji: '🛍️', label: 'Listing' },
-  library: { emoji: '🏫', label: 'Library' },
-  hostel:  { emoji: '🏨', label: 'Hostel' },
-  pg:      { emoji: '🏠', label: 'PG' },
-  people:  { emoji: '👤', label: 'Friend' },
+const KIND_BADGE: Record<FeedKind, { icon: LucideIcon; label: string }> = {
+  listing: { icon: ShoppingBag, label: 'Listing' },
+  library: { icon: Library, label: 'Library' },
+  hostel:  { icon: Building2, label: 'Hostel' },
+  pg:      { icon: BedDouble, label: 'PG' },
+  people:  { icon: UserIcon, label: 'Friend' },
 };
 
 const POSTED_WITHIN_OPTIONS = [
@@ -512,10 +513,10 @@ const Explore = () => {
           <div className="flex items-center gap-3 mb-4">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold text-foreground">Marketplace</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Books, rooms, services and trusted local places</p>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">Explore</h1>
+              <p className="text-[13px] text-muted-foreground mt-0.5">Library, PG, hostel aur books — aapke paas</p>
             </div>
-            <Button size="sm" className="gap-1 h-9 rounded-lg" onClick={() => navigate('/student/create-listing')}>
+            <Button size="sm" variant="outline" className="gap-1 h-9 rounded-full" onClick={() => navigate('/student/create-listing')}>
               <Plus className="w-4 h-4" /> Sell
             </Button>
           </div>
@@ -544,13 +545,14 @@ const Explore = () => {
                 <button
                   key={f.key}
                   onClick={() => setFilter(f.key)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                  aria-pressed={active}
+                  className={`h-9 px-3.5 rounded-full border text-[13px] font-medium whitespace-nowrap transition-all active:scale-95 inline-flex items-center gap-1.5 ${
                     active
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-card text-muted-foreground hover:text-foreground border-border'
+                      ? 'bg-accent text-accent-foreground border-accent shadow-sm'
+                      : 'bg-card text-foreground/80 hover:text-foreground border-border/70'
                   }`}
                 >
-                  {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                  <f.icon className={`w-4 h-4 ${active ? '' : 'text-accent'}`} strokeWidth={1.8} />
                   {f.label}
                 </button>
               );
@@ -562,7 +564,7 @@ const Explore = () => {
             {viewMode === 'map' && (
               <p className="hidden sm:block text-[10px] text-muted-foreground">Only shared locations appear on the map</p>
             )}
-            <div className="inline-flex rounded-lg border border-border bg-muted p-0.5 ml-auto">
+            <div className="inline-flex rounded-full bg-muted p-0.5 ml-auto">
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
