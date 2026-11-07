@@ -10,6 +10,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import NotificationBell from '@/components/NotificationBell';
 import LazyImage from '@/components/LazyImage';
+import { StudentChoiceScene, StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
 
 type Announcement = { id: string; libraryName: string; created_at: string; text: string };
 type Library = { id: string; name: string; address: string; monthly_rate: number | null };
@@ -21,7 +22,7 @@ type Props = {
   accommodations?: { id: string; name: string; city: string | null; rent: number | null; images: string[] | null; kind: 'hostel' | 'pg' }[];
   placesLoading?: boolean; placesError?: boolean;
 };
-type Action = { icon: LucideIcon; label: string; detail: string; path: string };
+type Action = { icon: LucideIcon; label: string; detail: string; path: string; scene?: 'library' | 'stay' | 'coaching' | 'books' };
 
 const daily: Action[] = [
   { icon: ScanLine, label: 'Scan', detail: 'Entry / exit', path: '/student/scanner' },
@@ -30,10 +31,10 @@ const daily: Action[] = [
   { icon: Sparkles, label: 'Naina AI', detail: 'Ask', path: '/student/chat' },
 ];
 const discover: Action[] = [
-  { icon: Library, label: 'Libraries', detail: 'Quiet study spaces', path: '/student/explore?type=library' },
-  { icon: Building2, label: 'Hostels', detail: 'Student stays', path: '/student/explore?type=hostel' },
-  { icon: BedDouble, label: 'PG / Rooms', detail: 'Near your college', path: '/student/explore?type=pg' },
-  { icon: BookOpen, label: 'Books', detail: 'Buy & sell', path: '/student/explore?type=notes' },
+  { icon: Library, label: 'Libraries', detail: 'Quiet study spaces', path: '/student/explore?type=library', scene: 'library' },
+  { icon: Building2, label: 'Hostels', detail: 'Student stays', path: '/student/explore?type=hostel', scene: 'stay' },
+  { icon: BedDouble, label: 'PG / Rooms', detail: 'Near your college', path: '/student/explore?type=pg', scene: 'stay' },
+  { icon: BookOpen, label: 'Books', detail: 'Buy & sell', path: '/student/explore?type=notes', scene: 'books' },
 ];
 const more: Action[] = [
   { icon: LineChart, label: 'Study Tracker', detail: 'See your consistency', path: '/student/study-tracker' },
@@ -48,13 +49,13 @@ const more: Action[] = [
 function SectionTitle({ title, action }: { title: string; action?: { label: string; onClick: () => void } }) {
   return <div className="flex items-baseline justify-between gap-3 px-1">
     <h2 className="text-[20px] font-semibold tracking-tight text-foreground">{title}</h2>
-    {action && <button type="button" onClick={action.onClick} className="text-[15px] font-medium text-primary">{action.label}</button>}
+    {action && <button type="button" onClick={action.onClick} className="text-[15px] font-medium text-accent">{action.label}</button>}
   </div>;
 }
 
 const Row = ({ icon: Icon, title, sub, onClick, trailing }: { icon?: LucideIcon; title: string; sub?: string; onClick: () => void; trailing?: React.ReactNode }) => (
   <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-muted">
-    {Icon && <Icon className="h-[22px] w-[22px] shrink-0 text-foreground/80" strokeWidth={1.6} />}
+    {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10"><Icon className="h-[18px] w-[18px] text-accent" strokeWidth={1.8} /></span>}
     <span className="min-w-0 flex-1 border-b-0">
       <span className="block truncate text-[16px] text-foreground">{title}</span>
       {sub && <span className="block truncate text-[13px] text-muted-foreground">{sub}</span>}
@@ -77,7 +78,7 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
     e.preventDefault();
     navigate(search.trim() ? `/student/explore?q=${encodeURIComponent(search.trim())}` : '/student/explore');
   };
-  const group = 'overflow-hidden rounded-2xl bg-card divide-y divide-border/60';
+  const group = 'overflow-hidden rounded-2xl border border-border/60 bg-card divide-y divide-border/60 shadow-sm';
 
   return <div className="min-h-screen bg-muted/40 pb-32 text-foreground md:pb-16">
     <header className="sticky top-0 z-20 bg-background/70 px-4 backdrop-blur-xl sm:px-6">
@@ -100,14 +101,23 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
         {goal && <p className="text-[15px] text-muted-foreground">Goal · {goal}</p>}
       </motion.section>
 
-      <form onSubmit={submitSearch} role="search" className="flex h-11 items-center gap-2 rounded-xl bg-muted px-3">
+      <motion.section {...reveal} className="flex items-center gap-2 overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-semibold uppercase text-accent">Aapke paas</p>
+          <p className="mt-1 text-[18px] font-semibold leading-snug">Sahi library ya PG, ek tap mein</p>
+          <motion.button {...tap} type="button" onClick={() => navigate('/student/explore')} className="mt-3 inline-flex h-9 items-center gap-1 rounded-full bg-success px-4 text-[14px] font-semibold text-success-foreground">Explore<ArrowRight className="h-4 w-4" /></motion.button>
+        </div>
+        <div className="w-36 shrink-0 sm:w-48"><StudentChoiceScene /></div>
+      </motion.section>
+
+      <form onSubmit={submitSearch} role="search" className="flex h-12 items-center gap-2 rounded-full border border-border/60 bg-card px-4 shadow-sm focus-within:ring-2 focus-within:ring-accent/40">
         <Search className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.8} />
         <input aria-label="Search libraries, hostels, coaching" placeholder="Search library, PG, books" value={search} onChange={e => setSearch(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground" />
       </form>
 
       {/* Compact horizontal rail */}
       <section className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-        {daily.map(a => <motion.button {...tap} key={a.label} type="button" onClick={() => navigate(a.path)} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-card px-4 text-[15px] font-medium shadow-sm ring-1 ring-border/60">
+        {daily.map(a => <motion.button {...tap} key={a.label} type="button" onClick={() => navigate(a.path)} className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-border/70 bg-card px-4 text-[14px] font-medium shadow-sm">
           <a.icon className="h-[18px] w-[18px] text-primary" strokeWidth={1.8} />{a.label}
         </motion.button>)}
       </section>
