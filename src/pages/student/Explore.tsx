@@ -696,9 +696,9 @@ const Explore = () => {
           <MediaGridSkeleton count={8} />
         ) : items.length === 0 && !loading ? (
           <div className="text-center py-20">
-            <div className="text-5xl mb-3">🛒</div>
-            <p className="text-sm text-foreground font-semibold">Nothing matches your filters</p>
-            <p className="text-xs text-muted-foreground mt-1 mb-4">Try clearing filters or be the first to post 🚀</p>
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10"><SearchX className="h-8 w-8 text-accent" strokeWidth={1.6} /></div>
+            <p className="text-base text-foreground font-semibold">Kuch nahi mila</p>
+            <p className="text-[13px] text-muted-foreground mt-1 mb-5">Filters hatakar dekhein ya pehli post aap karein</p>
             <div className="flex gap-2 justify-center">
               {activeFilterCount > 0 && <Button variant="outline" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Clear filters</Button>}
               <Button onClick={() => navigate('/student/create-listing')} className="gap-1">
@@ -758,7 +758,8 @@ const Explore = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(i * 0.015, 0.3) }}
                   onClick={() => goToDetail(it)}
-                  className="text-left rounded-lg bg-card border border-border overflow-hidden hover:shadow-md transition-shadow group"
+                  whileTap={{ scale: 0.98 }}
+                  className="text-left rounded-2xl bg-card border border-border/60 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 group"
                 >
                   <div className="aspect-[4/3] bg-muted relative overflow-hidden">
                     {it.image ? (
@@ -770,14 +771,14 @@ const Explore = () => {
                         sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl">{badge.emoji}</div>
+                      <div className="w-full h-full flex items-center justify-center bg-accent/5"><badge.icon className="w-10 h-10 text-accent/60" strokeWidth={1.5} /></div>
                     )}
                     {/* Type badge */}
-                    <Badge variant="secondary" className="absolute top-2 left-2 text-[9px] px-1.5 py-0.5 bg-background/90 backdrop-blur gap-0.5">
-                      {badge.emoji} {badge.label}
+                    <Badge variant="secondary" className="absolute top-2 left-2 rounded-full text-[10px] px-2 py-0.5 bg-background/85 backdrop-blur gap-1">
+                      <badge.icon className="w-3 h-3 text-accent" /> {badge.label}
                     </Badge>
                     {it.price !== null && Number(it.price) === 0 && (
-                      <Badge className="absolute bottom-2 left-2 bg-emerald-600 text-white text-[10px] border-0">FREE</Badge>
+                      <Badge className="absolute bottom-2 left-2 rounded-full bg-success text-success-foreground text-[10px] border-0">FREE</Badge>
                     )}
                     {it.is_verified && (
                       <Badge className="absolute top-2 right-2 bg-accent text-accent-foreground text-[9px] gap-0.5 px-1.5 py-0.5">
@@ -803,11 +804,13 @@ const Explore = () => {
                     </p>
                     <div className="flex items-end justify-between gap-2 mt-2 border-t border-border pt-2">
                       {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
-                        <p className="text-base font-bold text-foreground">₹{it.price}{it.kind !== 'listing' ? '/mo' : ''}</p>
+                        <p className="text-base font-bold text-success">₹{it.price.toLocaleString('en-IN')}<span className="text-[11px] font-medium text-muted-foreground">{it.kind !== 'listing' ? '/mo' : ''}</span></p>
                       ) : it.price !== null && Number(it.price) === 0 ? (
-                        <p className="text-sm font-bold text-emerald-600">Free 🎁</p>
+                        <p className="text-sm font-bold text-success">Free</p>
                       ) : <span />}
-                      {it.user_id && <PosterHandle userId={it.user_id} />}
+                      {PLACE_KINDS.includes(it.kind)
+                        ? <span className="shrink-0 rounded-full bg-success px-3 py-1 text-[12px] font-semibold text-success-foreground">Book</span>
+                        : it.user_id && <PosterHandle userId={it.user_id} />}
                     </div>
                   </div>
 
