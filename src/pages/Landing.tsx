@@ -5,6 +5,10 @@ import libraryStory from '@/assets/landing/library-problem-solution.png';
 import hostelStory from '@/assets/landing/hostel-problem-solution.png';
 import coachingStory from '@/assets/landing/coaching-problem-solution.png';
 import booksStory from '@/assets/landing/books-problem-solution.png';
+import confusedStudent from '@/assets/landing/confused-student-vector.png';
+import realLibrary from '@/assets/landing/real-library.jpg';
+import realPg from '@/assets/landing/real-pg.jpg';
+import realBooks from '@/assets/landing/real-books.jpg';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -278,19 +282,19 @@ const Landing = () => {
 
       <section id="solutions" className="border-y border-border/60 bg-card/40 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-24">
-          <motion.div {...fade} className="grid md:grid-cols-[1.3fr_0.7fr] items-center gap-6 md:gap-10">
+          <motion.div {...fade} className="grid md:grid-cols-[0.9fr_1.1fr] items-center gap-8 md:gap-14">
+            <motion.div
+              className="flex justify-center w-full"
+              animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <img src={confusedStudent} alt="Confused student at a study table with books, holding a phone" width={1024} height={1024} loading="lazy" className="w-full max-w-sm rounded-3xl" />
+            </motion.div>
             <div>
             <p className="text-xs font-semibold uppercase text-accent">Real student problems</p>
             <h2 className="mt-3 text-3xl md:text-5xl font-bold text-balance">Roz ki confusion ko clear choice mein badlo.</h2>
             <p className="mt-4 text-muted-foreground text-base md:text-lg">Navadhyay sirf listings nahi dikhata—tumhe apne area ke options samajhne aur compare karne mein help karta hai.</p>
             </div>
-            <motion.div
-              className="flex justify-center w-full"
-              animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <StudentChoiceScene />
-            </motion.div>
           </motion.div>
 
           <div className="mt-10 md:mt-16 divide-y divide-border/70">
@@ -326,6 +330,33 @@ const Landing = () => {
               </motion.article>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-5 sm:px-6 pt-16 md:pt-24">
+        <motion.div {...fade} className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase text-accent">Real student life</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold">Padhai, rehna aur books — sab ek jagah.</h2>
+          <p className="mt-3 text-muted-foreground">Har din ki zarurat ke liye sahi jagah aur sahi log, tumhare apne area mein.</p>
+        </motion.div>
+        <div className="mt-10 grid md:grid-cols-3 gap-5">
+          {[
+            { img: realLibrary, title: 'Shaant study library', body: 'AC, WiFi aur fixed seat wali libraries pin code se dhoondo.', q: 'library' },
+            { img: realPg, title: 'Safe PG aur hostel', body: 'Rent, facilities aur location compare karke chat se poochho.', q: 'pg' },
+            { img: realBooks, title: 'Purani books, naya use', body: 'Seniors se sasti books lo, apni books bechkar kamao.', q: 'books' },
+          ].map((c, i) => (
+            <motion.button key={c.title} type="button" onClick={() => explore(c.q)} {...fade} transition={{ ...fade.transition, delay: i * 0.08 }}
+              whileHover={reduceMotion ? undefined : { y: -4 }}
+              className="group text-left rounded-3xl overflow-hidden border border-border bg-card">
+              <div className="aspect-[4/3] overflow-hidden">
+                <img src={c.img} alt={c.title} width={1024} height={768} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              </div>
+              <div className="p-5">
+                <h3 className="font-semibold text-lg">{c.title}</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground">{c.body}</p>
+              </div>
+            </motion.button>
+          ))}
         </div>
       </section>
 
