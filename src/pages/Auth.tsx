@@ -14,6 +14,7 @@ import { Loader2, Mail, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import AuthSlideshow from '@/components/auth/AuthSlideshow';
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -230,7 +231,11 @@ const Auth = () => {
 
   // Step 2: Auth form
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 relative">
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-2 lg:gap-6 lg:p-4">
+      <div className="hidden lg:block lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
+        <AuthSlideshow role={selectedRole} />
+      </div>
+    <div className="min-h-screen lg:min-h-0 flex flex-col items-center justify-center px-4 py-10 relative">
       <button onClick={handleBack} className="absolute top-4 left-4 p-2 rounded-xl hover:bg-muted transition-colors z-10">
         <ArrowLeft className="w-5 h-5 text-foreground" />
       </button>
@@ -366,6 +371,7 @@ const Auth = () => {
           <a href="/privacy" className="text-accent underline">Terms & Privacy Policy</a>
         </p>
       </motion.div>
+    </div>
     </div>
   );
 };
