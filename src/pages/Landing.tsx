@@ -26,7 +26,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import AISearchBar from '@/components/landing/AISearchBar';
 import LocationModeButtons from '@/components/landing/LocationModeButtons';
 import { MASTER_EMAIL } from '@/lib/constants';
-import { StudentCategoryScene, StudentChoiceScene } from '@/components/landing/StudentCategoryScenes';
+import { StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
 
 /* ---------------- Super admin shield (hidden) ---------------- */
 const MasterAdminLogin = () => {
