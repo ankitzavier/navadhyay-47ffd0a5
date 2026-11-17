@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, MessageCircle, User as UserIcon, MapPin, LayoutGrid, Library, BedDouble, Building2, BookOpen, Home, GraduationCap, Wrench, Handshake, Users, Gift, Wallet, ShoppingBag, SearchX, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, MessageCircle, User as UserIcon, MapPin, LayoutGrid, Library, BedDouble, Building2, BookOpen, Home, GraduationCap, Wrench, Handshake, Users, Gift, Wallet, ShoppingBag, SearchX, ChevronRight, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StudentBottomNav from '@/components/StudentBottomNav';
@@ -67,17 +67,9 @@ const ALIAS_TO_FILTER: Record<string, string> = {
 
 const CATEGORY_FILTERS = [
   { key: 'all', label: 'All', icon: LayoutGrid },
-  { key: 'library', label: 'Library', icon: Library },
-  { key: 'pg', label: 'PG', icon: BedDouble },
-  { key: 'hostel', label: 'Hostel', icon: Building2 },
+  { key: 'places', label: 'Places', icon: Building2 },
   { key: 'notes_books', label: 'Books', icon: BookOpen },
-  { key: 'room_rent', label: 'Rooms', icon: Home },
-  { key: 'home_tuition', label: 'Tuition', icon: GraduationCap },
-  { key: 'service', label: 'Services', icon: Wrench },
-  { key: 'find_partner', label: 'Partner', icon: Handshake },
   { key: 'people', label: 'Friends', icon: Users },
-  { key: 'free', label: 'Free', icon: Gift },
-  { key: 'under500', label: 'Under ₹500', icon: Wallet },
 ];
 
 const PLACE_KINDS: FeedKind[] = ['library', 'hostel', 'pg'];
@@ -179,6 +171,8 @@ const Explore = () => {
       case 'people':
         fetchListings = false; fetchLibraries = false; fetchHostels = false; fetchPgs = false;
         fetchPeople = true; break;
+      case 'places':
+        fetchListings = false; break;
       case 'library':
         fetchListings = false; fetchHostels = false; fetchPgs = false; break;
       case 'hostel':
@@ -538,7 +532,7 @@ const Explore = () => {
           />
 
 
-          <div className="flex gap-2 overflow-x-auto pt-3 pb-1 no-scrollbar" aria-label="Marketplace categories">
+          <div className="grid grid-cols-4 gap-1.5 pt-3" aria-label="Explore categories">
             {CATEGORY_FILTERS.map(f => {
               const active = filter === f.key;
               return (
@@ -546,13 +540,12 @@ const Explore = () => {
                   key={f.key}
                   onClick={() => setFilter(f.key)}
                   aria-pressed={active}
-                  className={`h-9 px-3.5 rounded-full border text-[13px] font-medium whitespace-nowrap transition-all active:scale-95 inline-flex items-center gap-1.5 ${
+                  className={`h-10 rounded-full text-[14px] font-semibold whitespace-nowrap transition-all active:scale-95 ${
                     active
-                      ? 'bg-accent text-accent-foreground border-accent shadow-sm'
-                      : 'bg-card text-foreground/80 hover:text-foreground border-border/70'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-muted/70 text-foreground/80 hover:text-foreground'
                   }`}
                 >
-                  <f.icon className={`w-4 h-4 ${active ? '' : 'text-accent'}`} strokeWidth={1.8} />
                   {f.label}
                 </button>
               );
@@ -707,7 +700,24 @@ const Explore = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-7">
+          <>
+          {filter !== 'people' && (() => {
+            const strip = items
+              .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
+              .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, color: PLACE_KINDS.includes(it.kind) ? '#2563eb' : '#16a34a' }));
+            if (strip.length === 0) return null;
+            return (
+              <div className="mb-4 overflow-hidden rounded-3xl border border-border/50">
+                <MarkerMap
+                  markers={strip}
+                  height={220}
+                  userLocation={userCoords}
+                  onMarkerClick={(id) => { const it = items.find((x) => `${x.kind}:${x.id}` === id); if (it) goToDetail(it); }}
+                />
+              </div>
+            );
+          })()}
+          <div className={filter === 'people' ? 'grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-7' : 'flex flex-col divide-y divide-border/60 rounded-3xl bg-card border border-border/50 px-3 md:grid md:grid-cols-2 md:divide-y-0 md:gap-x-6'}>
             {items.map((it, i) => {
               const hasPrivacy = it.hide_address || it.hide_contact;
               const underReview = it.flagged && it.approval_status === 'pending';
@@ -751,73 +761,53 @@ const Explore = () => {
                 );
               }
 
+              const dist = userCoords && typeof it.latitude === 'number' && typeof it.longitude === 'number'
+                ? distanceKm(userCoords, { lat: it.latitude, lng: it.longitude }) : null;
+              const placeText = [it.area, it.city].filter(Boolean).join(', ');
               return (
                 <motion.button
                   key={`${it.kind}-${it.id}`}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(i * 0.015, 0.3) }}
                   onClick={() => goToDetail(it)}
                   whileTap={{ scale: 0.98 }}
-                  className="text-left rounded-2xl bg-card border border-border/60 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 group"
+                  className="flex w-full items-center gap-3 py-3 text-left"
                 >
-                  <div className="aspect-[4/3] bg-muted relative overflow-hidden">
+                  <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-muted">
                     {it.image ? (
-                      <LazyImage
-                        src={it.image}
-                        alt={it.title}
-                        className="w-full h-full"
-                        imgClassName="select-none"
-                        sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                      />
+                      <LazyImage src={it.image} alt={it.title} className="h-full w-full" imgClassName="object-cover" sizes="72px" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-accent/5"><badge.icon className="w-10 h-10 text-accent/60" strokeWidth={1.5} /></div>
-                    )}
-                    {/* Type badge */}
-                    <Badge variant="secondary" className="absolute top-2 left-2 rounded-full text-[10px] px-2 py-0.5 bg-background/85 backdrop-blur gap-1">
-                      <badge.icon className="w-3 h-3 text-accent" /> {badge.label}
-                    </Badge>
-                    {it.price !== null && Number(it.price) === 0 && (
-                      <Badge className="absolute bottom-2 left-2 rounded-full bg-success text-success-foreground text-[10px] border-0">FREE</Badge>
-                    )}
-                    {it.is_verified && (
-                      <Badge className="absolute top-2 right-2 bg-accent text-accent-foreground text-[9px] gap-0.5 px-1.5 py-0.5">
-                        <Star className="w-2.5 h-2.5 fill-current" /> Verified
-                      </Badge>
-                    )}
-                    {hasPrivacy && !it.is_verified && (
-                      <Badge variant="secondary" className="absolute top-2 right-2 text-[9px] gap-0.5 px-1.5 py-0.5 bg-background/90 backdrop-blur">
-                        <Lock className="w-2.5 h-2.5" /> Private
-                      </Badge>
-                    )}
-                    {underReview && (
-                      <Badge variant="secondary" className="absolute bottom-2 left-2 right-2 justify-center text-[9px] bg-amber-500/90 text-white border-0">
-                        Under review
-                      </Badge>
+                      <div className="flex h-full w-full items-center justify-center bg-accent/5"><badge.icon className="h-7 w-7 text-accent/60" strokeWidth={1.5} /></div>
                     )}
                   </div>
-                  <div className="p-3">
-                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-snug min-h-10">{it.title}</p>
-                    <p className="text-[11px] text-muted-foreground truncate mt-1 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      {[it.area, it.city].filter(Boolean).join(', ') || it.description?.replace(/\s+/g, ' ').trim() || badge.label}
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1 text-[15px] font-semibold leading-snug text-foreground">
+                      <span className="truncate">{it.title}</span>
+                      {it.is_verified && <Star className="h-3.5 w-3.5 shrink-0 fill-primary text-primary" aria-label="Verified" />}
+                      {hasPrivacy && !it.is_verified && <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Private" />}
                     </p>
-                    <div className="flex items-end justify-between gap-2 mt-2 border-t border-border pt-2">
-                      {(it.price !== null && it.price !== undefined && Number(it.price) > 0) ? (
-                        <p className="text-base font-bold text-success">₹{Number(it.price).toLocaleString('en-IN')}<span className="text-[11px] font-medium text-muted-foreground">{it.kind !== 'listing' ? '/mo' : ''}</span></p>
-                      ) : it.price !== null && Number(it.price) === 0 ? (
-                        <p className="text-sm font-bold text-success">Free</p>
-                      ) : <span />}
-                      {PLACE_KINDS.includes(it.kind)
-                        ? <span className="shrink-0 rounded-full bg-success px-3 py-1 text-[12px] font-semibold text-success-foreground">Book</span>
-                        : it.user_id && <PosterHandle userId={it.user_id} />}
-                    </div>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-muted-foreground">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{[dist !== null ? (dist < 1 ? `${Math.round(dist * 1000)} m` : `${dist.toFixed(1)} km`) : null, placeText].filter(Boolean).join(' • ') || badge.label}</span>
+                    </p>
+                    <span className="mt-1.5 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      {underReview ? 'Under review' : badge.label}
+                    </span>
                   </div>
-
+                  <div className="flex shrink-0 items-center gap-1">
+                    {it.price !== null && it.price !== undefined ? (
+                      <p className="text-[15px] font-bold text-success">
+                        {Number(it.price) === 0 ? 'Free' : `₹${Number(it.price).toLocaleString('en-IN')}`}
+                      </p>
+                    ) : null}
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </div>
                 </motion.button>
               );
             })}
           </div>
+          </>
         )}
         {loading && items.length > 0 && (
           <div className="mt-4"><MediaGridSkeleton count={4} /></div>
