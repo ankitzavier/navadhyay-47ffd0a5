@@ -69,9 +69,13 @@ interface Props {
   resultCount?: number;
   /** Optional Naina shortcut shown next to the filter button */
   onAskNaina?: () => void;
+  /** Hide filter/assistant buttons until the user focuses the search box */
+  revealOnFocus?: boolean;
+  onFocus?: () => void;
 }
 
-const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Search…', resultCount, onAskNaina }: Props) => {
+const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Search…', resultCount, onAskNaina, revealOnFocus, onFocus }: Props) => {
+  const [touched, setTouched] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState(value.query);
 
@@ -142,8 +146,9 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
           <Input
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
+            onFocus={() => { setTouched(true); onFocus?.(); }}
             placeholder={placeholder}
-            className="pl-10 h-11 rounded-lg text-sm bg-muted/60 border-transparent focus-visible:bg-card"
+            className="pl-10 h-12 rounded-full text-[15px] bg-muted/60 border-transparent focus-visible:bg-card"
           />
           {localQuery && (
             <button
@@ -157,7 +162,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
         </div>
         <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-lg relative shrink-0">
+            <Button style={revealOnFocus && !touched && !localQuery ? { display: 'none' } : undefined} variant="outline" size="icon" className="h-11 w-11 rounded-lg relative shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
               {chips.length > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[9px] font-bold flex items-center justify-center">
@@ -166,7 +171,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
               )}
             </Button>
           </SheetTrigger>
-          {onAskNaina && (
+          {onAskNaina && (!revealOnFocus || touched || !!localQuery) && (
             <button
               type="button"
               onClick={onAskNaina}

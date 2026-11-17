@@ -119,6 +119,7 @@ const Explore = () => {
   const [filter, setFilter] = useState(initialFilter);
   const [naviOpen, setNaviOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [searchActive, setSearchActive] = useState(false);
   const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
   const [userCoords, setUserCoords] = useState<Coords | null>(getUserCoords());
 
@@ -504,17 +505,6 @@ const Explore = () => {
 
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border lg:static lg:bg-transparent">
         <div className="max-w-6xl mx-auto px-4 py-4 lg:px-0 lg:pt-0">
-          <div className="flex items-center gap-3 mb-4">
-            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">Explore</h1>
-              <p className="text-[13px] text-muted-foreground mt-0.5">Library, PG, hostel aur books — aapke paas</p>
-            </div>
-            <Button size="sm" variant="outline" className="gap-1 h-9 rounded-full" onClick={() => navigate('/student/create-listing')}>
-              <Plus className="w-4 h-4" /> Sell
-            </Button>
-          </div>
-
           {/* Pro search bar (shared) — poster type lives inside the filter sheet now */}
           <MarketplaceSearchBar
             value={filters}
@@ -529,10 +519,12 @@ const Explore = () => {
             placeholder="Search books, rooms, libraries, friends…"
             resultCount={items.length}
             onAskNaina={() => setNaviOpen(true)}
+            revealOnFocus
+            onFocus={() => setSearchActive(true)}
           />
 
 
-          <div className="grid grid-cols-4 gap-1.5 pt-3" aria-label="Explore categories">
+          {(searchActive || filter !== 'all' || !!filters.query) && <div className="grid grid-cols-4 gap-1.5 pt-3" aria-label="Explore categories">
             {CATEGORY_FILTERS.map(f => {
               const active = filter === f.key;
               return (
@@ -550,30 +542,17 @@ const Explore = () => {
                 </button>
               );
             })}
-          </div>
+          </div>}
 
-          <div className="flex items-center justify-between pt-3 gap-2">
-            <p className="text-xs text-muted-foreground">{loading ? 'Updating results…' : `${items.length} results`}</p>
-            {viewMode === 'map' && (
-              <p className="hidden sm:block text-[10px] text-muted-foreground">Only shared locations appear on the map</p>
-            )}
-            <div className="inline-flex rounded-full bg-muted p-0.5 ml-auto">
-              <button
-                onClick={() => setViewMode('list')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md gap-1 inline-flex items-center transition-colors ${viewMode === 'list' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
-              ><List className="w-3.5 h-3.5" /> List</button>
-              <button
-                onClick={() => setViewMode('map')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md gap-1 inline-flex items-center transition-colors ${viewMode === 'map' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
-              ><MapIcon className="w-3.5 h-3.5" /> Map</button>
-            </div>
-          </div>
         </div>
       </div>
 
       {/* Map view */}
       {viewMode === 'map' && (
         <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
+          <button type="button" onClick={() => setViewMode('list')} className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[12px] font-semibold text-foreground active:scale-95">
+            <List className="h-3.5 w-3.5" /> Back to list
+          </button>
           {(() => {
             // Color per kind/subtype:
             // red = library/coaching/pg/hostel, green = books, yellow = room rent, blue = find partner
@@ -705,9 +684,13 @@ const Explore = () => {
             const strip = items
               .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
               .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, color: PLACE_KINDS.includes(it.kind) ? '#2563eb' : '#16a34a' }));
-            if (strip.length === 0) return null;
             return (
-              <div className="mb-4 overflow-hidden rounded-3xl border border-border/50">
+              <div className="relative mb-4 overflow-hidden rounded-3xl border border-border/50">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('map')}
+                  className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-[12px] font-semibold text-foreground shadow-md backdrop-blur active:scale-95"
+                ><MapIcon className="h-3.5 w-3.5 text-primary" /> Explore with map</button>
                 <MarkerMap
                   markers={strip}
                   height={220}
