@@ -141,9 +141,10 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
     <div className="space-y-2">
       {/* Search + filter trigger */}
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
+            aria-label="Search listings"
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
             onFocus={() => { setTouched(true); onFocus?.(); }}
@@ -162,7 +163,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
         </div>
         <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
           <SheetTrigger asChild>
-            <Button style={revealOnFocus && !touched && !localQuery ? { display: 'none' } : undefined} variant="outline" size="icon" className="h-11 w-11 rounded-lg relative shrink-0">
+            <Button aria-label="Filter results" title="Filter results" variant="outline" size="icon" className={`h-12 w-12 rounded-full relative shrink-0 ${revealOnFocus && !touched && !localQuery ? 'hidden' : ''}`}>
               <SlidersHorizontal className="w-4 h-4" />
               {chips.length > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[9px] font-bold flex items-center justify-center">

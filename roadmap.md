@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Review current Explore against the screenshot; verify search-revealed controls, horizontal category scrolling, and map-to-list flow
 - [x] Verify existing student account and accommodation permissions; connect mobile accommodation summaries and context-aware owner inquiries
 - [x] Refine mobile navigation with clear vibrant icons and transparent glass, without changing desktop navigation
 - [ ] Verify an actual PG/hostel inquiry end-to-end — blocked: no PG or hostel records exist; needs a real owner listing and recipient for message testing

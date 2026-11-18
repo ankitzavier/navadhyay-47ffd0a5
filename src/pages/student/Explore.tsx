@@ -524,22 +524,26 @@ const Explore = () => {
           />
 
 
-          {(searchActive || filter !== 'all' || !!filters.query) && <div className="grid grid-cols-4 gap-1.5 pt-3" aria-label="Explore categories">
+          {(searchActive || filter !== 'all' || !!filters.query) && <div className="flex gap-2 overflow-x-auto overscroll-x-contain scroll-smooth motion-reduce:scroll-auto snap-x snap-proximity pt-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Explore categories" role="group">
             {CATEGORY_FILTERS.map(f => {
               const active = filter === f.key;
               return (
-                <button
+                <Button
                   key={f.key}
-                  onClick={() => setFilter(f.key)}
+                  variant="ghost"
+                  onClick={(event) => {
+                    setFilter(f.key);
+                    event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+                  }}
                   aria-pressed={active}
-                  className={`h-10 rounded-full text-[14px] font-semibold whitespace-nowrap transition-all active:scale-95 ${
+                  className={`h-10 min-w-[92px] shrink-0 snap-start rounded-full px-5 text-[14px] font-semibold whitespace-nowrap transition-colors active:scale-95 ${
                     active
-                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground shadow-sm'
                       : 'bg-muted/70 text-foreground/80 hover:text-foreground'
                   }`}
                 >
                   {f.label}
-                </button>
+                </Button>
               );
             })}
           </div>}
@@ -550,9 +554,9 @@ const Explore = () => {
       {/* Map view */}
       {viewMode === 'map' && (
         <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
-          <button type="button" onClick={() => setViewMode('list')} className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[12px] font-semibold text-foreground active:scale-95">
+          <Button variant="secondary" type="button" onClick={() => setViewMode('list')} className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold active:scale-95">
             <List className="h-3.5 w-3.5" /> Back to list
-          </button>
+          </Button>
           {(() => {
             // Color per kind/subtype:
             // red = library/coaching/pg/hostel, green = books, yellow = room rent, blue = find partner
@@ -664,6 +668,25 @@ const Explore = () => {
       {viewMode === 'list' && (
         <div className="max-w-6xl mx-auto px-4 py-5 lg:px-0">
 
+          {filter !== 'people' && (
+            <div className="relative mb-4 overflow-hidden rounded-2xl border border-border/50">
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => setViewMode('map')}
+                className="absolute right-3 top-3 z-10 h-9 gap-1.5 rounded-full bg-background/95 px-3 text-[12px] font-semibold text-foreground shadow-md backdrop-blur hover:bg-background"
+              ><MapIcon className="h-3.5 w-3.5 text-primary" /> Explore with map</Button>
+              <MarkerMap
+                markers={items
+                  .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
+                  .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title }))}
+                height={240}
+                userLocation={userCoords}
+                onMarkerClick={(id) => { const it = items.find((x) => `${x.kind}:${x.id}` === id); if (it) goToDetail(it); }}
+              />
+            </div>
+          )}
+
         {loading && items.length === 0 ? (
           <MediaGridSkeleton count={8} />
         ) : items.length === 0 && !loading ? (
@@ -680,26 +703,6 @@ const Explore = () => {
           </div>
         ) : (
           <>
-          {filter !== 'people' && (() => {
-            const strip = items
-              .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
-              .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, color: PLACE_KINDS.includes(it.kind) ? '#2563eb' : '#16a34a' }));
-            return (
-              <div className="relative mb-4 overflow-hidden rounded-3xl border border-border/50">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('map')}
-                  className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-[12px] font-semibold text-foreground shadow-md backdrop-blur active:scale-95"
-                ><MapIcon className="h-3.5 w-3.5 text-primary" /> Explore with map</button>
-                <MarkerMap
-                  markers={strip}
-                  height={220}
-                  userLocation={userCoords}
-                  onMarkerClick={(id) => { const it = items.find((x) => `${x.kind}:${x.id}` === id); if (it) goToDetail(it); }}
-                />
-              </div>
-            );
-          })()}
           <div className={filter === 'people' ? 'grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-7' : 'flex flex-col divide-y divide-border/60 rounded-3xl bg-card border border-border/50 px-3 md:grid md:grid-cols-2 md:divide-y-0 md:gap-x-6'}>
             {items.map((it, i) => {
               const hasPrivacy = it.hide_address || it.hide_contact;
