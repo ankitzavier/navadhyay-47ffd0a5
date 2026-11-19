@@ -1,3 +1,4 @@
+import GoogleNearby from '@/components/explore/GoogleNearby';
 import { useFilledCoords } from '@/lib/geocode';
 import LandingFaq from '@/components/landing/LandingFaq';
 const exploreFaqs = [
@@ -695,6 +696,7 @@ const Explore = () => {
             </div>
           )}
 
+        {filter !== 'people' && <GoogleNearby area={filters.query || ''} />}
         {loading && items.length === 0 ? (
           <MediaGridSkeleton count={8} />
         ) : items.length === 0 && !loading ? (
