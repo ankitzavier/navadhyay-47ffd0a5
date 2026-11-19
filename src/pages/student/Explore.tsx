@@ -1,3 +1,9 @@
+import LandingFaq from '@/components/landing/LandingFaq';
+const exploreFaqs = [
+  { q: 'Nearest PG ya library kaise dhoondhun?', a: 'Search mein apna area ya pin code likho, phir map par pins dekho.' },
+  { q: 'Owner se baat kaise karun?', a: 'Listing kholo aur Chat dabao — aapka number private rehta hai.' },
+  { q: 'Book kaise bechun?', a: 'Home par Sell dabao, photo aur price daalo.' },
+];
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -817,6 +823,7 @@ const Explore = () => {
     <StudentDesktopShell wide>
       <div className="min-h-screen bg-background pb-24 lg:pb-0 lg:min-h-0">
         {inner}
+        <LandingFaq items={exploreFaqs} title="Explore se jude sawaal" />
         <StudentBottomNav />
       </div>
       <NaviAssistant open={naviOpen} onClose={() => setNaviOpen(false)} />

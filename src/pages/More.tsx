@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/components/AdminLayout';
+import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { Link } from 'react-router-dom';
 import { Armchair, BarChart3, Settings, LogOut, ChevronRight, BookOpen, ClipboardList, UserCheck, Moon, Bell, Plus, Loader2, Users, MessageCircle, Share2, Shield, HelpCircle, Info, MapPin, Star, Tag, Clock, UserCog, CalendarClock, Compass, Home, GraduationCap, CreditCard } from 'lucide-react';
 import { toast } from 'sonner';
@@ -42,6 +43,9 @@ const More = () => {
     { icon: Tag, label: 'Expenses', path: '/admin/expenses', desc: 'Track library expenses' },
     { icon: Settings, label: 'Library Settings', path: '/settings', desc: 'Update library details, shifts & timings' },
     { icon: CreditCard, label: 'Subscription', path: '/admin/subscription', desc: 'Manage or cancel your plan' },
+    { icon: Star, label: 'Promotion Management', path: '/admin/feature/promotion', desc: 'Coming soon · listing ko top par dikhao' },
+    { icon: ClipboardList, label: 'Smart Attendance', path: '/admin/feature/smart-attendance', desc: 'Early access · alerts & reports' },
+    { icon: Share2, label: 'Marketing Blast', path: '/admin/feature/marketing', desc: 'Coming soon · sabko ek click message' },
     { icon: CalendarClock, label: 'Book a Google Meet', path: '/admin/book-meeting', desc: 'Schedule a call with the Navadhyay team' },
   ];
 
@@ -311,6 +315,7 @@ const More = () => {
           </DialogContent>
         </Dialog>
       </div>
+      <LandingFaq items={ownerFaqs} />
     </AdminLayout>
   );
 };

@@ -49,6 +49,8 @@ const StudentChat = React.lazy(() => import("./pages/student/StudentChat"));
 const Leaderboard = React.lazy(() => import("./pages/student/Leaderboard"));
 const StaffManagement = React.lazy(() => import("./pages/StaffManagement"));
 const Students = React.lazy(() => import("./pages/Students"));
+const HelpCenter = React.lazy(() => import("./pages/help/HelpCenter"));
+const UpcomingFeature = React.lazy(() => import("./pages/admin/UpcomingFeature"));
 const HelpSupport = React.lazy(() => import("./pages/student/HelpSupport"));
 const PrivacyTerms = React.lazy(() => import("./pages/student/PrivacyTerms"));
 const EarnMoney = React.lazy(() => import("./pages/student/EarnMoney"));
@@ -266,6 +268,9 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={user ? getRedirect() : <Landing />} />
+      <Route path="/help" element={<SuspenseWrapper><HelpCenter /></SuspenseWrapper>} />
+      <Route path="/help/:category" element={<SuspenseWrapper><HelpCenter /></SuspenseWrapper>} />
+      <Route path="/admin/feature/:slug" element={<AdminRoute><UpcomingFeature /></AdminRoute>} />
       <Route path="/privacy" element={<SuspenseWrapper><PrivacyTerms /></SuspenseWrapper>} />
       <Route path="/owners" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
       <Route path="/blog" element={<SuspenseWrapper><BlogIndex /></SuspenseWrapper>} />
@@ -302,7 +307,7 @@ const AppRoutes = () => {
       <Route path="/admin/fee-list" element={<AdminRoute><FeeList /></AdminRoute>} />
       <Route path="/workspace" element={<AdminRoute><Workspace /></AdminRoute>} />
       <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
-      <Route path="/admin/help" element={<AdminRoute><HelpSupport /></AdminRoute>} />
+      <Route path="/admin/help" element={<Navigate to="/help/owners" replace />} />
       <Route path="/admin/privacy" element={<AdminRoute><PrivacyTerms /></AdminRoute>} />
       <Route path="/admin/timetable" element={<AdminRoute><Timetable /></AdminRoute>} />
       <Route path="/admin/pending" element={user ? <SuspenseWrapper><AdminPending /></SuspenseWrapper> : <Navigate to="/auth" replace />} />
@@ -323,7 +328,7 @@ const AppRoutes = () => {
       <Route path="/student/create-listing" element={<StudentRoute><CreateListing /></StudentRoute>} />
       <Route path="/student/listings/under-review/:id" element={<StudentRoute><ListingUnderReview /></StudentRoute>} />
       <Route path="/student/chat" element={<StudentRoute><StudentChat /></StudentRoute>} />
-      <Route path="/student/help" element={<StudentRoute><HelpSupport /></StudentRoute>} />
+      <Route path="/student/help" element={<Navigate to="/help/students" replace />} />
       <Route path="/student/privacy" element={<StudentRoute><PrivacyTerms /></StudentRoute>} />
       <Route path="/student/earn" element={<StudentRoute><EarnMoney /></StudentRoute>} />
       <Route path="/student/notes" element={<StudentRoute><StudentNotes /></StudentRoute>} />

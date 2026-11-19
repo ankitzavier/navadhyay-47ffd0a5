@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import NotificationBell from '@/components/NotificationBell';
 import LazyImage from '@/components/LazyImage';
 import logo from '@/assets/navadhyay-logo.png';
+import StudentQuickActions from '@/components/student/StudentQuickActions';
 import HomeFeatureSlider from '@/components/student/HomeFeatureSlider';
 import { StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';
 
@@ -82,13 +83,15 @@ export default function StudentHomeFocus({ name, goal, greeting, quote, tip, ann
   };
   const group = 'overflow-hidden rounded-2xl border border-border/60 bg-card divide-y divide-border/60 shadow-sm';
 
+  const [quickOpen, setQuickOpen] = useState(false);
   return <div className="min-h-screen bg-muted/40 pb-32 text-foreground md:pb-16">
     <header className="sticky top-0 z-20 bg-background/70 px-4 backdrop-blur-xl sm:px-6">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between">
-        <div className="flex items-center gap-2">
+        <button type="button" aria-label="Quick actions" onClick={() => setQuickOpen(true)} className="flex items-center gap-2 text-left">
           <img src={logo} alt="" className="h-8 w-8 rounded-lg object-contain" />
           <div className="leading-tight"><p className="text-[16px] font-bold tracking-tight">Navadhyay</p><p className="text-[11px] text-muted-foreground">{today.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</p></div>
-        </div>
+        </button>
+        <StudentQuickActions open={quickOpen} onOpenChange={setQuickOpen} />
         <div className="flex items-center gap-1">
           <NotificationBell />
           <Button variant="ghost" size="icon" aria-label="Chat" onClick={() => navigate('/student/chat-hub')} className="rounded-full"><MessageCircle className="h-5 w-5" strokeWidth={1.7} /></Button>
