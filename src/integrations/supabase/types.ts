@@ -466,6 +466,30 @@ export type Database = {
         }
         Relationships: []
       }
+      feature_interest: {
+        Row: {
+          created_at: string
+          feature_slug: string
+          id: string
+          notified_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feature_slug: string
+          id?: string
+          notified_at?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          feature_slug?: string
+          id?: string
+          notified_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       hostels: {
         Row: {
           added_by_master: boolean
@@ -1681,6 +1705,10 @@ export type Database = {
       master_delete_user_profile: {
         Args: { _user_id: string }
         Returns: undefined
+      }
+      master_launch_feature: {
+        Args: { _slug: string; _title: string }
+        Returns: number
       }
       master_set_profile_blocked: {
         Args: { _blocked: boolean; _user_id: string }

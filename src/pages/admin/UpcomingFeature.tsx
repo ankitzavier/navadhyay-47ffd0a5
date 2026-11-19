@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 import { ArrowLeft, BellRing, CheckCircle2, Lock, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +12,21 @@ import { upcomingFeatures } from '@/lib/helpCenter';
 export default function UpcomingFeature() {
   const { slug } = useParams();
   const f = upcomingFeatures.find((x) => x.slug === slug) ?? upcomingFeatures[0];
+  const { user } = useAuth();
+  const [joined, setJoined] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    (supabase as any).from('feature_interest').select('id').eq('feature_slug', f.slug).eq('user_id', user.id).maybeSingle().then(({ data }: any) => setJoined(!!data));
+  }, [user, f.slug]);
+  const notify = async () => {
+    setBusy(true);
+    const { error } = await (supabase as any).from('feature_interest').insert({ feature_slug: f.slug });
+    setBusy(false);
+    if (error && error.code !== '23505') return toast.error('Save nahi hua, dobara try karo');
+    setJoined(true);
+    toast.success('Aap list mein ho — launch par notification milega');
+  };
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-4xl px-5 py-6">
@@ -19,7 +37,7 @@ export default function UpcomingFeature() {
             <h1 className="mt-4 text-3xl font-semibold tracking-tight">{f.title}</h1>
             <p className="mt-3 text-muted-foreground">{f.tagline}</p>
             <ul className="mt-6 space-y-3">{f.points.map((p) => <li key={p} className="flex gap-3 text-sm"><CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />{p}</li>)}</ul>
-            <Button className="mt-8" onClick={() => toast.success('Launch hote hi aapko notify karenge')}><BellRing className="mr-2 h-4 w-4" />Notify me</Button>
+            <Button className="mt-8" disabled={joined || busy} onClick={notify}>{joined ? <><CheckCircle2 className="mr-2 h-4 w-4" />Aap list mein ho</> : <><BellRing className="mr-2 h-4 w-4" />Notify me</>}</Button>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }} aria-hidden>
             <svg viewBox="0 0 320 260" className="w-full">

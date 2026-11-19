@@ -1,3 +1,4 @@
+import { geocode } from '@/lib/geocode';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -88,6 +89,8 @@ const ListingEditor = () => {
       if (phone) payload.contact_phone = phone;
       if (!isEdit) Object.assign(payload, { owner_id: user.id, is_active: true });
     }
+    const pt = await geocode([address, city].filter(Boolean).join(', '), pinCode).catch(() => null);
+    if (pt) { payload.latitude = pt.lat; payload.longitude = pt.lng; }
     const db = supabase as any;
     const { error } = isEdit
       ? await db.from(tableFor(kind)).update(payload).eq('id', id)

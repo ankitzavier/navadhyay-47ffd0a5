@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Rocket, X, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 
 const STORAGE_KEY = 'navadhyay-launch-banner-v3';
@@ -11,6 +11,8 @@ const LaunchBanner = () => {
   const [visible, setVisible] = useState(false);
   const navigate = useNavigate();
   const { user, role } = useAuth();
+  const { pathname } = useLocation();
+  const allowed = pathname === '/' || pathname === '/admin' || pathname === '/owners';
 
   useEffect(() => {
     const dismissed = typeof window !== 'undefined' && localStorage.getItem(STORAGE_KEY) === '1';
@@ -34,7 +36,7 @@ const LaunchBanner = () => {
 
   return (
     <AnimatePresence>
-      {visible && (
+      {visible && allowed && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

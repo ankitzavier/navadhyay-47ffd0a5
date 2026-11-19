@@ -6,8 +6,11 @@ export interface HelpCategory { slug: string; title: string; audience: 'student'
 export const helpCategories: HelpCategory[] = [
   { slug: 'getting-started', title: 'Getting started', audience: 'all', summary: 'Account, role aur pehla login',
     articles: [
-      { title: 'Account kaise banayein', steps: ['Home page par Sign up dabao.', 'Student ya Owner chuno.', 'Google ya email se account banao.', 'Onboarding mein city aur area bharo.'] },
-      { title: 'Password bhool gaye', steps: ['Login page par "Forgot password" dabao.', 'Email daalo aur link kholo.', 'Naya password set karo.'] },
+      { title: 'Account kaise banayein', steps: ['navadhyay.lovable.app kholo (owners ke liye /admin).', '"Get started" ya "Register" dabao.', 'Google se ya naam, email, password daal kar Sign up karo.', 'Onboarding mein city, area aur pin code bharo — isi se aas-paas ki listings dikhti hain.', 'Home par pahunch gaye! Search box se library, PG ya books dhoondo.'] },
+      { title: 'App ko phone par install karna', steps: ['Chrome/Safari mein site kholo.', 'Menu (⋮ ya Share) dabao.', '"Add to Home screen" chuno — app icon ban jaayega.'] },
+      { title: 'Password reset karna', steps: ['Login page par "Forgot password?" dabao.', 'Wahi email daalo jisse account banaya tha.', 'Inbox (aur Spam folder) mein Navadhyay ka email kholo.', 'Link dabao — naya page khulega.', 'Naya password do baar likho aur Save karo.', 'Naye password se login karo. Google se banaya account ho to "Continue with Google" hi use karo.'] },
+      { title: 'QR scan se library entry', steps: ['Library membership approve hone ka wait karo (notification aayega).', 'Neeche menu se Scanner kholo.', 'Pehli baar camera permission "Allow" karo.', 'Library ke gate par lage Master QR ko frame mein rakho.', '"Entry marked" dikhega. Bahar jaate waqt dobara scan karo — Exit mark ho jaayega.', 'Scan na ho to roshni badhao, camera lens saaf karo, ya page refresh karo.'] },
+      { title: 'Listing inquiry ka status dekhna', steps: ['Library/PG page par "Contact via chat" ya membership request bhejo.', 'Upar Chat icon dabao → Requests tab kholo.', 'Status dikhega: Pending (owner ne abhi dekha nahi), Approved ya Rejected.', 'Owner reply kare to notification bell par alert aata hai.', '2-3 din tak reply na aaye to dusri listing try karo ya Help se message karo.'] },
     ],
     faqs: [
       { q: 'Kya Navadhyay free hai?', a: 'Students ke liye search, chat aur listing free hai. Owners ke liye basic listing free hai.' },

@@ -9,3 +9,4 @@
 - Use the public discovery summary search for signed-out visitors and keep full-detail routes authenticated; preserve only allowlisted discovery return paths through sign-in so browsing does not require an account or allow external redirects.
 - Read accommodation summaries in StudentHome and render them only in the mobile presentation; route accommodation inquiries through the shared placeInquiryPath helper to preserve place context in private chat.
 - Keep a polling fallback for direct messages alongside subscriptions, because message delivery must remain usable when Realtime is unavailable.- Render maps with MapLibre + OpenFreeMap styles in `MarkerMap` (keyless, free); keep its props API stable so callers don't change.
+- Fill missing place coordinates with the free OpenStreetMap lookup in `src/lib/geocode.ts` (cached, 1 req/sec) and save them on owner listing save, because the app stays keyless and most places have only area/city/pin.

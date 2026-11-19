@@ -1,3 +1,4 @@
+import LandingMenu from '@/components/landing/LandingMenu';
 import LandingFaq, { studentFaqs } from '@/components/landing/LandingFaq';
 import brandLogo from '@/assets/navadhyay-logo.png';
 import studentDiscovery from '@/assets/landing/student-discovery.png';
@@ -185,6 +186,7 @@ const Landing = () => {
             </button>
             <Button variant="ghost" size="sm" onClick={() => goToAuth('login')}>Sign in</Button>
             <Button size="sm" className="rounded-full" onClick={() => goToAuth('signup')}>Get started</Button>
+            <LandingMenu audience="student" />
           </div>
         </div>
       </nav>

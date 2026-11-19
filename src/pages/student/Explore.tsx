@@ -1,3 +1,4 @@
+import { useFilledCoords } from '@/lib/geocode';
 import LandingFaq from '@/components/landing/LandingFaq';
 const exploreFaqs = [
   { q: 'Nearest PG ya library kaise dhoondhun?', a: 'Search mein apna area ya pin code likho, phir map par pins dekho.' },
@@ -148,6 +149,7 @@ const Explore = () => {
   // Loading / data
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<FeedItem[]>([]);
+  const geoItems = useFilledCoords(items);
 
   // Look up admin user_ids once for the marketplace mode filter
   const { data: adminUserIds = [] } = useQuery({
@@ -575,7 +577,7 @@ const Explore = () => {
               }
               return '#6366f1';
             };
-            const mapItems: (MapMarkerItem & { _src: FeedItem })[] = items
+            const mapItems: (MapMarkerItem & { _src: FeedItem })[] = geoItems
               .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
               .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title, color: colorFor(it), _src: it }));
 
@@ -683,7 +685,7 @@ const Explore = () => {
                 className="absolute right-3 top-3 z-10 h-9 gap-1.5 rounded-full bg-background/95 px-3 text-[12px] font-semibold text-foreground shadow-md backdrop-blur hover:bg-background"
               ><MapIcon className="h-3.5 w-3.5 text-primary" /> Explore with map</Button>
               <MarkerMap
-                markers={items
+                markers={geoItems
                   .filter((it) => it.kind !== 'people' && typeof it.latitude === 'number' && typeof it.longitude === 'number' && !it.hide_address)
                   .map((it) => ({ id: `${it.kind}:${it.id}`, lat: it.latitude as number, lng: it.longitude as number, title: it.title }))}
                 height={240}

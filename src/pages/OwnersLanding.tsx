@@ -1,3 +1,4 @@
+import LandingMenu from '@/components/landing/LandingMenu';
 import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -102,6 +103,7 @@ const OwnersLanding = () => {
             </Button>
             <Button variant="ghost" size="sm" onClick={login}>Sign in</Button>
             <Button size="sm" onClick={signup}>Register</Button>
+            <LandingMenu audience="owner" />
           </div>
         </div>
       </nav>
