@@ -11,3 +11,4 @@
 - Keep a polling fallback for direct messages alongside subscriptions, because message delivery must remain usable when Realtime is unavailable.- Render maps with MapLibre + OpenFreeMap styles in `MarkerMap` (keyless, free); keep its props API stable so callers don't change.
 - Fill missing place coordinates with the free OpenStreetMap lookup in `src/lib/geocode.ts` (cached, 1 req/sec) and save them on owner listing save, because the app stays keyless and most places have only area/city/pin.
 - Fetch Google nearby places only on tap through the signed-in `google-nearby` function (cached 6h, max 10 results), because Google Places is usage-billed.
+- Gate MarkerMap automatic camera fitting on stable result IDs and coordinates, and selection focus on the selected ID and coordinates, so pin taps and equivalent refreshes preserve the user's zoom.

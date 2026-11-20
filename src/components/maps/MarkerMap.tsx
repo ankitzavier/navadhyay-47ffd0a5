@@ -48,6 +48,8 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRefs = useRef<maplibregl.Marker[]>([]);
   const userRef = useRef<maplibregl.Marker | null>(null);
+  const fittedKeyRef = useRef<string | null>(null);
+  const focusedKeyRef = useRef<string | null>(null);
   const clickRef = useRef(onMarkerClick);
   clickRef.current = onMarkerClick;
   const [loaded, setLoaded] = useState(false);
@@ -70,6 +72,8 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
       map.on('load', () => setLoaded(true));
       map.on('error', (e) => { if (!map.loaded()) setError(e?.error?.message ? 'Map load nahi hua' : null); });
       mapRef.current = map;
+      fittedKeyRef.current = null;
+      focusedKeyRef.current = null;
       return () => { map.remove(); mapRef.current = null; setLoaded(false); };
     } catch {
       setError('Map load nahi hua');
@@ -86,7 +90,11 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
       el.addEventListener('click', (e) => { e.stopPropagation(); clickRef.current?.(m.id); });
       return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([m.lng, m.lat]).addTo(map);
     });
-    if (fitToMarkers && markers.length > 1) {
+    // Inline arrays, selection, and location updates must not reset the camera.
+    const markersKey = JSON.stringify(markers.map((m) => [m.id, m.lat, m.lng]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+    if (!fitToMarkers || fittedKeyRef.current === markersKey) return;
+    fittedKeyRef.current = markersKey;
+    if (markers.length > 1) {
       const b = new maplibregl.LngLatBounds();
       markers.forEach((m) => b.extend([m.lng, m.lat]));
       if (userLocation) b.extend([userLocation.lng, userLocation.lat]);
@@ -98,10 +106,17 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedId) return;
+    if (!map || !selectedId) {
+      focusedKeyRef.current = null;
+      return;
+    }
     const m = markers.find((x) => x.id === selectedId);
-    if (m) map.easeTo({ center: [m.lng, m.lat], duration: 400 });
-  }, [selectedId, markers]);
+    if (!m) return;
+    const focusedKey = JSON.stringify([m.id, m.lat, m.lng]);
+    if (focusedKeyRef.current === focusedKey) return;
+    focusedKeyRef.current = focusedKey;
+    map.easeTo({ center: [m.lng, m.lat], zoom: Math.max(map.getZoom(), 15), duration: 400 });
+  }, [selectedId, markers, dark]);
 
   useEffect(() => {
     const map = mapRef.current;
