@@ -148,6 +148,13 @@
       "when": 1795109192059,
       "tag": "0020_feature_interest_notify",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795973348158,
+      "tag": "0021_migration",
+      "breakpoints": true
     }
   ]
 }

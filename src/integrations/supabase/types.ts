@@ -21,6 +21,8 @@ export type Database = {
           current_period_end: string | null
           environment: string
           id: string
+          paddle_customer_id: string | null
+          paddle_subscription_id: string | null
           price_id: string | null
           product_id: string | null
           status: string
@@ -36,6 +38,8 @@ export type Database = {
           current_period_end?: string | null
           environment?: string
           id?: string
+          paddle_customer_id?: string | null
+          paddle_subscription_id?: string | null
           price_id?: string | null
           product_id?: string | null
           status?: string
@@ -51,6 +55,8 @@ export type Database = {
           current_period_end?: string | null
           environment?: string
           id?: string
+          paddle_customer_id?: string | null
+          paddle_subscription_id?: string | null
           price_id?: string | null
           product_id?: string | null
           status?: string
@@ -1662,10 +1668,9 @@ export type Database = {
         }[]
       }
       get_pg_phone: { Args: { _pg_id: string }; Returns: string }
-      has_active_admin_subscription: {
-        Args: { _user_id: string }
-        Returns: boolean
-      }
+      has_active_admin_subscription:
+        | { Args: { _user_id: string }; Returns: boolean }
+        | { Args: { _user_id: string; check_env?: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
