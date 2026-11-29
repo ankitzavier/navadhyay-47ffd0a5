@@ -164,6 +164,16 @@ const NeedsRoleCheck = ({ children }: { children: React.ReactNode }) => {
 // minimal diff in AdminRoute below.
 const AdminSubscriptionGate = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
+// Premium owner tools (analytics, QR attendance, billing) need an active Owner Plan.
+const PremiumGate = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuth();
+  const { isActive, loading } = useAdminSubscription();
+  if (user?.email === MASTER_EMAIL) return <>{children}</>;
+  if (loading) return <RouteSkeleton />;
+  if (!isActive) return <Navigate to="/admin/subscription?locked=1" replace />;
+  return <>{children}</>;
+};
+
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, role, profile, loading: authLoading } = useAuth();
   const { data: library, isLoading: libLoading, isFetched } = useLibrary();
@@ -286,13 +296,13 @@ const AppRoutes = () => {
       {/* Admin */}
       <Route path="/dashboard" element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/members" element={<AdminRoute><Members /></AdminRoute>} />
-      <Route path="/scanner" element={<AdminRoute><Scanner /></AdminRoute>} />
-      <Route path="/billing" element={<AdminRoute><Billing /></AdminRoute>} />
+      <Route path="/scanner" element={<AdminRoute><PremiumGate><Scanner /></PremiumGate></AdminRoute>} />
+      <Route path="/billing" element={<AdminRoute><PremiumGate><Billing /></PremiumGate></AdminRoute>} />
       <Route path="/seats" element={<AdminRoute><Seats /></AdminRoute>} />
-      <Route path="/analytics" element={<AdminRoute><Analytics /></AdminRoute>} />
+      <Route path="/analytics" element={<AdminRoute><PremiumGate><Analytics /></PremiumGate></AdminRoute>} />
       <Route path="/more" element={<AdminRoute><More /></AdminRoute>} />
       <Route path="/settings" element={<AdminRoute><Settings /></AdminRoute>} />
-      <Route path="/attendance-history" element={<AdminRoute><AttendanceHistory /></AdminRoute>} />
+      <Route path="/attendance-history" element={<AdminRoute><PremiumGate><AttendanceHistory /></PremiumGate></AdminRoute>} />
       <Route path="/membership-requests" element={<AdminRoute><MembershipRequests /></AdminRoute>} />
       <Route path="/staff" element={<AdminRoute><StaffManagement /></AdminRoute>} />
       <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
@@ -302,9 +312,9 @@ const AppRoutes = () => {
       <Route path="/admin/my-listings/new" element={<AdminRoute><ListingEditor /></AdminRoute>} />
       <Route path="/admin/my-listings/:kind/:id" element={<AdminRoute><ListingEditor /></AdminRoute>} />
       <Route path="/admin/listings" element={<AdminRoute><AdminListings /></AdminRoute>} />
-      <Route path="/admin/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
+      <Route path="/admin/expenses" element={<AdminRoute><PremiumGate><Expenses /></PremiumGate></AdminRoute>} />
       <Route path="/admin/book-meeting" element={<SuspenseWrapper><BrandMeeting /></SuspenseWrapper>} />
-      <Route path="/admin/fee-list" element={<AdminRoute><FeeList /></AdminRoute>} />
+      <Route path="/admin/fee-list" element={<AdminRoute><PremiumGate><FeeList /></PremiumGate></AdminRoute>} />
       <Route path="/workspace" element={<AdminRoute><Workspace /></AdminRoute>} />
       <Route path="/admin/feedback" element={<AdminRoute><SendFeedback /></AdminRoute>} />
       <Route path="/admin/help" element={<Navigate to="/help/owners" replace />} />

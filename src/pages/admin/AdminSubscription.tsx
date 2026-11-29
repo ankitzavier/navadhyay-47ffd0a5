@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Sparkles, ArrowLeft, Loader2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStripe, getStripeEnvironment, ADMIN_SUBSCRIPTION_PRICE_ID } from '@/lib/stripe';
+import { initializePaddle, getPaddlePriceId, getPaddleEnvironment, OWNER_PLAN_PRICE_ID } from '@/lib/paddle';
 import { useAdminSubscription } from '@/hooks/useAdminSubscription';
 import { PaymentTestModeBanner } from '@/components/PaymentTestModeBanner';
 
@@ -27,28 +26,40 @@ export default function AdminSubscription() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { subscription, isActive, isTrial, trialDaysLeft, loading } = useAdminSubscription();
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [params] = useSearchParams();
+  const locked = params.get('locked') === '1';
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
 
-  const fetchClientSecret = async (): Promise<string> => {
-    const { data, error } = await supabase.functions.invoke('create-checkout', {
-      body: {
-        priceId: ADMIN_SUBSCRIPTION_PRICE_ID,
-        environment: getStripeEnvironment(),
-        returnUrl: `${window.location.origin}/admin/subscription?status=success&session_id={CHECKOUT_SESSION_ID}`,
-      },
-    });
-    if (error || !data?.clientSecret) {
-      throw new Error(error?.message || 'Failed to start checkout');
+  const startCheckout = async () => {
+    if (!user) return;
+    setCheckoutLoading(true);
+    try {
+      await initializePaddle();
+      const paddlePriceId = await getPaddlePriceId(OWNER_PLAN_PRICE_ID);
+      window.Paddle.Checkout.open({
+        items: [{ priceId: paddlePriceId, quantity: 1 }],
+        customer: user.email ? { email: user.email } : undefined,
+        customData: { userId: user.id },
+        settings: {
+          displayMode: 'overlay',
+          successUrl: `${window.location.origin}/admin/subscription?status=success`,
+          allowLogout: false,
+          variant: 'one-page',
+        },
+      });
+    } catch (e: any) {
+      toast.error(e.message || 'Could not open checkout');
+    } finally {
+      setCheckoutLoading(false);
     }
-    return data.clientSecret;
   };
 
   const openPortal = async () => {
     setPortalLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('create-portal-session', {
-        body: { environment: getStripeEnvironment(), returnUrl: window.location.href },
+        body: { environment: getPaddleEnvironment() },
       });
       if (error || !data?.url) throw new Error(error?.message || 'Portal unavailable');
       window.open(data.url, '_blank');
@@ -85,6 +96,11 @@ export default function AdminSubscription() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6">
+        {locked && !isActive && (
+          <Card className="p-4 mb-6 border-accent/40 bg-accent/5 text-sm text-foreground">
+            Analytics, QR attendance and billing are part of the Owner Plan. Your basic listing stays free.
+          </Card>
+        )}
         {isActive && subscription && (
           <Card className="p-4 mb-6 border-green-500/30 bg-green-500/5">
             <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -116,7 +132,7 @@ export default function AdminSubscription() {
           </Card>
         )}
 
-        {!checkoutOpen ? (
+        {(
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -156,9 +172,10 @@ export default function AdminSubscription() {
                 <Button
                   size="lg"
                   className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-bold"
-                  onClick={() => setCheckoutOpen(true)}
+                  onClick={startCheckout}
+                  disabled={checkoutLoading}
                 >
-                  Start 3-Month Free Trial
+                  {checkoutLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Start 3-Month Free Trial'}
                 </Button>
               ) : (
                 <Button size="lg" className="w-full" variant="outline" onClick={() => navigate('/dashboard')}>
@@ -192,22 +209,6 @@ export default function AdminSubscription() {
                 <p className="text-xs text-muted-foreground mt-1">Expiry: koi bhi future date · CVC: koi bhi 3 digit</p>
               </Card>
             </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="bg-card border border-border rounded-2xl p-2 sm:p-4 shadow-lg"
-          >
-            <div className="flex items-center justify-between mb-3 px-2">
-              <h2 className="font-bold text-foreground">Complete Payment Setup</h2>
-              <Button variant="ghost" size="sm" onClick={() => setCheckoutOpen(false)}>
-                ← Back
-              </Button>
-            </div>
-            <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret }}>
-              <EmbeddedCheckout />
-            </EmbeddedCheckoutProvider>
           </motion.div>
         )}
       </main>

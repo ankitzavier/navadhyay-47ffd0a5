@@ -1,48 +1,41 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { type StripeEnv, createStripeClient } from '../_shared/stripe.ts';
+import { getPaddleClient, type PaddleEnv } from '../_shared/paddle.ts';
 
-const supabaseAdmin = createClient(
-  Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-);
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') {
-    return new Response('Method not allowed', { status: 405, headers: corsHeaders });
-  }
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
+    const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const token = req.headers.get('Authorization')?.replace('Bearer ', '');
-    if (!token) throw new Error('Unauthorized');
+    if (!token) return json({ error: 'Unauthorized' }, 401);
     const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-    if (error || !user) throw new Error('Unauthorized');
+    if (error || !user) return json({ error: 'Unauthorized' }, 401);
 
-    const { returnUrl, environment } = await req.json() as { returnUrl: string; environment: StripeEnv };
+    const { environment } = await req.json() as { environment: PaddleEnv };
+    const env: PaddleEnv = environment === 'live' ? 'live' : 'sandbox';
 
     const { data: sub } = await supabaseAdmin
       .from('admin_subscriptions')
-      .select('stripe_customer_id')
+      .select('paddle_customer_id, paddle_subscription_id')
       .eq('user_id', user.id)
-      .eq('environment', environment)
+      .eq('environment', env)
+      .not('paddle_customer_id', 'is', null)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (!sub?.paddle_customer_id) return json({ error: 'No subscription found' }, 404);
 
-    if (!sub?.stripe_customer_id) throw new Error('No subscription found');
-
-    const stripe = createStripeClient(environment);
-    const portal = await stripe.billingPortal.sessions.create({
-      customer: sub.stripe_customer_id,
-      return_url: returnUrl,
-    });
-    return new Response(JSON.stringify({ url: portal.url }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    const session = await getPaddleClient(env).customerPortalSessions.create(
+      sub.paddle_customer_id,
+      sub.paddle_subscription_id ? [sub.paddle_subscription_id] : [],
+    );
+    return json({ url: session.urls.general.overview });
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'Could not open billing portal' }, 400);
   }
 });

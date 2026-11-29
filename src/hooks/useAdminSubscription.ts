@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStripeEnvironment } from '@/lib/stripe';
+import { getPaddleEnvironment } from '@/lib/paddle';
 
 export interface AdminSubscription {
   id: string;
@@ -10,7 +10,7 @@ export interface AdminSubscription {
   cancel_at_period_end: boolean;
   trial_end: string | null;
   price_id: string | null;
-  stripe_customer_id: string | null;
+  paddle_customer_id: string | null;
 }
 
 export function useAdminSubscription() {
@@ -24,7 +24,7 @@ export function useAdminSubscription() {
       .from('admin_subscriptions' as any)
       .select('*')
       .eq('user_id', user.id)
-      .eq('environment', getStripeEnvironment())
+      .eq('environment', getPaddleEnvironment())
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -45,12 +45,7 @@ export function useAdminSubscription() {
     return () => { supabase.removeChannel(ch); };
   }, [user, fetchSub]);
 
-  const isActive = !!subscription && (
-    ['active', 'trialing'].includes(subscription.status) ||
-    (subscription.status === 'past_due') ||
-    (subscription.cancel_at_period_end && subscription.current_period_end &&
-      new Date(subscription.current_period_end) > new Date())
-  );
+  const isActive = isSubscriptionActive(subscription);
 
   const isTrial = subscription?.status === 'trialing';
   const trialDaysLeft = subscription?.trial_end
@@ -66,4 +61,15 @@ export function useAdminSubscription() {
     isAdmin: role === 'admin',
     refetch: fetchSub,
   };
+}
+
+export function isSubscriptionActive(
+  sub: Pick<AdminSubscription, 'status' | 'current_period_end'> | null,
+  now: Date = new Date(),
+): boolean {
+  if (!sub) return false;
+  const end = sub.current_period_end ? new Date(sub.current_period_end) : null;
+  if (['active', 'trialing', 'past_due'].includes(sub.status)) return !end || end > now;
+  if (sub.status === 'canceled') return !!end && end > now;
+  return false;
 }
