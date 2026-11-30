@@ -30,3 +30,6 @@
 - [x] Simplify the student and owner onboarding presentation; verify landing-to-signup journeys and compilation (new-account onboarding completion not exercised)
 - [x] Secure student and owner onboarding profile saves through a protected self-update action
 - [x] Refine both onboarding flows with clearer Apple-blue progress and selected states
+- [x] Build Student header with Product, Solution, Marketplace & Tools, and Resources click-to-open menus
+- [x] Build Business header with Product, Solution, Business, Pricing, and Resources menus
+- [x] Add the Business ₹99 pricing destination and verify desktop/mobile navigation

@@ -1,4 +1,4 @@
-import LandingMenu from '@/components/landing/LandingMenu';
+import LandingHeader from '@/components/landing/LandingHeader';
 import MarketplaceShowcase from '@/components/landing/MarketplaceShowcase';
 import LandingFaq, { studentFaqs } from '@/components/landing/LandingFaq';
 import brandLogo from '@/assets/navadhyay-logo.png';
@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  ArrowRight, Shield, Loader2, Mail, Moon, Sun,
+  ArrowRight, Shield, Loader2, Mail,
   MapPin, Store,
   Search, SlidersHorizontal, MessagesSquare, BadgeCheck, Instagram,
   Youtube, MessageCircle, LockKeyhole, CircleCheck, ChevronRight,
@@ -24,7 +24,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useTheme } from '@/contexts/ThemeContext';
 import AISearchBar from '@/components/landing/AISearchBar';
 import LocationModeButtons from '@/components/landing/LocationModeButtons';
 import { MASTER_EMAIL } from '@/lib/constants';
@@ -152,7 +151,6 @@ const fade = {
 
 const Landing = () => {
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const [needIndex, setNeedIndex] = useState(0);
   const goToAuth = (mode: 'login' | 'signup' = 'login') =>
@@ -170,27 +168,7 @@ const Landing = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2.5" aria-label="Navadhyay home">
-            <img src={brandLogo} alt="Navadhyay" className="w-8 h-8 rounded-lg" />
-            <span className="font-semibold text-lg tracking-tight">Navadhyay</span>
-          </button>
-          <div className="hidden lg:flex items-center gap-7 text-sm text-muted-foreground">
-            <a href="#explore" className="hover:text-foreground transition-colors">Explore</a>
-            <a href="#solutions" className="hover:text-foreground transition-colors">How it helps</a>
-            <a href="#buy-sell" className="hover:text-foreground transition-colors">Buy &amp; Sell</a>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button onClick={toggleTheme} className="p-2 text-muted-foreground hover:text-foreground" aria-label="Toggle theme">
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <Button variant="ghost" size="sm" onClick={() => goToAuth('login')}>Sign in</Button>
-            <Button size="sm" className="rounded-full" onClick={() => goToAuth('signup')}>Get started</Button>
-            <LandingMenu audience="student" />
-          </div>
-        </div>
-      </nav>
+      <LandingHeader audience="student" />
 
       <header className="relative overflow-hidden border-b border-border/60">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 pt-12 md:pt-20 pb-14 md:pb-20 grid lg:grid-cols-[1.08fr_0.92fr] items-center gap-4 lg:gap-10">

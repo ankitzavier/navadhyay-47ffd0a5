@@ -1,9 +1,9 @@
-import LandingMenu from '@/components/landing/LandingMenu';
+import LandingHeader from '@/components/landing/LandingHeader';
 import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, BarChart3, BadgeCheck, CircleCheck, Instagram, LockKeyhole, MapPin, MessageCircle, Moon, QrCode, Sun, Video, Youtube } from 'lucide-react';
+import { ArrowRight, BarChart3, BadgeCheck, CircleCheck, Instagram, LockKeyhole, MapPin, MessageCircle, QrCode, Video, Youtube } from 'lucide-react';
 import OwnerPhotoCard from '@/components/landing/OwnerPhotoCard';
 import imgLibrary from '@/assets/owner/owner-library.jpg';
 import imgHostel from '@/assets/owner/owner-hostel.jpg';
@@ -11,7 +11,6 @@ import imgCoaching from '@/assets/owner/owner-coaching.jpg';
 import imgPg from '@/assets/owner/owner-pg.jpg';
 import imgOwner from '@/assets/owner/owner-portrait.jpg';
 import { Button } from '@/components/ui/button';
-import { useTheme } from '@/contexts/ThemeContext';
 import brandLogo from '@/assets/navadhyay-logo.png';
 
 const businessTypes = [
@@ -70,7 +69,6 @@ const fade = {
 
 const OwnersLanding = () => {
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const [businessIndex, setBusinessIndex] = useState(0);
   const signup = () => navigate('/auth?role=admin&mode=signup');
@@ -84,29 +82,7 @@ const OwnersLanding = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button onClick={() => navigate('/admin')} className="flex items-center gap-2.5" aria-label="Navadhyay for owners home">
-            <img src={brandLogo} alt="Navadhyay" className="w-8 h-8 rounded-lg" />
-            <span className="font-semibold text-lg">Navadhyay</span>
-            <span className="hidden sm:inline text-xs font-semibold text-accent">for Owners</span>
-          </button>
-          <div className="hidden lg:flex items-center gap-7 text-sm text-muted-foreground">
-            <a href="#businesses" className="hover:text-foreground transition-colors">For your business</a>
-            <a href="#solutions" className="hover:text-foreground transition-colors">Solutions</a>
-            <a href="#how-it-works" className="hover:text-foreground transition-colors">How it works</a>
-            <a href="#book-meeting" className="hover:text-foreground transition-colors">Book a meeting</a>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
-              {theme === 'dark' ? <Sun /> : <Moon />}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={login}>Sign in</Button>
-            <Button size="sm" onClick={signup}>Register</Button>
-            <LandingMenu audience="owner" />
-          </div>
-        </div>
-      </nav>
+      <LandingHeader audience="owner" />
 
       <header className="relative overflow-hidden border-b border-border/60">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 pt-12 md:pt-20 pb-16 md:pb-24 grid lg:grid-cols-[1.06fr_0.94fr] items-center gap-6 lg:gap-10">
@@ -220,7 +196,32 @@ const OwnersLanding = () => {
         </motion.div>
       </section>
 
-      <section className="max-w-6xl mx-auto px-5 sm:px-6 pb-10">
+      <section id="pricing" className="border-y border-border/60 bg-card/40 scroll-mt-20">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-24 grid lg:grid-cols-[1fr_0.85fr] items-center gap-10">
+          <motion.div {...fade}>
+            <p className="text-xs font-semibold uppercase text-accent">Simple owner pricing</p>
+            <h2 className="mt-3 text-3xl md:text-5xl font-bold text-balance">Pehle 3 months free. Phir sirf ₹99/month.</h2>
+            <p className="mt-4 max-w-xl text-muted-foreground md:text-lg">Basic listing free hai. Owner Plan se analytics, QR attendance aur billing ke premium tools unlock hote hain.</p>
+            <div className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+              {['Free business listing', 'Private student enquiries', 'Premium owner tools', 'Cancel access paid period tak'].map((benefit) => (
+                <div key={benefit} className="flex items-center gap-2"><CircleCheck className="h-4 w-4 shrink-0 text-success" />{benefit}</div>
+              ))}
+            </div>
+          </motion.div>
+          <motion.div {...fade} className="rounded-3xl border border-border bg-card p-6 shadow-soft md:p-8">
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-lg font-semibold">Owner Plan</h3>
+              <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">3 months free</span>
+            </div>
+            <div className="mt-6 flex items-end gap-2"><span className="text-5xl font-bold tracking-tight">₹99</span><span className="pb-1.5 text-muted-foreground">/ month</span></div>
+            <p className="mt-3 text-sm text-muted-foreground">Free trial ke baad monthly billing. Ek simple plan, koi higher tier nahi.</p>
+            <Button size="lg" className="mt-7 h-12 w-full gap-2" onClick={signup}>Start free trial <ArrowRight /></Button>
+            <button onClick={() => navigate('/admin/book-meeting')} className="mt-4 w-full text-center text-sm font-medium text-accent hover:underline">Pehle demo book karna hai?</button>
+          </motion.div>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-5 sm:px-6 pt-16 md:pt-24 pb-10">
         <motion.div {...fade} className="rounded-3xl bg-primary text-primary-foreground px-6 py-14 md:py-20 text-center overflow-hidden relative">
           <div className="absolute inset-x-0 top-0 h-px bg-primary-foreground/30" aria-hidden="true" />
           <h2 className="text-2xl md:text-4xl font-bold">Apne business ka next chapter shuru karo.</h2>

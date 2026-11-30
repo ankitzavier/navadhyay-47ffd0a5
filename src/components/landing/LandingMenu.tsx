@@ -1,38 +1,72 @@
 import { Link } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { landingNavigation, type LandingAudience } from './landingNavigation';
 
-type L = { label: string; to: string };
-const groups: Record<'student' | 'owner', { title: string; links: L[] }[]> = {
-  student: [
-    { title: 'Students', links: [{ label: 'Library dhoondho', to: '/student/explore?q=library' }, { label: 'PG / Hostel room', to: '/student/explore?q=pg' }, { label: 'Books buy & sell', to: '/student/explore?type=books' }] },
-    { title: 'Business', links: [{ label: 'Owners ke liye', to: '/admin' }, { label: 'Listing add karo', to: '/auth?role=admin&mode=signup' }, { label: 'Book a meeting', to: '/admin/book-meeting' }] },
-    { title: 'Company', links: [{ label: 'About Navadhyay', to: '/blog' }, { label: 'Study guides (Blog)', to: '/blog' }, { label: 'Explore', to: '/student/explore' }] },
-    { title: 'Support', links: [{ label: 'Help Center', to: '/help' }, { label: 'Student guide', to: '/help/students' }, { label: 'Basic problems', to: '/help/troubleshooting' }, { label: 'Privacy & Terms', to: '/privacy' }] },
-  ],
-  owner: [
-    { title: 'Business', links: [{ label: 'Library / PG / Hostel listing', to: '/auth?role=admin&mode=signup' }, { label: 'Book a meeting', to: '/admin/book-meeting' }] },
-    { title: 'Students', links: [{ label: 'Student app', to: '/' }, { label: 'Explore places', to: '/student/explore' }] },
-    { title: 'Company', links: [{ label: 'About & Blog', to: '/blog' }] },
-    { title: 'Support', links: [{ label: 'Help Center', to: '/help' }, { label: 'Owner guide', to: '/help/owners' }, { label: 'Basic problems', to: '/help/troubleshooting' }, { label: 'Privacy & Terms', to: '/privacy' }] },
-  ],
-};
+export default function LandingMenu({ audience }: { audience: LandingAudience }) {
+  const isStudent = audience === 'student';
+  const groups = landingNavigation[audience];
+  const loginPath = isStudent ? '/auth?mode=login' : '/auth?role=admin&mode=login';
+  const signupPath = isStudent ? '/auth?role=student&mode=signup' : '/auth?role=admin&mode=signup';
 
-export default function LandingMenu({ audience }: { audience: 'student' | 'owner' }) {
   return (
     <Sheet>
-      <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></Button></SheetTrigger>
-      <SheetContent side="right" className="w-[85vw] max-w-sm overflow-y-auto">
-        <SheetHeader><SheetTitle>Menu</SheetTitle></SheetHeader>
-        <nav className="mt-6 space-y-6">
-          {groups[audience].map((g) => (
-            <div key={g.title}>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{g.title}</p>
-              <ul className="space-y-1">{g.links.map((l) => <li key={l.label}><SheetClose asChild><Link to={l.to} className="block rounded-xl px-3 py-2.5 font-medium hover:bg-muted">{l.label}</Link></SheetClose></li>)}</ul>
-            </div>
-          ))}
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-9 w-9 lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-[90vw] max-w-sm overflow-y-auto p-5">
+        <SheetHeader className="pr-8 text-left">
+          <SheetTitle>{isStudent ? 'Explore Navadhyay' : 'Navadhyay for Business'}</SheetTitle>
+          <SheetDescription>{isStudent ? 'Places, books aur study tools—ek hi jagah.' : 'Listing, enquiries aur daily business tools.'}</SheetDescription>
+        </SheetHeader>
+
+        <nav className="mt-6 space-y-2" aria-label="Mobile navigation">
+          {groups.map((group) => {
+            if (group.direct) {
+              const item = group.items[0];
+              return (
+                <SheetClose asChild key={group.label}>
+                  <a href={item.to} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 font-semibold">
+                    <item.icon className="h-5 w-5 text-accent" />{group.label}
+                  </a>
+                </SheetClose>
+              );
+            }
+
+            return (
+              <details key={group.label} className="group rounded-xl border border-border/70 bg-card/50 open:bg-card">
+                <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold marker:hidden">
+                  {group.label}
+                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-1 px-2 pb-2">
+                  {group.items.map((item) => {
+                    const content = <><item.icon className="h-4 w-4 shrink-0 text-accent" /><span>{item.label}</span></>;
+                    const className = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground';
+                    return (
+                      <SheetClose asChild key={item.label}>
+                        {item.to.startsWith('#')
+                          ? <a href={item.to} className={className}>{content}</a>
+                          : <Link to={item.to} className={className}>{content}</Link>}
+                      </SheetClose>
+                    );
+                  })}
+                </div>
+              </details>
+            );
+          })}
         </nav>
+
+        <div className="mt-6 grid grid-cols-2 gap-2 border-t border-border pt-5">
+          <SheetClose asChild><Button asChild variant="outline"><Link to={loginPath}>Sign in</Link></Button></SheetClose>
+          <SheetClose asChild><Button asChild><Link to={signupPath}>{isStudent ? 'Get started' : 'Free trial'}</Link></Button></SheetClose>
+        </div>
+        <SheetClose asChild>
+          <Link to={isStudent ? '/admin' : '/'} className="mt-3 flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            {isStudent ? 'For Business' : 'Student App'}<ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </SheetClose>
       </SheetContent>
     </Sheet>
   );
