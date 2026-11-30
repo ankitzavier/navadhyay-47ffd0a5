@@ -560,6 +560,55 @@ const Explore = () => {
         </div>
       </div>
 
+      {/* Top picks — Flipkart-style square cards + district shortcuts, right after search */}
+      {viewMode === 'list' && filter !== 'people' && items.length > 0 && (
+        <section className="max-w-6xl mx-auto px-4 pt-4 lg:px-0" aria-label="Top picks">
+          <div className="flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Districts">
+            {['Patna', 'Delhi', 'Kota', 'Prayagraj', 'Lucknow', 'Varanasi', 'Jaipur', 'Indore'].map((d) => {
+              const on = filters.city.toLowerCase() === d.toLowerCase();
+              return (
+                <button key={d} type="button" aria-pressed={on}
+                  onClick={() => setFilters({ ...filters, city: on ? '' : d })}
+                  className={`shrink-0 rounded-2xl border px-4 py-2.5 text-left transition-colors active:scale-95 ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-border/60 bg-card text-foreground'}`}>
+                  <MapPin className={`mb-1 h-4 w-4 ${on ? 'text-primary-foreground' : 'text-primary'}`} />
+                  <span className="block text-[13px] font-semibold">{d}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-[17px] font-bold text-foreground">Top picks for you</h2>
+            <button type="button" onClick={() => document.getElementById('explore-all-results')?.scrollIntoView({ behavior: 'smooth' })}
+              className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-primary">View all <ChevronRight className="h-4 w-4" /></button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto snap-x pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {items.filter((it) => it.kind !== 'people').slice(0, 10).map((it) => {
+              const b = KIND_BADGE[it.kind];
+              return (
+                <button key={`pick-${it.kind}-${it.id}`} type="button" onClick={() => goToDetail(it)}
+                  className="w-[150px] shrink-0 snap-start overflow-hidden rounded-2xl border border-border/50 bg-card text-left shadow-sm active:scale-[0.98] md:w-[180px]">
+                  <div className="relative aspect-square bg-muted">
+                    {it.image ? (
+                      <LazyImage src={it.image} alt={it.title} className="h-full w-full" imgClassName="object-cover" sizes="180px" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-accent/5"><b.icon className="h-10 w-10 text-accent/60" strokeWidth={1.5} /></div>
+                    )}
+                    <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-semibold text-foreground">{b.label}</span>
+                  </div>
+                  <div className="p-2.5">
+                    <p className="line-clamp-1 text-[13px] font-semibold text-foreground">{it.title}</p>
+                    {it.price !== null && it.price !== undefined && (
+                      <p className="mt-0.5 text-[14px] font-bold text-foreground">{Number(it.price) === 0 ? 'Free' : `₹${it.price}${it.kind !== 'listing' ? '/mo' : ''}`}</p>
+                    )}
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">{[it.area, it.city].filter(Boolean).join(', ') || b.label}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Map view */}
       {viewMode === 'map' && (
         <div className="max-w-5xl mx-auto px-3 py-4 lg:px-0">
@@ -675,7 +724,7 @@ const Explore = () => {
 
       {/* Grid (list view) */}
       {viewMode === 'list' && (
-        <div className="max-w-6xl mx-auto px-4 py-5 lg:px-0">
+        <div id="explore-all-results" className="max-w-6xl mx-auto px-4 py-5 lg:px-0 scroll-mt-24">
 
           {filter !== 'people' && (
             <div className="relative mb-4 overflow-hidden rounded-2xl border border-border/50">

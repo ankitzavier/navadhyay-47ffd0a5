@@ -600,15 +600,15 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
                       {partnerProfile?.avatar_url ? <img src={partnerProfile.avatar_url} className="w-6 h-6 rounded-full object-cover" alt="" /> : <User className="w-3 h-3 text-accent" />}
                     </div>
                   )}
-                  <div className={`max-w-[78%] px-3 py-2 text-sm shadow-sm ${
+                  <div className={`max-w-[78%] px-3.5 py-2 text-[14px] leading-snug shadow-sm ${
                     isMe
-                      ? 'bg-accent text-accent-foreground rounded-2xl rounded-br-sm'
-                      : 'bg-card text-foreground rounded-2xl rounded-bl-sm border border-border/50'
+                      ? 'bg-primary text-primary-foreground rounded-[20px] rounded-br-md'
+                      : 'bg-muted text-foreground rounded-[20px] rounded-bl-md'
                   }`}>
                     {renderBubbleContent(m.text)}
-                    <div className={`flex items-center gap-1 mt-0.5 ${isMe ? 'justify-end text-accent-foreground/70' : 'text-muted-foreground'}`}>
+                    <div className={`flex items-center gap-1 mt-0.5 ${isMe ? 'justify-end text-primary-foreground/70' : 'text-muted-foreground'}`}>
                       <span className="text-[9px]">{m.created_at ? format(new Date(m.created_at), 'HH:mm') : ''}</span>
-                      {isMe && (m.read ? <CheckCheck className="w-3 h-3 text-blue-300" /> : <Check className="w-3 h-3" />)}
+                      {isMe && (m.read ? <CheckCheck className="w-3 h-3 text-primary-foreground" /> : <Check className="w-3 h-3" />)}
                     </div>
                   </div>
                 </div>
