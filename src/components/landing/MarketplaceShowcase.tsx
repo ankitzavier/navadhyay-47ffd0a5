@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Calculator, GraduationCap, MapPin, MessageCircle, NotebookPen, ShieldCheck, Tag, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import MarketplaceBookCards from './MarketplaceBookCards';
 import realBooks from '@/assets/landing/real-books.jpg';
 
 const categories = [
@@ -102,6 +103,7 @@ export default function MarketplaceShowcase() {
           ))}
         </div>
       </motion.div>
+      <MarketplaceBookCards />
     </section>
   );
 }

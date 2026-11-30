@@ -89,6 +89,12 @@ const MyListings = React.lazy(() => import("./pages/owner/MyListings"));
 const ListingEditor = React.lazy(() => import("./pages/owner/ListingEditor"));
 const Ranking = React.lazy(() => import("./pages/student/Ranking"));
 
+// Future-facing /business/* links map onto existing protected /admin/* tools.
+const BusinessAlias = () => {
+  const loc = useLocation();
+  return <Navigate to={loc.pathname.replace(/^\/business/, '/admin') + loc.search + loc.hash} replace />;
+};
+
 const MarketplaceRedirect = () => {
   const location = useLocation();
   return <Navigate to={`/student/explore${location.search}`} replace />;
@@ -282,6 +288,8 @@ const AppRoutes = () => {
       <Route path="/help/:category" element={<SuspenseWrapper><HelpCenter /></SuspenseWrapper>} />
       <Route path="/admin/feature/:slug" element={<AdminRoute><UpcomingFeature /></AdminRoute>} />
       <Route path="/privacy" element={<SuspenseWrapper><PrivacyTerms /></SuspenseWrapper>} />
+      <Route path="/business" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
+      <Route path="/business/*" element={<BusinessAlias />} />
       <Route path="/owners" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
       <Route path="/blog" element={<SuspenseWrapper><BlogIndex /></SuspenseWrapper>} />
       <Route path="/blog/:slug" element={<SuspenseWrapper><BlogPostPage /></SuspenseWrapper>} />

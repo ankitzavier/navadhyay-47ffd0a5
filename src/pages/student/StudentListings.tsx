@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { LISTING_COLUMNS } from '@/lib/dbColumns';
+import { computeSellerEarnings } from '@/lib/sellerEarnings';
 
 const StudentListings = () => {
   const navigate = useNavigate();
@@ -119,6 +120,18 @@ const StudentListings = () => {
             <Plus className="w-4 h-4" /> New
           </Button>
         </div>
+
+        {(() => { const e = computeSellerEarnings(listings || []); return (
+          <div className="mb-4 rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold text-muted-foreground">Total earnings</p>
+            <p className="mt-1 text-3xl font-bold text-foreground">₹{e.earned.toLocaleString('en-IN')}</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-muted p-2"><p className="text-base font-bold">{e.sold}</p><p className="text-[11px] text-muted-foreground">Sold</p></div>
+              <div className="rounded-xl bg-muted p-2"><p className="text-base font-bold">{e.active}</p><p className="text-[11px] text-muted-foreground">Active</p></div>
+              <div className="rounded-xl bg-muted p-2"><p className="text-base font-bold">₹{e.potential.toLocaleString('en-IN')}</p><p className="text-[11px] text-muted-foreground">Listed value</p></div>
+            </div>
+          </div>
+        ); })()}
 
         {/* Navi — marketplace AI shopping assistant */}
         <AskNaviBar placeholder="Ask Navi — books, notes, coaching kit dhundo…" />

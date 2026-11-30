@@ -69,10 +69,10 @@ export default function LandingHeader({ audience }: { audience: LandingAudience 
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const isStudent = audience === 'student';
-  const homePath = isStudent ? '/' : '/admin';
+  const homePath = isStudent ? '/' : '/business';
   const loginPath = isStudent ? '/auth?mode=login' : '/auth?role=admin&mode=login';
   const signupPath = isStudent ? '/auth?role=student&mode=signup' : '/auth?role=admin&mode=signup';
-  const switchPath = isStudent ? '/admin' : '/';
+  const switchPath = isStudent ? '/business' : '/';
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl" aria-label={isStudent ? 'Student navigation' : 'Business navigation'}>

@@ -2,6 +2,7 @@ import LandingHeader from '@/components/landing/LandingHeader';
 import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BarChart3, BadgeCheck, CircleCheck, Instagram, LockKeyhole, MapPin, MessageCircle, QrCode, Video, Youtube } from 'lucide-react';
 import OwnerPhotoCard from '@/components/landing/OwnerPhotoCard';
@@ -71,7 +72,14 @@ const OwnersLanding = () => {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const [businessIndex, setBusinessIndex] = useState(0);
+  const { user, role } = useAuth();
   const signup = () => navigate('/auth?role=admin&mode=signup');
+  // Signed-in owners go straight to the ₹99 plan checkout; others create an owner account first.
+  const startTrial = () => {
+    if (user && role === 'admin') return navigate('/admin/subscription');
+    localStorage.setItem('navadhyay_start_trial', '1');
+    signup();
+  };
   const login = () => navigate('/auth?role=admin&mode=login');
 
   useEffect(() => {
@@ -215,7 +223,7 @@ const OwnersLanding = () => {
             </div>
             <div className="mt-6 flex items-end gap-2"><span className="text-5xl font-bold tracking-tight">₹99</span><span className="pb-1.5 text-muted-foreground">/ month</span></div>
             <p className="mt-3 text-sm text-muted-foreground">Free trial ke baad monthly billing. Ek simple plan, koi higher tier nahi.</p>
-            <Button size="lg" className="mt-7 h-12 w-full gap-2" onClick={signup}>Start free trial <ArrowRight /></Button>
+            <Button size="lg" className="mt-7 h-12 w-full gap-2" onClick={startTrial}>Start free trial <ArrowRight /></Button>
             <button onClick={() => navigate('/admin/book-meeting')} className="mt-4 w-full text-center text-sm font-medium text-accent hover:underline">Pehle demo book karna hai?</button>
           </motion.div>
         </div>

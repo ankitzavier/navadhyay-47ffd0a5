@@ -13,3 +13,5 @@
 - Fetch Google nearby places only on tap through the signed-in `google-nearby` function (cached 6h, max 10 results), because Google Places is usage-billed.
 - Gate MarkerMap automatic camera fitting on stable result IDs and coordinates, and selection focus on the selected ID and coordinates, so pin taps and equivalent refreshes preserve the user's zoom.
 - Owner payments use Paddle (`src/lib/paddle.ts`, price `owner_monthly`) writing to `admin_subscriptions` via `payments-webhook`; premium owner routes are wrapped in `PremiumGate` while listings stay free, because only analytics/QR/billing are paid.
+- `/business` is the public Business landing; `/business/*` redirects to the matching protected `/admin/*` tool, so new links can use business paths without moving routes.
+- Seller earnings are the sum of prices of listings marked sold (`src/lib/sellerEarnings.ts`), because marketplace payments happen offline between students.
