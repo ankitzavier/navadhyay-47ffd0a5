@@ -1,4 +1,5 @@
 import LandingMenu from '@/components/landing/LandingMenu';
+import MarketplaceShowcase from '@/components/landing/MarketplaceShowcase';
 import LandingFaq, { studentFaqs } from '@/components/landing/LandingFaq';
 import brandLogo from '@/assets/navadhyay-logo.png';
 import studentDiscovery from '@/assets/landing/student-discovery.png';
@@ -178,7 +179,7 @@ const Landing = () => {
           <div className="hidden lg:flex items-center gap-7 text-sm text-muted-foreground">
             <a href="#explore" className="hover:text-foreground transition-colors">Explore</a>
             <a href="#solutions" className="hover:text-foreground transition-colors">How it helps</a>
-            <button onClick={() => explore('books')} className="hover:text-foreground transition-colors">Buy &amp; Sell</button>
+            <a href="#buy-sell" className="hover:text-foreground transition-colors">Buy &amp; Sell</a>
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <button onClick={toggleTheme} className="p-2 text-muted-foreground hover:text-foreground" aria-label="Toggle theme">
@@ -334,6 +335,8 @@ const Landing = () => {
           </div>
         </div>
       </section>
+
+      <MarketplaceShowcase />
 
       <section className="max-w-6xl mx-auto px-5 sm:px-6 pt-16 md:pt-24">
         <motion.div {...fade} className="max-w-2xl">
