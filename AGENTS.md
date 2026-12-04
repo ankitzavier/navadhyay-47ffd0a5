@@ -15,3 +15,4 @@
 - Owner payments use Paddle (`src/lib/paddle.ts`, price `owner_monthly`) writing to `admin_subscriptions` via `payments-webhook`; premium owner routes are wrapped in `PremiumGate` while listings stay free, because only analytics/QR/billing are paid.
 - `/business` is the public Business landing; `/business/*` redirects to the matching protected `/admin/*` tool, so new links can use business paths without moving routes.
 - Seller earnings are the sum of prices of listings marked sold (`src/lib/sellerEarnings.ts`), because marketplace payments happen offline between students.
+- Keep Capacitor as the native Android/iOS shell around the shared React app in `src`, because one codebase must serve web and native without platform-specific product copies.

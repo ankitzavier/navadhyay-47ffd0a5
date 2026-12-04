@@ -33,5 +33,6 @@
 - [x] Build Student header with Product, Solution, Marketplace & Tools, and Resources click-to-open menus
 - [x] Build Business header with Product, Solution, Business, Pricing, and Resources menus
 - [x] Add the Business ₹99 pricing destination and verify desktop/mobile navigation
-- [ ] Set up Capacitor for Android and iPhone, generate native projects, and verify web build/native sync
-- [ ] Produce an Android debug APK if build tools can be installed; iPhone IPA requires macOS, Xcode, and Apple signing
+- [x] Set up Capacitor for Android and iPhone, generate native projects, and verify the web build
+- [ ] Sync the production web bundle and produce an Android APK locally — blocked: this sandbox has no retained `dist` bundle, Java, or Android SDK
+- [ ] Produce a signed iPhone IPA — blocked: requires macOS, Xcode, and Apple signing
