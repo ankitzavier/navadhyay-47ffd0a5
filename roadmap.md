@@ -34,5 +34,7 @@
 - [x] Build Business header with Product, Solution, Business, Pricing, and Resources menus
 - [x] Add the Business ₹99 pricing destination and verify desktop/mobile navigation
 - [x] Set up Capacitor for Android and iPhone, generate native projects, and verify the web build
+- [x] Package the Android and iPhone source folders with a direct-installation guide
+- [ ] Connect Git sync — user action required in Project Settings → Git
 - [ ] Sync the production web bundle and produce an Android APK locally — blocked: this sandbox has no retained `dist` bundle, Java, or Android SDK
 - [ ] Produce a signed iPhone IPA — blocked: requires macOS, Xcode, and Apple signing
