@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "sdk_version": "3.7.1",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://hnnjnwtwxubyowepjjki.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "navoaddhya",
+      "version": "0.1.0",
+      "title": "navoaddhya"
+    },
+    "tools": [
+      {
+        "name": "search_places",
+        "title": "Search Navadhyay",
+        "description": "Search Navadhyay's public discovery summaries: libraries, hostels, PGs and marketplace listings (books, notes). Returns title, city, pin code and price only; contact details are never included.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "description": "Search words such as a city, area, pin code, book title or place name. Empty returns recent results."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "listing",
+                "library",
+                "hostel",
+                "pg"
+              ],
+              "description": "Limit results to one type."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40,
+              "default": 20,
+              "description": "Maximum number of results."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_my_listings",
+        "title": "My listings and earnings",
+        "description": "List the signed-in user's own marketplace listings with their status, plus earnings (the total price of listings marked sold; payments happen offline).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_my_profile",
+        "title": "My profile",
+        "description": "Get the signed-in user's own public Navadhyay profile (username, display name, city) and account role.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
