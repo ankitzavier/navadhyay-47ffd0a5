@@ -16,3 +16,6 @@
 - `/business` is the public Business landing; `/business/*` redirects to the matching protected `/admin/*` tool, so new links can use business paths without moving routes.
 - Seller earnings are the sum of prices of listings marked sold (`src/lib/sellerEarnings.ts`), because marketplace payments happen offline between students.
 - Keep Capacitor as the native Android/iOS shell around the shared React app in `src`, because one codebase must serve web and native without platform-specific product copies.
+- Author the app's MCP server only in `src/lib/mcp/` (one tool per file, caller-scoped `supabaseForUser`); `supabase/functions/mcp` is generated and ships with publish, because tools must act as the signed-in user under RLS.
+- Return sign-ins started from `/.lovable/oauth/consent` through the short-lived marker in `src/lib/oauth-return-path.ts` consumed by `getRedirect`, because every sign-in method lands on the site origin first.
+- Register browser-agent tools with `useWebMCP` in the component that owns the controls and wrap `execute` in `runWebMCPTool`, so tools exist only while their screen is mounted.

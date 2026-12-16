@@ -7,6 +7,8 @@ const exploreFaqs = [
   { q: 'Book kaise bechun?', a: 'Home par Sell dabao, photo aur price daalo.' },
 ];
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useWebMCP } from 'use-webmcp-tool';
+import { runWebMCPTool } from '@/lib/webmcp-telemetry';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -150,6 +152,37 @@ const Explore = () => {
   // Loading / data
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<FeedItem[]>([]);
+
+  // Browser-agent (WebMCP) tools for this screen; they mirror what the page already shows and does.
+  useWebMCP({
+    name: 'list_explore_results',
+    description: 'List the places and marketplace listings currently shown on the Explore page, respecting the active search and filters.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool('list_explore_results', () => {
+      if (loading) return 'Results are still loading.';
+      const shown = items.filter((it) => it.kind !== 'people').slice(0, 30);
+      if (shown.length === 0) return 'No results shown.';
+      return shown
+        .map((it) => `${it.id}: [${it.kind}] ${it.title}${it.price != null ? ` — ₹${it.price}` : ''}${it.city ? ` — ${it.city}` : ''}`)
+        .join('\n');
+    }),
+  });
+  useWebMCP({
+    name: 'search_explore',
+    description: 'Type search words into the Explore search bar to change which places and listings are shown. Pass an empty string to clear the search.',
+    inputSchema: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'Search words such as a city, area, book title or place name.' } },
+      required: ['query'],
+      additionalProperties: false,
+    },
+    execute: ({ query }: { query: string }) => runWebMCPTool('search_explore', () => {
+      if (typeof query !== 'string' || query.length > 120) throw new Error('query must be text of at most 120 characters.');
+      setFilters((previous) => ({ ...previous, query }));
+      return query ? 'Search updated.' : 'Search cleared.';
+    }),
+  });
   const geoItems = useFilledCoords(items);
 
   // Look up admin user_ids once for the marketplace mode filter

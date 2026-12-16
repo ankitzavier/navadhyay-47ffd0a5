@@ -15,6 +15,7 @@ import LaunchBanner from "@/components/LaunchBanner";
 import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import { MASTER_EMAIL } from "@/lib/constants";
 import { DISCOVERY_RETURN_KEY, safeDiscoveryReturnPath } from '@/lib/publicDiscovery';
+import { pendingOAuthReturn } from '@/lib/oauth-return-path';
 import React, { Suspense } from "react";
 
 // Eager-loaded lightweight entry pages
@@ -49,6 +50,7 @@ const StudentChat = React.lazy(() => import("./pages/student/StudentChat"));
 const Leaderboard = React.lazy(() => import("./pages/student/Leaderboard"));
 const StaffManagement = React.lazy(() => import("./pages/StaffManagement"));
 const Students = React.lazy(() => import("./pages/Students"));
+const OAuthConsent = React.lazy(() => import("./pages/OAuthConsent"));
 const HelpCenter = React.lazy(() => import("./pages/help/HelpCenter"));
 const UpcomingFeature = React.lazy(() => import("./pages/admin/UpcomingFeature"));
 const HelpSupport = React.lazy(() => import("./pages/student/HelpSupport"));
@@ -271,6 +273,9 @@ const AppRoutes = () => {
 
   const getRedirect = () => {
     if (!role) return <Navigate to="/select-role" replace />;
+    // An AI assistant connection in progress returns to its consent page; that page clears the marker.
+    const pendingConsent = pendingOAuthReturn();
+    if (pendingConsent) return <Navigate to={pendingConsent} replace />;
     if (isMaster) return <Navigate to="/master-admin" replace />;
     const pendingDiscovery = safeDiscoveryReturnPath(localStorage.getItem(DISCOVERY_RETURN_KEY));
     if (pendingDiscovery) {
@@ -287,6 +292,7 @@ const AppRoutes = () => {
       <Route path="/help" element={<SuspenseWrapper><HelpCenter /></SuspenseWrapper>} />
       <Route path="/help/:category" element={<SuspenseWrapper><HelpCenter /></SuspenseWrapper>} />
       <Route path="/admin/feature/:slug" element={<AdminRoute><UpcomingFeature /></AdminRoute>} />
+      <Route path="/.lovable/oauth/consent" element={<SuspenseWrapper><OAuthConsent /></SuspenseWrapper>} />
       <Route path="/privacy" element={<SuspenseWrapper><PrivacyTerms /></SuspenseWrapper>} />
       <Route path="/business" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
       <Route path="/business/*" element={<BusinessAlias />} />

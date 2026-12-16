@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import AuthSlideshow from '@/components/auth/AuthSlideshow';
+import { rememberOAuthReturn } from '@/lib/oauth-return-path';
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -41,6 +42,7 @@ const Auth = () => {
 
 
   useEffect(() => {
+    rememberOAuthReturn(searchParams.get('next'));
     const ref = searchParams.get('ref');
     if (ref) localStorage.setItem('navadhyay_referral', ref);
     const modeParam = searchParams.get('mode');
