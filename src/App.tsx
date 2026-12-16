@@ -50,6 +50,7 @@ const StudentChat = React.lazy(() => import("./pages/student/StudentChat"));
 const Leaderboard = React.lazy(() => import("./pages/student/Leaderboard"));
 const StaffManagement = React.lazy(() => import("./pages/StaffManagement"));
 const Students = React.lazy(() => import("./pages/Students"));
+const ConnectAgents = React.lazy(() => import("./pages/ConnectAgents"));
 const OAuthConsent = React.lazy(() => import("./pages/OAuthConsent"));
 const HelpCenter = React.lazy(() => import("./pages/help/HelpCenter"));
 const UpcomingFeature = React.lazy(() => import("./pages/admin/UpcomingFeature"));
@@ -293,6 +294,7 @@ const AppRoutes = () => {
       <Route path="/help/:category" element={<SuspenseWrapper><HelpCenter /></SuspenseWrapper>} />
       <Route path="/admin/feature/:slug" element={<AdminRoute><UpcomingFeature /></AdminRoute>} />
       <Route path="/.lovable/oauth/consent" element={<SuspenseWrapper><OAuthConsent /></SuspenseWrapper>} />
+      <Route path="/connect" element={<SuspenseWrapper><ConnectAgents /></SuspenseWrapper>} />
       <Route path="/privacy" element={<SuspenseWrapper><PrivacyTerms /></SuspenseWrapper>} />
       <Route path="/business" element={<SuspenseWrapper><OwnersLanding /></SuspenseWrapper>} />
       <Route path="/business/*" element={<BusinessAlias />} />

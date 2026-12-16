@@ -442,6 +442,7 @@ const Landing = () => {
                 <a href="/blog" className="block hover:text-foreground">Blog</a>
                 <a href="/admin" className="block hover:text-foreground">For owners</a>
                 <a href="/privacy" className="block hover:text-foreground">Privacy &amp; Terms</a>
+                <a href="/connect" className="block hover:text-foreground">Connect AI assistant</a>
                 <a href="mailto:hello@navadhyay.in" className="block hover:text-foreground">Contact</a>
               </div>
             </div>
