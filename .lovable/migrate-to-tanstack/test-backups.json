@@ -1,0 +1,15 @@
+{
+  "files": [
+    "example.test.ts",
+    "landing-navigation.test.ts",
+    "marker-map.test.tsx",
+    "mcp-connection.test.ts",
+    "oauth-return-path.test.ts",
+    "owner-plan-access.test.ts",
+    "place-inquiry.test.ts",
+    "public-discovery.test.ts",
+    "seller-earnings.test.ts",
+    "setup.ts",
+    "workspace-members-rls.test.ts"
+  ]
+}
