@@ -125,7 +125,7 @@ const Ranking = () => {
 
         {/* You row */}
         {myRow && (
-          <Card className="border-accent/30 shadow-sm bg-gradient-to-r from-accent/10 to-accent/5">
+          <Card className="border-accent/30 shadow-xs bg-gradient-to-r from-accent/10 to-accent/5">
             <CardContent className="p-3 flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-bold text-sm">
                 #{myRank + 1}
@@ -174,7 +174,7 @@ const Ranking = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(idx * 0.02, 0.4) }}
                 >
-                  <Card className={`border-0 shadow-sm ${isMe ? 'ring-2 ring-accent/40' : ''}`}>
+                  <Card className={`border-0 shadow-xs ${isMe ? 'ring-2 ring-accent/40' : ''}`}>
                     <CardContent className="p-3 flex items-center gap-3">
                       <div className="w-8 text-center font-bold text-sm text-muted-foreground">
                         {rankIcon || `#${idx + 1}`}

@@ -124,7 +124,7 @@ export const BadgeGrid = () => {
         <div className="grid grid-cols-3 gap-2">
           {earnedBadges.map((badge, i) => (
             <motion.div key={badge.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}>
-              <Card className="border-0 shadow-sm bg-accent/5">
+              <Card className="border-0 shadow-xs bg-accent/5">
                 <CardContent className="p-3 text-center">
                   <span className="text-2xl">{badge.icon}</span>
                   <p className="text-[10px] font-medium text-foreground mt-1">{badge.label}</p>
@@ -137,7 +137,7 @@ export const BadgeGrid = () => {
       {lockedBadges.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {lockedBadges.map((badge) => (
-            <Card key={badge.id} className="border-0 shadow-sm opacity-40">
+            <Card key={badge.id} className="border-0 shadow-xs opacity-40">
               <CardContent className="p-3 text-center">
                 <span className="text-2xl grayscale">{badge.icon}</span>
                 <p className="text-[10px] font-medium text-muted-foreground mt-1">{badge.label}</p>

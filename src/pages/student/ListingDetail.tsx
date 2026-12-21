@@ -282,7 +282,7 @@ const ListingDetail = () => {
   return (
     <div className="min-h-screen bg-background pb-28">
       {/* Top bar */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-3 py-2 flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
         <h1 className="text-sm font-semibold text-foreground flex-1 truncate">Listing</h1>
         {!isOwner && <SaveButton type="listing" id={listing.id} className="w-9 h-9" />}
@@ -491,7 +491,7 @@ const ListingDetail = () => {
 
           {/* Description */}
           {listing.description && (
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Description</p>
                 <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{listing.description}</p>
@@ -501,7 +501,7 @@ const ListingDetail = () => {
 
           {/* Location */}
           {(listing.area || listing.city || listing.pin_code || listing.address) && (
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
@@ -558,7 +558,7 @@ const ListingDetail = () => {
 
           {/* Seller — enriched */}
           {owner && (
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4">
                 <button
                   onClick={() => owner.username && navigate(`/u/${owner.username}`)}
@@ -601,7 +601,7 @@ const ListingDetail = () => {
 
           {/* Quick request bar — non-owner only */}
           {!isOwner && (
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 space-y-2.5">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quick request</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -636,7 +636,7 @@ const ListingDetail = () => {
 
       {/* Sticky bottom CTA bar — non-owner only */}
       {!isOwner && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur border-t border-border px-4 py-3">
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur-sm border-t border-border px-4 py-3">
           <div className="max-w-lg mx-auto grid grid-cols-2 gap-2">
             <Button onClick={openChat} className="h-12 gap-1.5 font-semibold">
               <MessageCircle className="w-4 h-4" /> Chat Now

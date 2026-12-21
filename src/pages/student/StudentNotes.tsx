@@ -344,14 +344,14 @@ const StudentNotes = () => {
             <button
               onClick={() => switchView('notes')}
               aria-label="Notes view"
-              className={`px-2.5 py-1 rounded-full transition-all ${viewMode === 'notes' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}
+              className={`px-2.5 py-1 rounded-full transition-all ${viewMode === 'notes' ? 'bg-background shadow-xs text-foreground' : 'text-muted-foreground'}`}
             >
               <StickyNote className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => switchView('todos')}
               aria-label="To-do list view"
-              className={`px-2.5 py-1 rounded-full transition-all ${viewMode === 'todos' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}
+              className={`px-2.5 py-1 rounded-full transition-all ${viewMode === 'todos' ? 'bg-background shadow-xs text-foreground' : 'text-muted-foreground'}`}
             >
               <ListTodo className="w-3.5 h-3.5" />
             </button>
@@ -401,7 +401,7 @@ const StudentNotes = () => {
             {timeFilters.map(f => (
               <button key={f.key} onClick={() => setActiveFilter(f.key)}
                 className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  activeFilter === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                  activeFilter === f.key ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground'
                 }`}>
                 {f.label}
               </button>
@@ -432,7 +432,7 @@ const StudentNotes = () => {
                     key={t}
                     onClick={() => setActiveTags(active ? activeTags.filter(x => x !== t) : [...activeTags, t])}
                     className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                      active ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                      active ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground'
                     }`}
                   >
                     #{t}
@@ -459,7 +459,7 @@ const StudentNotes = () => {
               const prio = PRIORITY_OPTS.find(p => p.key === note.priority) || PRIORITY_OPTS[1];
               const isOverdue = note.remindAt && new Date(note.remindAt).getTime() < Date.now();
               return (
-                <Card key={note.id} className="border border-border shadow-sm bg-card rounded-2xl">
+                <Card key={note.id} className="border border-border shadow-xs bg-card rounded-2xl">
                   <div className={cn('h-0.5 rounded-t-2xl', prio.dot.replace('bg-', 'bg-'))} aria-hidden />
 
                   <CardContent className="p-4">
@@ -536,7 +536,7 @@ const StudentNotes = () => {
 
 
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
-        <DialogContent className="max-w-2xl p-0 gap-0 rounded-2xl border border-border shadow-sm overflow-hidden">
+        <DialogContent className="max-w-2xl p-0 gap-0 rounded-2xl border border-border shadow-xs overflow-hidden">
           <DialogHeader className="px-5 pt-4 pb-3 border-b border-border">
             <DialogTitle className="text-base font-semibold tracking-tight">
               {editingNote ? 'Edit note' : 'New note'}
@@ -550,14 +550,14 @@ const StudentNotes = () => {
                 placeholder="Untitled note"
                 value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })}
-                className="w-full bg-transparent border-0 outline-none text-xl font-semibold tracking-tight placeholder:text-muted-foreground/60 focus:ring-0"
+                className="w-full bg-transparent border-0 outline-hidden text-xl font-semibold tracking-tight placeholder:text-muted-foreground/60 focus:ring-0"
               />
               <textarea
                 placeholder="Start writing…"
                 value={form.content}
                 onChange={e => setForm({ ...form, content: e.target.value })}
                 rows={6}
-                className="mt-2 w-full bg-transparent border-0 outline-none resize-none text-[15px] leading-relaxed placeholder:text-muted-foreground/60 focus:ring-0"
+                className="mt-2 w-full bg-transparent border-0 outline-hidden resize-none text-[15px] leading-relaxed placeholder:text-muted-foreground/60 focus:ring-0"
               />
             </div>
 
@@ -693,7 +693,7 @@ const StudentNotes = () => {
                     const matches = allTags.filter(t => t.includes(q) && !form.tags.includes(t)).slice(0, 6);
                     if (matches.length === 0) return null;
                     return (
-                      <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border border-border rounded-xl shadow-sm p-1 max-h-40 overflow-auto">
+                      <div className="absolute z-50 left-0 right-0 mt-1 bg-popover border border-border rounded-xl shadow-xs p-1 max-h-40 overflow-auto">
                         {matches.map(t => (
                           <button
                             key={t}

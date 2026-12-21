@@ -32,7 +32,7 @@ const SaveButton = ({ type, id, variant = 'icon', className }: Props) => {
       aria-label={saved ? 'Remove from saves' : 'Save'}
       className={cn(
         'w-9 h-9 rounded-full flex items-center justify-center transition-all',
-        saved ? 'bg-accent text-accent-foreground' : 'bg-background/80 backdrop-blur text-foreground hover:bg-accent/10',
+        saved ? 'bg-accent text-accent-foreground' : 'bg-background/80 backdrop-blur-sm text-foreground hover:bg-accent/10',
         className
       )}
     >

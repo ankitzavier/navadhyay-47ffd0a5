@@ -89,7 +89,7 @@ const LibraryDashboard = ({ library }: { library: any }) => {
 
           {/* Side column */}
           <div className="space-y-6">
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 md:p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-4">Today's Peak Hours</h3>
                 <div className="h-48">

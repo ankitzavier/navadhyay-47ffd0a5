@@ -127,7 +127,7 @@ const Analytics = () => {
         </div>
 
         {/* Today's Summary */}
-        <Card className="border-0 shadow-sm mb-5 bg-gradient-to-r from-accent/5 to-primary/5">
+        <Card className="border-0 shadow-xs mb-5 bg-gradient-to-r from-accent/5 to-primary/5">
           <CardContent className="p-4">
             <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2"><Activity className="w-4 h-4 text-accent" /> Today's Summary</h3>
             <div className="grid grid-cols-3 gap-3">
@@ -151,7 +151,7 @@ const Analytics = () => {
         <div className="flex rounded-xl bg-muted p-1 gap-1 mb-5">
           {([7, 30, 90] as const).map(r => (
             <button key={r} onClick={() => setRange(r)}
-              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${range === r ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
+              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${range === r ? 'bg-card shadow-xs text-foreground' : 'text-muted-foreground'}`}>
               {r} Days
             </button>
           ))}
@@ -161,7 +161,7 @@ const Analytics = () => {
         <div className="flex rounded-xl bg-muted p-1 gap-1 mb-6 overflow-x-auto">
           {tabs.map(t => (
             <button key={t.key} onClick={() => setActiveTab(t.key)}
-              className={`flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${activeTab === t.key ? 'bg-accent text-accent-foreground shadow-sm' : 'text-muted-foreground'}`}>
+              className={`flex-1 py-2 px-3 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${activeTab === t.key ? 'bg-accent text-accent-foreground shadow-xs' : 'text-muted-foreground'}`}>
               {t.label}
             </button>
           ))}
@@ -176,7 +176,7 @@ const Analytics = () => {
             { icon: Clock, label: 'Avg Session', value: `${analytics?.avgDuration ?? 0}m`, color: 'text-blue-500', bg: 'from-blue-500/10 to-blue-500/5' },
           ].map((card, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-              <Card className="border-0 shadow-sm overflow-hidden">
+              <Card className="border-0 shadow-xs overflow-hidden">
                 <CardContent className={`p-4 bg-gradient-to-br ${card.bg}`}>
                   <card.icon className={`w-5 h-5 ${card.color} mb-2`} />
                   <p className="text-xl font-bold text-foreground">{card.value}</p>
@@ -190,13 +190,13 @@ const Analytics = () => {
         {/* Charts */}
         {activeTab === 'overview' && (
           <div className="grid md:grid-cols-2 gap-4">
-            <Card className="border-0 shadow-sm"><CardContent className="p-4">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4">
               <h3 className="text-sm font-semibold mb-3">Daily Users</h3>
               <div className="h-44"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics?.days ?? []}><XAxis dataKey="date" tick={{ fontSize: 10 }} /><YAxis hide /><Tooltip /><Bar dataKey="users" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} /></BarChart>
               </ResponsiveContainer></div>
             </CardContent></Card>
-            <Card className="border-0 shadow-sm"><CardContent className="p-4">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4">
               <h3 className="text-sm font-semibold mb-3">Peak Hours</h3>
               <div className="h-44"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics?.peakHours ?? []}><XAxis dataKey="hour" tick={{ fontSize: 8 }} interval={2} /><YAxis hide /><Tooltip /><Bar dataKey="count" fill="hsl(var(--warning))" radius={[4, 4, 0, 0]} /></BarChart>
@@ -206,7 +206,7 @@ const Analytics = () => {
         )}
 
         {activeTab === 'occupancy' && (
-          <Card className="border-0 shadow-sm"><CardContent className="p-4">
+          <Card className="border-0 shadow-xs"><CardContent className="p-4">
             <h3 className="text-sm font-semibold mb-3">Daily Occupancy Rate (%)</h3>
             <div className="h-56"><ResponsiveContainer width="100%" height="100%">
               <AreaChart data={analytics?.occupancy ?? []}>
@@ -219,7 +219,7 @@ const Analytics = () => {
         )}
 
         {activeTab === 'growth' && (
-          <Card className="border-0 shadow-sm"><CardContent className="p-4">
+          <Card className="border-0 shadow-xs"><CardContent className="p-4">
             <h3 className="text-sm font-semibold mb-3">Member Growth (6 Months)</h3>
             <div className="h-56"><ResponsiveContainer width="100%" height="100%">
               <LineChart data={analytics?.growth ?? []}>
@@ -233,7 +233,7 @@ const Analytics = () => {
 
         {activeTab === 'revenue' && (
           <div className="grid md:grid-cols-2 gap-4">
-            <Card className="border-0 shadow-sm"><CardContent className="p-4">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4">
               <h3 className="text-sm font-semibold mb-3">Revenue Trend</h3>
               <div className="h-48"><ResponsiveContainer width="100%" height="100%">
                 <LineChart data={analytics?.revenue ?? []}>
@@ -242,7 +242,7 @@ const Analytics = () => {
                 </LineChart>
               </ResponsiveContainer></div>
             </CardContent></Card>
-            <Card className="border-0 shadow-sm"><CardContent className="p-4">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4">
               <h3 className="text-sm font-semibold mb-3">Revenue Breakdown</h3>
               <div className="h-48"><ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -257,7 +257,7 @@ const Analytics = () => {
         )}
 
         {activeTab === 'pnl' && (
-          <Card className="border-0 shadow-sm"><CardContent className="p-4">
+          <Card className="border-0 shadow-xs"><CardContent className="p-4">
             <h3 className="text-sm font-semibold mb-1">Profit & Loss (6 Months)</h3>
             <p className="text-[10px] text-muted-foreground mb-3">Revenue from paid bills vs tracked expenses</p>
             <div className="h-64"><ResponsiveContainer width="100%" height="100%">

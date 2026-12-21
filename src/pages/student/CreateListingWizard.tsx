@@ -272,7 +272,7 @@ const CreateListingWizard = () => {
               className="relative aspect-square"
             >
               <img src={url} alt="" className="w-full h-full object-cover rounded-xl" />
-              <button onClick={() => removePhoto(idx)} className="absolute top-1 right-1 p-1 bg-background/95 rounded-full shadow border border-border">
+              <button onClick={() => removePhoto(idx)} className="absolute top-1 right-1 p-1 bg-background/95 rounded-full shadow-sm border border-border">
                 <X className="w-3.5 h-3.5" />
               </button>
               {idx === 0 && <Badge className="absolute bottom-1 left-1 text-[9px] h-5 px-1.5">Cover</Badge>}
@@ -450,7 +450,7 @@ const CreateListingWizard = () => {
             <input
               type="text"
               placeholder="e.g. roommate, near-college, morning-study"
-              className="w-full h-10 rounded-md border border-input bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
               onKeyDown={(e) => {
                 const target = e.currentTarget;
                 if (e.key === 'Enter' || e.key === ',') {
@@ -589,7 +589,7 @@ const CreateListingWizard = () => {
         </button>
       </div>
 
-      <Card className="border shadow-sm">
+      <Card className="border shadow-xs">
         <CardContent className="p-4">
           {form.image_urls[0] && (
             <img src={form.image_urls[0]} alt="" className="w-full h-40 object-cover rounded-xl mb-3" />
@@ -700,7 +700,7 @@ const CreateListingWizard = () => {
       </div>
 
       {/* Sticky bottom CTA — Swiggy style */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border px-4 py-3 z-40">
+      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t border-border px-4 py-3 z-40">
         <div className="max-w-md mx-auto flex items-center gap-2">
           <Button variant="outline" className="h-12 px-4" onClick={back}>
             <ArrowLeft className="w-4 h-4" />

@@ -220,7 +220,7 @@ const EarnMoney = () => {
               const adult = isAdult(app);
               const catLabel = app.category ? app.category.charAt(0).toUpperCase() + app.category.slice(1) : '';
               return (
-                <Card key={app.id} className="overflow-hidden border border-border bg-card rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+                <Card key={app.id} className="overflow-hidden border border-border bg-card rounded-2xl shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all">
                   <CardContent className="p-3">
                     <div className="flex items-center gap-3">
                       <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-muted border border-border/50">

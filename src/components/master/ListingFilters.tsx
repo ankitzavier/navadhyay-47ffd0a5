@@ -56,7 +56,7 @@ export const ListingFilters = ({ name, pin, city, postedBy = 'all', onChange, hi
               onClick={() => onChange({ name, pin, city, postedBy: p.key })}
               className={`px-2.5 h-7 text-[11px] rounded-full transition-colors ${
                 postedBy === p.key
-                  ? 'bg-background text-foreground shadow-sm font-semibold'
+                  ? 'bg-background text-foreground shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >

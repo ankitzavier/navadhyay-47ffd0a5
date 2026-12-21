@@ -51,7 +51,7 @@ function DesktopNavGroup({ group }: { group: LandingNavGroup }) {
                 </span>
               </>
             );
-            const className = 'flex items-start gap-3 rounded-xl p-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+            const className = 'flex items-start gap-3 rounded-xl p-3 text-left transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
             return to.startsWith('#') ? (
               <a key={label} href={to} onClick={() => setOpen(false)} className={className}>{content}</a>

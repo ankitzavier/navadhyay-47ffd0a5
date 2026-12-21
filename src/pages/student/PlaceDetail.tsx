@@ -74,7 +74,7 @@ export default function PlaceDetail() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-20 bg-background/90 backdrop-blur border-b border-border">
+      <header className="sticky top-0 z-20 bg-background/90 backdrop-blur-sm border-b border-border">
         <div className="max-w-3xl mx-auto flex items-center gap-3 px-4 h-14">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Back">
             <ArrowLeft className="w-5 h-5" />
@@ -130,7 +130,7 @@ export default function PlaceDetail() {
           </section>
         )}
 
-        <div className="fixed bottom-0 inset-x-0 z-20 border-t border-border bg-background/95 backdrop-blur">
+        <div className="fixed bottom-0 inset-x-0 z-20 border-t border-border bg-background/95 backdrop-blur-sm">
           <div className="max-w-3xl mx-auto flex gap-3 px-4 py-3">
             <Button
               variant="book"

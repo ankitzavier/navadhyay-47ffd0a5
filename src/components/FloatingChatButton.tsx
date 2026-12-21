@@ -35,7 +35,7 @@ const FloatingChatButton = () => {
         >
           <span className="absolute inset-0 rounded-full bg-accent/40 animate-ping" />
           <Compass className="w-7 h-7 relative" />
-          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] font-bold text-accent-foreground bg-accent/90 px-1.5 py-0.5 rounded-full shadow-sm">
+          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] font-bold text-accent-foreground bg-accent/90 px-1.5 py-0.5 rounded-full shadow-xs">
             Naina
           </span>
         </button>

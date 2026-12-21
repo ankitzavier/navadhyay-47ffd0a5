@@ -268,7 +268,7 @@ const LibraryChat = () => {
         ) : (
           <>
             {/* Sticky header */}
-            <div className="sticky top-0 z-10 px-3 py-2.5 border-b border-border flex items-center gap-2 bg-card/95 backdrop-blur">
+            <div className="sticky top-0 z-10 px-3 py-2.5 border-b border-border flex items-center gap-2 bg-card/95 backdrop-blur-sm">
               <button onClick={() => setSelectedStudent(null)} className="md:hidden p-2 -ml-1 rounded-full hover:bg-muted">
                 <ArrowLeft className="w-5 h-5" />
               </button>
@@ -294,7 +294,7 @@ const LibraryChat = () => {
                 return (
                   <div key={msg.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                     <div
-                      className={`max-w-[78%] px-3.5 py-2 rounded-2xl text-sm shadow-sm ${
+                      className={`max-w-[78%] px-3.5 py-2 rounded-2xl text-sm shadow-xs ${
                         mine
                           ? 'bg-accent text-accent-foreground rounded-br-md'
                           : 'bg-card border border-border text-foreground rounded-bl-md'
@@ -470,7 +470,7 @@ const OwnerBroadcastChannel = () => {
 
   return (
     <div className="space-y-4">
-      <Card className="border-0 shadow-sm">
+      <Card className="border-0 shadow-xs">
         <CardContent className="p-5 space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center shrink-0">
@@ -572,7 +572,7 @@ const OwnerBroadcastChannel = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-sm">
+      <Card className="border-0 shadow-xs">
         <CardContent className="p-5 space-y-3">
           <p className="text-xs font-medium text-foreground">Send a message to all members</p>
           <Textarea
@@ -789,7 +789,7 @@ const RequestsList = ({ onOpen }: { onOpen: () => void }) => {
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground mb-2">{requests.length} pending request(s)</p>
       {requests.map((req: any) => (
-        <Card key={req.id} className="border-0 shadow-sm">
+        <Card key={req.id} className="border-0 shadow-xs">
           <CardContent className="p-3 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
               <Inbox className="w-5 h-5 text-accent" />

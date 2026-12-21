@@ -98,7 +98,7 @@ export default function OAuthConsent() {
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center p-4">
-      <section className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-sm space-y-5">
+      <section className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xs space-y-5">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <ShieldCheck className="h-5 w-5" />

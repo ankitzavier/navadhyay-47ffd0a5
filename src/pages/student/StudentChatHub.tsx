@@ -78,7 +78,7 @@ const StudentChatHub = () => {
                       onClick={() => setActiveTab(key)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                         active
-                          ? 'bg-accent text-accent-foreground shadow-sm ring-2 ring-accent/20'
+                          ? 'bg-accent text-accent-foreground shadow-xs ring-2 ring-accent/20'
                           : 'bg-muted text-muted-foreground hover:bg-muted/80'
                       }`}
                     >
@@ -290,7 +290,7 @@ const ConversationList = ({ conversations, profiles, onSelect, userId }: {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur px-3 py-2 border-b border-border/40">
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm px-3 py-2 border-b border-border/40">
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -600,7 +600,7 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
                       {partnerProfile?.avatar_url ? <img src={partnerProfile.avatar_url} className="w-6 h-6 rounded-full object-cover" alt="" /> : <User className="w-3 h-3 text-accent" />}
                     </div>
                   )}
-                  <div className={`max-w-[78%] px-3.5 py-2 text-[14px] leading-snug shadow-sm ${
+                  <div className={`max-w-[78%] px-3.5 py-2 text-[14px] leading-snug shadow-xs ${
                     isMe
                       ? 'bg-primary text-primary-foreground rounded-[20px] rounded-br-md'
                       : 'bg-muted text-foreground rounded-[20px] rounded-bl-md'
@@ -631,7 +631,7 @@ const DMChat = ({ partnerId, libraryId, prefill, onBack }: { partnerId: string; 
         {pendingImage && (
           <div className="relative inline-block mb-2 ml-2">
             <img src={pendingImage} alt="" className="h-16 w-16 rounded-lg object-cover" />
-            <button onClick={() => setPendingImage(null)} className="absolute -top-1.5 -right-1.5 bg-background border border-border rounded-full p-0.5 shadow">
+            <button onClick={() => setPendingImage(null)} className="absolute -top-1.5 -right-1.5 bg-background border border-border rounded-full p-0.5 shadow-sm">
               <X className="w-3 h-3" />
             </button>
           </div>
@@ -738,7 +738,7 @@ const MyHubTab = () => {
     <div className="space-y-3 p-4">
       {announcements.map((a: any, i: number) => (
         <motion.div key={a.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-4 flex gap-3">
               <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
                 <Megaphone className="w-5 h-5 text-accent" />
@@ -784,7 +784,7 @@ const RequestsTab = () => {
     <div className="space-y-2 p-4">
       {requests.map((req: any, i: number) => (
         <motion.div key={req.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-3 flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 req.status === 'approved' ? 'bg-green-500/10' : req.status === 'rejected' ? 'bg-destructive/10' : 'bg-accent/10'

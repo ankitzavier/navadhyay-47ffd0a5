@@ -14,7 +14,7 @@ const QuickActionTile = ({ vector: Vec, label, to, tint = 'text-accent' }: Props
   return (
     <Button
       variant="outline"
-      className="h-20 md:h-24 flex-col gap-2 border-0 shadow-sm bg-card hover:shadow-md transition-shadow"
+      className="h-20 md:h-24 flex-col gap-2 border-0 shadow-xs bg-card hover:shadow-md transition-shadow"
       onClick={() => navigate(to)}
     >
       <span className={tint}>

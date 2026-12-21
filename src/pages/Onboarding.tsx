@@ -205,7 +205,7 @@ const Onboarding = () => {
       <div className="w-full max-w-xl mx-auto">
         <div className="flex items-center gap-2 mb-6 rounded-full bg-primary/[0.04] p-1.5 ring-1 ring-primary/10">
           {Array.from({ length: totalSteps }, (_, i) => (
-            <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i <= step ? 'bg-primary shadow-sm' : 'bg-primary/10'}`} />
+            <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i <= step ? 'bg-primary shadow-xs' : 'bg-primary/10'}`} />
           ))}
         </div>
 
@@ -258,7 +258,7 @@ const Onboarding = () => {
                   <div className="grid grid-cols-2 gap-2 mt-1.5">
                     {businessTypes.map(({ value, label, icon: Icon }) => (
                       <button key={value} type="button" onClick={() => setSelectedType(value)}
-                        className={`flex items-center gap-2 p-3 rounded-xl border-2 text-left transition-all ${selectedType === value ? 'border-primary bg-primary/10 shadow-sm' : 'border-border hover:border-primary/35 hover:bg-primary/[0.03]'}`}>
+                        className={`flex items-center gap-2 p-3 rounded-xl border-2 text-left transition-all ${selectedType === value ? 'border-primary bg-primary/10 shadow-xs' : 'border-border hover:border-primary/35 hover:bg-primary/[0.03]'}`}>
                         <Icon className={`w-4 h-4 ${selectedType === value ? 'text-accent' : 'text-muted-foreground'}`} />
                         <span className="text-sm font-medium">{label}</span>
                       </button>

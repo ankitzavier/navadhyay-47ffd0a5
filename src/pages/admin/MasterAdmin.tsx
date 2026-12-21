@@ -239,7 +239,7 @@ const MasterAdmin = () => {
 
         {/* Main content area shifts when sidebar opens */}
         <div className={`flex flex-col min-h-screen transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-0'}`}>
-          <header className="sticky top-0 z-20 h-14 flex items-center border-b border-border px-6 bg-card/95 backdrop-blur gap-4">
+          <header className="sticky top-0 z-20 h-14 flex items-center border-b border-border px-6 bg-card/95 backdrop-blur-sm gap-4">
             {/* Top-right toggle — but actually placed left for ChatGPT-style hide/unhide */}
             <Button
               variant="ghost"
@@ -313,7 +313,7 @@ const MasterAdmin = () => {
       </div>
 
       {/* Mobile Bottom Nav with center FAB */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-t border-border safe-area-bottom">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-sm border-t border-border safe-area-bottom">
         <div className="relative grid grid-cols-5 items-center h-16 px-2">
           {/* Slot 1 */}
           <BottomItem item={mobileNavItems[0]} activeTab={activeTab} moreOpen={moreOpen} onClick={() => handleTabChange(mobileNavItems[0].key)} />
@@ -339,7 +339,7 @@ const MasterAdmin = () => {
       {/* Full-screen More page */}
       {moreOpen && (
         <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
-          <div className="sticky top-0 bg-background/95 backdrop-blur border-b border-border px-4 py-3 flex items-center justify-between">
+          <div className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3 flex items-center justify-between">
             <h2 className="text-lg font-bold text-foreground">More</h2>
             <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMoreOpen(false)}>
               <XIcon className="w-5 h-5" />
@@ -620,7 +620,7 @@ const UsersPanel = memo(({ search }: { search: string }) => {
         ]).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`flex items-center gap-1.5 px-3 h-9 text-xs rounded-full transition-colors ${
-              tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground'
+              tab === t.key ? 'bg-background text-foreground shadow-xs font-semibold' : 'text-muted-foreground'
             }`}>
             <t.icon className="w-3.5 h-3.5" /> {t.label}
           </button>
@@ -2050,7 +2050,7 @@ const ModerationQueue = memo(({ search }: { search: string }) => {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`px-3.5 h-8 text-xs rounded-full transition-colors ${
-              tab === t.key ? 'bg-background text-foreground shadow-sm font-semibold' : 'text-muted-foreground hover:text-foreground'
+              tab === t.key ? 'bg-background text-foreground shadow-xs font-semibold' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             {t.label}

@@ -178,7 +178,7 @@ const MembershipRequests = () => {
                 <div className="space-y-3 mb-8">
                   {pending.map((req: any, i: number) => (
                     <motion.div key={req.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                      <Card className="border-0 shadow-sm border-l-4 border-l-yellow-500">
+                      <Card className="border-0 shadow-xs border-l-4 border-l-yellow-500">
                         <CardContent className="p-4">
                           <div className="flex items-start gap-3">
                             <div className="flex flex-col items-center gap-1 shrink-0 max-w-[64px]">
@@ -241,7 +241,7 @@ const MembershipRequests = () => {
                     return (
                       <Card
                         key={req.id}
-                        className={`border-0 shadow-sm ${clickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'opacity-75'}`}
+                        className={`border-0 shadow-xs ${clickable ? 'cursor-pointer hover:shadow-md transition-shadow' : 'opacity-75'}`}
                         onClick={clickable ? () => openMemberProfile(req, 'profile') : undefined}
                       >
                         <CardContent className="p-3">

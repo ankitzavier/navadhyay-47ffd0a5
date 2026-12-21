@@ -120,7 +120,7 @@ const StudentAIAssistant = ({ open, onClose }: Props) => {
         <>
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] bg-foreground/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[80] bg-foreground/40 backdrop-blur-xs"
             onClick={onClose}
           />
           <motion.div
@@ -211,7 +211,7 @@ const StudentAIAssistant = ({ open, onClose }: Props) => {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Kuch bhi puchho..."
-                className="flex-1 bg-muted rounded-full px-4 h-10 text-sm outline-none border border-transparent focus:border-accent transition-colors"
+                className="flex-1 bg-muted rounded-full px-4 h-10 text-sm outline-hidden border border-transparent focus:border-accent transition-colors"
               />
               <button
                 type="submit"

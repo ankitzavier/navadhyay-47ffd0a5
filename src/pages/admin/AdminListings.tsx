@@ -164,7 +164,7 @@ const AdminListings = () => {
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{inquiries?.length || 0} inquiry messages</p>
             {inquiries?.map((inq: any) => (
-              <Card key={inq.id} className="border-0 shadow-sm">
+              <Card key={inq.id} className="border-0 shadow-xs">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
                     <button onClick={() => { if (inq.sender?.username) navigate(`/u/${inq.sender.username}`); }} className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0 overflow-hidden">
@@ -231,9 +231,9 @@ const AdminListings = () => {
               <div className="space-y-3">
                 {filteredByCategory.map((l: any, i) => (
                   <motion.div key={l.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                    <Card className={`border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow relative ${l.sold_at ? 'opacity-70' : ''}`} onClick={() => setSelected(l)}>
+                    <Card className={`border-0 shadow-xs cursor-pointer hover:shadow-md transition-shadow relative ${l.sold_at ? 'opacity-70' : ''}`} onClick={() => setSelected(l)}>
                       {l.sold_at && (
-                        <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow flex items-center gap-1">
+                        <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
                           <BadgeCheck className="w-3 h-3" /> SOLD
                         </div>
                       )}

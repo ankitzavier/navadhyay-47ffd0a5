@@ -101,7 +101,7 @@ const More = () => {
       <div className="max-w-5xl mx-auto px-4 py-6">
         {/* Library Identity Card — tappable, opens Settings */}
         <Link to="/settings" className="block mb-6">
-          <Card className="border-0 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+          <Card className="border-0 shadow-xs overflow-hidden hover:shadow-md transition-shadow">
             <CardContent className="p-0">
               <div className="p-4 flex items-center gap-4 border-b border-border">
                 {(library as any)?.logo_url ? (
@@ -138,7 +138,7 @@ const More = () => {
         </Link>
 
         {/* Notice Board */}
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2"><Bell className="w-4 h-4 text-accent" /><span className="font-medium text-foreground text-sm">Notice Board</span></div>
@@ -164,9 +164,9 @@ const More = () => {
         <div className="grid grid-cols-4 gap-2 mb-5">
           {quickBrowse.map(({ icon: Icon, label, path, color }) => (
             <Link key={label} to={path}>
-              <Card className="border-0 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5">
+              <Card className="border-0 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5">
                 <CardContent className="p-3 flex flex-col items-center gap-1.5">
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow-sm`}>
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow-xs`}>
                     <Icon className="w-5 h-5 text-white" />
                   </div>
                   <span className="text-[11px] font-medium text-foreground">{label}</span>
@@ -181,7 +181,7 @@ const More = () => {
         <div className="space-y-2 mb-6">
           {menuItems.map(({ icon: Icon, label, path, desc }) => (
             <Link key={label + path} to={path}>
-              <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+              <Card className="border-0 shadow-xs hover:shadow-md transition-shadow">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><Icon className="w-5 h-5 text-accent" /></div>
                   <div className="flex-1"><p className="font-medium text-foreground text-sm">{label}</p><p className="text-xs text-muted-foreground">{desc}</p></div>
@@ -194,7 +194,7 @@ const More = () => {
 
         {/* General Tools — dark mode lives here, right above About */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">General Tools</h2>
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center"><Moon className="w-5 h-5 text-foreground" /></div>
@@ -206,7 +206,7 @@ const More = () => {
 
         {/* About */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">About</h2>
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-0 divide-y divide-border">
             <button onClick={() => {
               if (navigator.share) navigator.share({ title: 'Navadhyay', text: 'Manage your library with Navadhyay', url: window.location.origin });
@@ -228,7 +228,7 @@ const More = () => {
 
         {/* Legal */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Legal</h2>
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-0 divide-y divide-border">
             <Link to="/admin/privacy" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center"><Shield className="w-4 h-4 text-purple-600" /></div>
@@ -240,7 +240,7 @@ const More = () => {
 
         {/* Feedback & FAQ */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Feedback & Help</h2>
-        <Card className="border-0 shadow-sm mb-6">
+        <Card className="border-0 shadow-xs mb-6">
           <CardContent className="p-0 divide-y divide-border">
             <Link to="/admin/feedback" className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><HelpCircle className="w-4 h-4 text-green-600" /></div>

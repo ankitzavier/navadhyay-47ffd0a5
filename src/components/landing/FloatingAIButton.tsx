@@ -133,7 +133,7 @@ const FloatingAIButton = () => {
           <>
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[70] bg-foreground/40 backdrop-blur-sm"
+              className="fixed inset-0 z-[70] bg-foreground/40 backdrop-blur-xs"
               onClick={() => setOpen(false)}
             />
             <motion.div
@@ -203,7 +203,7 @@ const FloatingAIButton = () => {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask about libraries, PGs, signup…"
-                  className="flex-1 bg-secondary/40 rounded-full px-4 h-10 text-sm outline-none border border-transparent focus:border-accent transition-colors"
+                  className="flex-1 bg-secondary/40 rounded-full px-4 h-10 text-sm outline-hidden border border-transparent focus:border-accent transition-colors"
                 />
                 <button
                   type="submit"

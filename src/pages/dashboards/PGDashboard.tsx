@@ -94,7 +94,7 @@ const PGDashboard = ({ library }: { library: any }) => {
           </div>
 
           <div className="space-y-6">
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 md:p-5">
                 <div className="flex items-baseline justify-between mb-4">
                   <h3 className="text-sm font-semibold text-foreground">Tenant Growth (6 months)</h3>

@@ -43,7 +43,7 @@ const StudentSaves = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border px-3 py-2 flex items-center gap-2">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border px-3 py-2 flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
         <h1 className="text-base font-bold flex-1">My Saves 💾</h1>
         <span className="text-xs text-muted-foreground">{saves.length} item{saves.length === 1 ? '' : 's'}</span>
@@ -68,7 +68,7 @@ const StudentSaves = () => {
             <TabsContent value="listings" className="mt-3 space-y-2">
               {listings.length === 0 ? <p className="text-xs text-muted-foreground text-center py-6">No saved listings</p> : listings.map((l: any, i: number) => (
                 <motion.div key={l.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm cursor-pointer hover:bg-muted/30 transition" onClick={() => navigate(`/student/listings/${l.id}`)}>
+                  <Card className="border-0 shadow-xs cursor-pointer hover:bg-muted/30 transition" onClick={() => navigate(`/student/listings/${l.id}`)}>
                     <CardContent className="p-3 flex gap-3">
                       <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden shrink-0">
                         {(l.image_urls?.[0] || l.image_url) ? <LazyImage src={l.image_urls?.[0] || l.image_url} alt={l.title} className="w-full h-full" /> : <div className="w-full h-full flex items-center justify-center text-2xl">📦</div>}
@@ -86,7 +86,7 @@ const StudentSaves = () => {
             <TabsContent value="libraries" className="mt-3 space-y-2">
               {libraries.length === 0 ? <p className="text-xs text-muted-foreground text-center py-6">No saved libraries</p> : libraries.map((l: any, i: number) => (
                 <motion.div key={l.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm cursor-pointer hover:bg-muted/30 transition" onClick={() => navigate(`/student/library/${l.id}`)}>
+                  <Card className="border-0 shadow-xs cursor-pointer hover:bg-muted/30 transition" onClick={() => navigate(`/student/library/${l.id}`)}>
                     <CardContent className="p-3 flex gap-3">
                       <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden shrink-0">
                         {(l.logo_url || l.images?.[0]) ? <LazyImage src={l.logo_url || l.images[0]} alt={l.name} className="w-full h-full" /> : <div className="w-full h-full flex items-center justify-center text-2xl">📚</div>}

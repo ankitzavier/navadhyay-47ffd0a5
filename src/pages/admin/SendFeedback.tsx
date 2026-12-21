@@ -59,7 +59,7 @@ const SendFeedback = () => {
           <h1 className="text-xl font-bold text-foreground flex-1">Send Feedback</h1>
         </div>
 
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4 space-y-3">
             <div>
               <Label className="text-xs">Subject (optional)</Label>
@@ -76,7 +76,7 @@ const SendFeedback = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle2 className="w-5 h-5 text-green-500" />
@@ -93,7 +93,7 @@ const SendFeedback = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm">
+        <Card className="border-0 shadow-xs">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-5 h-5 text-accent" />

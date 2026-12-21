@@ -55,9 +55,9 @@ const ForOwnersCards = () => (
           viewport={{ once: true, margin: '-60px' }}
           transition={{ delay: i * 0.1, duration: 0.6 }}
           whileHover={{ y: -6 }}
-          className={`relative overflow-hidden rounded-3xl border-2 ${border} bg-gradient-to-br ${gradient} backdrop-blur p-6 md:p-7 group`}
+          className={`relative overflow-hidden rounded-3xl border-2 ${border} bg-gradient-to-br ${gradient} backdrop-blur-sm p-6 md:p-7 group`}
         >
-          <div className={`mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-background/70 backdrop-blur shadow-soft ${iconColor}`}>
+          <div className={`mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-background/70 backdrop-blur-sm shadow-soft ${iconColor}`}>
             <Icon size={40} />
           </div>
           <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-1">

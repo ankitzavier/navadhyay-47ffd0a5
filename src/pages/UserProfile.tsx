@@ -161,7 +161,7 @@ const UserProfile = () => {
         </Card>
 
         {(showPersonalBlock || showAddressBlock) && (
-          <Card className="border-0 shadow-sm mb-4">
+          <Card className="border-0 shadow-xs mb-4">
             <CardContent className="p-4 space-y-2">
               {showPersonalBlock && profile.college_name && <div className="flex items-center gap-2 text-sm"><GraduationCap className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.college_name}</span></div>}
               {showPersonalBlock && profile.course && <div className="flex items-center gap-2 text-sm"><BookOpen className="w-4 h-4 text-muted-foreground" /><span className="text-foreground">{profile.course}</span></div>}
@@ -185,7 +185,7 @@ const UserProfile = () => {
         )}
 
         {library && (
-          <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition" onClick={() => navigate(`/student/library/${library.id}`)}>
+          <Card className="border-0 shadow-xs mb-4 cursor-pointer hover:shadow-md transition" onClick={() => navigate(`/student/library/${library.id}`)}>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center"><LibraryIcon className="w-6 h-6 text-accent" /></div>
               <div className="flex-1 min-w-0">
@@ -203,7 +203,7 @@ const UserProfile = () => {
               {listings.map(l => {
                 const img = l.image_url || (l.image_urls && l.image_urls[0]);
                 return (
-                  <Card key={l.id} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition" onClick={() => navigate(`/student/listings/${l.id}`)}>
+                  <Card key={l.id} className="border-0 shadow-xs cursor-pointer hover:shadow-md transition" onClick={() => navigate(`/student/listings/${l.id}`)}>
                     <CardContent className="p-3 flex items-center gap-3">
                       {img ? (
                         <LazyImage src={img} alt={l.title} className="w-14 h-14 rounded-lg shrink-0" />

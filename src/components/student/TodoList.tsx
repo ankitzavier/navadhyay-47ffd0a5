@@ -110,7 +110,7 @@ const TodoList = ({ searchQuery = '' }: { searchQuery?: string }) => {
   return (
     <div className="space-y-3">
       {/* Add bar */}
-      <Card className="border-0 shadow-sm">
+      <Card className="border-0 shadow-xs">
         <CardContent className="p-3 space-y-2">
           <div className="flex gap-2">
             <Input
@@ -163,7 +163,7 @@ const TodoList = ({ searchQuery = '' }: { searchQuery?: string }) => {
           {filters.map(f => (
             <button key={f.key} onClick={() => setActive(f.key)}
               className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                active === f.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
+                active === f.key ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground'
               }`}>
               {f.label}
             </button>
@@ -185,7 +185,7 @@ const TodoList = ({ searchQuery = '' }: { searchQuery?: string }) => {
             const prio = PRIORITY_OPTS.find(p => p.key === t.priority) || PRIORITY_OPTS[1];
             const overdue = t.dueAt && !t.done && new Date(t.dueAt) < new Date();
             return (
-              <Card key={t.id} className={cn('border-0 shadow-sm border-l-4 bg-card', prio.border, t.done && 'opacity-60')}>
+              <Card key={t.id} className={cn('border-0 shadow-xs border-l-4 bg-card', prio.border, t.done && 'opacity-60')}>
                 <CardContent className="p-3 flex items-start gap-2">
                   <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} className="mt-0.5" />
                   <div className="flex-1 min-w-0">

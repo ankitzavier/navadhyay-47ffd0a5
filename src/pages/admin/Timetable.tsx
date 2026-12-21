@@ -47,7 +47,7 @@ const Timetable = () => {
           <div className="grid gap-3 sm:grid-cols-2">
             {slots.map((s, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                <Card className="border-0 shadow-sm overflow-hidden">
+                <Card className="border-0 shadow-xs overflow-hidden">
                   <div className="h-1.5 bg-gradient-to-r from-accent to-accent/40" />
                   <CardContent className="p-4 space-y-2">
                     <div className="flex items-center justify-between">

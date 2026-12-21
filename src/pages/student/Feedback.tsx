@@ -143,7 +143,7 @@ const Feedback = () => {
         </div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <Card className="border-0 shadow-sm mb-4 bg-accent/5">
+          <Card className="border-0 shadow-xs mb-4 bg-accent/5">
             <CardContent className="p-3 flex items-center gap-3">
               <Heart className="w-5 h-5 text-accent shrink-0" />
               <div>
@@ -165,7 +165,7 @@ const Feedback = () => {
               key={key}
               onClick={() => setTab(key)}
               className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-all ${
-                tab === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'
+                tab === key ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
               }`}
             >
               <Icon className="w-3.5 h-3.5" /> {label}
@@ -175,7 +175,7 @@ const Feedback = () => {
 
         {/* ── Feedback tab ── */}
         {tab === 'feedback' && (
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-5 space-y-4">
               <div>
                 <Label className="text-sm font-medium">Subject (optional)</Label>
@@ -221,7 +221,7 @@ const Feedback = () => {
 
         {/* ── Review tab ── */}
         {tab === 'review' && (
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-5 space-y-5">
               <div>
                 <Label className="text-sm font-medium">How would you rate Navadhyay?</Label>
@@ -275,7 +275,7 @@ const Feedback = () => {
             {trackerLoading ? (
               <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-accent" /></div>
             ) : tracker.length === 0 ? (
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0 shadow-xs">
                 <CardContent className="p-8 text-center">
                   <Inbox className="w-10 h-10 text-muted-foreground/50 mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">You haven't sent anything yet.</p>
@@ -285,7 +285,7 @@ const Feedback = () => {
             ) : (
               tracker.map((t: any, i: number) => (
                 <motion.div key={t.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm">
+                  <Card className="border-0 shadow-xs">
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-2 mb-1.5">
                         <Badge variant="secondary" className="text-[10px] capitalize">{t.type}</Badge>

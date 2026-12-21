@@ -122,7 +122,7 @@ const StaffManagement = () => {
           <>
             {/* Summary + monthly payment chart */}
             <div className="grid grid-cols-2 gap-3 mb-4">
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0 shadow-xs">
                 <CardContent className="p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Users className="w-4 h-4 text-accent" />
@@ -131,7 +131,7 @@ const StaffManagement = () => {
                   <p className="text-2xl font-bold text-foreground">{staff.length}</p>
                 </CardContent>
               </Card>
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0 shadow-xs">
                 <CardContent className="p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <IndianRupee className="w-4 h-4 text-green-600" />
@@ -142,7 +142,7 @@ const StaffManagement = () => {
               </Card>
             </div>
 
-            <Card className="border-0 shadow-sm mb-4">
+            <Card className="border-0 shadow-xs mb-4">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-sm font-semibold text-foreground">Last 6 months</p>
@@ -180,7 +180,7 @@ const StaffManagement = () => {
                 ]).map(c => (
                   <button key={c.key} onClick={() => setRoleFilter(c.key)}
                     className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                      roleFilter === c.key ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                      roleFilter === c.key ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                     }`}>{c.label}</button>
                 ))}
               </div>
@@ -193,7 +193,7 @@ const StaffManagement = () => {
             ) : (
               <div className="space-y-3">
                 {filteredStaff.map((s: any) => (
-                  <Card key={s.id} className="border-0 shadow-sm">
+                  <Card key={s.id} className="border-0 shadow-xs">
                     <CardContent className="p-4 flex items-start justify-between">
                       <div className="flex items-start gap-3 min-w-0 flex-1">
                         <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center text-sm font-bold text-accent shrink-0">

@@ -229,7 +229,7 @@ const CfgNumberInput = ({ label, value, min, max, disabled, onCommit }: {
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); } }}
-        className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+        className="w-full h-10 rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-50"
       />
     </div>
   );
@@ -653,7 +653,7 @@ const StudyTimer = () => {
           <button
             onClick={() => switchMode('study')}
             className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-              state.mode === 'study' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+              state.mode === 'study' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'
             }`}
           >
             <BookOpen className="w-4 h-4" /> Study
@@ -661,7 +661,7 @@ const StudyTimer = () => {
           <button
             onClick={() => switchMode('work')}
             className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-              state.mode === 'work' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+              state.mode === 'work' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'
             }`}
           >
             <Coffee className="w-4 h-4" /> Work
@@ -669,7 +669,7 @@ const StudyTimer = () => {
         </div>
 
         {/* Mini dashboard: greeting + today + streak + rotating shayari */}
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-primary/10 to-accent/5">
+        <Card className="border-0 shadow-xs bg-gradient-to-br from-primary/10 to-accent/5">
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -750,7 +750,7 @@ const StudyTimer = () => {
         {/* Garden — grows with focused hours (Study mode only) */}
         {state.mode === 'study' && <Garden hours={totalFocusedMs / 3600000} />}
 
-        <Card className="border-0 shadow-sm bg-accent/5">
+        <Card className="border-0 shadow-xs bg-accent/5">
           <CardContent className="p-4 space-y-2">
             <p className="text-sm font-semibold text-foreground">Tip · {state.mode === 'study' ? 'Pomodoro' : 'Deep Work'}</p>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -763,7 +763,7 @@ const StudyTimer = () => {
 
 
         {/* Apple-style leaderboard toggle */}
-        <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-card border border-border shadow-sm">
+        <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-card border border-border shadow-xs">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">Show me on Leaderboard</p>
             <p className="text-[11px] text-muted-foreground">Let friends see your streak & rank.</p>
@@ -774,7 +774,7 @@ const StudyTimer = () => {
         {/* See your rank — always at the very bottom */}
         <button
           onClick={() => navigate('/student/ranking')}
-          className="w-full flex items-center justify-between px-4 py-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 border border-amber-500/20 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+          className="w-full flex items-center justify-between px-4 py-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 border border-amber-500/20 shadow-xs hover:shadow-md transition-all active:scale-[0.99]"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">

@@ -161,9 +161,9 @@ const StudentListings = () => {
             <div className="space-y-3">
               {listings.map((item: any, i: number) => (
                 <motion.div key={item.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className={`border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow relative ${item.sold_at ? 'opacity-70' : ''}`} onClick={() => navigate(`/student/listings/${item.id}`)}>
+                  <Card className={`border-0 shadow-xs cursor-pointer hover:shadow-md transition-shadow relative ${item.sold_at ? 'opacity-70' : ''}`} onClick={() => navigate(`/student/listings/${item.id}`)}>
                     {item.sold_at && (
-                      <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow flex items-center gap-1">
+                      <div className="absolute top-3 right-3 z-10 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
                         <BadgeCheck className="w-3 h-3" /> SOLD
                       </div>
                     )}
@@ -232,7 +232,7 @@ const StudentListings = () => {
             <div className="space-y-2">
               {inquiries.map((m: any, i: number) => (
                 <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Card className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/chat-hub?to=${m.sender_id}`)}>
+                  <Card className="border-0 shadow-xs cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/student/chat-hub?to=${m.sender_id}`)}>
                     <CardContent className="p-3 flex items-center gap-3">
                       <div className="w-11 h-11 rounded-full bg-accent/15 flex items-center justify-center text-sm font-semibold text-accent overflow-hidden shrink-0">
                         {m.sender?.avatar_url ? (

@@ -29,7 +29,7 @@ const AboutNavadhyay = () => {
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-          <Card className="border-0 shadow-sm mb-4">
+          <Card className="border-0 shadow-xs mb-4">
             <CardContent className="p-5">
               <p className="text-sm text-foreground leading-relaxed">
                 Navadhyay is built for students, by students. We believe every student deserves easy access to study spaces, affordable accommodation, quality notes, and earning opportunities — all in one place.
@@ -49,7 +49,7 @@ const AboutNavadhyay = () => {
             { icon: Heart, color: 'text-pink-600', title: 'Built with Love', desc: 'Made in India 🇮🇳 for students across the country' },
           ].map((item, i) => (
             <motion.div key={item.title} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.05 }}>
-              <Card className="border-0 shadow-sm">
+              <Card className="border-0 shadow-xs">
                 <CardContent className="p-4 flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center shrink-0">
                     <item.icon className={`w-5 h-5 ${item.color}`} />
@@ -67,7 +67,7 @@ const AboutNavadhyay = () => {
         {/* Quick links */}
         <div className="space-y-2 mt-6">
           <Link to="/student/faq">
-            <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+            <Card className="border-0 shadow-xs hover:shadow-md transition-shadow">
               <CardContent className="p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center"><HelpCircle className="w-5 h-5 text-accent" /></div>
                 <div className="flex-1">
@@ -79,7 +79,7 @@ const AboutNavadhyay = () => {
             </Card>
           </Link>
           <Link to="/student/privacy">
-            <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+            <Card className="border-0 shadow-xs hover:shadow-md transition-shadow">
               <CardContent className="p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center"><Shield className="w-5 h-5 text-purple-600" /></div>
                 <div className="flex-1">

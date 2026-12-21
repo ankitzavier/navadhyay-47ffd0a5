@@ -124,7 +124,7 @@ const NotificationBell = () => {
                   key={key}
                   onClick={() => setFilter(key)}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                    active ? 'bg-foreground text-background shadow-sm' : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                    active ? 'bg-foreground text-background shadow-xs' : 'bg-muted/60 text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />

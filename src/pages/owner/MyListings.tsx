@@ -59,7 +59,7 @@ const MyListings = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-20 bg-background/90 backdrop-blur border-b border-border">
+      <header className="sticky top-0 z-20 bg-background/90 backdrop-blur-sm border-b border-border">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 rounded-full hover:bg-muted">
             <ArrowLeft className="w-5 h-5" />

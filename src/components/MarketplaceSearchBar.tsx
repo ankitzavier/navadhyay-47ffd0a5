@@ -178,7 +178,7 @@ const MarketplaceSearchBar = ({ value, onChange, persistKey, placeholder = 'Sear
               onClick={onAskNaina}
               aria-label="Ask Naina"
               title="Ask Naina — your shopping assistant"
-              className="relative h-11 w-11 rounded-lg bg-accent text-accent-foreground shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+              className="relative h-11 w-11 rounded-lg bg-accent text-accent-foreground shadow-xs flex items-center justify-center shrink-0 active:scale-95 transition-transform"
             >
               <Compass className="w-4 h-4" />
               <Sparkles className="w-2.5 h-2.5 absolute top-1.5 right-1.5 text-accent-foreground/90" />

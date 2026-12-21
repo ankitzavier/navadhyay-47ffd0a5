@@ -154,7 +154,7 @@ const Leaderboard = () => {
               <div className="space-y-3">
                 {leaderboard.map((entry, i) => (
                   <motion.div key={entry.member_id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
-                    <Card className={`border shadow-sm ${getRankBg(i)}`}>
+                    <Card className={`border shadow-xs ${getRankBg(i)}`}>
                       <CardContent className="p-4 flex items-center gap-3">
                         <div className="shrink-0">{getRankIcon(i)}</div>
                         <div className="flex flex-col items-center shrink-0">
@@ -198,7 +198,7 @@ const Leaderboard = () => {
               <div className="space-y-3">
                 {focusBoard.map((e, i) => (
                   <motion.div key={e.user_id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                    <Card className={`border shadow-sm ${getRankBg(i)}`}>
+                    <Card className={`border shadow-xs ${getRankBg(i)}`}>
                       <CardContent className="p-4 flex items-center gap-3">
                         <div className="shrink-0">{getRankIcon(i)}</div>
                         <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">

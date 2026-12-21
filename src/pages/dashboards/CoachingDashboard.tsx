@@ -130,9 +130,9 @@ const CoachingDashboard = ({ library }: { library: any }) => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {heroStats.map((s, i) => (
                 <motion.div key={s.label} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Card className="border-0 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5">
+                  <Card className="border-0 shadow-xs hover:shadow-md transition-all hover:-translate-y-0.5">
                     <CardContent className="p-4 md:p-5">
-                      <div className={`w-11 h-11 rounded-xl mb-3 bg-gradient-to-br ${s.tint} text-white flex items-center justify-center shadow-sm`}>
+                      <div className={`w-11 h-11 rounded-xl mb-3 bg-gradient-to-br ${s.tint} text-white flex items-center justify-center shadow-xs`}>
                         <s.vec size={24} />
                       </div>
                       <p className="text-2xl md:text-[28px] font-bold text-foreground leading-tight">{s.value}</p>
@@ -170,7 +170,7 @@ const CoachingDashboard = ({ library }: { library: any }) => {
 
           {/* Right column */}
           <div className="space-y-6">
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 md:p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-sm font-semibold text-foreground">Today by Batch</h3>
@@ -203,7 +203,7 @@ const CoachingDashboard = ({ library }: { library: any }) => {
             <PendingRequestsBanner count={stats?.pendingRequests ?? 0} label="Pending Admission Request" />
 
             {/* Tip */}
-            <Card className="border-0 shadow-sm bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30">
+            <Card className="border-0 shadow-xs bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30">
               <CardContent className="p-4">
                 <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">💡 Tip</p>
                 <p className="text-xs text-foreground/80 leading-relaxed">

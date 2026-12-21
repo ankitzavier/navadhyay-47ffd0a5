@@ -356,7 +356,7 @@ const Auth = () => {
                     <button key={m} type="button" onClick={() => setAuthMode(m)}
                       className={`relative flex-1 py-2.5 rounded-full text-sm font-semibold transition-colors duration-300 ${authMode === m ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                       {authMode === m && (
-                        <motion.span layoutId="auth-mode-thumb" className="absolute inset-0 rounded-full bg-primary shadow-sm"
+                        <motion.span layoutId="auth-mode-thumb" className="absolute inset-0 rounded-full bg-primary shadow-xs"
                           transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
                       )}
                       <span className="relative z-10">{m === 'login' ? 'Log In' : 'Sign Up'}</span>

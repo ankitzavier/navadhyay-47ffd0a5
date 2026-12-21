@@ -173,7 +173,7 @@ const Seats = () => {
 
         {/* Manage Seats Section */}
         {manageMode && (
-          <Card className="border-0 shadow-sm mb-4">
+          <Card className="border-0 shadow-xs mb-4">
             <CardContent className="p-4 space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Manage Seats</h3>
               
@@ -210,7 +210,7 @@ const Seats = () => {
         )}
 
         {/* Filter Tabs — All / Available / Occupied / Reserved */}
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-2">
             <div className="grid grid-cols-4 gap-1">
               {([
@@ -255,7 +255,7 @@ const Seats = () => {
                 <TooltipTrigger asChild>
                   <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.01 }}
                     onClick={() => !manageMode && setSelectedSeat(seat)}
-                    className={`aspect-square rounded-xl flex items-center justify-center text-xl md:text-2xl font-extrabold transition-all hover:scale-105 cursor-pointer shadow-sm ${seatColor(seat)}`}>
+                    className={`aspect-square rounded-xl flex items-center justify-center text-xl md:text-2xl font-extrabold transition-all hover:scale-105 cursor-pointer shadow-xs ${seatColor(seat)}`}>
                     {seat.seat_number}
                   </motion.button>
                 </TooltipTrigger>

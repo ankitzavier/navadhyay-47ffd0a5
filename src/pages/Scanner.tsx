@@ -328,7 +328,7 @@ const Scanner = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1"><ArrowLeft className="w-4 h-4" /> Back</Button>
         </div>
 
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -367,22 +367,22 @@ const Scanner = () => {
         {/* Input Mode Toggle: Manual / Camera / Verify */}
         <div className="grid grid-cols-3 gap-2 mb-4">
           <button onClick={() => setInputMode('manual')}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'manual' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'manual' ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
             <Keyboard className="w-4 h-4" /> Manual
           </button>
           <button onClick={() => setInputMode('camera')}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'camera' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'camera' ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
             <Camera className="w-4 h-4" /> Camera
           </button>
           <button onClick={() => { setInputMode('verify'); setVerifyResult(null); }}
-            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'verify' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+            className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-medium transition-all ${inputMode === 'verify' ? 'bg-accent text-accent-foreground shadow-xs' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
             <ShieldCheck className="w-4 h-4" /> Verify
           </button>
         </div>
 
         {/* Verify Student Panel */}
         {inputMode === 'verify' && (
-          <Card className="border-0 shadow-sm mb-4"><CardContent className="p-4 space-y-3">
+          <Card className="border-0 shadow-xs mb-4"><CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-accent" />
               <p className="text-sm font-semibold text-foreground">Verify Student Identity</p>
@@ -451,7 +451,7 @@ const Scanner = () => {
         )}
 
         {/* Entry/Exit Toggle — clear color cue (green/red strip), no extra labels */}
-        <Card className={`border-0 shadow-sm mb-4 overflow-hidden transition-colors ${isEntryMode ? 'ring-1 ring-green-500/30' : 'ring-1 ring-destructive/30'}`}>
+        <Card className={`border-0 shadow-xs mb-4 overflow-hidden transition-colors ${isEntryMode ? 'ring-1 ring-green-500/30' : 'ring-1 ring-destructive/30'}`}>
           <div className={`h-1.5 ${isEntryMode ? 'bg-green-500' : 'bg-destructive'}`} />
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
@@ -472,7 +472,7 @@ const Scanner = () => {
         </Card>
 
         {/* Master QR Code */}
-        <Card className="border-0 shadow-sm mb-4 cursor-pointer" onClick={() => setShowMasterQR(!showMasterQR)}>
+        <Card className="border-0 shadow-xs mb-4 cursor-pointer" onClick={() => setShowMasterQR(!showMasterQR)}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -494,7 +494,7 @@ const Scanner = () => {
 
         {/* Manual Input */}
         {inputMode === 'manual' && (
-          <Card className="border-0 shadow-sm mb-6"><CardContent className="p-4 space-y-3">
+          <Card className="border-0 shadow-xs mb-6"><CardContent className="p-4 space-y-3">
             <p className="text-sm text-muted-foreground">Enter member's unique code:</p>
             <div className="flex gap-2">
               <Input value={manualCode} onChange={(e) => setManualCode(e.target.value)} placeholder="e.g., a1b2c3d4" className="h-12 font-mono"
@@ -524,7 +524,7 @@ const Scanner = () => {
         )}
 
         {scanResult && (
-          <Card className={`border-0 shadow-sm animate-fade-in ${scanResult.success ? 'bg-green-500/5' : 'bg-destructive/5'}`}>
+          <Card className={`border-0 shadow-xs animate-fade-in ${scanResult.success ? 'bg-green-500/5' : 'bg-destructive/5'}`}>
             <CardContent className="p-6 text-center">
               {scanResult.success ? <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" /> : <XCircle className="w-12 h-12 text-destructive mx-auto mb-3" />}
               <p className="text-lg font-semibold text-foreground">{scanResult.message}</p>

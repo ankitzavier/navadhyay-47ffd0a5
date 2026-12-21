@@ -51,7 +51,7 @@ const HowItWorksStrip = () => (
             transition={{ delay: i * 0.08, duration: 0.5 }}
             className={`relative rounded-2xl border border-border bg-gradient-to-br ${tint} p-4 md:p-5 hover:shadow-luxe transition-shadow`}
           >
-            <div className={`mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-background/70 backdrop-blur ${color}`}>
+            <div className={`mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-background/70 backdrop-blur-sm ${color}`}>
               <Icon size={28} />
             </div>
             <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-1">

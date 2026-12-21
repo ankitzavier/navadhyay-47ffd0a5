@@ -38,7 +38,7 @@ const AskNaviBar = ({ placeholder = 'Ask Naina — books, notes, library, hostel
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={placeholder}
-            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/80 min-w-0"
+            className="flex-1 bg-transparent outline-hidden text-sm placeholder:text-muted-foreground/80 min-w-0"
           />
           <button
             type="submit"

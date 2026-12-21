@@ -189,7 +189,7 @@ const StudyTracker = () => {
 
   return (
     <div className="min-h-screen bg-background pb-6">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b px-4 py-3">
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b px-4 py-3">
         <div className="flex items-center gap-3 max-w-2xl mx-auto">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
           <div className="flex-1">
@@ -202,7 +202,7 @@ const StudyTracker = () => {
 
       <div className="px-4 py-4 space-y-4 max-w-2xl mx-auto">
         {/* Weekly Goal Section */}
-        <Card className={`border-0 shadow-sm ${goalMet ? 'bg-gradient-to-r from-green-500/10 to-emerald-500/5' : 'bg-gradient-to-r from-accent/10 to-accent/5'}`}>
+        <Card className={`border-0 shadow-xs ${goalMet ? 'bg-gradient-to-r from-green-500/10 to-emerald-500/5' : 'bg-gradient-to-r from-accent/10 to-accent/5'}`}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
@@ -237,7 +237,7 @@ const StudyTracker = () => {
 
         {/* Focus Timer CTA — opens the standalone full-page experience */}
         <Card
-          className="border-0 shadow-sm bg-gradient-to-r from-emerald-500/10 to-sky-500/10 cursor-pointer hover:shadow-md transition-shadow"
+          className="border-0 shadow-xs bg-gradient-to-r from-emerald-500/10 to-sky-500/10 cursor-pointer hover:shadow-md transition-shadow"
           onClick={() => navigate('/student/study-timer')}
         >
           <CardContent className="p-4 flex items-center gap-3">

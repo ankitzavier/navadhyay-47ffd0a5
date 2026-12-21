@@ -139,7 +139,7 @@ const StudyBuddies = () => {
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="max-w-lg mx-auto px-3 py-2 flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button>
           <h1 className="text-base font-bold flex-1">Study Buddies 🤝</h1>
@@ -151,7 +151,7 @@ const StudyBuddies = () => {
             <button
               onClick={() => setView('find')}
               className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-all ${
-                view === 'find' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+                view === 'find' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'
               }`}
             >
               <Search className="w-3.5 h-3.5" /> Find Partner
@@ -159,7 +159,7 @@ const StudyBuddies = () => {
             <button
               onClick={() => setView('profile')}
               className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-all ${
-                view === 'profile' ? 'bg-card shadow text-foreground' : 'text-muted-foreground'
+                view === 'profile' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'
               }`}
             >
               <UserCircle2 className="w-3.5 h-3.5" /> {myProfile ? 'My Profile' : 'Join'}
@@ -205,7 +205,7 @@ const StudyBuddies = () => {
                     key={c.key}
                     onClick={() => setCategory(c.key)}
                     className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all ${
-                      active ? 'bg-accent text-accent-foreground shadow' : 'bg-muted text-muted-foreground'
+                      active ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-muted text-muted-foreground'
                     }`}
                   >
                     {c.label}
@@ -271,7 +271,7 @@ const StudyBuddies = () => {
                     const p = getProfile(b.user_id);
                     return (
                       <motion.div key={b.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.02, 0.3) }}>
-                        <Card className="border-0 shadow-sm">
+                        <Card className="border-0 shadow-xs">
                           <CardContent className="p-3">
                             <div className="flex items-start gap-3">
                               <div className="w-11 h-11 rounded-full bg-accent/10 flex items-center justify-center overflow-hidden shrink-0">
@@ -310,7 +310,7 @@ const StudyBuddies = () => {
         )}
 
         {view === 'profile' && (
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-4 space-y-3">
               <div>
                 <p className="text-sm font-bold">{myProfile ? 'Edit your buddy profile' : 'Join Study Buddies'}</p>

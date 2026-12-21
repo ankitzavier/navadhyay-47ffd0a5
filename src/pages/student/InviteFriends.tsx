@@ -42,7 +42,7 @@ const InviteFriends = () => {
 
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="border-0 shadow-md mb-6 bg-gradient-to-br from-pink-500/15 via-accent/10 to-orange-500/10 relative overflow-hidden">
-            <span className="absolute top-3 right-3 text-[10px] bg-pink-500 text-white px-2 py-0.5 rounded-full font-bold shadow">💸 NEW</span>
+            <span className="absolute top-3 right-3 text-[10px] bg-pink-500 text-white px-2 py-0.5 rounded-full font-bold shadow-sm">💸 NEW</span>
             <CardContent className="p-6 text-center">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center mx-auto mb-4 shadow-lg">
                 <Share2 className="w-8 h-8 text-white" />
@@ -57,7 +57,7 @@ const InviteFriends = () => {
 
         <div className="space-y-4 mb-6">
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0"><Users className="w-5 h-5 text-blue-600" /></div>
                 <div>
@@ -69,7 +69,7 @@ const InviteFriends = () => {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-pink-500/10 flex items-center justify-center shrink-0"><Heart className="w-5 h-5 text-pink-600" /></div>
                 <div>
@@ -81,7 +81,7 @@ const InviteFriends = () => {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-4 flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center shrink-0"><Rocket className="w-5 h-5 text-green-600" /></div>
                 <div>

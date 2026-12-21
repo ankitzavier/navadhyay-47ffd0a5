@@ -46,7 +46,7 @@ export default function HomeFeatureSlider() {
       <div ref={ref} onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((s, i) => (
           <div key={s.eyebrow} aria-hidden={i !== index} className="w-full shrink-0 snap-center">
-            <div className="flex h-40 items-center gap-2 overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
+            <div className="flex h-40 items-center gap-2 overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-xs">
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-semibold uppercase text-accent">{s.eyebrow}</p>
                 <p className="mt-1 text-[18px] font-semibold leading-snug">{s.title}</p>

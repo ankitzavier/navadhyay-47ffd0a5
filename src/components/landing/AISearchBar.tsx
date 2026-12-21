@@ -114,7 +114,7 @@ const AISearchBar = ({ autoFocus = false, compact = false, initialQuery, browse 
           onChange={(e) => setQ(e.target.value)}
           placeholder="Ask Navadhyay AI — library, PG, notes…"
           aria-label="Search library, PG, hostel or books"
-          className="flex-1 bg-transparent outline-none text-sm sm:text-base placeholder:text-muted-foreground/70 min-w-0"
+          className="flex-1 bg-transparent outline-hidden text-sm sm:text-base placeholder:text-muted-foreground/70 min-w-0"
         />
         <Button
           type="submit"

@@ -12,7 +12,7 @@ interface Props {
 
 const StatCard = ({ vector: Vec, value, label, tint = 'text-accent bg-accent/10', delay = 0 }: Props) => (
   <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
-    <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+    <Card className="border-0 shadow-xs hover:shadow-md transition-shadow">
       <CardContent className="p-4 md:p-5">
         <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 ${tint}`}>
           <Vec size={26} />

@@ -277,7 +277,7 @@ const PlantTimer = () => {
   const nextMilestone = milestones.find(m => sessionCount < m);
 
   return (
-    <Card className="border-0 shadow-sm overflow-hidden">
+    <Card className="border-0 shadow-xs overflow-hidden">
       <CardContent className="p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div>

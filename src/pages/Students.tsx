@@ -307,7 +307,7 @@ const Students = () => {
         ) : (
           <div className="space-y-3">
             {filtered.map((student) => (
-              <Card key={student.id} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => setViewStudent(student)}>
+              <Card key={student.id} className="border-0 shadow-xs cursor-pointer hover:shadow-md transition-shadow" onClick={() => setViewStudent(student)}>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3 flex-1 min-w-0">

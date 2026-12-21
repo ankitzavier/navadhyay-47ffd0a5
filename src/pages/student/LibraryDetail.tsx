@@ -354,11 +354,11 @@ const LibraryDetail = () => {
           {/* App / Google reviews tabs */}
           <div className="flex rounded-xl bg-muted p-1 gap-1 mb-3">
             <button onClick={() => setReviewTab('app')}
-              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${reviewTab === 'app' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
+              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${reviewTab === 'app' ? 'bg-card shadow-xs text-foreground' : 'text-muted-foreground'}`}>
               ⭐ App Reviews
             </button>
             <button onClick={() => setReviewTab('google')}
-              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${reviewTab === 'google' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
+              className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${reviewTab === 'google' ? 'bg-card shadow-xs text-foreground' : 'text-muted-foreground'}`}>
               🌐 Google Reviews
             </button>
           </div>
@@ -381,7 +381,7 @@ const LibraryDetail = () => {
               )}
 
               {showReviewForm && (
-                <Card className="border-0 shadow-sm mb-4">
+                <Card className="border-0 shadow-xs mb-4">
                   <CardContent className="p-4 space-y-3">
                     <div>
                       <Label className="text-xs">Rating</Label>
@@ -433,7 +433,7 @@ const LibraryDetail = () => {
               )}
             </>
           ) : (
-            <Card className="border-0 shadow-sm">
+            <Card className="border-0 shadow-xs">
               <CardContent className="p-5 text-center space-y-3">
                 <p className="text-sm text-muted-foreground">See what others are saying on Google</p>
                 <a href={lib.google_maps_link || googleSearchUrl} target="_blank" rel="noopener noreferrer">

@@ -545,7 +545,7 @@ const Explore = () => {
         </div>
       )}
 
-      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border lg:static lg:bg-transparent">
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border lg:static lg:bg-transparent">
         <div className="max-w-6xl mx-auto px-4 py-4 lg:px-0 lg:pt-0">
           {/* Pro search bar (shared) — poster type lives inside the filter sheet now */}
           <MarketplaceSearchBar
@@ -580,7 +580,7 @@ const Explore = () => {
                   aria-pressed={active}
                   className={`h-10 min-w-[92px] shrink-0 snap-start rounded-full px-5 text-[14px] font-semibold whitespace-nowrap transition-colors active:scale-95 ${
                     active
-                      ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground shadow-sm'
+                      ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground shadow-xs'
                       : 'bg-muted/70 text-foreground/80 hover:text-foreground'
                   }`}
                 >
@@ -619,7 +619,7 @@ const Explore = () => {
               const b = KIND_BADGE[it.kind];
               return (
                 <button key={`pick-${it.kind}-${it.id}`} type="button" onClick={() => goToDetail(it)}
-                  className="w-[150px] shrink-0 snap-start overflow-hidden rounded-2xl border border-border/50 bg-card text-left shadow-sm active:scale-[0.98] md:w-[180px]">
+                  className="w-[150px] shrink-0 snap-start overflow-hidden rounded-2xl border border-border/50 bg-card text-left shadow-xs active:scale-[0.98] md:w-[180px]">
                   <div className="relative aspect-square bg-muted">
                     {it.image ? (
                       <LazyImage src={it.image} alt={it.title} className="h-full w-full" imgClassName="object-cover" sizes="180px" />
@@ -765,7 +765,7 @@ const Explore = () => {
                 variant="secondary"
                 type="button"
                 onClick={() => setViewMode('map')}
-                className="absolute right-3 top-3 z-10 h-9 gap-1.5 rounded-full bg-background/95 px-3 text-[12px] font-semibold text-foreground shadow-md backdrop-blur hover:bg-background"
+                className="absolute right-3 top-3 z-10 h-9 gap-1.5 rounded-full bg-background/95 px-3 text-[12px] font-semibold text-foreground shadow-md backdrop-blur-sm hover:bg-background"
               ><MapIcon className="h-3.5 w-3.5 text-primary" /> Explore with map</Button>
               <MarkerMap
                 markers={geoItems

@@ -184,7 +184,7 @@ const Workspace = () => {
     <AdminLayout title="Workspace">
       <div className="max-w-4xl mx-auto px-4 py-6">
         {/* Header card */}
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-accent/5 to-primary/5 mb-6">
+        <Card className="border-0 shadow-xs bg-gradient-to-br from-accent/5 to-primary/5 mb-6">
           <CardContent className="p-5 flex items-center gap-4 flex-wrap">
             <div className="w-14 h-14 rounded-2xl bg-accent/15 flex items-center justify-center shrink-0">
               <Users className="w-7 h-7 text-accent" />
@@ -338,7 +338,7 @@ const Workspace = () => {
             {emailInvites.map((m: any) => {
               const meta = ROLE_META[m.role] || ROLE_META.staff;
               return (
-                <Card key={m.id} className="hover:shadow-sm transition-shadow">
+                <Card key={m.id} className="hover:shadow-xs transition-shadow">
                   <CardContent className="p-3.5 flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent/20 to-primary/20 flex items-center justify-center shrink-0 text-xs font-bold text-accent">
                       {initials(m.invited_email || '?')}

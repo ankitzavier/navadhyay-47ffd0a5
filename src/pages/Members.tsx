@@ -387,7 +387,7 @@ const Members = () => {
             {filtered.map((member) => (
               <Card
                 key={member.id}
-                className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+                className="border-0 shadow-xs cursor-pointer hover:shadow-md transition-shadow"
                 onClick={() => { setProfileTab('profile'); setProfileMember(member); }}
               >
                 <CardContent className="p-4">

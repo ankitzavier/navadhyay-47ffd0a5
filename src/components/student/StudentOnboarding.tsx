@@ -174,7 +174,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
               <div
                 key={i}
                 className={`h-1.5 rounded-full transition-all ${
-                  i === step ? 'flex-[2] bg-primary shadow-sm' : i < step ? 'flex-1 bg-primary/55' : 'flex-1 bg-primary/10'
+                  i === step ? 'flex-[2] bg-primary shadow-xs' : i < step ? 'flex-1 bg-primary/55' : 'flex-1 bg-primary/10'
                 }`}
               />
             ))}
@@ -254,7 +254,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                           onClick={() => setForm({ ...form, education_level: opt.value })}
                           className={`p-3 rounded-xl border-2 text-left transition-all ${
                             active
-                              ? 'border-primary bg-primary/10 shadow-sm'
+                              ? 'border-primary bg-primary/10 shadow-xs'
                               : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]'
                           }`}
                         >
@@ -297,7 +297,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                           onClick={() => toggleGoal(g.value)}
                           className={`p-3 rounded-xl border-2 text-left transition-all ${
                             active
-                              ? 'border-primary bg-primary/10 shadow-sm'
+                              ? 'border-primary bg-primary/10 shadow-xs'
                               : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]'
                           }`}
                         >
@@ -336,7 +336,7 @@ const StudentOnboarding = ({ open, onComplete }: Props) => {
                           onClick={() => setForm({ ...form, gender: g.value })}
                           className={`p-4 rounded-xl border-2 text-center transition-all ${
                             active
-                              ? 'border-primary bg-primary/10 shadow-sm'
+                              ? 'border-primary bg-primary/10 shadow-xs'
                               : 'border-border hover:border-primary/40 hover:bg-primary/[0.03]'
                           }`}
                         >

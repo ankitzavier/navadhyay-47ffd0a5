@@ -36,7 +36,7 @@ const HelpSupport = () => {
           <h1 className="text-xl font-bold text-foreground">Help & FAQ</h1>
         </div>
 
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
               <HelpCircle className="w-5 h-5 text-accent" />
@@ -48,7 +48,7 @@ const HelpSupport = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-2">
             <Accordion type="single" collapsible defaultValue="item-0" className="w-full">
               {FAQS.map((f, i) => (
@@ -66,7 +66,7 @@ const HelpSupport = () => {
         </Card>
 
         {/* Contact / Feedback */}
-        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(feedbackRoute)}>
+        <Card className="border-0 shadow-xs mb-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(feedbackRoute)}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
               <MessageSquare className="w-5 h-5 text-accent" />
@@ -79,7 +79,7 @@ const HelpSupport = () => {
         </Card>
 
         <a href="mailto:help@studyspot.app" className="block">
-          <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition-shadow">
+          <Card className="border-0 shadow-xs mb-4 cursor-pointer hover:shadow-md transition-shadow">
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
                 <Mail className="w-5 h-5 text-accent" />

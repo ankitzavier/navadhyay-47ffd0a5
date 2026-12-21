@@ -171,7 +171,7 @@ const StudentScanner = () => {
             )}
 
             {/* Entry/Exit Toggle - same as admin */}
-            <Card className="border-0 shadow-sm mb-4">
+            <Card className="border-0 shadow-xs mb-4">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -231,7 +231,7 @@ const StudentScanner = () => {
             )}
 
             {/* Show My QR (for admin to scan) */}
-            <Card className="border-0 shadow-sm cursor-pointer" onClick={() => setShowQR(!showQR)}>
+            <Card className="border-0 shadow-xs cursor-pointer" onClick={() => setShowQR(!showQR)}>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center">

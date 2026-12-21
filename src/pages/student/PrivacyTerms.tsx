@@ -20,7 +20,7 @@ const PrivacyTerms = () => {
           <h1 className="text-xl font-bold text-foreground">Privacy & Terms</h1>
         </div>
 
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-5">
             <div className="flex items-center gap-2 mb-4">
               <Shield className="w-5 h-5 text-accent" />
@@ -36,7 +36,7 @@ const PrivacyTerms = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm">
+        <Card className="border-0 shadow-xs">
           <CardContent className="p-5">
             <h2 className="font-semibold text-foreground mb-4">Terms of Service</h2>
             <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">

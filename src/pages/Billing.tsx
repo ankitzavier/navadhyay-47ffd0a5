@@ -129,7 +129,7 @@ const Billing = () => {
         </div>
 
         {/* Fee List entry card */}
-        <Card className="border-0 shadow-sm mb-4 cursor-pointer hover:shadow-md transition bg-accent/5" onClick={() => navigate('/admin/fee-list')}>
+        <Card className="border-0 shadow-xs mb-4 cursor-pointer hover:shadow-md transition bg-accent/5" onClick={() => navigate('/admin/fee-list')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-accent/10 flex items-center justify-center"><ListChecks className="w-5 h-5 text-accent" /></div>
             <div className="flex-1 min-w-0">
@@ -142,19 +142,19 @@ const Billing = () => {
 
         <div className="grid grid-cols-3 gap-3 mb-6">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4 text-center">
               <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center mx-auto mb-2"><Clock className="w-5 h-5 text-warning" /></div>
               <p className="text-xl font-bold text-foreground">₹{totalPending}</p><p className="text-xs text-muted-foreground">Dues</p>
             </CardContent></Card>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-            <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4 text-center">
               <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center mx-auto mb-2"><CheckCircle className="w-5 h-5 text-success" /></div>
               <p className="text-xl font-bold text-foreground">₹{totalPaid}</p><p className="text-xs text-muted-foreground">Paid</p>
             </CardContent></Card>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center">
+            <Card className="border-0 shadow-xs"><CardContent className="p-4 text-center">
               <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center mx-auto mb-2"><AlertCircle className="w-5 h-5 text-destructive" /></div>
               <p className="text-xl font-bold text-foreground">₹{totalOverdue}</p><p className="text-xs text-muted-foreground">Overdue</p>
             </CardContent></Card>
@@ -175,7 +175,7 @@ const Billing = () => {
           <div className="space-y-3">
             {records?.map((record, i) => (
               <motion.div key={record.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                <Card className="border-0 shadow-sm">
+                <Card className="border-0 shadow-xs">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex-1 min-w-0">

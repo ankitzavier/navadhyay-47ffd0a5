@@ -119,7 +119,7 @@ const MyLibrary = () => {
         {/* Quick Actions */}
         <div className="grid grid-cols-4 gap-2 mb-6">
           {quickActions.map(({ icon: Icon, label, color, action }) => (
-            <button key={label} onClick={action} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-card border border-border hover:shadow-sm transition-all">
+            <button key={label} onClick={action} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-card border border-border hover:shadow-xs transition-all">
               <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center`}>
                 <Icon className="w-5 h-5" />
               </div>
@@ -139,7 +139,7 @@ const MyLibrary = () => {
             <div className="space-y-2">
               {announcements.map((a: any) => (
                 <motion.div key={a.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                  <Card className="border-0 shadow-sm">
+                  <Card className="border-0 shadow-xs">
                     <CardContent className="p-3">
                       <div className="flex items-start gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -279,7 +279,7 @@ const MyLibrary = () => {
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Pending Approval</h2>
                 <div className="space-y-3">
                   {pending.map((m: any) => (
-                    <Card key={m.id} className="border-0 shadow-sm">
+                    <Card key={m.id} className="border-0 shadow-xs">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">

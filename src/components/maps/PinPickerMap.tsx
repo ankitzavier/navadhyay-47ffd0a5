@@ -142,7 +142,7 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
       )}
       {!loading && !error && (
         <>
-          <div className="absolute top-2 left-2 bg-background/90 backdrop-blur rounded-md px-2 py-1 text-[10px] text-foreground flex items-center gap-1 shadow-sm">
+          <div className="absolute top-2 left-2 bg-background/90 backdrop-blur-sm rounded-md px-2 py-1 text-[10px] text-foreground flex items-center gap-1 shadow-xs">
             <MapPin className="w-3 h-3 text-accent" /> Drag pin or tap map
           </div>
           <Button
@@ -155,12 +155,12 @@ const PinPickerMap = ({ value, onChange, height = 280, defaultCenter, className 
             <Crosshair className="w-3.5 h-3.5" /> Use my location
           </Button>
           {value && (
-            <div className="absolute bottom-2 left-2 bg-background/90 backdrop-blur rounded-md px-2 py-1 text-[10px] font-mono text-muted-foreground shadow-sm">
+            <div className="absolute bottom-2 left-2 bg-background/90 backdrop-blur-sm rounded-md px-2 py-1 text-[10px] font-mono text-muted-foreground shadow-xs">
               {value.lat.toFixed(5)}, {value.lng.toFixed(5)}
             </div>
           )}
           {address && (
-            <div className="absolute top-2 right-2 max-w-[70%] bg-background/95 backdrop-blur rounded-md px-2 py-1 text-[10px] text-foreground shadow-md border border-border animate-in fade-in slide-in-from-top-1 duration-300">
+            <div className="absolute top-2 right-2 max-w-[70%] bg-background/95 backdrop-blur-sm rounded-md px-2 py-1 text-[10px] text-foreground shadow-md border border-border animate-in fade-in slide-in-from-top-1 duration-300">
               📍 {address}
             </div>
           )}

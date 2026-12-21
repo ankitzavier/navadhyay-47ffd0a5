@@ -366,7 +366,7 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Naina se puchho — kya dhundh rahe ho?"
                 autoFocus
-                className="flex-1 bg-muted rounded-full px-4 h-11 text-sm outline-none border border-transparent focus:border-accent transition-colors"
+                className="flex-1 bg-muted rounded-full px-4 h-11 text-sm outline-hidden border border-transparent focus:border-accent transition-colors"
               />
 
               <button

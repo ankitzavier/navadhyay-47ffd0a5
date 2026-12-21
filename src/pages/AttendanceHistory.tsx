@@ -86,7 +86,7 @@ const AttendanceHistory = () => {
         </Select>
 
         {/* Vertical Grid Calendar */}
-        <Card className="border-0 shadow-sm mb-4">
+        <Card className="border-0 shadow-xs mb-4">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}><ChevronLeft className="w-4 h-4" /></Button>
@@ -112,7 +112,7 @@ const AttendanceHistory = () => {
                 return (
                   <button key={dateStr} onClick={() => setSelectedDate(day)}
                     className={`aspect-square rounded-lg flex flex-col items-center justify-center text-xs font-medium transition-all ${
-                      isSelected ? 'bg-accent text-accent-foreground shadow-sm' :
+                      isSelected ? 'bg-accent text-accent-foreground shadow-xs' :
                       attended ? 'bg-green-500/15 text-green-700 dark:text-green-400' :
                       isToday ? 'bg-muted text-foreground ring-1 ring-accent/30' :
                       'text-muted-foreground hover:bg-muted/50'
@@ -138,7 +138,7 @@ const AttendanceHistory = () => {
         ) : (
           <div className="space-y-2">
             {dayLogs.map((log) => (
-              <Card key={log.id} className="border-0 shadow-sm">
+              <Card key={log.id} className="border-0 shadow-xs">
                 <CardContent className="p-3 flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center text-xs font-bold text-accent shrink-0">

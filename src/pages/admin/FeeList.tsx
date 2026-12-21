@@ -223,7 +223,7 @@ const FeeList = () => {
         </div>
 
         {/* Year + Month toolbar */}
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pb-3 -mx-4 px-4 mb-3 border-b border-border">
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-xs pb-3 -mx-4 px-4 mb-3 border-b border-border">
           <div className="flex gap-2 mb-2">
             <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
               <SelectTrigger className="h-10 w-24"><SelectValue /></SelectTrigger>
@@ -253,7 +253,7 @@ const FeeList = () => {
             { key: 'overdue' as const, label: 'Dues', amt: totals.overdue, count: counts.overdue, color: 'text-destructive', bg: 'bg-destructive/10', icon: AlertCircle },
           ]).map(({ key, label, amt, count, color, bg, icon: Icon }) => (
             <button key={key} onClick={() => setStatusFilter(statusFilter === key ? 'all' : key)}
-              className={`text-left rounded-2xl p-3 border-2 transition-all ${statusFilter === key ? 'border-accent shadow-md' : 'border-transparent shadow-sm bg-card'}`}>
+              className={`text-left rounded-2xl p-3 border-2 transition-all ${statusFilter === key ? 'border-accent shadow-md' : 'border-transparent shadow-xs bg-card'}`}>
               <div className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center mb-1.5`}>
                 <Icon className={`w-4 h-4 ${color}`} />
               </div>
@@ -282,7 +282,7 @@ const FeeList = () => {
               const stripColor = r.status === 'paid' ? 'bg-green-500' : r.status === 'pending' ? 'bg-yellow-500' : r.status === 'overdue' ? 'bg-destructive' : 'bg-muted';
               return (
                 <motion.div key={r.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-                  <Card className={`border ${isOpen ? 'border-accent shadow-md' : 'border-transparent shadow-sm'} cursor-pointer transition-all overflow-hidden`}
+                  <Card className={`border ${isOpen ? 'border-accent shadow-md' : 'border-transparent shadow-xs'} cursor-pointer transition-all overflow-hidden`}
                     onClick={() => { setSelectedId(isOpen ? null : r.id); setEditing(false); }}>
                     <CardContent className="p-0 flex items-stretch">
                       <div className={`w-1 ${stripColor}`} />

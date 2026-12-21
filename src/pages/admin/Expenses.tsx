@@ -143,14 +143,14 @@ const Expenses = () => {
 
         {/* Two-up totals */}
         <div className="grid grid-cols-2 gap-2 mb-3">
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-3 text-center">
               <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center mx-auto mb-1"><IndianRupee className="w-4 h-4 text-destructive" /></div>
               <p className="text-lg font-bold text-foreground">₹{pastTotal}</p>
               <p className="text-[10px] text-muted-foreground">Spent so far</p>
             </CardContent>
           </Card>
-          <Card className="border-0 shadow-sm">
+          <Card className="border-0 shadow-xs">
             <CardContent className="p-3 text-center">
               <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center mx-auto mb-1"><CalendarClock className="w-4 h-4 text-amber-600" /></div>
               <p className="text-lg font-bold text-amber-600">₹{upcomingTotal}</p>
@@ -197,7 +197,7 @@ const Expenses = () => {
             {filtered.map((e) => {
               const upcoming = isUpcoming(e);
               return (
-                <Card key={e.id} className="border-0 shadow-sm">
+                <Card key={e.id} className="border-0 shadow-xs">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">

@@ -66,7 +66,7 @@ const StudentMore = () => {
 
         {/* Identity / Profile card — mirrors admin's library card */}
         <Link to="/student/profile" className="block mb-6">
-          <Card className="border-0 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+          <Card className="border-0 shadow-xs overflow-hidden hover:shadow-md transition-shadow">
             <CardContent className="p-0">
               <div className="p-4 flex items-center gap-4 border-b border-border">
                 {profile?.avatar_url ? (
@@ -132,7 +132,7 @@ const StudentMore = () => {
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Tools</h2>
         <div className="grid grid-cols-3 gap-2 mb-4">
           {tools.filter(t => t.label !== 'Earn Money').map(({ icon: Icon, label, color, action }) => (
-            <Card key={label} className="border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={action}>
+            <Card key={label} className="border-0 shadow-xs cursor-pointer hover:shadow-md transition-shadow" onClick={action}>
               <CardContent className="p-4 flex flex-col items-center gap-2">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}><Icon className="w-5 h-5" /></div>
                 <span className="text-xs font-medium text-foreground">{label}</span>
@@ -142,7 +142,7 @@ const StudentMore = () => {
         </div>
 
         {/* My Listings */}
-        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/listings')}>
+        <Card className="border-0 shadow-xs mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/listings')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-orange-500/10 flex items-center justify-center"><BookOpen className="w-4 h-4 text-orange-600" /></div>
             <div className="flex-1">
@@ -174,7 +174,7 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
+        <Card className="border-0 shadow-xs mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/earn')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><Coins className="w-4 h-4 text-green-600" /></div>
             <div className="flex-1">
@@ -205,7 +205,7 @@ const StudentMore = () => {
         {/* About & Support */}
         <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 mt-4">Support</h2>
 
-        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/feedback')}>
+        <Card className="border-0 shadow-xs mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/feedback')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-pink-500/10 flex items-center justify-center"><MessageSquare className="w-4 h-4 text-pink-600" /></div>
             <div className="flex-1">
@@ -216,7 +216,7 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/help')}>
+        <Card className="border-0 shadow-xs mb-2 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/help')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center"><HelpCircle className="w-4 h-4 text-blue-600" /></div>
             <div className="flex-1">
@@ -227,7 +227,7 @@ const StudentMore = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/about')}>
+        <Card className="border-0 shadow-xs mb-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/student/about')}>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center"><Building2 className="w-4 h-4 text-accent" /></div>
             <div className="flex-1">
