@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import AdminLayout from '@/components/AdminLayout';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
 import { Loader2, Users, IndianRupee, Clock, TrendingUp, Target, UserPlus, ArrowLeft, Activity } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 
 const COLORS = ['hsl(var(--accent))', 'hsl(var(--success))', 'hsl(var(--warning))', 'hsl(var(--destructive))'];

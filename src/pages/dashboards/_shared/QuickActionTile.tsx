@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { ComponentType } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 
 interface Props {
   vector: ComponentType<{ size?: number; className?: string }>;

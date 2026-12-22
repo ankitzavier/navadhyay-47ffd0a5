@@ -1,6 +1,6 @@
 import { ArrowLeft, MapPin, MessageCircle, IndianRupee } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from '@/lib/router-compat';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import LazyImage from '@/components/LazyImage';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { ArrowRight } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { StudentChoiceScene, StudentCategoryScene } from '@/components/landing/StudentCategoryScenes';

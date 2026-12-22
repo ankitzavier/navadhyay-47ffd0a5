@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { Shield, ArrowRight, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';

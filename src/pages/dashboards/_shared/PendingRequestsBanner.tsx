@@ -1,6 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { VecBell } from '@/components/vectors';
 
 const PendingRequestsBanner = ({ count, label = 'Pending Request' }: { count: number; label?: string }) => {

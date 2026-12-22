@@ -13,7 +13,7 @@ import StudentBottomNav from '@/components/StudentBottomNav';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/hooks/usePullToRefresh';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 
 const StudentScanner = () => {
   const { user } = useAuth();

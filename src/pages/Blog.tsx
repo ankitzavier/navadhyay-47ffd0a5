@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, Navigate } from "react-router-dom";
+import { Link, useParams, Navigate } from "@/lib/router-compat";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -1,5 +1,5 @@
 import pendingArt from '@/assets/vector-pending-review.png';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { ShieldAlert, MessageCircle, LogOut, Mail, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';

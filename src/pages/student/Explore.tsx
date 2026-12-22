@@ -9,7 +9,7 @@ const exploreFaqs = [
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useWebMCP } from 'use-webmcp-tool';
 import { runWebMCPTool } from '@/lib/webmcp-telemetry';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@/lib/router-compat';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Lock, Star, List, Map as MapIcon, X, MessageCircle, User as UserIcon, MapPin, LayoutGrid, Library, BedDouble, Building2, BookOpen, Home, GraduationCap, Wrench, Handshake, Users, Gift, Wallet, ShoppingBag, SearchX, ChevronRight, type LucideIcon } from 'lucide-react';

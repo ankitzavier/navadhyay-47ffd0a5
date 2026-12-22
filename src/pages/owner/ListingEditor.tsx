@@ -1,6 +1,6 @@
 import { geocode } from '@/lib/geocode';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from '@/lib/router-compat';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ImagePlus, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';

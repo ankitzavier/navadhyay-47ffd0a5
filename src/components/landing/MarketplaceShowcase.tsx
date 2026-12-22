@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Calculator, GraduationCap, MapPin, MessageCircle, NotebookPen, ShieldCheck, Tag, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import MarketplaceBookCards from './MarketplaceBookCards';
 import realBooks from '@/assets/landing/real-books.jpg';
 

@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/router-compat';
 import { LayoutDashboard, Users, ScanLine, IndianRupee, MoreHorizontal } from 'lucide-react';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 

@@ -1,7 +1,7 @@
 import LandingHeader from '@/components/landing/LandingHeader';
 import LandingFaq, { ownerFaqs } from '@/components/landing/LandingFaq';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useAuth } from '@/contexts/AuthContext';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BarChart3, BadgeCheck, CircleCheck, Instagram, LockKeyhole, MapPin, MessageCircle, QrCode, Video, Youtube } from 'lucide-react';

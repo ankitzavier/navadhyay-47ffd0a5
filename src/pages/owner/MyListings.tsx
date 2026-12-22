@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Eye, Heart, MessageCircle, Pencil, Pause, Play, Trash2, Armchair, Users, CalendarCheck, Receipt, MapPin, Building2 } from 'lucide-react';
 import { toast } from 'sonner';

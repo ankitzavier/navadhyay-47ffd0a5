@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import AdminLayout from '@/components/AdminLayout';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import DashboardHeader from './_shared/DashboardHeader';
 import PendingRequestsBanner from './_shared/PendingRequestsBanner';
 import {

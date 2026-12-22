@@ -2,7 +2,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, Copy, Share2, Users, Heart, Rocket } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import StudentBottomNav from '@/components/StudentBottomNav';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/hooks/usePullToRefresh';

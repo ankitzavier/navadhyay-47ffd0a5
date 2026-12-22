@@ -1,5 +1,5 @@
 import { ArrowLeft, UserRound } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@/lib/router-compat';
 import AISearchBar from '@/components/landing/AISearchBar';
 import { Button } from '@/components/ui/button';
 

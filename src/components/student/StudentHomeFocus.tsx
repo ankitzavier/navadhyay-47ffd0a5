@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import {
   ArrowRight, ChevronRight, MapPin, Search, ScanLine, Timer, NotebookPen, Sparkles,
   Library, Building2, BedDouble, BookOpen, LineChart, Users, Tag, GraduationCap,

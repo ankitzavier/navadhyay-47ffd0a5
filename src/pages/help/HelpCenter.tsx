@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@/lib/router-compat';
 import { ArrowLeft, ChevronRight, LifeBuoy, Search, Rocket, GraduationCap, Building2, Wrench, MessageSquare, CalendarClock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

@@ -1,6 +1,6 @@
 import { Sparkles, ArrowRight, Loader2, MapPin, ArrowUpRight } from 'lucide-react';
 import { useEffect, useState, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';

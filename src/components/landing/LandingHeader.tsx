@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@/lib/router-compat';
 import { ArrowUpRight, ChevronDown, Moon, Sun } from 'lucide-react';
 import brandLogo from '@/assets/navadhyay-logo.png';
 import { Button } from '@/components/ui/button';

@@ -11,7 +11,7 @@ import confusedStudent from '@/assets/landing/confused-student-vector.png';
 import realLibrary from '@/assets/landing/real-library.jpg';
 import realPg from '@/assets/landing/real-pg.jpg';
 import realBooks from '@/assets/landing/real-books.jpg';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {

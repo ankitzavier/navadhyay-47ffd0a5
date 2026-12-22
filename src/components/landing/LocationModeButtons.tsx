@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MapPin, Globe2, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { toast } from 'sonner';
 import { requestGeolocation, setDiscoveryMode } from '@/lib/geo';
 import { Button } from '@/components/ui/button';
