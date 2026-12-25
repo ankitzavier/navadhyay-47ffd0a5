@@ -19,7 +19,7 @@ import { QRCodeSVG } from 'qrcode.react';
 
 const emptyForm = { name: '', father_name: '', mobile: '', address: '', class_name: '', course: '', college_name: '' };
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"];
 
 const Students = () => {
   const { data: library } = useLibrary();
@@ -47,7 +47,7 @@ const Students = () => {
 
   const validateAddStep = (s: number): boolean => {
     const e: Record<string, string> = {};
-    if (s === 1 && !form.name.trim()) e.name = 'Name is required';
+    if (s === 1 && !form.name.trim()) e["name"] = 'Name is required';
     setAddErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -227,12 +227,12 @@ const Students = () => {
                           <Label>Name *</Label>
                           <Input
                             value={form.name}
-                            onChange={(e) => { setForm({ ...form, name: e.target.value }); if (addErrors.name) setAddErrors({ ...addErrors, name: '' }); }}
+                            onChange={(e) => { setForm({ ...form, name: e.target.value }); if (addErrors["name"]) setAddErrors({ ...addErrors, name: '' }); }}
                             className="mt-1 h-11"
                             placeholder="Student full name"
                             autoFocus
                           />
-                          {addErrors.name && <p className="text-xs text-destructive mt-1">{addErrors.name}</p>}
+                          {addErrors["name"] && <p className="text-xs text-destructive mt-1">{addErrors["name"]}</p>}
                         </div>
                         <div>
                           <Label>Father's Name</Label>

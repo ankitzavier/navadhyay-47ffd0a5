@@ -26,6 +26,7 @@ export default function UpcomingFeature() {
     if (error && error.code !== '23505') return toast.error('Save nahi hua, dobara try karo');
     setJoined(true);
     toast.success('Aap list mein ho — launch par notification milega');
+    return undefined;
   };
   return (
     <div className="min-h-screen bg-background text-foreground">

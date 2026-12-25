@@ -65,6 +65,7 @@ const ListingEditor = () => {
     setUploading(false);
     if (error) return toast.error('Photo upload failed');
     setImages((prev) => [...prev, supabase.storage.from('library-images').getPublicUrl(path).data.publicUrl].slice(0, 6));
+    return undefined;
   };
 
   const save = async () => {
@@ -101,6 +102,7 @@ const ListingEditor = () => {
     qc.invalidateQueries({ queryKey: ['owner-places', user.id] });
     qc.invalidateQueries({ queryKey: ['library', user.id] });
     navigate('/admin/my-listings');
+    return undefined;
   };
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div>;

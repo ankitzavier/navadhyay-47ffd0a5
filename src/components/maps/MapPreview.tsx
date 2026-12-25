@@ -22,7 +22,7 @@ interface MapPreviewProps {
 }
 
 const MapPreview = ({ query, className = '', height = 200, showOpenButton = true }: MapPreviewProps) => {
-  const key = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY as string | undefined;
+  const key = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [online, setOnline] = useState<boolean>(
     typeof navigator === 'undefined' ? true : navigator.onLine,

@@ -21,17 +21,17 @@ export default defineTool({
     const { data, error } = await supabase.rpc("search_public_discovery", { _q: query, _limit: 40 });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     const rows = ((data ?? []) as Array<Record<string, unknown>>)
-      .filter((row) => !kind || row.kind === kind)
+      .filter((row) => !kind || row["kind"] === kind)
       .slice(0, limit)
       .map((row) => ({
-        id: String(row.id),
-        kind: String(row.kind),
-        title: String(row.title ?? ""),
-        subtitle: row.subtitle ? String(row.subtitle) : null,
-        city: row.city ? String(row.city) : null,
-        pin_code: row.pin_code ? String(row.pin_code) : null,
-        price: typeof row.price === "number" ? row.price : null,
-        verified: row.is_verified === true,
+        id: String(row["id"]),
+        kind: String(row["kind"]),
+        title: String(row["title"] ?? ""),
+        subtitle: row["subtitle"] ? String(row["subtitle"]) : null,
+        city: row["city"] ? String(row["city"]) : null,
+        pin_code: row["pin_code"] ? String(row["pin_code"]) : null,
+        price: typeof row["price"] === "number" ? row["price"] : null,
+        verified: row["is_verified"] === true,
       }));
     return {
       content: [{ type: "text", text: rows.length ? JSON.stringify(rows) : "No matching results." }],

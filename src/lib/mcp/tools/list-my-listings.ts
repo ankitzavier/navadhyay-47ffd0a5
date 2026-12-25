@@ -24,19 +24,19 @@ export default defineTool({
     let sold = 0;
     let active = 0;
     const listings = ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
-      const price = Number(row.price) > 0 ? Number(row.price) : 0;
-      if (row.sold_at) { sold += 1; earned += price; } else { active += 1; }
+      const price = Number(row["price"]) > 0 ? Number(row["price"]) : 0;
+      if (row["sold_at"]) { sold += 1; earned += price; } else { active += 1; }
       return {
-        id: String(row.id),
-        type: row.type ? String(row.type) : null,
-        title: String(row.title ?? ""),
+        id: String(row["id"]),
+        type: row["type"] ? String(row["type"]) : null,
+        title: String(row["title"] ?? ""),
         price,
-        city: row.city ? String(row.city) : null,
-        area: row.area ? String(row.area) : null,
-        approval_status: row.approval_status ? String(row.approval_status) : null,
-        sold: Boolean(row.sold_at),
-        views: typeof row.views === "number" ? row.views : 0,
-        created_at: row.created_at ? String(row.created_at) : null,
+        city: row["city"] ? String(row["city"]) : null,
+        area: row["area"] ? String(row["area"]) : null,
+        approval_status: row["approval_status"] ? String(row["approval_status"]) : null,
+        sold: Boolean(row["sold_at"]),
+        views: typeof row["views"] === "number" ? row["views"] : 0,
+        created_at: row["created_at"] ? String(row["created_at"]) : null,
       };
     });
     const summary = { earned_inr: earned, sold, active };

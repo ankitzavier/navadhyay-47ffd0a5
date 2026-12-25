@@ -85,6 +85,7 @@ export const ListingFormDialog = ({ open, onOpenChange, type, onCreated }: Props
     toast.success('Listing created');
     onOpenChange(false);
     onCreated?.();
+    return undefined;
   };
 
   return (

@@ -173,10 +173,10 @@ const StaffManagement = () => {
               <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                 {([
                   { key: 'all', label: `All (${staff.length})` },
-                  { key: 'teacher', label: `👨‍🏫 Teacher (${roleCounts.teacher || 0})` },
-                  { key: 'manager', label: `👔 Manager (${roleCounts.manager || 0})` },
-                  { key: 'receptionist', label: `🖥️ Reception (${roleCounts.receptionist || 0})` },
-                  { key: 'staff', label: `👤 Staff (${roleCounts.staff || 0})` },
+                  { key: 'teacher', label: `👨‍🏫 Teacher (${roleCounts["teacher"] || 0})` },
+                  { key: 'manager', label: `👔 Manager (${roleCounts["manager"] || 0})` },
+                  { key: 'receptionist', label: `🖥️ Reception (${roleCounts["receptionist"] || 0})` },
+                  { key: 'staff', label: `👤 Staff (${roleCounts["staff"] || 0})` },
                 ]).map(c => (
                   <button key={c.key} onClick={() => setRoleFilter(c.key)}
                     className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
@@ -202,7 +202,7 @@ const StaffManagement = () => {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-foreground text-sm">{s.name}</p>
-                            <Badge className={`text-[10px] border-0 ${roleColors[s.role] || roleColors.staff}`}>{s.role}</Badge>
+                            <Badge className={`text-[10px] border-0 ${roleColors[s.role] || roleColors["staff"]}`}>{s.role}</Badge>
                           </div>
                           {s.monthly_pay != null && (
                             <p className="text-xs font-semibold text-green-600 flex items-center gap-0.5 mt-0.5">

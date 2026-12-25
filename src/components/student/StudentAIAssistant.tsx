@@ -52,12 +52,12 @@ const StudentAIAssistant = ({ open, onClose }: Props) => {
     setBusy(true);
 
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+      const url = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/ai-chat`;
       const resp = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
         },
         body: JSON.stringify({
           messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...next],

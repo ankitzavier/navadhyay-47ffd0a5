@@ -134,15 +134,15 @@ const NaviAssistant = ({ open, onClose, initialQuery }: Props) => {
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const authToken = session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      const authToken = session?.access_token || import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
 
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/navi-chat`;
+      const url = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/navi-chat`;
       const resp = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`,
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
         },
         body: JSON.stringify({ messages: next }),
       });

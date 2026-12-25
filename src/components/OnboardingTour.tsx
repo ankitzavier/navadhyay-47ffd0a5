@@ -42,6 +42,7 @@ const OnboardingTour = () => {
       const timer = setTimeout(() => setShow(true), 1500);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [profile]);
 
   const finish = () => {

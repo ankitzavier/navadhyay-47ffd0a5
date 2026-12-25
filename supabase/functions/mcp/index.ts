@@ -3,14 +3,14 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.7.1";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.7.3";
 
 // src/lib/mcp/tools/search-places.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@3.7.1";
+import { defineTool } from "npm:@lovable.dev/mcp-js@3.7.3";
 import { z } from "npm:zod@^3.25.76";
 
 // src/lib/mcp/supabase.ts
-import { createClient } from "npm:@supabase/supabase-js@2.101.1";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 function runtimeEnv(name) {
   const runtime = globalThis;
   return runtime.Deno?.env?.get?.(name) ?? runtime.process?.env?.[name];
@@ -36,7 +36,7 @@ function supabasePublishableKey() {
       const parsed = JSON.parse(keyset);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         const keys = parsed;
-        const key = [keys.default, ...Object.values(keys)].find((v) => typeof v === "string" && v.trim().startsWith("sb_publishable_"))?.trim();
+        const key = [keys["default"], ...Object.values(keys)].find((v) => typeof v === "string" && v.trim().startsWith("sb_publishable_"))?.trim();
         if (key) return key;
       }
     } catch {
@@ -72,15 +72,15 @@ var search_places_default = defineTool({
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase.rpc("search_public_discovery", { _q: query, _limit: 40 });
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
-    const rows = (data ?? []).filter((row) => !kind || row.kind === kind).slice(0, limit).map((row) => ({
-      id: String(row.id),
-      kind: String(row.kind),
-      title: String(row.title ?? ""),
-      subtitle: row.subtitle ? String(row.subtitle) : null,
-      city: row.city ? String(row.city) : null,
-      pin_code: row.pin_code ? String(row.pin_code) : null,
-      price: typeof row.price === "number" ? row.price : null,
-      verified: row.is_verified === true
+    const rows = (data ?? []).filter((row) => !kind || row["kind"] === kind).slice(0, limit).map((row) => ({
+      id: String(row["id"]),
+      kind: String(row["kind"]),
+      title: String(row["title"] ?? ""),
+      subtitle: row["subtitle"] ? String(row["subtitle"]) : null,
+      city: row["city"] ? String(row["city"]) : null,
+      pin_code: row["pin_code"] ? String(row["pin_code"]) : null,
+      price: typeof row["price"] === "number" ? row["price"] : null,
+      verified: row["is_verified"] === true
     }));
     return {
       content: [{ type: "text", text: rows.length ? JSON.stringify(rows) : "No matching results." }],
@@ -90,7 +90,7 @@ var search_places_default = defineTool({
 });
 
 // src/lib/mcp/tools/list-my-listings.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@3.7.1";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@3.7.3";
 var list_my_listings_default = defineTool2({
   name: "list_my_listings",
   title: "My listings and earnings",
@@ -107,24 +107,24 @@ var list_my_listings_default = defineTool2({
     let sold = 0;
     let active = 0;
     const listings = (data ?? []).map((row) => {
-      const price = Number(row.price) > 0 ? Number(row.price) : 0;
-      if (row.sold_at) {
+      const price = Number(row["price"]) > 0 ? Number(row["price"]) : 0;
+      if (row["sold_at"]) {
         sold += 1;
         earned += price;
       } else {
         active += 1;
       }
       return {
-        id: String(row.id),
-        type: row.type ? String(row.type) : null,
-        title: String(row.title ?? ""),
+        id: String(row["id"]),
+        type: row["type"] ? String(row["type"]) : null,
+        title: String(row["title"] ?? ""),
         price,
-        city: row.city ? String(row.city) : null,
-        area: row.area ? String(row.area) : null,
-        approval_status: row.approval_status ? String(row.approval_status) : null,
-        sold: Boolean(row.sold_at),
-        views: typeof row.views === "number" ? row.views : 0,
-        created_at: row.created_at ? String(row.created_at) : null
+        city: row["city"] ? String(row["city"]) : null,
+        area: row["area"] ? String(row["area"]) : null,
+        approval_status: row["approval_status"] ? String(row["approval_status"]) : null,
+        sold: Boolean(row["sold_at"]),
+        views: typeof row["views"] === "number" ? row["views"] : 0,
+        created_at: row["created_at"] ? String(row["created_at"]) : null
       };
     });
     const summary = { earned_inr: earned, sold, active };
@@ -136,7 +136,7 @@ var list_my_listings_default = defineTool2({
 });
 
 // src/lib/mcp/tools/get-my-profile.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@3.7.1";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@3.7.3";
 var get_my_profile_default = defineTool3({
   name: "get_my_profile",
   title: "My profile",
@@ -179,5 +179,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.7.1/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.7.3/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

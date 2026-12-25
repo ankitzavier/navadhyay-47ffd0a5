@@ -1,3 +1,4 @@
+import { aiListingHelper } from "@/lib/aiListingHelper.functions";
 import { useState, useRef } from 'react';
 import { useNavigate } from '@/lib/router-compat';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -125,10 +126,7 @@ const CreateListingWizard = () => {
     setAiLoading(true);
     setUnsafeWarning(null);
     try {
-      const { data, error } = await supabase.functions.invoke('ai-listing-helper', {
-        body: { image_url },
-      });
-      if (error) throw error;
+      const data = await aiListingHelper({ data: { image_url } });
       if (data?.title) update('title', data.title);
       if (data?.description) update('description', data.description);
       if (data?.suggested_category && CATEGORIES.find(c => c.value === data.suggested_category)) {

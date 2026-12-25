@@ -79,6 +79,7 @@ const MarkerMap = ({ markers, onMarkerClick, height = 480, className = '', fitTo
       setError('Map load nahi hua');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+    return undefined;
   }, [dark]);
 
   useEffect(() => {

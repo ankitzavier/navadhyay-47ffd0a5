@@ -62,12 +62,12 @@ const FloatingAIButton = () => {
     setBusy(true);
 
     try {
-      const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+      const CHAT_URL = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/ai-chat`;
       const resp = await fetch(CHAT_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]}`,
         },
         body: JSON.stringify({
           messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...next],

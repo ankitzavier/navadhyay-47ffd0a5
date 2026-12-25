@@ -103,6 +103,7 @@ const Feedback = () => {
     } finally {
       setLoading(false);
     }
+    return undefined;
   };
 
   const submitReview = async () => {
@@ -124,6 +125,7 @@ const Feedback = () => {
     } finally {
       setRLoading(false);
     }
+    return undefined;
   };
 
   const statusBadge = (s: 'sent' | 'seen' | 'resolved') => {

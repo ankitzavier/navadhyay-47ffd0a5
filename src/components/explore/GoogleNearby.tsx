@@ -1,3 +1,4 @@
+import { googleNearby } from "@/lib/googleNearby.functions";
 import { useState } from 'react';
 import { ExternalLink, Loader2, MapPin, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,10 +16,14 @@ export default function GoogleNearby({ area }: { area: string }) {
   const load = async (k = kind) => {
     if (!area.trim()) { setErr('Pehle search mein area ya city likho.'); return; }
     setKind(k); setLoading(true); setErr('');
-    const { data, error } = await supabase.functions.invoke('google-nearby', { body: { kind: k, area } });
-    setLoading(false);
-    if (error || data?.error) { setErr('Google se data nahi mila, thodi der baad try karo.'); return; }
-    setPlaces(data.places);
+    try {
+      const data = await googleNearby({ data: { kind: k, area } });
+      setPlaces(data.places);
+    } catch {
+      setErr('Google se data nahi mila, thodi der baad try karo.');
+    } finally {
+      setLoading(false);
+    }
   };
   return (
     <section className="mt-6 rounded-2xl border border-border bg-card p-4" aria-label="Google nearby places">

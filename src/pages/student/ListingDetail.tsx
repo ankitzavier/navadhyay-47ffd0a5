@@ -159,7 +159,7 @@ const ListingDetail = () => {
     if (!listing) return;
     const prevTitle = document.title;
     const cleanDesc = (listing.description || `${typeLabels[listing.type] || 'Listing'} on Navadhyay`).slice(0, 160);
-    const projectRef = (import.meta.env.VITE_SUPABASE_URL as string).replace('https://', '').split('.')[0];
+    const projectRef = (import.meta.env["VITE_SUPABASE_URL"] as string).replace('https://', '').split('.')[0];
     const ogImage = `https://${projectRef}.functions.supabase.co/og-listing-card?id=${listing.id}`;
     const url = window.location.href;
     const pageTitle = `${listing.title} · Navadhyay`;

@@ -18,8 +18,8 @@ function loadGoogleMaps(): Promise<any> {
     return Promise.resolve((window as any).google);
   }
   if (mapsLoaderPromise) return mapsLoaderPromise;
-  const key = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY as string | undefined;
-  const channel = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID as string | undefined;
+  const key = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
+  const channel = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"] as string | undefined;
   if (!key) return Promise.reject(new Error('Google Maps key missing'));
 
   mapsLoaderPromise = new Promise((resolve, reject) => {

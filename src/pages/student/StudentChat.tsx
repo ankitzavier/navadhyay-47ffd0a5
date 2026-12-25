@@ -9,7 +9,7 @@ import ReactMarkdown from 'react-markdown';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+const CHAT_URL = `${import.meta.env["VITE_SUPABASE_URL"]}/functions/v1/ai-chat`;
 
 const StudentChat = () => {
   const { session } = useAuth();
@@ -36,11 +36,11 @@ const StudentChat = () => {
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
       };
 
       if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
+        headers["Authorization"] = `Bearer ${session.access_token}`;
       }
 
       const resp = await fetch(CHAT_URL, {

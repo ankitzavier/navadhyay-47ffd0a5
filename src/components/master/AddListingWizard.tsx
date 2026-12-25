@@ -217,6 +217,7 @@ export const AddListingWizard = ({ open, onOpenChange, defaultCategory, onCreate
     toast.success(`${CATEGORIES.find((c) => c.key === category)?.label} added 🎉`);
     onOpenChange(false);
     onCreated?.();
+    return undefined;
   };
 
   // ── Screens ─────────────────────────────────────────────────────────────

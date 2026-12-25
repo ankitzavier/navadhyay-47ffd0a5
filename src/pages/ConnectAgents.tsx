@@ -58,7 +58,7 @@ const CLIENTS = [
 export default function ConnectAgents() {
   const url = useMemo(() => {
     try {
-      return mcpServerUrl(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PROJECT_ID);
+      return mcpServerUrl(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PROJECT_ID"]);
     } catch {
       return null;
     }

@@ -48,6 +48,7 @@ const MyListings = () => {
     if (error) return toast.error('Could not update listing');
     toast.success(p.is_active ? 'Listing paused — hidden from students' : 'Listing is live again');
     refresh();
+    return undefined;
   };
 
   const remove = async (p: OwnerPlace) => {
@@ -55,6 +56,7 @@ const MyListings = () => {
     if (error) return toast.error(p.kind === 'library' ? 'This library has members or records — pause it instead' : 'Could not delete listing');
     toast.success('Listing deleted');
     refresh();
+    return undefined;
   };
 
   return (

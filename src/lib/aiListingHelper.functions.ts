@@ -1,27 +1,31 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
 // AI helper that generates a listing title + description + suggested category + price hint + tags + safety check from a photo URL.
 // Book-aware: reads cover text (title, author, edition, subject) via OCR for one-tap listing.
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+export type ListingDraft = {
+  title?: string;
+  description?: string;
+  suggested_category?: string;
+  price_hint?: number | null;
+  tags?: string[];
+  is_unsafe?: boolean;
+  unsafe_reason?: string | null;
 };
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+const InputSchema = z.object({ image_url: z.string().min(1).max(2048) });
 
-  try {
-    const { image_url } = await req.json();
-    if (!image_url || typeof image_url !== 'string') {
-      return new Response(JSON.stringify({ error: 'image_url required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
+export const aiListingHelper = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => InputSchema.parse(input))
+  .handler(async ({ data: { image_url } }): Promise<ListingDraft> => {
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
 
-    const apiKey = Deno.env.get('LOVABLE_API_KEY');
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'LOVABLE_API_KEY not configured' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-
-    const resp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         // Use Pro tier for better OCR on book covers (title, author, edition text)
         model: 'google/gemini-2.5-flash',
@@ -86,30 +90,34 @@ Return everything via the create_listing_draft tool.`,
       }),
     });
 
-    if (resp.status === 429) {
-      return new Response(JSON.stringify({ error: 'Rate limit, try again in a moment' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
-    if (resp.status === 402) {
-      return new Response(JSON.stringify({ error: 'AI credits exhausted' }), { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    }
+    if (resp.status === 429) throw new Error("Rate limit, try again in a moment");
+    if (resp.status === 402) throw new Error("AI credits exhausted");
     if (!resp.ok) {
-      const text = await resp.text();
-      return new Response(JSON.stringify({ error: 'AI call failed', detail: text }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      console.error("ai-listing-helper gateway error:", resp.status, await resp.text());
+      throw new Error("AI call failed");
     }
 
-    const data = await resp.json();
-    const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
-    let parsed: { title?: string; description?: string; suggested_category?: string; price_hint?: number | null; tags?: string[]; is_unsafe?: boolean; unsafe_reason?: string | null } = {};
-    if (toolCall?.function?.arguments) {
-      try { parsed = JSON.parse(toolCall.function.arguments); } catch { /* ignore */ }
+    const data = (await resp.json()) as {
+      choices?: Array<{ message?: { content?: string; tool_calls?: Array<{ function?: { arguments?: string } }> } }>;
+    };
+    const message = data.choices?.[0]?.message;
+    const args = message?.tool_calls?.[0]?.function?.arguments;
+    let parsed: ListingDraft = {};
+    if (args) {
+      try {
+        parsed = JSON.parse(args) as ListingDraft;
+      } catch {
+        /* ignore */
+      }
     }
     if (!parsed.title) {
-      const fallback = data?.choices?.[0]?.message?.content || '';
-      parsed = { title: fallback.slice(0, 70), description: fallback.slice(0, 220), suggested_category: 'notes_books', is_unsafe: false };
+      const fallback = message?.content || "";
+      parsed = {
+        title: fallback.slice(0, 70),
+        description: fallback.slice(0, 220),
+        suggested_category: "notes_books",
+        is_unsafe: false,
+      };
     }
-
-    return new Response(JSON.stringify(parsed), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-  } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-  }
-});
+    return parsed;
+  });

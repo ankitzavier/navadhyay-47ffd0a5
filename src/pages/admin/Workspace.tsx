@@ -152,6 +152,7 @@ const Workspace = () => {
     if (!form.email.trim() || !form.email.includes('@')) return toast.error('Enter a valid email');
     setSubmitting(true);
     try { await inviteMutation.mutateAsync(); } finally { setSubmitting(false); }
+    return undefined;
   };
 
   const handleGenerateLink = async () => {
@@ -218,7 +219,7 @@ const Workspace = () => {
             </p>
             <div className="space-y-2">
               {linkInvites.map((m: any) => {
-                const meta = ROLE_META[m.requested_role || m.role] || ROLE_META.staff;
+                const meta = ROLE_META[m.requested_role || m.role] || ROLE_META["staff"];
                 const url = inviteUrl(m.invite_code);
                 const isClaimed = !!m.invited_user_id;
                 const isApproved = m.status === 'active';
@@ -336,7 +337,7 @@ const Workspace = () => {
         ) : (
           <div className="space-y-2">
             {emailInvites.map((m: any) => {
-              const meta = ROLE_META[m.role] || ROLE_META.staff;
+              const meta = ROLE_META[m.role] || ROLE_META["staff"];
               return (
                 <Card key={m.id} className="hover:shadow-xs transition-shadow">
                   <CardContent className="p-3.5 flex items-center gap-3">

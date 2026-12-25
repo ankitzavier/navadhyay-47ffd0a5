@@ -46,6 +46,7 @@ const UserProfile = () => {
     if (error) return toast.error('Could not start chat');
     toast.success('Message sent');
     navigate(`/student/chat-hub?to=${profile.user_id}`);
+    return undefined;
   };
 
   const share = async () => {

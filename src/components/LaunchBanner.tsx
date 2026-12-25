@@ -20,6 +20,7 @@ const LaunchBanner = () => {
       const t = setTimeout(() => setVisible(true), 400);
       return () => clearTimeout(t);
     }
+    return undefined;
   }, []);
 
   const dismiss = () => {

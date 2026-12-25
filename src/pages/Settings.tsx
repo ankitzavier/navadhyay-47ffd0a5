@@ -183,9 +183,9 @@ const Settings = () => {
 
   const validateStep = (s: number): boolean => {
     const e: Record<string, string> = {};
-    if (s === 1 && !form.name.trim()) e.name = 'Name is required';
+    if (s === 1 && !form.name.trim()) e["name"] = 'Name is required';
     if (s === 5) {
-      if (form.pin_code && !/^\d{6}$/.test(form.pin_code)) e.pin_code = 'Pin code must be 6 digits';
+      if (form.pin_code && !/^\d{6}$/.test(form.pin_code)) e["pin_code"] = 'Pin code must be 6 digits';
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -376,8 +376,8 @@ const Settings = () => {
                 </div>
                 <div>
                   <Label>Name *</Label>
-                  <Input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); if (errors.name) setErrors({ ...errors, name: '' }); }} className="mt-1 h-11" placeholder="e.g., Sharma Library" />
-                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
+                  <Input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); if (errors["name"]) setErrors({ ...errors, name: '' }); }} className="mt-1 h-11" placeholder="e.g., Sharma Library" />
+                  {errors["name"] && <p className="text-xs text-destructive mt-1">{errors["name"]}</p>}
                 </div>
               </div>
             )}
@@ -544,8 +544,8 @@ const Settings = () => {
                   <div><Label>City</Label><Input placeholder="e.g., Pune" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="mt-1 h-11" /></div>
                   <div>
                     <Label>Pin Code</Label>
-                    <Input placeholder="411038" maxLength={6} value={form.pin_code} onChange={(e) => { setForm({ ...form, pin_code: e.target.value.replace(/\D/g, '') }); if (errors.pin_code) setErrors({ ...errors, pin_code: '' }); }} className="mt-1 h-11" />
-                    {errors.pin_code && <p className="text-xs text-destructive mt-1">{errors.pin_code}</p>}
+                    <Input placeholder="411038" maxLength={6} value={form.pin_code} onChange={(e) => { setForm({ ...form, pin_code: e.target.value.replace(/\D/g, '') }); if (errors["pin_code"]) setErrors({ ...errors, pin_code: '' }); }} className="mt-1 h-11" />
+                    {errors["pin_code"] && <p className="text-xs text-destructive mt-1">{errors["pin_code"]}</p>}
                   </div>
                 </div>
                 <OfflineLocationRow

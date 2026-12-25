@@ -130,6 +130,7 @@ const FeeList = () => {
     toast.success('Updated');
     setEditing(false);
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
+    return undefined;
   };
 
   const deleteRecord = async (id: string) => {
@@ -138,6 +139,7 @@ const FeeList = () => {
     if (error) return toast.error(error.message);
     toast.success('Deleted');
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
+    return undefined;
   };
 
   const openPayDialog = (memberId: string, status: 'paid' | 'pending', memberName: string) => {
@@ -163,6 +165,7 @@ const FeeList = () => {
     toast.success(payDialog.status === 'paid' ? '✓ Payment recorded' : 'Dues added');
     setPayDialog(null);
     queryClient.invalidateQueries({ queryKey: ['fee-records'] });
+    return undefined;
   };
 
   const sendReminder = async (member: any) => {
@@ -174,6 +177,7 @@ const FeeList = () => {
       type: 'billing',
     });
     toast.success('Reminder sent');
+    return undefined;
   };
 
   const totals = memberRows.reduce((acc, r) => ({

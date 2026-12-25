@@ -118,6 +118,7 @@ const AdminListings = () => {
     if (error) return toast.error(error.message);
     toast.success('Marked as sold ✅');
     queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
+    return undefined;
   };
 
   const shareListing = (item: any) => {

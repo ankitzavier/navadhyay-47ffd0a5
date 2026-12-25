@@ -2494,7 +2494,7 @@ const WorkspacePanel = memo(() => {
         <div className="space-y-2">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Shareable invite links</p>
           {linkInvites.map((m: any) => {
-            const meta = MASTER_ROLE_META[m.requested_role || m.role] || MASTER_ROLE_META.staff;
+            const meta = MASTER_ROLE_META[m.requested_role || m.role] || MASTER_ROLE_META["staff"];
             const lib: any = libMap.get(m.library_id);
             const url = inviteUrl(m.invite_code);
             const isClaimed = !!m.invited_user_id;

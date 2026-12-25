@@ -1,3 +1,4 @@
+import { aiListingHelper } from "@/lib/aiListingHelper.functions";
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
 import { useAuth } from '@/contexts/AuthContext';
@@ -143,9 +144,7 @@ const StudentProfile = () => {
 
       // 2. Run safety check via existing AI helper (vision model)
       try {
-        const { data: aiData } = await supabase.functions.invoke('ai-listing-helper', {
-          body: { image_url: urlData.publicUrl },
-        });
+        const aiData = await aiListingHelper({ data: { image_url: urlData.publicUrl } });
         if (aiData?.is_unsafe) {
           // Best-effort cleanup: remove the just-uploaded file
           await supabase.storage.from('avatars').remove([path]).catch(() => {});
@@ -243,6 +242,7 @@ const StudentProfile = () => {
     const url = `${window.location.origin}/u/${u}`;
     navigator.clipboard.writeText(url);
     toast.success('Link copied!');
+    return undefined;
   };
 
   const profileDetails = [

@@ -100,6 +100,7 @@ const JoinWorkspace = () => {
     } finally {
       setSubmitting(false);
     }
+    return undefined;
   };
 
   // Restore stashed form after auth
